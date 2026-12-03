@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Swords } from 'lucide-react';
 
 // ===================== DESIGN TOKENS =====================
@@ -20,7 +20,7 @@ const MOVES = {
   // Normal
   'Transform':{type:'Normal',power:0}, 'Double Slap':{type:'Normal',power:40}, 'Fury Attack':{type:'Normal',power:40}, 'Fury Swipes':{type:'Normal',power:40},
   'Pound':{type:'Normal',power:40}, 'Quick Attack':{type:'Normal',power:40}, 'Scratch':{type:'Normal',power:40}, 'Tackle':{type:'Normal',power:40},
-  'Covet':{type:'Normal',power:45}, 'Rapid Spin':{type:'Normal',power:45}, 'Horn Attack':{type:'Normal',power:50}, 'Double Hit':{type:'Normal',power:55},
+  'Covet':{type:'Normal',power:45}, 'Pay Day':{type:'Normal',power:45}, 'Rapid Spin':{type:'Normal',power:45}, 'Horn Attack':{type:'Normal',power:50}, 'Double Hit':{type:'Normal',power:55},
   'Headbutt':{type:'Normal',power:55}, 'Stomp':{type:'Normal',power:55}, 'Crush Claw':{type:'Normal',power:60}, 'Slash':{type:'Normal',power:60},
   'Swift':{type:'Normal',power:60}, 'Hyper Fang':{type:'Normal',power:65}, 'Mega Punch':{type:'Normal',power:65}, 'Slam':{type:'Normal',power:65},
   'Strength':{type:'Normal',power:65}, 'Body Slam':{type:'Normal',power:70}, 'Extreme Speed':{type:'Normal',power:70}, 'Take Down':{type:'Normal',power:70},
@@ -32,19 +32,20 @@ const MOVES = {
   'Mystical Fire':{type:'Fire',power:65}, 'Blaze Kick':{type:'Fire',power:70}, 'Lava Plume':{type:'Fire',power:70}, 'Fiery Dance':{type:'Fire',power:75},
   'Heat Crash':{type:'Fire',power:75}, 'Flamethrower':{type:'Fire',power:80}, 'Heat Wave':{type:'Fire',power:85}, 'Inferno':{type:'Fire',power:85},
   'Fire Blast':{type:'Fire',power:90}, 'Flare Blitz':{type:'Fire',power:90}, 'Blast Burn':{type:'Fire',power:95}, 'Eruption':{type:'Fire',power:95},
-  'Overheat':{type:'Fire',power:95},
+  'Overheat':{type:'Fire',power:95}, 'Sacred Fire':{type:'Fire',power:100},
   // Water
   'Aqua Jet':{type:'Water',power:40}, 'Bubble':{type:'Water',power:40}, 'Water Gun':{type:'Water',power:40}, 'Whirlpool':{type:'Water',power:40},
   'Chilling Water':{type:'Water',power:45}, 'Water Shuriken':{type:'Water',power:45}, 'Brine':{type:'Water',power:55}, 'Bubble Beam':{type:'Water',power:55},
   'Octazooka':{type:'Water',power:60}, 'Water Pulse':{type:'Water',power:60}, 'Aqua Tail':{type:'Water',power:65}, 'Razor Shell':{type:'Water',power:65},
   'Dive':{type:'Water',power:70}, 'Scald':{type:'Water',power:70}, 'Waterfall':{type:'Water',power:70}, 'Liquidation':{type:'Water',power:75},
   'Muddy Water':{type:'Water',power:75}, 'Surf':{type:'Water',power:75}, 'Crabhammer':{type:'Water',power:85}, 'Hydro Pump':{type:'Water',power:90},
-  'Hydro Cannon':{type:'Water',power:95},
+  'Wave Crash':{type:'Water',power:90}, 'Hydro Cannon':{type:'Water',power:95},
   // Electric
   'Nuzzle':{type:'Electric',power:35}, 'Thunder Shock':{type:'Electric',power:40}, 'Charge Beam':{type:'Electric',power:45}, 'Electroweb':{type:'Electric',power:45},
   'Shock Wave':{type:'Electric',power:55}, 'Spark':{type:'Electric',power:55}, 'Thunder Fang':{type:'Electric',power:55}, 'Discharge':{type:'Electric',power:60},
   'Electro Ball':{type:'Electric',power:60}, 'Thunder Punch':{type:'Electric',power:65}, 'Overdrive':{type:'Electric',power:75}, 'Wild Charge':{type:'Electric',power:75},
   'Thunderbolt':{type:'Electric',power:80}, 'Supercell Slam':{type:'Electric',power:85}, 'Zap Cannon':{type:'Electric',power:95}, 'Thunder':{type:'Electric',power:100},
+  'Volt Tackle':{type:'Electric',power:100},
   // Grass
   'Absorb':{type:'Grass',power:35}, 'Leafage':{type:'Grass',power:40}, 'Mega Drain':{type:'Grass',power:40}, 'Bullet Seed':{type:'Grass',power:45},
   'Trailblaze':{type:'Grass',power:45}, 'Vine Whip':{type:'Grass',power:45}, 'Razor Leaf':{type:'Grass',power:55}, 'Leaf Tornado':{type:'Grass',power:60},
@@ -107,7 +108,7 @@ const MOVES = {
   // Steel
   'Bullet Punch':{type:'Steel',power:40}, 'Metal Claw':{type:'Steel',power:45}, 'Magnet Bomb':{type:'Steel',power:55}, 'Steel Wing':{type:'Steel',power:55},
   'Gyro Ball':{type:'Steel',power:60}, 'Smart Strike':{type:'Steel',power:60}, 'Iron Tail':{type:'Steel',power:65}, 'Iron Head':{type:'Steel',power:70},
-  'Flash Cannon':{type:'Steel',power:80}, 'Meteor Mash':{type:'Steel',power:90}, 'Steel Beam':{type:'Steel',power:95}, 'Gigaton Hammer':{type:'Steel',power:100},
+  'Flash Cannon':{type:'Steel',power:80}, 'Heavy Slam':{type:'Steel',power:85}, 'Meteor Mash':{type:'Steel',power:90}, 'Steel Beam':{type:'Steel',power:95}, 'Gigaton Hammer':{type:'Steel',power:100},
   // Fairy
   'Disarming Voice':{type:'Fairy',power:45}, 'Fairy Wind':{type:'Fairy',power:45}, 'Draining Kiss':{type:'Fairy',power:55}, 'Play Rough':{type:'Fairy',power:70},
   'Dazzling Gleam':{type:'Fairy',power:75}, 'Moonblast':{type:'Fairy',power:80},
@@ -167,27 +168,16 @@ const POKEMON_DB = [
     {name:'Glaceon', types:['Ice'], note:'A crystalline chill spreads through the air.'},
     {name:'Sylveon', types:['Fairy'], note:'Ribbons of soft light swirl warmly around them.'},
   ], mult:1.4}),
-  mon('Pidgey', ['Normal','Flying'], 40,45,40,56, ['Gust','Fury Attack'],['Quick Attack','Peck'],['Aerial Ace','Wing Attack'], ['Hyper Beam'], {name:'Pidgeotto', types:['Normal','Flying'], mult:1.25, evolvesTo:{name:'Pidgeot', types:['Normal','Flying'], mult:1.35}}),
   mon('Rattata', ['Normal'], 35,56,35,72, ['Quick Attack','Sucker Punch'],['Tackle','Headbutt'],['Hyper Fang','Strength'], ['Giga Impact'], {name:'Raticate', types:['Normal'], mult:1.3}),
   mon('Ekans', ['Poison'], 35,60,44,55, ['Poison Sting','Crunch'],['Knock Off','Sludge'],['Poison Fang','Gunk Shot'], ['Sludge Bomb'], {name:'Arbok', types:['Poison'], mult:1.3}),
   mon('Sandshrew', ['Ground'], 50,75,85,40, ['Sand Tomb','Rock Throw'],['Scratch','Night Slash'],['Dig','Rock Slide'], ['Earth Power'], {name:'Sandslash', types:['Ground'], mult:1.3}),
   mon('Vulpix', ['Fire'], 38,41,40,65, ['Fire Spin','Powder Snow'],['Quick Attack','Flame Burst'],['Heat Wave','Confusion'], ['Inferno'], {name:'Ninetales', types:['Fire'], mult:1.35}),
   mon('Growlithe', ['Fire'], 55,70,45,60, ['Ember','Crunch'],['Bite','Fire Fang'],['Flame Wheel','Swift'], ['Flare Blitz'], {name:'Arcanine', types:['Fire'], mult:1.4}),
-  mon('Poliwag', ['Water'], 40,50,40,90, ['Water Gun','Ice Punch'],['Bubble','Rock Smash'],['Mega Punch','Waterfall'], ['Hydro Pump'], {name:'Poliwhirl', types:['Water'], mult:1.25, evolvesTo:{branch:[
-    {name:'Poliwrath', types:['Water','Fighting'], note:'A Water Stone sets the swirl on its belly spinning.'},
-    {name:'Politoed', types:['Water'], note:"A King's Rock settles onto its head like a crown."},
-  ], mult:1.4}}),
   mon('Abra', ['Psychic'], 30,20,15,90, ['Confusion','Shadow Ball'],['Psybeam','Feint Attack'],['Psyshock','Extrasensory'], ['Future Sight'], {name:'Kadabra', types:['Psychic'], stats:[40,120,30,105], evolvesTo:{name:'Alakazam', types:['Psychic'], stats:[55,135,50,120]}}),
   mon('Machop', ['Fighting'], 70,80,50,35, ['Karate Chop','Ice Punch'],['Force Palm','Rock Slide'],['Cross Chop','Brick Break'], ['Dynamic Punch'], {name:'Machoke', types:['Fighting'], mult:1.3, evolvesTo:{name:'Machamp', types:['Fighting'], mult:1.4}}),
   mon('Geodude', ['Rock','Ground'], 40,80,100,20, ['Rock Throw','Sand Tomb'],['Tackle','Mud Shot'],['Rock Blast','Dig'], ['Head Smash'], {name:'Graveler', types:['Rock','Ground'], mult:1.3, evolvesTo:{name:'Golem', types:['Rock','Ground'], mult:1.4}}),
-  mon('Gastly', ['Ghost','Poison'], 30,35,30,80, ['Lick','Sludge Bomb'],['Astonish','Shadow Punch'],['Shadow Ball','Clear Smog'], ['Phantom Force'], {name:'Haunter', types:['Ghost','Poison'], stats:[45,115,45,95], evolvesTo:{name:'Gengar', types:['Ghost','Poison'], stats:[60,130,65,110]}}),
   mon('Drowzee', ['Psychic'], 50,45,65,42, ['Confusion','Icy Wind'],['Headbutt','Take Down'],['Psychic','Zen Headbutt'], ['Dream Eater'], {name:'Hypno', types:['Psychic'], mult:1.3}),
   mon('Magnemite', ['Electric','Steel'], 35,35,70,45, ['Thunder Shock','Flash Cannon'],['Metal Claw','Electro Ball'],['Wild Charge','Magnet Bomb'], ['Thunder'], {name:'Magneton', types:['Electric','Steel'], stats:[50,115,95,70], evolvesTo:{name:'Magnezone', types:['Electric','Steel'], stats:[70,130,115,70]}}),
-  mon('Onix', ['Rock','Ground'], 35,45,120,70, ['Smack Down','Sand Tomb'],['Tackle','Iron Tail'],['Rock Blast','Mud Shot'], ['Head Smash','High Horsepower'], {name:'Steelix', types:['Steel','Ground'], mult:1.35}),
-  mon('Scyther', ['Bug','Flying'], 70,110,80,105, ['Quick Attack','Smart Strike'],['Acrobatics','Wing Attack'],['X-Scissor','Fury Cutter'], ['Megahorn','Hurricane'], {branch:[
-    {name:'Scizor', types:['Bug','Steel'], note:'A Metal Coat hardens its body into steel.'},
-    {name:'Kleavor', types:['Bug','Rock'], note:'A Black Augurite splits its scythes into stone axes.'},
-  ], mult:1.35}),
   mon('Dratini', ['Dragon'], 41,64,45,50, ['Dragon Rage','Aqua Tail'],['Twister','Icy Wind'],['Dragon Pulse','Iron Tail'], ['Draco Meteor'], {name:'Dragonair', types:['Dragon'], mult:1.3, evolvesTo:{name:'Dragonite', types:['Dragon','Flying'], mult:1.45}}),
   mon('Chikorita', ['Grass'], 45,49,65,32, ['Trailblaze','Swift'],['Tackle','Body Slam'],['Razor Leaf','Magical Leaf'], ['Solar Beam'], {name:'Bayleef', types:['Grass'], mult:1.25, evolvesTo:{name:'Meganium', types:['Grass'], mult:1.35}}),
   mon('Cyndaquil', ['Fire'], 39,52,43,65, ['Flame Charge','Stomping Tantrum'],['Scratch','Incinerate'],['Flamethrower','Flame Wheel'], ['Inferno'], {name:'Quilava', types:['Fire'], mult:1.3, evolvesTo:{name:'Typhlosion', types:['Fire'], mult:1.4}}),
@@ -209,7 +199,6 @@ const POKEMON_DB = [
     {name:'Gallade', types:['Psychic','Fighting'], stats:[68,125,75,80], note:'A Dawn Stone flashes, and blades extend from its arms.'},
   ]}}),
   mon('Poochyena', ['Dark'], 35,55,35,35, ['Sucker Punch','Headbutt'],['Tackle','Assurance'],['Dark Pulse','Take Down'], ['Foul Play'], {name:'Mightyena', types:['Dark'], mult:1.3}),
-  mon('Swinub', ['Ice','Ground'], 50,50,40,50, ['Powder Snow','Mud Shot'],['Mud Slap','Icicle Spear'],['Frost Breath','Mud Bomb'], ['Blizzard'], {name:'Piloswine', types:['Ice','Ground'], mult:1.3, evolvesTo:{name:'Mamoswine', types:['Ice','Ground'], mult:1.35}}),
   mon('Oddish', ['Grass','Poison'], 45,50,55,30, ['Mega Drain','Gunk Shot'],['Acid','Absorb'],['Magical Leaf','Sludge'], ['Petal Dance'], {name:'Gloom', types:['Grass','Poison'], mult:1.25, evolvesTo:{name:'Vileplume', types:['Grass','Poison'], mult:1.35}}),
   mon('Bellsprout', ['Grass','Poison'], 50,75,35,40, ['Vine Whip','Poison Jab'],['Acid','Giga Drain'],['Razor Leaf','Gunk Shot'], ['Power Whip'], {name:'Weepinbell', types:['Grass','Poison'], mult:1.25, evolvesTo:{name:'Victreebel', types:['Grass','Poison'], mult:1.35}}),
   mon('Meowth', ['Normal'], 40,45,35,90, ['Fury Swipes','Assurance'],['Feint Attack','Slam'],['Slash','Dark Pulse'], ['Hyper Beam'], {name:'Persian', types:['Normal'], mult:1.3}),
@@ -222,7 +211,6 @@ const POKEMON_DB = [
   mon('Cubone', ['Ground'], 50,50,95,35, ['Bone Club','Rock Tomb'],['Mud Slap','Bone Rush'],['Rock Slide','Headbutt'], ['High Horsepower'], {name:'Marowak', types:['Ground'], mult:1.3}),
   mon('Koffing', ['Poison'], 40,65,95,35, ['Clear Smog','Flamethrower'],['Tackle','Smog'],['Gunk Shot','Fire Punch'], ['Sludge Bomb'], {name:'Weezing', types:['Poison'], mult:1.3}),
   mon('Rhyhorn', ['Ground','Rock'], 80,85,95,25, ['Smack Down','Mud Bomb'],['Mud Slap','Rock Tomb'],['Rock Blast','Bulldoze'], ['Earth Power'], {name:'Rhydon', types:['Ground','Rock'], mult:1.3}),
-  mon('Horsea', ['Water'], 30,40,70,60, ['Bubble','Icy Wind'],['Aqua Jet','Twister'],['Scald','Bubble Beam'], ['Hydro Pump'], {name:'Seadra', types:['Water'], mult:1.3, evolvesTo:{name:'Kingdra', types:['Water','Dragon'], mult:1.45}}),
   mon('Goldeen', ['Water'], 45,67,60,63, ['Whirlpool','Icy Wind'],['Horn Attack','Chilling Water'],['Waterfall','Water Pulse'], ['Hydro Pump'], {name:'Seaking', types:['Water'], mult:1.25}),
   mon('Magikarp', ['Water'], 45,15,35,70, ['Tackle','Ice Fang'],['Aqua Jet','Whirlpool'],['Waterfall','Take Down'], ['Hydro Pump'], {name:'Gyarados', types:['Water','Flying'], stats:[105,150,105,100]}),
   mon('Omanyte', ['Rock','Water'], 35,40,100,35, ['Water Gun','Ancient Power'],['Smack Down','Chilling Water'],['Razor Shell','Icy Wind'], ['Stone Edge'], {name:'Omastar', types:['Rock','Water'], stats:[70,115,125,55]}),
@@ -257,6 +245,8 @@ const POKEMON_DB = [
   // Johto
   mon('Togepi', ['Fairy'], 35,20,65,20, ['Fairy Wind','Ancient Power'],['Pound','Draining Kiss'],['Dazzling Gleam','Air Slash'], ['Sky Attack'], {name:'Togetic', types:['Fairy','Flying'], stats:[55,80,85,40], evolvesTo:{name:'Togekiss', types:['Fairy','Flying'], stats:[85,120,95,80]}}),
   mon('Marill', ['Water','Fairy'], 70,20,50,40, ['Bubble','Rollout'],['Aqua Jet','Bubble Beam'],['Play Rough','Aqua Tail'], ['Superpower'], {name:'Azumarill', types:['Water','Fairy'], stats:[100,100,80,50]}),
+  mon('Gligar', ['Ground','Flying'], 60,70,90,80, ['Sand Tomb','Wing Attack'],['Poison Fang','Night Slash'],['Dig','Acrobatics'], ['Earthquake'], {name:'Gliscor', types:['Ground','Flying'], mult:1.3}),
+  mon('Yanma', ['Bug','Flying'], 65,65,45,95, ['Bug Bite','Gust'],['Quick Attack','Silver Wind'],['Air Slash','Signal Beam'], ['Hurricane'], {name:'Yanmega', types:['Bug','Flying'], mult:1.45}),
   // Hoenn
   mon('Treecko', ['Grass'], 40,45,35,70, ['Bullet Seed','Pursuit'],['Quick Attack','Fury Cutter'],['Leaf Blade','X-Scissor'], ['Leaf Storm'], {name:'Grovyle', types:['Grass'], mult:1.3, evolvesTo:{name:'Sceptile', types:['Grass'], mult:1.4}}),
   mon('Torchic', ['Fire'], 45,60,40,45, ['Flame Charge','Peck'],['Double Kick','Quick Attack'],['Blaze Kick','Sky Uppercut'], ['Flare Blitz','Brave Bird'], {name:'Combusken', types:['Fire','Fighting'], mult:1.3, evolvesTo:{name:'Blaziken', types:['Fire','Fighting'], mult:1.4}}),
@@ -272,11 +262,15 @@ const POKEMON_DB = [
   mon('Piplup', ['Water'], 53,51,53,40, ['Bubble','Peck'],['Pound','Metal Claw'],['Waterfall','Drill Peck'], ['Hydro Pump','Flash Cannon'], {name:'Prinplup', types:['Water'], mult:1.3, evolvesTo:{name:'Empoleon', types:['Water','Steel'], mult:1.4}}),
   mon('Gible', ['Dragon','Ground'], 58,70,45,42, ['Sand Tomb','Dragon Breath'],['Dual Chop','Slash'],['Dragon Claw','Dig'], ['Dragon Rush','Earthquake'], {name:'Gabite', types:['Dragon','Ground'], mult:1.3, evolvesTo:{name:'Garchomp', types:['Dragon','Ground'], mult:1.45}}),
   mon('Shinx', ['Electric'], 45,65,34,45, ['Spark','Bite'],['Tackle','Thunder Fang'],['Wild Charge','Crunch'], ['Supercell Slam'], {name:'Luxio', types:['Electric'], mult:1.25, evolvesTo:{name:'Luxray', types:['Electric'], mult:1.35}}),
+  mon('Starly', ['Normal','Flying'], 40,55,30,60, ['Wing Attack','Double Hit'],['Quick Attack','Pluck'],['Aerial Ace','Take Down'], ['Brave Bird'], {name:'Staravia', types:['Normal','Flying'], mult:1.25, evolvesTo:{name:'Staraptor', types:['Normal','Flying'], mult:1.4}}),
+  mon('Drifloon', ['Ghost','Flying'], 80,50,34,70, ['Astonish','Gust'],['Ominous Wind','Air Cutter'],['Shadow Ball','Acrobatics'], ['Phantom Force'], {name:'Drifblim', types:['Ghost','Flying'], mult:1.4}),
+  mon('Buizel', ['Water'], 55,65,35,85, ['Aqua Jet','Quick Attack'],['Bite','Water Pulse'],['Aqua Tail','Crunch'], ['Wave Crash'], {name:'Floatzel', types:['Water'], mult:1.4}),
   // Unova
   mon('Snivy', ['Grass'], 45,45,55,63, ['Leaf Tornado','Tackle'],['Mega Drain','Dragon Tail'],['Leaf Blade','Slam'], ['Leaf Storm'], {name:'Servine', types:['Grass'], mult:1.25, evolvesTo:{name:'Serperior', types:['Grass'], mult:1.35}}),
   mon('Zorua', ['Dark'], 40,65,40,65, ['Pursuit','Shadow Claw'],['Scratch','Feint Attack'],['Night Daze','Night Slash'], ['Foul Play','Flamethrower'], {name:'Zoroark', types:['Dark'], mult:1.35}),
   mon('Litwick', ['Ghost','Fire'], 50,30,55,20, ['Fire Spin','Astonish'],['Hex','Smog'],['Shadow Ball','Flame Burst'], ['Inferno','Overheat'], {name:'Lampent', types:['Ghost','Fire'], stats:[60,95,60,55], evolvesTo:{name:'Chandelure', types:['Ghost','Fire'], stats:[60,145,90,80]}}),
   mon('Larvesta', ['Bug','Fire'], 55,85,55,60, ['Bug Bite','Flame Charge'],['Ember','Leech Life'],['Fiery Dance','Bug Buzz'], ['Heat Wave','Hurricane'], {name:'Volcarona', types:['Bug','Fire'], mult:1.3}),
+  mon('Deino', ['Dark','Dragon'], 52,65,50,38, ['Bite','Dragon Breath'],['Assurance','Dragon Tail'],['Dragon Pulse','Crunch'], ['Outrage'], {name:'Zweilous', types:['Dark','Dragon'], mult:1.3, evolvesTo:{name:'Hydreigon', types:['Dark','Dragon'], mult:1.4}}),
   // Kalos
   mon('Froakie', ['Water'], 41,56,40,71, ['Water Shuriken','Quick Attack'],['Bubble','Lick'],['Night Slash','Extrasensory'], ['Hydro Cannon','Dark Pulse'], {name:'Frogadier', types:['Water'], mult:1.3, evolvesTo:{name:'Greninja', types:['Water','Dark'], mult:1.4}}),
   mon('Fennekin', ['Fire'], 40,45,40,60, ['Ember','Psybeam'],['Scratch','Fire Spin'],['Mystical Fire','Psyshock'], ['Fire Blast','Future Sight'], {name:'Braixen', types:['Fire'], mult:1.3, evolvesTo:{name:'Delphox', types:['Fire','Psychic'], mult:1.4}}),
@@ -289,6 +283,7 @@ const POKEMON_DB = [
   mon('Dreepy', ['Dragon','Ghost'], 30,60,30,82, ['Dragon Breath','Quick Attack'],['Astonish','Sucker Punch'],['Dragon Darts','Hex'], ['Dragon Rush','Phantom Force'], {name:'Drakloak', types:['Dragon','Ghost'], mult:1.35, evolvesTo:{name:'Dragapult', types:['Dragon','Ghost'], mult:1.5}}),
   mon('Rookidee', ['Flying'], 38,47,35,57, ['Peck','Fury Attack'],['Pluck','Steel Wing'],['Drill Peck','Iron Head'], ['Brave Bird','Steel Beam'], {name:'Corvisquire', types:['Flying'], mult:1.25, evolvesTo:{name:'Corviknight', types:['Flying','Steel'], mult:1.4}}),
   mon('Toxel', ['Electric','Poison'], 40,38,35,40, ['Nuzzle','Acid'],['Shock Wave','Poison Tail'],['Overdrive','Venoshock'], ['Boomburst','Sludge Wave'], {name:'Toxtricity', types:['Electric','Poison'], stats:[75,114,70,75]}),
+  mon('Snom', ['Ice','Bug'], 30,45,35,20, ['Powder Snow','Struggle Bug'],['Bug Bite','Icy Wind'],['Aurora Beam','Bug Buzz'], ['Blizzard'], {name:'Frosmoth', types:['Ice','Bug'], stats:[70,120,65,70]}),
   // Paldea
   mon('Sprigatito', ['Grass'], 40,61,54,65, ['Leafage','Bite'],['Scratch','Magical Leaf'],['Flower Trick','Night Slash'], ['Leaf Storm'], {name:'Floragato', types:['Grass'], mult:1.3, evolvesTo:{name:'Meowscarada', types:['Grass','Dark'], mult:1.4}}),
   mon('Tinkatink', ['Fairy','Steel'], 50,45,45,58, ['Fairy Wind','Rock Smash'],['Metal Claw','Draining Kiss'],['Brutal Swing','Play Rough'], ['Gigaton Hammer'], {name:'Tinkatuff', types:['Fairy','Steel'], mult:1.25, evolvesTo:{name:'Tinkaton', types:['Fairy','Steel'], mult:1.4}}),
@@ -410,11 +405,11 @@ const GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'Rock-solid and patient, built to outlast' },
     taunt: `My Pokémon are as hard as the mountains around Pewter City. Let's see if you can crack them.` },
   { id: 'misty', name: 'Misty', city: 'Cerulean City', badge: 'Cascade Badge', type: 'Water',
-    skill: 0.32, loyalty: 1.4, trainedPct: 6,
+    skill: 0.32, loyalty: 1.4, trainedPct: 9,
     style: { name: 'Gym Leader', desc: 'Fiery temper, fluid and relentless in battle' },
     taunt: `Water Pokémon are the most beautiful AND the toughest. Don't you dare go easy on me!` },
   { id: 'surge', name: 'Lt. Surge', city: 'Vermilion City', badge: 'Thunder Badge', type: 'Electric',
-    skill: 0.40, loyalty: 1.2, trainedPct: 0,
+    skill: 0.40, loyalty: 1.2, trainedPct: 3,
     style: { name: 'Gym Leader', desc: 'Loud, brash, and lightning-fast' },
     taunt: `Ha! Lightning strikes fast, kid. Blink and you've already lost.` },
   { id: 'sabrina', name: 'Sabrina', city: 'Saffron City', badge: 'Marsh Badge', type: 'Psychic',
@@ -422,19 +417,19 @@ const GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'Cold, calm, and always a step ahead' },
     taunt: `I already know how this battle ends. Show me anyway.` },
   { id: 'erika', name: 'Erika', city: 'Celadon City', badge: 'Rainbow Badge', type: 'Grass',
-    skill: 0.27, loyalty: 2.0, trainedPct: 8,
+    skill: 0.27, loyalty: 2.0, trainedPct: 12,
     style: { name: 'Gym Leader', desc: 'Graceful and gentle, with roots that run deep' },
     taunt: `Oh my, a challenger. Then let my garden show you how strong gentle things can be.` },
   { id: 'koga', name: 'Koga', city: 'Fuchsia City', badge: 'Soul Badge', type: 'Poison',
-    skill: 0.05, loyalty: 0.6, trainedPct: 9,
+    skill: 0.05, loyalty: 0.6, trainedPct: 10,
     style: { name: 'Gym Leader', desc: 'A ninja master who strikes from the shadows' },
     taunt: `A ninja strikes from where you least expect it. Poison works the very same way.` },
   { id: 'blaine', name: 'Blaine', city: 'Cinnabar Island', badge: 'Volcano Badge', type: 'Fire',
-    skill: 0.26, loyalty: 0.4, trainedPct: 10,
+    skill: 0.26, loyalty: 0.4, trainedPct: 12,
     style: { name: 'Gym Leader', desc: 'A hot-headed genius who loves a riddle and a blaze' },
     taunt: `Hah! You've got fire in your eyes. Let's see if it survives the volcano!` },
   { id: 'giovanni', name: 'Giovanni', city: 'Viridian City', badge: 'Earth Badge', type: 'Ground',
-    skill: 0.08, loyalty: 0.2, trainedPct: 15,
+    skill: 0.08, loyalty: 0.2, trainedPct: 17,
     style: { name: 'Gym Leader', desc: 'Ruthless, calculating, and utterly unshaken' },
     taunt: `Seven badges. Impressive. It ends here.` },
 ];
@@ -463,7 +458,7 @@ const GYM_LEADERS = [
 // Oak's starters), so a few of theirs are species a drafted Pokémon could evolve into mid-battle.
 const LEAGUE = [
   { id: 'lorelei', kind: 'elite', name: 'Lorelei', poss: 'her', mark: 'L', type: 'Ice',
-    skill: 0.17, loyalty: 1.0, trainedPct: 6,
+    skill: 0.17, loyalty: 1.0, trainedPct: 4,
     style: { name: 'Elite Four', desc: 'Cool, composed, and merciless as a blizzard' },
     taunt: `Welcome to the Pokémon League. No one leaves my chamber without feeling the cold.` },
   { id: 'bruno', kind: 'elite', name: 'Bruno', poss: 'his', mark: 'B', type: 'Fighting',
@@ -471,7 +466,7 @@ const LEAGUE = [
     style: { name: 'Elite Four', desc: 'Pure strength, honed by endless training' },
     taunt: `My Pokémon and I have trained our whole lives for this. Hoo hah!` },
   { id: 'agatha', kind: 'elite', name: 'Agatha', poss: 'her', mark: 'A', type: 'Ghost',
-    skill: 0.00, loyalty: 1.0, trainedPct: 7,
+    skill: 0.00, loyalty: 1.0, trainedPct: 10,
     style: { name: 'Elite Four', desc: 'A sharp-tongued veteran with tricks from the other side' },
     taunt: `Oak's precious trainers, always so sure of themselves. Let's see how you handle a real battle.` },
   { id: 'lance', kind: 'elite', name: 'Lance', poss: 'his', mark: 'L', type: 'Dragon',
@@ -531,31 +526,228 @@ Object.assign(GYM_SIGNATURES, {
   ],
 });
 
-const ALL_OPPONENTS = [...GYM_LEADERS, ...LEAGUE];
+// ===================== JOHTO, THE SILVER CONFERENCE AND TEAM ROCKET =====================
+// The second region. Johto is open from the start: its eight leaders, in the order Ash earned their
+// badges in the anime, then the Silver Conference. Like Kanto, the first four field three and the
+// last four field six, and each ace and gym exclusive is a species that never appears in the
+// two-player draft (a few draft lines were swapped out so the leaders could use their anime aces).
+// Aces earned in a region are used in that region. The one carryover each way: beat Professor Oak
+// in Kanto and Mew joins your Johto aces; beat him in Johto and Ho-Oh joins your Kanto aces.
+// Tuned with the same simulated players as Kanto, so each Johto gym plays like its Kanto counterpart
+// (Falkner about as gentle as Brock, Clair about as tough as Giovanni), the Silver Conference climbs
+// from Harrison to Ash, and Professor Oak with Ho-Oh is the hardest battle in Johto.
+const JOHTO_GYM_LEADERS = [
+  { id: 'falkner', region: 'johto', name: 'Falkner', city: 'Violet City', badge: 'Zephyr Badge', type: 'Flying',
+    skill: 0.20, loyalty: 1.5, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: "Proud of his father's birds, sharp as the wind" },
+    taunt: `My father taught me that Flying Pokémon rule the sky. I'll prove him right, one gust at a time!` },
+  { id: 'bugsy', region: 'johto', name: 'Bugsy', city: 'Azalea Town', badge: 'Hive Badge', type: 'Bug',
+    skill: 0.32, loyalty: 1.4, trainedPct: 3,
+    style: { name: 'Gym Leader', desc: 'A young bug researcher who knows every weakness' },
+    taunt: `I've studied Bug Pokémon my whole life. Let me show you what all that research can do!` },
+  { id: 'whitney', region: 'johto', name: 'Whitney', city: 'Goldenrod City', badge: 'Plain Badge', type: 'Normal',
+    skill: 0.38, loyalty: 1.2, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'All smiles, until she starts losing' },
+    taunt: `Everybody thinks cute Pokémon are pushovers. Big mistake. Huge! Let's battle!` },
+  { id: 'morty', region: 'johto', name: 'Morty', city: 'Ecruteak City', badge: 'Fog Badge', type: 'Ghost',
+    skill: 0.20, loyalty: 1.3, trainedPct: 14,
+    style: { name: 'Gym Leader', desc: 'A mystic who trains where the fog never lifts' },
+    taunt: `I've trained for years to see what others can't. Can you see what's coming?` },
+  { id: 'chuck', region: 'johto', name: 'Chuck', city: 'Cianwood City', badge: 'Storm Badge', type: 'Fighting',
+    skill: 0.21, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'Trains under a raging waterfall every single day' },
+    taunt: `WAHAHAH! I trained under a waterfall for this moment! Show me your strength!` },
+  { id: 'jasmine', region: 'johto', name: 'Jasmine', city: 'Olivine City', badge: 'Mineral Badge', type: 'Steel',
+    skill: 0.05, loyalty: 0.6, trainedPct: 6,
+    style: { name: 'Gym Leader', desc: 'Gentle and shy, with a will as hard as steel' },
+    taunt: `Um... I don't really like fighting. But my Pokémon are strong. Please don't hold back.` },
+  { id: 'pryce', region: 'johto', name: 'Pryce', city: 'Mahogany Town', badge: 'Glacier Badge', type: 'Ice',
+    skill: 0.26, loyalty: 0.5, trainedPct: 2,
+    style: { name: 'Gym Leader', desc: 'An old master hardened by fifty winters' },
+    taunt: `I've weathered more winters than you've had birthdays. Let's see if your fire burns long enough.` },
+  { id: 'clair', region: 'johto', name: 'Clair', city: 'Blackthorn City', badge: 'Rising Badge', type: 'Dragon',
+    skill: 0.08, loyalty: 0.3, trainedPct: 9,
+    style: { name: 'Gym Leader', desc: "Proud dragon tamer, and Lance's own cousin" },
+    taunt: `Dragons answer only to the strong. My cousin Lance taught me that, and I don't intend to disappoint him.` },
+];
+
+// The Silver Conference: Victory Tournament rounds against Harrison, Gary and Ash, then Professor Oak.
+// None of them has a single type to counter, so their color comes from their partner Pokémon.
+const SILVER_CONFERENCE = [
+  { id: 'harrison', region: 'johto', kind: 'conference', round: 'Quarterfinal', name: 'Harrison', poss: 'his', mark: 'H', type: null, color: '#E2703E',
+    skill: 0.20, loyalty: 0, trainedPct: 10,
+    style: { name: 'Hoenn Challenger', desc: 'Calm, sharp, and holding something back' },
+    taunt: `I came all the way from Hoenn for this tournament. I hope you're as good as everyone says.` },
+  { id: 'gary-oak', region: 'johto', kind: 'conference', round: 'Semifinal', name: 'Gary Oak', poss: 'his', mark: 'G', type: null, color: '#8F7FE0',
+    skill: 0.10, loyalty: 0, trainedPct: 12,
+    style: { name: 'Rival', desc: 'Still cocky, and better than ever' },
+    taunt: `So you made the semifinals. Don't think I'll go easy on you just because we go way back.` },
+  { id: 'ash', region: 'johto', kind: 'conference', round: 'Final', name: 'Ash Ketchum', poss: 'his', mark: 'A', type: null, color: '#D8443A',
+    skill: 0.10, loyalty: 0, trainedPct: 5,
+    style: { name: 'Pallet Town Trainer', desc: 'Never gives up, never stops believing in his Pokémon' },
+    taunt: `I've battled all over Kanto and Johto with my best buddy. Let's make this the best battle ever!` },
+  { id: 'oak-johto', region: 'johto', kind: 'professor', name: 'Professor Oak', poss: 'his', mark: 'O', type: null, color: '#E6C25A', maxAces: 3,
+    skill: 0.41, loyalty: 0, trainedPct: 1,
+    style: { name: 'Professor', desc: 'Still full of surprises, even after the Hall of Fame' },
+    taunt: `Congratulations on your victory! Now, will you humor an old professor? There's someone very special I'd like you to meet.` },
+];
+
+// The rest of the Victory Tournament, which plays out around the challenger as they advance. Only
+// the challenger's three matches are battled; the others are part of the story.
+const SILVER_BRACKET = [
+  { label: 'QUARTERS', matches: [['you', 'harrison'], ['gary-oak', 'Macy'], ['ash', 'Jackson'], ['Jon Dickson', 'Salvador']] },
+  { label: 'SEMIS', matches: [['you', 'gary-oak'], ['ash', 'Jon Dickson']] },
+  { label: 'FINAL', matches: [['you', 'ash']] },
+];
+// How each opponent reached the challenger, for the gym menu.
+const SILVER_PATHS = {
+  harrison: 'Beat Darren in the preliminaries',
+  'gary-oak': 'Beat Macy in the quarterfinals',
+  ash: 'Beat Jackson and Jon Dickson',
+};
+
+// Team Rocket: any gym battle, in either region, has a 5% chance of being ambushed by Jessie, James
+// and Meowth instead. They swipe two Pokémon from the pool and bring their own. Beat them once in a
+// region and every Pokémon on your team gets +5% to every stat there from then on. They're tuned to
+// play like one of the easier gyms, since nobody drafts for them on purpose.
+const ROCKET_AMBUSH_CHANCE = 0.05;
+const ROCKET_BONUS_PCT = 5;
+const TEAM_ROCKET = [
+  { id: 'rocket-kanto', region: 'kanto', kind: 'rocket', name: 'Team Rocket', poss: 'their', mark: 'R', type: null, color: '#B8304A',
+    skill: 0.20, loyalty: 0, trainedPct: 0,
+    style: { name: 'Villains', desc: 'Scheming, dramatic, and always one plan from victory' },
+    taunt: `Going somewhere, twerp? The Gym can wait. Team Rocket is here to swipe every Pokémon you've got!` },
+  { id: 'rocket-johto', region: 'johto', kind: 'rocket', name: 'Team Rocket', poss: 'their', mark: 'R', type: null, color: '#B8304A',
+    skill: 0.12, loyalty: 0, trainedPct: 0,
+    style: { name: 'Villains', desc: 'Scheming, dramatic, and always one plan from victory' },
+    taunt: `We followed you all the way to Johto, twerp! The Gym can wait. Team Rocket is taking those Pokémon!` },
+];
+
+Object.assign(GYM_ACES, {
+  falkner:  gymAce('falkner',  mon('Pidgeot',    ['Normal','Flying'],  78,88,72,96, ['Dual Wingbeat','Twister'],['Peck','Quick Attack'],['Drill Peck','Steel Wing'], ['Sky Attack','Brave Bird'], null)),
+  bugsy:    gymAce('bugsy',    mon('Scizor',     ['Bug','Steel'],      60,88,76,70, ['Bullet Punch','Fury Cutter'],['Metal Claw','Quick Attack'],['X-Scissor','Iron Head'], ['Megahorn','Meteor Mash'], null)),
+  whitney:  gymAce('whitney',  mon('Miltank',    ['Normal'],           76,76,82,86, ['Rollout','Stomp'],['Tackle','Headbutt'],['Body Slam','Zen Headbutt'], ['Giga Impact','Earthquake'], null)),
+  morty:    gymAce('morty',    mon('Gengar',     ['Ghost','Poison'],   62,104,70,108, ['Lick','Hex'],['Shadow Punch','Sucker Punch'],['Shadow Ball','Sludge Bomb'], ['Poltergeist','Sludge Wave'], null)),
+  chuck:    gymAce('chuck',    mon('Poliwrath',  ['Water','Fighting'], 86,92,92,70, ['Water Pulse','Karate Chop'],['Mach Punch','Bubble Beam'],['Dynamic Punch','Waterfall'], ['Close Combat','Wave Crash'], null)),
+  jasmine:  gymAce('jasmine',  mon('Steelix',    ['Steel','Ground'],   86,94,140,40, ['Iron Tail','Rock Tomb'],['Smack Down','Metal Claw'],['Iron Head','Dig'], ['Heavy Slam','Earthquake'], null)),
+  pryce:    gymAce('pryce',    mon('Mamoswine',  ['Ice','Ground'],     100,116,78,78, ['Ice Shard','Mud Bomb'],['Powder Snow','Bulldoze'],['Icicle Crash','Stomping Tantrum'], ['Earthquake','Blizzard'], null)),
+  clair:    gymAce('clair',    mon('Kingdra',    ['Water','Dragon'],   92,114,96,96, ['Dragon Breath','Water Pulse'],['Twister','Aqua Jet'],['Dragon Pulse','Surf'], ['Draco Meteor','Hydro Pump'], null)),
+  harrison: gymAce('harrison', mon('Blaziken',   ['Fire','Fighting'],  100,140,90,100, ['Blaze Kick','Double Kick'],['Quick Attack','Fire Punch'],['Sky Uppercut','Flamethrower'], ['Flare Blitz','High Jump Kick'], null)),
+  'gary-oak': gymAce('gary-oak', mon('Blastoise', ['Water'],           100,108,130,96, ['Water Gun','Headbutt'],['Rapid Spin','Ice Punch'],['Surf','Ice Beam'], ['Hydro Pump','Skull Bash'], null)),
+  // Ash's partner: a Pikachu trained across two regions, stronger than any Pikachu in the draft.
+  ash:      gymAce('ash',      mon('Pikachu',    ['Electric'],         110,152,100,165, ['Thunderbolt','Quick Attack'],['Iron Tail','Electro Ball'],['Thunder Punch','Double Edge'], ['Volt Tackle','Thunder'], null)),
+  'oak-johto': gymAce('oak-johto', mon('Ho-Oh',  ['Fire','Flying'],    130,138,124,110, ['Extrasensory','Lava Plume'],['Steel Wing','Flame Wheel'],['Air Slash','Fiery Dance'], ['Sacred Fire','Sky Attack'], null)),
+  'rocket-kanto': gymAce('rocket-kanto', mon('Meowth', ['Normal'],     70,84,64,104, ['Fury Swipes','Pay Day'],['Scratch','Bite'],['Slash','Night Slash'], ['Foul Play','Hyper Beam'], null)),
+  'rocket-johto': gymAce('rocket-johto', mon('Meowth', ['Normal'],     70,84,64,104, ['Fury Swipes','Pay Day'],['Scratch','Bite'],['Slash','Night Slash'], ['Foul Play','Hyper Beam'], null)),
+});
+Object.assign(GYM_SIGNATURES, {
+  chuck: [
+    gymSignature('chuck',   mon('Sawk',       ['Fighting'],         52,78,56,64, ['Karate Chop','Rock Smash'],['Low Kick','Bulldoze'],['Brick Break','Rock Slide'], ['Close Combat'], null)),
+    gymSignature('chuck',   mon('Throh',      ['Fighting'],         84,62,64,36, ['Force Palm','Body Slam'],['Rock Smash','Bulldoze'],['Drain Punch','Rock Tomb'], ['Superpower'], null)),
+    gymSignature('chuck',   mon('Breloom',    ['Grass','Fighting'], 50,84,54,66, ['Mach Punch','Bullet Seed'],['Force Palm','Mega Drain'],['Sky Uppercut','Seed Bomb'], ['Focus Blast'], null)),
+  ],
+  jasmine: [
+    gymSignature('jasmine', mon('Forretress', ['Bug','Steel'],      56,64,90,30, ['Gyro Ball','Bug Bite'],['Rapid Spin','Rollout'],['Iron Head','Signal Beam'], ['Heavy Slam'], null)),
+    gymSignature('jasmine', mon('Bronzong',   ['Steel','Psychic'],  60,62,86,32, ['Gyro Ball','Confusion'],['Metal Claw','Psybeam'],['Flash Cannon','Extrasensory'], ['Steel Beam'], null)),
+    gymSignature('jasmine', mon('Probopass',  ['Rock','Steel'],     50,56,96,38, ['Magnet Bomb','Rock Throw'],['Spark','Smack Down'],['Power Gem','Flash Cannon'], ['Stone Edge'], null)),
+  ],
+  pryce: [
+    gymSignature('pryce',   mon('Abomasnow',  ['Grass','Ice'],      62,72,62,40, ['Razor Leaf','Ice Shard'],['Icy Wind','Leafage'],['Wood Hammer','Ice Punch'], ['Blizzard'], null)),
+    gymSignature('pryce',   mon('Beartic',    ['Ice'],              70,86,58,42, ['Icicle Spear','Slash'],['Powder Snow','Brutal Swing'],['Icicle Crash','Throat Chop'], ['Superpower'], null)),
+    gymSignature('pryce',   mon('Avalugg',    ['Ice'],              60,68,110,22, ['Avalanche','Rock Tomb'],['Icy Wind','Body Slam'],['Ice Spinner','Rock Slide'], ['Blizzard'], null)),
+  ],
+  clair: [
+    gymSignature('clair',   mon('Druddigon',  ['Dragon'],           66,84,66,42, ['Dragon Tail','Bite'],['Dual Chop','Rock Smash'],['Dragon Claw','Crunch'], ['Outrage'], null)),
+    gymSignature('clair',   mon('Noivern',    ['Flying','Dragon'],  58,76,56,104, ['Air Cutter','Dragon Breath'],['Wing Attack','Bite'],['Dragon Pulse','Air Slash'], ['Hurricane'], null)),
+    gymSignature('clair',   mon('Kommo-o',    ['Dragon','Fighting'], 60,80,80,56, ['Dragon Tail','Drain Punch'],['Breaking Swipe','Low Kick'],['Dragon Claw','Close Combat'], ['Draco Meteor'], null)),
+  ],
+  harrison: [
+    gymSignature('harrison', mon('Houndoom',  ['Dark','Fire'],      78,108,66,98, ['Fire Fang','Bite'],['Ember','Feint Attack'],['Inferno','Crunch'], ['Overheat','Dark Pulse'], null)),
+    gymSignature('harrison', mon('Hypno',     ['Psychic'],          92,84,88,60, ['Confusion','Headbutt'],['Psybeam','Ice Punch'],['Psychic','Thunder Punch'], ['Dream Eater'], null)),
+    gymSignature('harrison', mon('Kecleon',   ['Normal'],           84,90,86,44, ['Fury Swipes','Shadow Sneak'],['Scratch','Thunder Punch'],['Slash','Shadow Claw'], ['Giga Impact'], null)),
+  ],
+  'gary-oak': [
+    gymSignature('gary-oak', mon('Golem',     ['Rock','Ground'],    82,112,130,40, ['Rock Throw','Bulldoze'],['Rollout','Mud Slap'],['Rock Slide','Dig'], ['Earthquake','Head Smash'], null)),
+    gymSignature('gary-oak', mon('Nidoqueen', ['Poison','Ground'],  100,92,96,78, ['Poison Jab','Mud Shot'],['Double Kick','Ice Fang'],['Earth Power','Body Slam'], ['Sludge Wave','Superpower'], null)),
+    gymSignature('gary-oak', mon('Magmar',    ['Fire'],             78,104,74,96, ['Fire Punch','Smog'],['Ember','Karate Chop'],['Flamethrower','Thunder Punch'], ['Fire Blast'], null)),
+  ],
+  ash: [
+    gymSignature('ash',     mon('Charizard',  ['Fire','Flying'],    88,118,88,104, ['Flamethrower','Dragon Breath'],['Wing Attack','Slash'],['Fly','Heat Wave'], ['Overheat','Dragon Rush'], null)),
+    gymSignature('ash',     mon('Snorlax',    ['Normal'],           170,108,82,30, ['Body Slam','Ice Punch'],['Headbutt','Crunch'],['Mega Punch','Fire Punch'], ['Hyper Beam','Giga Impact'], null)),
+    gymSignature('ash',     mon('Heracross',  ['Bug','Fighting'],   84,124,86,86, ['Fury Attack','Karate Chop'],['Horn Attack','Bug Bite'],['X-Scissor','Sky Uppercut'], ['Megahorn','Hammer Arm'], null)),
+  ],
+  'oak-johto': [
+    gymSignature('oak-johto', mon('Meganium',   ['Grass'],          84,94,104,74, ['Razor Leaf','Body Slam'],['Vine Whip','Magical Leaf'],['Leaf Blade','Ancient Power'], ['Frenzy Plant','Solar Beam'], null)),
+    gymSignature('oak-johto', mon('Typhlosion', ['Fire'],           78,112,82,100, ['Flame Wheel','Swift'],['Ember','Quick Attack'],['Lava Plume','Dig'], ['Eruption','Blast Burn'], null)),
+    gymSignature('oak-johto', mon('Feraligatr', ['Water'],          88,108,98,78, ['Aqua Tail','Crunch'],['Water Gun','Ice Fang'],['Liquidation','Slash'], ['Hydro Cannon','Superpower'], null)),
+  ],
+  'rocket-kanto': [
+    gymSignature('rocket-kanto', mon('Arbok',   ['Poison'],         72,88,70,84, ['Poison Fang','Bite'],['Acid','Headbutt'],['Poison Jab','Dig'], ['Sludge Wave'], null)),
+    gymSignature('rocket-kanto', mon('Weezing', ['Poison'],         70,80,110,50, ['Smog','Headbutt'],['Sludge','Fire Spin'],['Sludge Bomb','Shadow Ball'], ['Overheat'], null)),
+  ],
+  'rocket-johto': [
+    gymSignature('rocket-johto', mon('Wobbuffet',  ['Psychic'],     150,62,72,34, ['Confusion','Psywave'],['Psybeam','Zen Headbutt'],['Psychic','Extrasensory'], ['Future Sight'], null)),
+    gymSignature('rocket-johto', mon('Victreebel', ['Grass','Poison'], 80,100,66,70, ['Vine Whip','Acid'],['Razor Leaf','Sludge'],['Leaf Blade','Sludge Bomb'], ['Power Whip','Leaf Storm'], null)),
+  ],
+});
+
+for (const o of [...GYM_LEADERS, ...LEAGUE]) o.region = 'kanto';
+
+// Each region's gyms, its endgame, its Team Rocket, and whose win carries a partner over from the
+// other region (Professor Oak's ace: Mew into Johto, Ho-Oh into Kanto).
+const REGIONS = {
+  kanto: { id: 'kanto', name: 'Kanto', gyms: GYM_LEADERS, league: LEAGUE, leagueName: 'THE POKÉMON LEAGUE', rocket: 'rocket-kanto', partnerFrom: 'oak-johto' },
+  johto: { id: 'johto', name: 'Johto', gyms: JOHTO_GYM_LEADERS, league: SILVER_CONFERENCE, leagueName: 'THE SILVER CONFERENCE', rocket: 'rocket-johto', partnerFrom: 'oak' },
+};
+const REGION_IDS = Object.keys(REGIONS);
+function regionOf(o) { return REGIONS[(o && o.region) || 'kanto']; }
+const ALL_GYMS = [...GYM_LEADERS, ...JOHTO_GYM_LEADERS];
+const ALL_LEAGUE = [...LEAGUE, ...SILVER_CONFERENCE];
+const ALL_OPPONENTS = [...ALL_GYMS, ...ALL_LEAGUE, ...TEAM_ROCKET];
 function opponentKind(o) { return (o && o.kind) || 'gym'; }
 function opponentColor(o) { return o.color || TYPE_COLORS[o.type] || COLORS.ash; }
 function opponentMaxAces(o) { return o.maxAces || 1; }
-function leagueIndex(id) { return LEAGUE.findIndex(o => o.id === id); }
+// The endgame opponents: the Kanto League and the Silver Conference (not gyms, not Team Rocket).
+function isLeagueKind(o) { const k = opponentKind(o); return k !== 'gym' && k !== 'rocket'; }
+function leagueIndex(id) { return ALL_LEAGUE.findIndex(o => o.id === id); }
 function sortLeague(ids) { return [...new Set(ids || [])].filter(id => leagueIndex(id) >= 0).sort((a, b) => leagueIndex(a) - leagueIndex(b)); }
 const ELITE_FOUR_IDS = LEAGUE.filter(o => o.kind === 'elite').map(o => o.id);
 
-// Hidden until earned (named trainers only -- guests never see the League):
-//   Elite Four: all 8 badges. Champion: all four Elite Four beaten. Professor Oak: the Champion beaten.
+// Hidden until earned (named trainers only -- guests never see either League):
+//   Kanto -- Elite Four: all 8 badges. Champion: all four Elite Four beaten. Professor Oak: the Champion beaten.
+//   Johto -- the Silver Conference opens with all 8 Johto badges, one round at a time, then Professor Oak.
 function isLeagueVisible(o, badges, league, isGuest) {
   if (isGuest) return false;
   const b = badges || [], w = league || [];
-  if (!GYM_LEADERS.every(l => b.includes(l.id))) return false;
+  const region = regionOf(o);
+  if (!region.gyms.every(l => b.includes(l.id))) return false;
+  if (region.id === 'johto') {
+    const i = SILVER_CONFERENCE.indexOf(o);
+    return i === 0 || (i > 0 && w.includes(SILVER_CONFERENCE[i - 1].id));
+  }
   if (o.kind === 'elite') return true;
   if (o.kind === 'champion') return ELITE_FOUR_IDS.every(id => w.includes(id));
   if (o.kind === 'professor') return w.includes('gary');
   return false;
 }
-// The Elite Four are faced in order; Gary and Oak are open as soon as they're visible.
+// The Elite Four are faced in order; everyone else is open as soon as they're visible.
 function isLeagueUnlocked(o, badges, league, isGuest) {
   if (!isLeagueVisible(o, badges, league, isGuest)) return false;
   if (o.kind !== 'elite') return true;
   const i = ELITE_FOUR_IDS.indexOf(o.id);
   return i === 0 || (league || []).includes(ELITE_FOUR_IDS[i - 1]);
+}
+// The aces a named trainer can bring in a region: each beaten leader's ace from that region, plus the
+// partner carried over from the other region once its Professor Oak is beaten.
+// Team Rocket remembers which gym they ambushed the challenger on the way to (for the story).
+function withAmbush(o, ambushedAtId) {
+  return o && ambushedAtId ? { ...o, ambushAt: getLeader(ambushedAtId) } : o;
+}
+function availableAceIds(region, badges, league) {
+  const r = REGIONS[region];
+  const ids = r.gyms.filter(l => (badges || []).includes(l.id)).map(l => l.id);
+  if ((league || []).includes(r.partnerFrom)) ids.push(r.partnerFrom);
+  return ids;
 }
 
 // What each opponent says in battle, as a speech bubble in the story: when their ace comes out,
@@ -590,6 +782,34 @@ const LEADER_LINES = {
               lose: `I... lost? To you? ...Fine. You're the Champion now. Don't let it go to your head.`, win: `Smell ya later! The title stays with me!` },
   oak:      { ace: `Now for my oldest friend. {ace}, let's show them!`, last: `My, my! You've grown into a fine trainer!`,
               lose: `Wonderful! Simply wonderful! I'm proud to enter you into the Hall of Fame!`, win: `Ho ho! There's always more to learn. Come back anytime!` },
+  falkner:  { ace: `Spread your wings, {ace}! Show them my father's legacy!`, last: `Even with one wing left, a bird can still fly!`,
+              lose: `You've clipped my wings. The Zephyr Badge is yours, and you earned it.`, win: `The sky belongs to Flying Pokémon. Come back when you can reach it.` },
+  bugsy:    { ace: `My research says this is the perfect moment. Go, {ace}!`, last: `Hmm... I'll need to revise my notes after this.`,
+              lose: `Wow, you're good! Okay, the Hive Badge is yours. I learned a lot!`, win: `Bugs are tougher than they look, right? That's today's lesson!` },
+  whitney:  { ace: `{ace}, roll right over them!`, last: `No fair, no fair! I'm not done yet!`,
+              lose: `Waaah! You're so mean! ...Fine. Here's the Plain Badge. Sniff.`, win: `Told you! Cute AND strong. Better luck next time!` },
+  morty:    { ace: `I saw this moment in the fog long ago. {ace}, it's time.`, last: `The fog hasn't lifted yet.`,
+              lose: `You saw through the fog. The Fog Badge is yours.`, win: `Some things can only be seen by those who are ready.` },
+  chuck:    { ace: `HWAAH! {ace}, show them the power of the waterfall!`, last: `My fists still have one more punch in them!`,
+              lose: `WAHAHAH! What a battle! Take the Storm Badge, you've earned it!`, win: `Back to the waterfall with you! Train harder!` },
+  jasmine:  { ace: `{ace}... please. Be strong, like you always are.`, last: `I won't give up. Not yet.`,
+              lose: `You're very strong... Please, take the Mineral Badge.`, win: `Um... thank you for the battle. Please come back again.` },
+  pryce:    { ace: `Fifty winters forged this one. {ace}, freeze them solid.`, last: `An old man doesn't give up so easily.`,
+              lose: `Hmph. Your fire outlasted my ice. Take the Glacier Badge.`, win: `Winter always wins in the end, youngster.` },
+  clair:    { ace: `Rise, {ace}! Show them a dragon's pride!`, last: `A dragon master never bows!`,
+              lose: `...Fine. You win. Take the Rising Badge. But this isn't over!`, win: `As I said. Dragons answer only to the strong.` },
+  harrison: { ace: `Time for my secret weapon. {ace}, let's finish this!`, last: `You're as good as I'd heard. But I'm not out yet!`,
+              lose: `Great battle! Go win the whole thing, for both of us.`, win: `Good battle. Come find me in Hoenn sometime.` },
+  'gary-oak': { ace: `Time for the main event! {ace}, let's go!`, last: `Don't get cocky. I've still got one left!`,
+              lose: `Heh... you really have gotten strong. Go take the title. Smell ya later.`, win: `Still not good enough to beat me. Smell ya later!` },
+  ash:      { ace: `{ace}, I choose you!`, last: `We never give up! Not now, not ever!`,
+              lose: `That was an amazing battle! You're the Silver Conference champion!`, win: `Yeah! We did it, buddy! ...Hey, that was close. Let's battle again sometime!` },
+  'oak-johto': { ace: `And now, a partner I met only once in a lifetime. {ace}, rise!`, last: `Ho ho! You've grown even stronger since Kanto!`,
+              lose: `Splendid! Truly splendid! You belong in the Johto Hall of Fame!`, win: `Ho ho! The rainbow isn't ready to fade just yet. Come back anytime!` },
+  'rocket-kanto': { ace: `It's showtime, {ace}! Fury Swipes, maximum style!`, last: `Jessie! James! We need a new plan, and fast!`,
+              lose: `Looks like Team Rocket's flying off agaaain!`, win: `For once, Team Rocket comes out on top! Somebody take a picture!` },
+  'rocket-johto': { ace: `It's showtime, {ace}! Fury Swipes, maximum style!`, last: `Jessie! James! We need a new plan, and fast!`,
+              lose: `Looks like Team Rocket's flying off agaaain!`, win: `For once, Team Rocket comes out on top! Somebody take a picture!` },
 };
 function leaderLine(leader, moment, vars = {}) {
   const lines = LEADER_LINES[leader.id] || {};
@@ -600,13 +820,14 @@ function leaderLine(leader, moment, vars = {}) {
 }
 
 function getLeader(id) { return ALL_OPPONENTS.find(l => l.id === id) || null; }
-function gymIndex(id) { return GYM_LEADERS.findIndex(l => l.id === id); }
+function gymIndex(id) { return ALL_GYMS.findIndex(l => l.id === id); }
 function sortBadges(badges) { return [...new Set(badges || [])].filter(id => gymIndex(id) >= 0).sort((a, b) => gymIndex(a) - gymIndex(b)); }
 // Gyms open one at a time for a named trainer: beat a leader to unlock the next. Guests can't keep
 // badges, so every gym is open to them as practice.
-function isGymUnlocked(index, badges, isGuest) {
+function isGymUnlocked(o, badges, isGuest) {
+  const gyms = regionOf(o).gyms, index = gyms.indexOf(o);
   if (isGuest || index === 0) return true;
-  return (badges || []).includes(GYM_LEADERS[index - 1].id);
+  return (badges || []).includes(gyms[index - 1].id);
 }
 
 // ===================== DRAFT HELPERS =====================
@@ -658,9 +879,19 @@ function fullyEvolved(p) {
 
 // The League (Elite Four, Gary, Professor Oak) is the endgame, so its pool is dealt fully evolved,
 // minus any species already on that opponent's own team (Gary's Arcanine, Oak's Charizard...).
+// Team Rocket's pool leaves out any line that holds one of their own Pokémon (no second Meowth).
+function lineNames(p) {
+  const names = [p.name];
+  const walk = e => { if (!e) return; for (const f of (e.branch || [e])) { names.push(f.name); walk(f.evolvesTo); } };
+  walk(p.evolvesTo);
+  return names;
+}
 function getGymPool(leader, count = 15) {
   const theirs = new Set([...gymSignatures(leader.id), GYM_ACES[leader.id]].map(p => p.name));
-  const source = opponentKind(leader) === 'gym' ? POKEMON_DB : POKEMON_DB.map(fullyEvolved).filter(p => !theirs.has(p.name));
+  const kind = opponentKind(leader);
+  const source = kind === 'gym' ? POKEMON_DB
+    : kind === 'rocket' ? POKEMON_DB.filter(p => !lineNames(p).some(n => theirs.has(n)))
+    : POKEMON_DB.map(fullyEvolved).filter(p => !theirs.has(p.name));
   const shuffled = shuffle(source);
   const onType = shuffled.filter(p => p.types.includes(leader.type)).slice(0, 3);
   const rest = shuffled.filter(p => !onType.includes(p)).slice(0, count - onType.length);
@@ -756,12 +987,15 @@ function applyGymTraining(p, pct, tag = 'GYM-TRAINED') {
   return { ...p, gymTrained: pct, trainedTag: tag, stats: { hp: Math.round(s.hp * m), atk: Math.round(s.atk * m), def: Math.round(s.def * m), spd: Math.round(s.spd * m) } };
 }
 
-// Once the gym draft is done: the challenger's brought-along ace moves to the back of their team,
-// the leader's drafted picks and signature Pokémon get their gym training, and the leader settles
-// their batting order.
-function finalizeGymRosters(rosters, leader) {
-  const human = [...rosters[0].filter(p => !p.aceOf), ...rosters[0].filter(p => p.aceOf)];
-  const tag = opponentKind(leader) === 'gym' ? 'GYM-TRAINED' : 'LEAGUE-TRAINED';
+// Once the gym draft is done: the challenger's brought-along ace moves to the back of their team
+// (with the Team Rocket bonus on everyone, once it's earned in that region), the leader's drafted
+// picks and signature Pokémon get their training, and the leader settles their batting order.
+function trainingTag(leader) {
+  return { gym: 'GYM-TRAINED', rocket: 'ROCKET-TRAINED' }[opponentKind(leader)] || 'LEAGUE-TRAINED';
+}
+function finalizeGymRosters(rosters, leader, bonusPct = 0) {
+  const human = [...rosters[0].filter(p => !p.aceOf), ...rosters[0].filter(p => p.aceOf)].map(p => applyGymTraining(p, bonusPct, 'ROCKET BONUS'));
+  const tag = trainingTag(leader);
   const cpu = cpuOrderRoster(rosters[1].map(p => (p.aceOf ? p : applyGymTraining(p, leader.trainedPct, tag))), human[0], leader);
   return [human, cpu];
 }
@@ -1428,10 +1662,19 @@ function pickBestVoice(voices) {
 // The opening narration line for a VS Computer battle (shown before the AI intro arrives, and as
 // its fallback).
 function opponentStartLine(o, challenger) {
+  const johto = regionOf(o).id === 'johto';
   switch (opponentKind(o)) {
     case 'elite': return `Elite Four ${o.name} awaits ${challenger} at the Indigo Plateau. Only the strongest trainers go any further!`;
     case 'champion': return `${challenger} climbs the last stairs of the Indigo Plateau. Champion ${o.name} is waiting, and the title is on the line!`;
-    case 'professor': return `In his lab in Pallet Town, Professor Oak sets down his notes and steps up to face ${challenger} in one final battle.`;
+    case 'professor': return johto
+      ? `At the top of the Bell Tower in Ecruteak City, Professor Oak waits beside a partner wreathed in rainbow light. One final battle for ${challenger}!`
+      : `In his lab in Pallet Town, Professor Oak sets down his notes and steps up to face ${challenger} in one final battle.`;
+    case 'conference': return o.round === 'Final'
+      ? `The stadium roars. It all comes down to this: ${challenger} against ${o.name} in the final of the Silver Conference!`
+      : `The ${o.round.toLowerCase()} of the Silver Conference: ${challenger} against ${o.name}, and only one of them moves on!`;
+    case 'rocket': return o.ambushAt
+      ? `On the road to the ${o.ambushAt.city} Gym, ${challenger} walks straight into a trap. Team Rocket bursts out of the bushes!`
+      : `Team Rocket bursts out of nowhere to ambush ${challenger}!`;
     default: return `${o.name}, Leader of the ${o.city} Gym, accepts ${challenger}'s challenge. The ${o.badge} is on the line!`;
   }
 }
@@ -1441,7 +1684,9 @@ function opponentHeading(o) {
   switch (opponentKind(o)) {
     case 'elite': return `ELITE FOUR · ${o.name.toUpperCase()}`;
     case 'champion': return `CHAMPION ${o.name.toUpperCase()}`;
-    case 'professor': return 'PROFESSOR OAK · PALLET TOWN';
+    case 'professor': return regionOf(o).id === 'johto' ? 'PROFESSOR OAK · BELL TOWER' : 'PROFESSOR OAK · PALLET TOWN';
+    case 'conference': return `${o.round.toUpperCase()} · ${o.name.toUpperCase()}`;
+    case 'rocket': return 'TEAM ROCKET · AMBUSH!';
     default: return `${o.name.toUpperCase()} · ${o.city.toUpperCase()} GYM`;
   }
 }
@@ -1450,6 +1695,8 @@ function opponentSubheading(o) {
     case 'elite': return `${o.type.toUpperCase()} MASTER · INDIGO PLATEAU`;
     case 'champion': return 'THE CHAMPIONSHIP IS ON THE LINE';
     case 'professor': return 'THE FINAL BATTLE · UP TO THREE ACES ALLOWED';
+    case 'conference': return o.round === 'Final' ? 'SILVER CONFERENCE · THE TITLE IS ON THE LINE' : 'SILVER CONFERENCE · VICTORY TOURNAMENT';
+    case 'rocket': return o.ambushAt ? `JESSIE, JAMES & MEOWTH · ON THE WAY TO ${o.ambushAt.city.toUpperCase()}` : 'JESSIE, JAMES & MEOWTH';
     default: return `${o.type.toUpperCase()} SPECIALIST · ${o.badge.toUpperCase()} ON THE LINE`;
   }
 }
@@ -1467,7 +1714,13 @@ function gymStoryLine(trainers, gym) {
     case 'champion':
       return `\nThis is the Championship battle at the Indigo Plateau. ${l.name} is the reigning Pokémon League Champion and ${c}'s lifelong rival; ${c} has beaten all eight Gyms and the Elite Four to get here. ${l.name} is saving his ace, ${ace}, for last.\n`;
     case 'professor':
-      return `\nThis is a special final battle in Professor Oak's lab in Pallet Town, where ${c}'s journey began. The new Champion faces the professor himself, who was a great trainer long before he was a researcher. He is saving his ace, the mythical ${ace}, for last.\n`;
+      return regionOf(l).id === 'johto'
+        ? `\nThis is a special final battle at the top of the Bell Tower in Ecruteak City. The new Silver Conference champion faces Professor Oak, who is saving his ace, the legendary ${ace}, for last.\n`
+        : `\nThis is a special final battle in Professor Oak's lab in Pallet Town, where ${c}'s journey began. The new Champion faces the professor himself, who was a great trainer long before he was a researcher. He is saving his ace, the mythical ${ace}, for last.\n`;
+    case 'conference':
+      return `\nThis is the ${l.round.toLowerCase()} of the Silver Conference, Johto's Pokémon League tournament. ${l.name} reached it the hard way (${SILVER_PATHS[l.id].charAt(0).toLowerCase()}${SILVER_PATHS[l.id].slice(1)}) and now faces ${c}. ${l.name} is saving ${l.poss} ace, ${ace}, for last.\n`;
+    case 'rocket':
+      return `\nThis is an ambush, not a Gym battle: Team Rocket (Jessie, James and their talking Meowth) has jumped ${c}${l.ambushAt ? ` on the way to the ${l.ambushAt.city} Gym` : ''}, hoping to steal their Pokémon. Meowth is fighting too, and saving itself for last.\n`;
     default:
       return `\nThis is an official Gym battle at the ${l.city} Gym. ${l.name} is the Gym Leader, a ${l.type}-type specialist, defending the ${l.badge}; ${c} is the challenger. ${l.name} is saving their ace, ${ace}, for last.\n`;
   }
@@ -1557,15 +1810,27 @@ function gymResultLine(trainers, winnerIdx, gym) {
   if (!gym) return '';
   const l = gym.leader, ace = GYM_ACES[l.id].name, challenger = trainers[0].name;
   const kind = opponentKind(l);
+  const johto = regionOf(l).id === 'johto';
+  if (kind === 'rocket') {
+    if (winnerIdx === 0) return `${challenger} sent Team Rocket flying off into the sky${l.ambushAt ? `, and the road to the ${l.ambushAt.city} Gym is clear again` : ''}.`;
+    if (winnerIdx === 1) return `Team Rocket got the better of ${challenger} this time, but ${challenger}'s Pokémon slipped away before they could be stolen.`;
+    return `The scuffle with Team Rocket ended in a stalemate, and Team Rocket fled while they still could.`;
+  }
   if (kind !== 'gym') {
     if (winnerIdx === 0) {
       if (kind === 'elite') return `${challenger} defeated ${l.name} of the Elite Four and moved one step closer to the Champion.`;
       if (kind === 'champion') return `${challenger} defeated ${l.name} and became the new Pokémon League Champion, finally settling their rivalry.`;
-      return `${challenger} defeated Professor Oak in the lab where their journey began, and the professor proudly entered them into the Hall of Fame.`;
+      if (kind === 'conference') return l.round === 'Final'
+        ? `${challenger} beat ${l.name} in the final and won the Silver Conference.`
+        : `${challenger} beat ${l.name} in the ${l.round.toLowerCase()} of the Silver Conference and moved on to the next round.`;
+      return johto
+        ? `${challenger} defeated Professor Oak and his ${ace} at the top of the Bell Tower, and entered the Johto Hall of Fame.`
+        : `${challenger} defeated Professor Oak in the lab where their journey began, and the professor proudly entered them into the Hall of Fame.`;
     }
     if (winnerIdx === 1) {
       if (kind === 'elite') return `${l.name} of the Elite Four held firm; ${challenger} will have to come back stronger.`;
       if (kind === 'champion') return `${l.name} kept his title as Champion; ${challenger} will have to climb the Indigo Plateau again.`;
+      if (kind === 'conference') return `${l.name} won the ${l.round.toLowerCase()}, and ${challenger} is out of the Silver Conference for now.`;
       return `Professor Oak won the day, smiling, and told ${challenger} there is always more to learn.`;
     }
     return `The battle with ${l.name} ended in a draw, so ${challenger} will have to try again.`;
@@ -1761,12 +2026,31 @@ async function recordLeagueWin(trainerName, opponentId) {
   }
 }
 
-// The highest League title a record has earned, for the scoreboard.
-function leagueTitle(record) {
+// Team Rocket wins are per region (the reward is a team bonus in that region). Like badges, they
+// never touch W-L-D or the ELO grade.
+async function recordRocketWin(trainerName, region) {
+  try {
+    const record = await getTrainerRecord(trainerName);
+    const rocket = Array.isArray(record.rocket) ? record.rocket : [];
+    if (rocket.includes(region)) return { ok: true, persisted: true, newWin: false, rocket };
+    record.rocket = REGION_IDS.filter(r => r === region || rocket.includes(r));
+    record.displayName = trainerName.trim();
+    const result = await saveTrainerRecord(trainerName, record);
+    return { ...result, newWin: true, rocket: record.rocket };
+  } catch (e) {
+    return { ok: false, persisted: false, newWin: false, reason: (e && e.message) ? e.message : String(e) };
+  }
+}
+
+// The highest League title a record has earned in each region, for the scoreboard.
+function leagueTitles(record) {
   const w = (record && Array.isArray(record.league)) ? record.league : [];
-  if (w.includes('oak')) return 'HALL OF FAME';
-  if (w.includes('gary')) return 'CHAMPION';
-  return null;
+  const titles = [];
+  if (w.includes('oak')) titles.push('HALL OF FAME');
+  else if (w.includes('gary')) titles.push('CHAMPION');
+  if (w.includes('oak-johto')) titles.push('JOHTO HALL OF FAME');
+  else if (w.includes('ash')) titles.push('SILVER CHAMPION');
+  return titles;
 }
 
 async function fetchLeaderboard() {
@@ -1844,14 +2128,16 @@ function PokemonCard({ pokemon, onClick, interactive = true, selected = false })
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {pokemon.signatureOf && (
             <span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 600, letterSpacing: '0.08em', color: opponentColor(getLeader(pokemon.signatureOf)), border: `1px solid ${opponentColor(getLeader(pokemon.signatureOf))}`, borderRadius: 10, padding: '1px 7px' }}>
-              {['champion', 'professor'].includes(opponentKind(getLeader(pokemon.signatureOf)))
+              {['champion', 'professor', 'conference', 'rocket'].includes(opponentKind(getLeader(pokemon.signatureOf)))
                 ? `${getLeader(pokemon.signatureOf).name.toUpperCase()}'S TEAM`
                 : `${getLeader(pokemon.signatureOf).name.toUpperCase()} EXCLUSIVE`}
             </span>
           )}
           {pokemon.aceOf && (
             <span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 600, letterSpacing: '0.08em', color: COLORS.ink, background: opponentColor(getLeader(pokemon.aceOf)), borderRadius: 10, padding: '2px 8px' }}>
-              ★ {pokemon.earnedAce ? `${getLeader(pokemon.aceOf).badge.toUpperCase()} ACE` : `${getLeader(pokemon.aceOf).name.toUpperCase()}'S ACE`}
+              ★ {pokemon.earnedAce
+                ? (getLeader(pokemon.aceOf).badge ? `${getLeader(pokemon.aceOf).badge.toUpperCase()} ACE` : `${regionOf(getLeader(pokemon.aceOf)).name.toUpperCase()} HALL OF FAME PARTNER`)
+                : `${getLeader(pokemon.aceOf).name.toUpperCase()}'S ACE`}
             </span>
           )}
           {pokemon.gymTrained > 0 && (
@@ -2391,6 +2677,22 @@ function starPath(cx, cy, points, rOuter, rInner, rotation = -Math.PI / 2) {
 }
 const CIRCLE_BODY = 'M50 5 A45 45 0 1 1 49.99 5 Z';
 const CREST_BODY = 'M50 4 L93 33 L78 93 L22 93 L7 33 Z';
+const CONFERENCE_BODY = 'M50 4 L92 16 V50 C92 74 74 90 50 97 C26 90 8 74 8 50 V16 Z';
+// One cell of a flat-topped honeycomb.
+function hexCellPath(cx, cy, r) {
+  const pts = Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 3) * i; return `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`; });
+  return `M${pts.join(' L')} Z`;
+}
+const ROCKET_ART = {
+  light: '#FBD5DC', mid: '#B8304A', dark: '#5E1222', edge: '#3A0A14',
+  body: CIRCLE_BODY,
+  emblem: () => (<>
+    <circle cx="48" cy="54" r="21" fill="#F2C14E" stroke="#8A6A12" strokeWidth="3" />
+    <circle cx="48" cy="54" r="13" fill="none" stroke="#8A6A12" strokeWidth="2" />
+    <path d={starPath(77, 22, 4, 11, 3, 0)} fill="#FFFFFF" />
+    <path d={starPath(22, 26, 4, 6, 2, 0)} fill="#FFFFFF" opacity="0.8" />
+  </>),
+};
 
 const BADGE_ART = {
   // Boulder: a shield with a mountain range
@@ -2546,6 +2848,135 @@ const BADGE_ART = {
       <path d={starPath(50, 50, 5, 17, 7.5)} fill="#D9B54A" stroke="#8A6A12" strokeWidth="2" strokeLinejoin="round" />
     </>),
   },
+  // ---- Johto (original designs, like the Kanto set) ----
+  // Zephyr: a teardrop with a feather riding the wind
+  falkner: {
+    light: '#E8EEFF', mid: '#8FA8E8', dark: '#3D52A0', edge: '#232F63',
+    body: 'M50 4 C68 28 90 40 90 62 A40 34 0 0 1 10 62 C10 40 32 28 50 4 Z',
+    emblem: c => (<>
+      <g fill="none" stroke={c.light} strokeWidth="4.5" strokeLinecap="round" opacity="0.85">
+        <path d="M16 66 Q32 56 48 63 T84 60" />
+        <path d="M22 79 Q38 70 54 77 T82 74" />
+      </g>
+      <path d="M50 20 C62 31 64 45 55 57 L50 64 L45 57 C36 45 38 31 50 20 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M50 26 V66" stroke={c.dark} strokeWidth="2" strokeLinecap="round" />
+    </>),
+  },
+  // Hive: a flat hexagon with a honeycomb and one cell of honey
+  bugsy: {
+    light: '#F2F7C8', mid: '#A3B83A', dark: '#4F5E12', edge: '#2F380A',
+    body: 'M28 8 H72 L94 50 L72 92 H28 L6 50 Z',
+    emblem: c => (<>
+      {[[50, 50], [50, 32.7], [50, 67.3], [65, 41.3], [65, 58.7], [35, 41.3], [35, 58.7]].map(([x, y], i) => (
+        <path key={i} d={hexCellPath(x, y, 9.4)} fill={i === 0 ? '#F5C542' : c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      ))}
+    </>),
+  },
+  // Plain: a heart with a four-point sparkle
+  whitney: {
+    light: '#FFE3EE', mid: '#F08DB4', dark: '#A0406B', edge: '#62203F',
+    body: 'M50 92 C20 70 6 54 6 35 C6 18 18 8 31 8 C40 8 46 13 50 21 C54 13 60 8 69 8 C82 8 94 18 94 35 C94 54 80 70 50 92 Z',
+    emblem: c => (<>
+      <path d={starPath(50, 44, 4, 21, 6.5, 0)} fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="28" cy="30" r="3.5" fill={c.light} />
+      <circle cx="72" cy="60" r="3" fill={c.light} />
+    </>),
+  },
+  // Fog: a medallion with a crescent moon above drifting fog
+  morty: {
+    light: '#E5DDF5', mid: '#8A78B8', dark: '#3D3166', edge: '#241C40',
+    body: CIRCLE_BODY,
+    emblem: c => (<>
+      <path d="M60 14 A25 25 0 1 0 60 64 A19 19 0 1 1 60 14 Z" fill={c.light} />
+      <g fill="none" stroke={c.light} strokeWidth="4.5" strokeLinecap="round" opacity="0.7">
+        <path d="M14 70 Q30 62 46 70 T80 68" />
+        <path d="M22 82 Q38 75 54 82 T88 80" />
+      </g>
+    </>),
+  },
+  // Storm: an octagon with a lightning bolt over a breaking wave
+  chuck: {
+    light: '#FCE1D4', mid: '#C8683E', dark: '#6E2D14', edge: '#43190A',
+    body: 'M32 5 H68 L95 32 V68 L68 95 H32 L5 68 V32 Z',
+    emblem: c => (<>
+      <path d="M0 74 Q18 60 32 70 T62 68 T100 64 V100 H0 Z" fill={c.dark} />
+      <path d="M57 12 L35 48 L49 48 L41 78 L67 38 L53 38 L61 12 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+    </>),
+  },
+  // Mineral: a cut gem with a lighthouse sweeping its beam
+  jasmine: {
+    light: '#F2F5F7', mid: '#A9B7C2', dark: '#4E5D69', edge: '#2C353D',
+    body: 'M50 3 L82 20 L95 50 L82 80 L50 97 L18 80 L5 50 L18 20 Z',
+    emblem: c => (<>
+      <path d="M47 33 L12 22 L12 44 Z" fill="#FFE9A0" opacity="0.75" />
+      <path d="M53 33 L88 22 L88 44 Z" fill="#FFE9A0" opacity="0.75" />
+      <path d="M41 86 L45 40 H55 L59 86 Z" fill={c.dark} />
+      <path d="M43.6 56 H56.4 M42.5 70 H57.5" stroke={c.light} strokeWidth="3" />
+      <rect x="44" y="29" width="12" height="11" fill="#FFD966" stroke={c.dark} strokeWidth="2" />
+      <path d="M41 29 L50 20 L59 29 Z" fill={c.dark} />
+    </>),
+  },
+  // Glacier: a frosted, many-pointed seal with ice peaks
+  pryce: {
+    light: '#EAFBFF', mid: '#8ED3E6', dark: '#2F7C93', edge: '#1A4A59',
+    body: starPath(50, 50, 16, 48, 42),
+    emblem: c => (<>
+      <path d="M12 80 L32 40 L43 55 L58 24 L88 80 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M58 24 L54 50 L62 62 M32 40 L34 60" fill="none" stroke={c.mid} strokeWidth="2.5" strokeLinecap="round" />
+    </>),
+  },
+  // Rising: a flame-shaped crest with three climbing chevrons
+  clair: {
+    light: '#DCE2FF', mid: '#6476E0', dark: '#26307E', edge: '#151B4D',
+    body: 'M50 3 C64 20 86 30 86 58 C86 80 70 96 50 96 C30 96 14 80 14 58 C14 30 36 20 50 3 Z',
+    emblem: c => (<g fill="none" stroke={c.light} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M28 80 L50 62 L72 80" />
+      <path d="M28 62 L50 44 L72 62" opacity="0.85" />
+      <path d="M33 43 L50 29 L67 43" opacity="0.7" />
+    </g>),
+  },
+
+  // ---- the Silver Conference: a shared pennant-shield, each with their own emblem ----
+  harrison: {
+    light: '#FFE6D2', mid: '#E8823F', dark: '#8A3A12', edge: '#55220A',
+    body: CONFERENCE_BODY,
+    emblem: c => <path d="M50 16 C60 32 72 40 68 60 C66 74 58 82 50 82 C42 82 32 74 32 62 C32 50 40 46 42 36 C46 44 48 48 52 50 C54 40 53 28 50 16 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />,
+  },
+  'gary-oak': {
+    light: '#EEE9FF', mid: '#8F7FE0', dark: '#3F3290', edge: '#251C5C',
+    body: CONFERENCE_BODY,
+    emblem: c => (<>
+      <g stroke={c.light} strokeWidth="4" strokeLinecap="round" opacity="0.7">
+        <path d="M22 78 L46 54" /><path d="M30 84 L50 64" /><path d="M16 68 L40 46" />
+      </g>
+      <path d={starPath(60, 40, 5, 19, 8)} fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+    </>),
+  },
+  ash: {
+    light: '#FFE0DA', mid: '#D8443A', dark: '#7A1A14', edge: '#4A0F0B',
+    body: CONFERENCE_BODY,
+    emblem: c => (<>
+      <circle cx="50" cy="50" r="27" fill="none" stroke={c.light} strokeWidth="4" opacity="0.6" />
+      <path d="M56 18 L34 54 L48 54 L42 82 L66 44 L52 44 L60 18 Z" fill="#FFD84A" stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+    </>),
+  },
+  // Professor Oak at the Bell Tower: rainbow arcs and a rainbow feather
+  'oak-johto': {
+    light: '#FFF6D6', mid: '#E6C25A', dark: '#8A6A12', edge: '#55400A',
+    body: CIRCLE_BODY,
+    emblem: () => (<>
+      <g fill="none" strokeWidth="5" strokeLinecap="round">
+        <path d="M18 70 A32 32 0 0 1 82 70" stroke="#E8604A" />
+        <path d="M25 70 A25 25 0 0 1 75 70" stroke="#F5C542" />
+        <path d="M32 70 A18 18 0 0 1 68 70" stroke="#5FB86A" />
+      </g>
+      <path d="M50 30 C59 40 60 54 53 66 L50 74 L47 66 C40 54 41 40 50 30 Z" fill="#FFF6D6" stroke="#8A6A12" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M50 36 V74" stroke="#E8604A" strokeWidth="2" strokeLinecap="round" />
+    </>),
+  },
+  // Team Rocket: a crimson seal with Meowth's lucky coin and the twinkle they leave behind
+  'rocket-kanto': ROCKET_ART,
+  'rocket-johto': ROCKET_ART,
 };
 
 // Stable per-instance id for SVG gradients (several badges share a page, so ids must not collide).
@@ -2603,12 +3034,17 @@ function BadgeMedallion({ leader, earned, size = 30, pop = false }) {
   );
 }
 
-// The scoreboard's row of mini badges.
+// The scoreboard's mini badges: one row per region.
 function BadgeDots({ badges }) {
-  const owned = GYM_LEADERS.filter(l => badges.includes(l.id));
+  const rows = REGION_IDS.map(id => REGIONS[id].gyms.filter(l => badges.includes(l.id))).filter(r => r.length > 0);
+  const total = rows.reduce((n, r) => n + r.length, 0);
   return (
-    <div style={{ display: 'flex', gap: 2, marginTop: 3 }} title={`${owned.length} gym badge${owned.length === 1 ? '' : 's'}`}>
-      {owned.map(l => <BadgeIcon key={l.id} id={l.id} size={12} label={l.badge} />)}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 3 }} title={`${total} gym badge${total === 1 ? '' : 's'}`}>
+      {rows.map((owned, i) => (
+        <div key={i} style={{ display: 'flex', gap: 2 }}>
+          {owned.map(l => <BadgeIcon key={l.id} id={l.id} size={12} label={l.badge} />)}
+        </div>
+      ))}
     </div>
   );
 }
@@ -2654,6 +3090,11 @@ const ARENA_PATTERNS = {
   scales: c => ({ image: svgTile(40, 24, `<path d='M0 24 A20 20 0 0 1 40 24 M-20 12 A20 20 0 0 1 20 12 M20 12 A20 20 0 0 1 60 12' fill='none' stroke='${c}' stroke-width='1.5'/>`), size: '40px 24px' }),
   sparkle: c => ({ image: svgTile(120, 120, `<g fill='${c}'><path d='M20 10 L23 20 L33 23 L23 26 L20 36 L17 26 L7 23 L17 20 Z'/><path d='M88 70 L90 77 L97 79 L90 81 L88 88 L86 81 L79 79 L86 77 Z'/><path d='M60 30 L61 34 L65 35 L61 36 L60 40 L59 36 L55 35 L59 34 Z'/></g>`), size: '120px 120px', anim: 'arenaTwinkle 3s ease-in-out infinite' }),
   grid: c => ({ image: `linear-gradient(${c} 1px, transparent 1px), linear-gradient(90deg, ${c} 1px, transparent 1px)`, size: '24px 24px' }),
+  wind: c => ({ image: svgTile(160, 80, `<g fill='none' stroke='${c}' stroke-width='2' stroke-linecap='round'><path d='M8 20 Q48 6 88 20 T150 16'/><path d='M30 52 Q70 38 110 52'/><path d='M104 70 Q130 60 156 68'/></g>`), size: '160px 80px', anim: 'arenaWind 8s linear infinite' }),
+  honeycomb: c => ({ image: svgTile(36, 20.78, `<path d='M0 10.39 H6 L12 0 H24 L30 10.39 H36 M6 10.39 L12 20.78 H24 L30 10.39' fill='none' stroke='${c}' stroke-width='1.5'/>`), size: '36px 20.78px' }),
+  dots: c => ({ image: `radial-gradient(${c} 2.5px, transparent 3px)`, size: '22px 22px', anim: 'arenaPulse 3s ease-in-out infinite' }),
+  plates: c => ({ image: svgTile(48, 48, `<rect x='1' y='1' width='46' height='46' fill='none' stroke='${c}' stroke-width='1.5'/><g fill='${c}'><circle cx='6' cy='6' r='1.6'/><circle cx='42' cy='6' r='1.6'/><circle cx='6' cy='42' r='1.6'/><circle cx='42' cy='42' r='1.6'/></g>`), size: '48px 48px' }),
+  rays: c => ({ image: `repeating-conic-gradient(from 0deg at 50% 18%, ${c} 0deg 4deg, transparent 4deg 16deg)`, size: 'auto', anim: 'arenaPulse 3.2s ease-in-out infinite' }),
 };
 // Each opponent's arena: a pattern in their color, over a base tint (the League has its own).
 const ARENA_THEMES = {
@@ -2662,6 +3103,12 @@ const ARENA_THEMES = {
   lorelei: { pattern: 'snow', base: '#1B2036', strength: 0.35 }, bruno: { pattern: 'speedlines', base: '#1B2036', strength: 0.08 },
   agatha: { pattern: 'haze', base: '#1B2036', strength: 0.2 }, lance: { pattern: 'scales', base: '#1B2036' },
   gary: { pattern: 'sparkle', base: '#262012', strength: 0.16 }, oak: { pattern: 'grid', base: '#26241F', strength: 0.06 },
+  falkner: { pattern: 'wind', strength: 0.16 }, bugsy: { pattern: 'honeycomb', strength: 0.14 }, whitney: { pattern: 'dots', strength: 0.14 },
+  morty: { pattern: 'haze', base: '#1E1A26', strength: 0.2 }, chuck: { pattern: 'speedlines', strength: 0.08 }, jasmine: { pattern: 'plates', strength: 0.14 },
+  pryce: { pattern: 'snow', strength: 0.32 }, clair: { pattern: 'scales' },
+  harrison: { pattern: 'embers', base: '#24170F', strength: 0.3 }, 'gary-oak': { pattern: 'sparkle', base: '#1C1A2A', strength: 0.16 },
+  ash: { pattern: 'speedlines', base: '#24120F', strength: 0.08 }, 'oak-johto': { pattern: 'rays', base: '#26221A', strength: 0.08 },
+  'rocket-kanto': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 }, 'rocket-johto': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
 };
 function arenaLayers(leader) {
   const theme = ARENA_THEMES[leader.id] || { pattern: 'grid' };
@@ -2690,9 +3137,14 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
   const fg = readableOn(color);
   const { p } = arenaLayers(leader);
   const kind = opponentKind(leader);
-  const title = { gym: 'GYM LEADER', elite: 'ELITE FOUR', champion: 'CHAMPION', professor: 'POKÉMON PROFESSOR' }[kind];
-  const venue = kind === 'gym' ? `${leader.city} Gym` : kind === 'professor' ? 'Pallet Town' : 'Indigo Plateau';
-  const stake = kind === 'gym' ? `the ${leader.badge}` : kind === 'elite' ? 'the road to the Champion' : kind === 'champion' ? 'the Championship' : 'the final battle';
+  const johto = regionOf(leader).id === 'johto';
+  const title = { gym: 'GYM LEADER', elite: 'ELITE FOUR', champion: 'CHAMPION', professor: 'POKÉMON PROFESSOR', rocket: 'AMBUSH!' }[kind]
+    || (kind === 'conference' ? leader.round.toUpperCase() : '');
+  const venue = kind === 'gym' ? `${leader.city} Gym` : kind === 'professor' ? (johto ? 'Bell Tower' : 'Pallet Town')
+    : kind === 'conference' ? 'Silver Conference' : kind === 'rocket' ? (leader.ambushAt ? `Road to ${leader.ambushAt.city}` : 'Out of nowhere') : 'Indigo Plateau';
+  const stake = kind === 'gym' ? `the ${leader.badge}` : kind === 'elite' ? 'the road to the Champion' : kind === 'champion' ? 'the Championship'
+    : kind === 'conference' ? (leader.round === 'Final' ? 'the Silver Conference title' : `the ${leader.round.toLowerCase()}`)
+    : kind === 'rocket' ? 'your Pokémon' : 'the final battle';
   return (
     <div role="dialog" aria-label={`${leader.name} versus ${trainers[0].name}`} style={{ position: 'fixed', inset: 0, zIndex: 60, background: COLORS.ink, overflowY: 'auto' }}>
       <div style={{ minHeight: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column' }}>
@@ -2956,14 +3408,14 @@ function Leaderboard({ data, onRefresh }) {
               <div style={{ fontFamily: FONT_MONO, color: COLORS.ash, fontSize: 11 }}>{i + 1}</div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.displayName}</div>
-                {((Array.isArray(r.badges) && r.badges.length > 0) || leagueTitle(r)) && (
+                {((Array.isArray(r.badges) && r.badges.length > 0) || leagueTitles(r).length > 0) && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 }}>
                     {Array.isArray(r.badges) && r.badges.length > 0 && <BadgeDots badges={r.badges} />}
-                    {leagueTitle(r) && (
-                      <span style={{ fontFamily: FONT_MONO, fontSize: 8, fontWeight: 600, letterSpacing: '0.08em', color: COLORS.ink, background: '#D9B54A', borderRadius: 8, padding: '1px 5px', marginTop: 3, whiteSpace: 'nowrap' }}>
-                        ★ {leagueTitle(r)}
+                    {leagueTitles(r).map(t => (
+                      <span key={t} style={{ fontFamily: FONT_MONO, fontSize: 8, fontWeight: 600, letterSpacing: '0.08em', color: COLORS.ink, background: '#D9B54A', borderRadius: 8, padding: '1px 5px', marginTop: 3, whiteSpace: 'nowrap' }}>
+                        ★ {t}
                       </span>
-                    )}
+                    ))}
                   </div>
                 )}
               </div>
@@ -3026,7 +3478,7 @@ function TitleScreen({ onStart, onStartCpu }) {
           }}
         >
           <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>VS COMPUTER</span>
-          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.jadeBright, letterSpacing: '0.12em' }}>GYM CHALLENGE · 8 BADGES</span>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.jadeBright, letterSpacing: '0.12em' }}>GYM CHALLENGE · KANTO &amp; JOHTO</span>
         </button>
       </div>
 
@@ -3078,7 +3530,7 @@ function VsSetupScreen({ onContinue, onBack }) {
           GYM CHALLENGE
         </div>
         <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, marginTop: 10, letterSpacing: '0.12em' }}>
-          EIGHT KANTO LEADERS · EIGHT BADGES
+          KANTO &amp; JOHTO · SIXTEEN BADGES
         </div>
       </div>
       <div style={{ width: '100%', maxWidth: 340, display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -3126,9 +3578,87 @@ function OpponentRow({ o, label, sub, tag, open, beaten, selected, disabled, onS
   );
 }
 
-function GymHubScreen({ challenger, onChallenge, onBack }) {
+// The Silver Conference's Victory Tournament, drawn as a three-round bracket. A round's matchups appear
+// once the challenger reaches it, and the other results in that round appear once they've won theirs.
+function bracketName(slot, challengerName) {
+  if (slot === 'you') return challengerName;
+  const o = getLeader(slot);
+  return o ? o.name : slot;
+}
+function SilverBracket({ challengerName, league }) {
+  const reached = SILVER_CONFERENCE.filter(o => o.kind === 'conference' && league.includes(o.id)).length;
+  const youColor = COLORS.jadeBright;
+  const box = (m, r, k) => {
+    const shown = r <= reached;
+    const done = r < reached;
+    const isYours = m[0] === 'you';
+    const winner = isYours ? (done ? 'you' : null) : (done ? m[2] || m[0] : null);
+    const next = isYours && r === reached;
+    return (
+      <div key={k} style={{
+        boxSizing: 'border-box', borderRadius: 4, padding: '3px 6px', minWidth: 0,
+        background: next ? hexA(COLORS.jade, 0.25) : COLORS.panel,
+        border: `1px solid ${next ? youColor : COLORS.hairline}`,
+      }}>
+        {m.slice(0, 2).map((slot, i) => {
+          const name = shown ? bracketName(slot, challengerName) : '?';
+          const won = winner === slot, lost = winner && !won;
+          return (
+            <div key={i} style={{
+              display: 'flex', alignItems: 'center', gap: 3, fontFamily: FONT_BODY, fontSize: 10.5, lineHeight: '16px',
+              color: slot === 'you' && shown ? youColor : lost ? COLORS.ash : COLORS.paper, fontWeight: won || (slot === 'you' && shown) ? 600 : 400,
+              textDecoration: lost ? 'line-through' : 'none', opacity: lost ? 0.6 : 1,
+            }}>
+              <span style={{ minWidth: 0, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+              {won && <span style={{ fontFamily: FONT_MONO, fontSize: 8, color: youColor }}>✓</span>}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+  return (
+    <div style={{ background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '10px 8px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+        {SILVER_BRACKET.map((round, r) => (
+          <div key={round.label} style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.12em', color: COLORS.ash, textAlign: 'center', marginBottom: 5 }}>{round.label}</div>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', gap: 5 }}>
+              {round.matches.map((m, k) => box(m, r, k))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: 8, textAlign: 'center', fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', color: reached >= 3 ? '#D9B54A' : COLORS.ash }}>
+        {reached >= 3 ? `★ CHAMPION: ${challengerName.toUpperCase()} ★` : 'CHAMPION: ?'}
+      </div>
+    </div>
+  );
+}
+
+function RegionTabs({ region, onRegion, counts }) {
+  return (
+    <div role="tablist" aria-label="Region" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 14 }}>
+      {REGION_IDS.map(id => {
+        const active = id === region;
+        return (
+          <button key={id} role="tab" aria-selected={active} onClick={() => onRegion(id)} style={{
+            background: active ? '#33413C' : COLORS.panel, color: active ? COLORS.paper : COLORS.ash,
+            border: `${active ? 2 : 1}px solid ${active ? COLORS.jadeBright : COLORS.hairline}`, borderRadius: 4,
+            padding: active ? '7px 8px' : '8px 9px', cursor: 'pointer', display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8,
+          }}>
+            <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 17, letterSpacing: '0.04em' }}>{REGIONS[id].name.toUpperCase()}</span>
+            {counts && <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: active ? COLORS.jadeBright : COLORS.ash }}>{counts[id]}/8</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
   const isGuest = challenger.isGuest;
-  const [progress, setProgress] = useState(isGuest ? { badges: [], league: [] } : null);
+  const [progress, setProgress] = useState(isGuest ? { badges: [], league: [], rocket: [] } : null);
   const [selectedId, setSelectedId] = useState(null);
   const [aceIds, setAceIds] = useState([]);
 
@@ -3138,6 +3668,7 @@ function GymHubScreen({ challenger, onChallenge, onBack }) {
     const merge = (r) => ({
       badges: sortBadges([...(Array.isArray(r.badges) ? r.badges : []), ...(challenger.badges || [])]),
       league: sortLeague([...(Array.isArray(r.league) ? r.league : []), ...(challenger.league || [])]),
+      rocket: REGION_IDS.filter(id => [...(Array.isArray(r.rocket) ? r.rocket : []), ...(challenger.rocket || [])].includes(id)),
     });
     getTrainerRecord(challenger.name)
       .then(r => { if (!cancelled) setProgress(merge(r)); })
@@ -3146,32 +3677,40 @@ function GymHubScreen({ challenger, onChallenge, onBack }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const R = REGIONS[region];
   const ready = progress !== null;
   const earned = ready ? progress.badges : [];
   const league = ready ? progress.league : [];
-  const leagueShown = LEAGUE.filter(o => isLeagueVisible(o, earned, league, isGuest));
+  const rocketWon = ready && progress.rocket.includes(region);
+  const leagueShown = R.league.filter(o => isLeagueVisible(o, earned, league, isGuest));
   const isGym = (o) => opponentKind(o) === 'gym';
-  const isOpen = (o) => (isGym(o) ? isGymUnlocked(gymIndex(o.id), earned, isGuest) : isLeagueUnlocked(o, earned, league, isGuest));
+  const isOpen = (o) => (isGym(o) ? isGymUnlocked(o, earned, isGuest) : isLeagueUnlocked(o, earned, league, isGuest));
   const isBeaten = (o) => (isGym(o) ? earned.includes(o.id) : league.includes(o.id));
-  const shown = [...GYM_LEADERS, ...leagueShown];
+  const shown = [...R.gyms, ...leagueShown];
   const next = shown.find(o => isOpen(o) && !isBeaten(o));
   const activeId = selectedId && shown.some(o => o.id === selectedId) ? selectedId : (next || shown[shown.length - 1]).id;
   const leader = getLeader(activeId);
   const unlocked = isOpen(leader);
   const maxAces = opponentMaxAces(leader);
-  const earnedLeaders = isGuest ? [] : GYM_LEADERS.filter(l => earned.includes(l.id));
-  const chosen = aceIds.filter(id => id !== activeId && earned.includes(id)).slice(0, maxAces);
+  const aceChoices = isGuest ? [] : availableAceIds(region, earned, league);
+  const chosen = aceIds.filter(id => id !== activeId && aceChoices.includes(id)).slice(0, maxAces);
   const toggleAce = (id) => {
     if (chosen.includes(id)) setAceIds(chosen.filter(x => x !== id));
     else if (maxAces === 1) setAceIds([id]);
     else if (chosen.length < maxAces) setAceIds([...chosen, id]);
   };
-  const title = league.includes('oak') ? ' · HALL OF FAME' : league.includes('gary') ? ' · CHAMPION' : '';
+  const counts = Object.fromEntries(REGION_IDS.map(id => [id, REGIONS[id].gyms.filter(l => earned.includes(l.id)).length]));
+  const titles = leagueTitles({ league }).filter(t => (region === 'johto') === /JOHTO|SILVER/.test(t));
   const leagueRowInfo = (o) => {
     if (o.kind === 'elite') return { label: `E${ELITE_FOUR_IDS.indexOf(o.id) + 1}`, tag: o.type.toUpperCase(), sub: 'Elite Four · Indigo Plateau' };
     if (o.kind === 'champion') return { label: '★', tag: 'CHAMPION', sub: 'Pokémon League Champion · Indigo Plateau' };
+    if (o.kind === 'conference') return { label: { Quarterfinal: 'QF', Semifinal: 'SF', Final: 'F' }[o.round], tag: o.round.toUpperCase(), sub: SILVER_PATHS[o.id] };
+    if (region === 'johto') return { label: '✦', tag: 'FINAL BATTLE', sub: 'Bell Tower · Ecruteak City' };
     return { label: '✦', tag: 'FINAL BATTLE', sub: 'Professor Oak’s Lab · Pallet Town' };
   };
+  const partner = GYM_ACES[R.partnerFrom];
+  const otherRegion = REGIONS[regionOf(getLeader(R.partnerFrom)).id].name;
+  const aceLabel = (id) => (id === R.partnerFrom ? `${GYM_ACES[id].name} ✦` : GYM_ACES[id].name);
   const aceNote = chosen.length > 0
     ? `${chosen.map(id => GYM_ACES[id].name).join(', ')} ${chosen.length === 1 ? 'takes one' : `take ${chosen.length}`} of your six slots, so you'll draft ${GYM_CHALLENGER_TEAM_SIZE - chosen.length}.`
     : maxAces > 1 ? 'Professor Oak lets you bring up to three of your aces. Each one takes one of your six slots.'
@@ -3185,11 +3724,12 @@ function GymHubScreen({ challenger, onChallenge, onBack }) {
       </button>
       <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 30, color: COLORS.paper, lineHeight: 1 }}>GYM CHALLENGE</div>
       <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: isGuest ? COLORS.hpMid : COLORS.jadeBright, letterSpacing: '0.1em', marginTop: 6 }}>
-        {isGuest ? 'GUEST · PRACTICE MODE · NOTHING IS SAVED' : `${challenger.name.toUpperCase()} · ${ready ? earned.length : '–'}/8 BADGES${title}`}
+        {isGuest ? 'GUEST · PRACTICE MODE · NOTHING IS SAVED' : `${challenger.name.toUpperCase()} · ${ready ? counts[region] : '–'}/8 ${R.name.toUpperCase()} BADGES${titles.length ? ` · ${titles[0]}` : ''}`}
       </div>
+      <RegionTabs region={region} onRegion={(id) => { setSelectedId(null); setAceIds([]); onRegion(id); }} counts={ready && !isGuest ? counts : null} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 2, margin: '14px 0 14px', padding: '10px 6px', background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4 }}>
-        {GYM_LEADERS.map(l => (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 2, margin: '10px 0 14px', padding: '10px 6px', background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4 }}>
+        {R.gyms.map(l => (
           <div key={l.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, minWidth: 0 }}>
             <BadgeMedallion leader={l} earned={earned.includes(l.id)} size={34} />
             <div style={{ fontFamily: FONT_MONO, fontSize: 7, color: earned.includes(l.id) ? COLORS.paper : COLORS.ash, letterSpacing: '0.02em' }}>
@@ -3199,8 +3739,17 @@ function GymHubScreen({ challenger, onChallenge, onBack }) {
         ))}
       </div>
 
+      {rocketWon && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, padding: '8px 12px', background: hexA(TEAM_ROCKET[0].color, 0.16), border: `1px solid ${hexA(TEAM_ROCKET[0].color, 0.7)}`, borderRadius: 4 }}>
+          <BadgeIcon id={R.rocket} size={26} label="Team Rocket" />
+          <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.paper, letterSpacing: '0.04em', lineHeight: 1.45 }}>
+            TEAM ROCKET BEATEN · +{ROCKET_BONUS_PCT}% TO EVERY STAT ON YOUR TEAM IN {R.name.toUpperCase()}
+          </div>
+        </div>
+      )}
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {GYM_LEADERS.map((l, i) => (
+        {R.gyms.map((l, i) => (
           <OpponentRow key={l.id} o={l} label={String(i + 1)} tag={l.type.toUpperCase()} sub={`${l.city} · ${l.badge}`}
             open={isOpen(l)} beaten={isBeaten(l)} selected={l.id === activeId} disabled={!isOpen(l) || !ready} onSelect={() => setSelectedId(l.id)} />
         ))}
@@ -3209,11 +3758,16 @@ function GymHubScreen({ challenger, onChallenge, onBack }) {
       {leagueShown.length > 0 && (
         <>
           <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: '#D9B54A', letterSpacing: '0.15em', margin: '18px 0 8px', textAlign: 'center' }}>
-            ★ THE POKÉMON LEAGUE ★
+            ★ {R.leagueName} ★
           </div>
           <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash, textAlign: 'center', margin: '-2px 0 8px' }}>
-            League drafts use fully evolved Pokémon.
+            {region === 'johto' ? 'The Victory Tournament. Drafts use fully evolved Pokémon.' : 'League drafts use fully evolved Pokémon.'}
           </div>
+          {region === 'johto' && (
+            <div style={{ marginBottom: 8 }}>
+              <SilverBracket challengerName={challenger.name} league={league} />
+            </div>
+          )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {leagueShown.map(o => {
               const info = leagueRowInfo(o);
@@ -3231,7 +3785,7 @@ function GymHubScreen({ challenger, onChallenge, onBack }) {
           “{leader.taunt}” <span style={{ fontStyle: 'normal', color: COLORS.ash }}>— {leader.name}</span>
         </div>
         <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, marginTop: 8, letterSpacing: '0.05em' }}>
-          ACE: {GYM_ACES[leader.id].name.toUpperCase()} · FIELDS {gymTeamSize(leader) === 6 ? 'SIX' : 'THREE'} POKÉMON{leader.trainedPct > 0 ? ` · ${isGym(leader) ? 'GYM' : 'LEAGUE'}-TRAINED +${leader.trainedPct}%` : ''}
+          ACE: {GYM_ACES[leader.id].name.toUpperCase()} · FIELDS {gymTeamSize(leader) === 6 ? 'SIX' : 'THREE'} POKÉMON{leader.trainedPct > 0 ? ` · ${trainingTag(leader)} +${leader.trainedPct}%` : ''}
         </div>
       </div>
 
@@ -3240,20 +3794,23 @@ function GymHubScreen({ challenger, onChallenge, onBack }) {
           <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, letterSpacing: '0.1em', marginBottom: 8 }}>
             {maxAces > 1 ? `BRING UP TO ${maxAces} ACES` : 'BRING AN ACE'}
           </div>
-          {earnedLeaders.length === 0 ? (
+          {aceChoices.length === 0 ? (
             <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash, lineHeight: 1.5 }}>
-              Beat a Gym Leader to earn their badge and their ace. You can bring one ace into any VS Computer battle.
+              Beat a Gym Leader to earn their badge and their ace. You can bring one ace into any {R.name} battle. Win {otherRegion}'s Hall of Fame and {partner.name} joins your {R.name} aces too.
             </div>
           ) : (
             <>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 <AceChip label="None" active={chosen.length === 0} onClick={() => setAceIds([])} />
-                {earnedLeaders.map(l => (
-                  <AceChip key={l.id} label={GYM_ACES[l.id].name} color={opponentColor(l)} active={chosen.includes(l.id)}
-                    disabled={l.id === activeId || (!chosen.includes(l.id) && maxAces > 1 && chosen.length >= maxAces)} onClick={() => toggleAce(l.id)} />
+                {aceChoices.map(id => (
+                  <AceChip key={id} label={aceLabel(id)} color={opponentColor(getLeader(id))} active={chosen.includes(id)}
+                    disabled={id === activeId || (!chosen.includes(id) && maxAces > 1 && chosen.length >= maxAces)} onClick={() => toggleAce(id)} />
                 ))}
               </div>
               <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 8, lineHeight: 1.45 }}>{aceNote}</div>
+              {aceChoices.includes(R.partnerFrom) && (
+                <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 4, lineHeight: 1.45 }}>✦ {partner.name} is your partner from {otherRegion}'s Hall of Fame.</div>
+              )}
             </>
           )}
         </div>
@@ -3262,7 +3819,7 @@ function GymHubScreen({ challenger, onChallenge, onBack }) {
       <div style={{ position: 'sticky', bottom: 0, background: COLORS.ink, padding: '14px 0 20px', marginTop: 'auto' }}>
         <button
           disabled={!ready || !unlocked}
-          onClick={() => onChallenge(activeId, chosen)}
+          onClick={() => onChallenge(activeId, chosen, rocketWon)}
           style={{
             width: '100%', background: COLORS.jade, color: COLORS.paper, border: 'none', borderRadius: 4, padding: '14px',
             fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 18, letterSpacing: '0.05em', cursor: ready && unlocked ? 'pointer' : 'default',
@@ -3379,7 +3936,7 @@ function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLa
       <button onClick={onReset} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: 0, marginBottom: 20 }}>
         &larr; {backLabel}
       </button>
-      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 30, color: COLORS.paper, marginBottom: gym ? 16 : 28 }}>{gym ? ({ elite: 'ELITE FOUR', champion: 'CHAMPIONSHIP', professor: 'FINAL BATTLE' }[opponentKind(gym)] || 'GYM BATTLE') : 'TEAMS SET'}</div>
+      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 30, color: COLORS.paper, marginBottom: gym ? 16 : 28 }}>{gym ? ({ elite: 'ELITE FOUR', champion: 'CHAMPIONSHIP', professor: 'FINAL BATTLE', rocket: 'TEAM ROCKET!' }[opponentKind(gym)] || (opponentKind(gym) === 'conference' ? gym.round.toUpperCase() : 'GYM BATTLE')) : 'TEAMS SET'}</div>
       {gym && (
         <div style={{ width: '100%', maxWidth: 460, marginBottom: 28, background: COLORS.panel, border: `1px solid ${opponentColor(gym)}`, borderRadius: 4, padding: '14px 16px', boxSizing: 'border-box' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
@@ -3391,7 +3948,9 @@ function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLa
           </div>
           <div style={{ fontFamily: FONT_BODY, fontSize: 14, fontStyle: 'italic', color: COLORS.paper, lineHeight: 1.5 }}>“{gym.taunt}”</div>
           <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, marginTop: 10, lineHeight: 1.4 }}>
-            {gymTeamSize(gym) === 3
+            {opponentKind(gym) === 'rocket'
+              ? `Team Rocket fields five against your six: two they swiped from the pool, Jessie's and James's own Pokémon, and Meowth.`
+              : gymTeamSize(gym) === 3
               ? `${gym.name} fields three Pokémon against your six: two drafted, plus their ace.`
               : opponentKind(gym) === 'gym'
                 ? `${gym.name} fields a full six against your six: two drafted, three gym exclusives, and their ace.`
@@ -3399,7 +3958,12 @@ function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLa
           </div>
           {gym.trainedPct > 0 && (
             <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.hpMid, marginTop: 10, lineHeight: 1.4 }}>
-              {gym.name}'s team is {opponentKind(gym) === 'gym' ? 'gym' : 'league'}-trained: +{gym.trainedPct}% to every stat on everyone but the ace.
+              {gym.name}'s team is {trainingTag(gym).toLowerCase()}: +{gym.trainedPct}% to every stat on everyone but the ace.
+            </div>
+          )}
+          {rosters[0].some(p => p.trainedTag === 'ROCKET BONUS') && (
+            <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, marginTop: 6, lineHeight: 1.4 }}>
+              Your Team Rocket bonus is active: +{ROCKET_BONUS_PCT}% to every stat on your whole team.
             </div>
           )}
         </div>
@@ -3435,7 +3999,7 @@ function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLa
           cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10,
         }}
       >
-        <Swords size={18} /> {gym ? (opponentKind(gym) === 'gym' ? 'BEGIN GYM BATTLE' : 'BEGIN LEAGUE BATTLE') : 'BEGIN BATTLE'}
+        <Swords size={18} /> {gym ? ({ gym: 'BEGIN GYM BATTLE', rocket: 'FIGHT TEAM ROCKET', conference: 'BEGIN CONFERENCE BATTLE' }[opponentKind(gym)] || 'BEGIN LEAGUE BATTLE') : 'BEGIN BATTLE'}
       </button>
     </div>
   );
@@ -3445,21 +4009,38 @@ function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLa
 // the Hall of Fame (Professor Oak) -- or the opponent holding firm.
 function leagueResultText(l, result) {
   const kind = opponentKind(l);
+  const johto = regionOf(l).id === 'johto';
+  const final = kind === 'conference' && l.round === 'Final';
   if (!result.won) {
-    const title = kind === 'champion' ? `${l.name.toUpperCase()} KEEPS THE TITLE` : `${l.name.toUpperCase()} WINS THIS ONE`;
+    const title = kind === 'champion' ? `${l.name.toUpperCase()} KEEPS THE TITLE`
+      : kind === 'conference' ? `${l.name.toUpperCase()} WINS THE ${l.round.toUpperCase()}` : `${l.name.toUpperCase()} WINS THIS ONE`;
     return { title, body: 'Rework your draft and try again. League losses never count against your scoreboard record.', earned: false };
   }
-  if (result.saving) return { title: kind === 'professor' ? 'HALL OF FAME!' : kind === 'champion' ? 'YOU ARE THE CHAMPION!' : `${l.name.toUpperCase()} DEFEATED!`, body: 'Saving your progress…', earned: true };
+  const winTitle = kind === 'professor' ? (johto ? 'JOHTO HALL OF FAME!' : 'HALL OF FAME!')
+    : kind === 'champion' ? 'YOU ARE THE CHAMPION!' : final ? 'SILVER CONFERENCE CHAMPION!' : `${l.name.toUpperCase()} DEFEATED!`;
+  if (result.saving) return { title: winTitle, body: 'Saving your progress…', earned: true };
   const again = result.newWin === false && result.ok;
   if (kind === 'elite') {
     const i = ELITE_FOUR_IDS.indexOf(l.id);
     const nextUp = i < ELITE_FOUR_IDS.length - 1 ? `Next up: Elite Four ${getLeader(ELITE_FOUR_IDS[i + 1]).name}.` : 'All four of the Elite Four are down. The Champion is waiting.';
-    return { title: `${l.name.toUpperCase()} DEFEATED!`, body: again ? `You've beaten ${l.name} before. ${nextUp}` : nextUp, earned: true };
+    return { title: winTitle, body: again ? `You've beaten ${l.name} before. ${nextUp}` : nextUp, earned: true };
   }
   if (kind === 'champion') {
-    return { title: 'YOU ARE THE CHAMPION!', body: again ? `You've beaten ${l.name} before, and the title is still yours.` : `You beat ${l.name} and took his title. Professor Oak would like a word: one last battle waits in Pallet Town.`, earned: true };
+    return { title: winTitle, body: again ? `You've beaten ${l.name} before, and the title is still yours.` : `You beat ${l.name} and took his title. Professor Oak would like a word: one last battle waits in Pallet Town.`, earned: true };
   }
-  return { title: 'HALL OF FAME!', body: again ? 'You beat Professor Oak again. Your place in the Hall of Fame is secure.' : 'Professor Oak proudly enters you into the Hall of Fame. Your journey is complete.', earned: true };
+  if (kind === 'conference') {
+    const next = SILVER_CONFERENCE[SILVER_CONFERENCE.indexOf(l) + 1];
+    const nextUp = final
+      ? 'Professor Oak would like one more battle, at the top of the Bell Tower in Ecruteak City.'
+      : `On to the ${next.round.toLowerCase()}: ${next.name} is waiting.`;
+    if (final) return { title: winTitle, body: again ? `You've beaten ${l.name} before, and the Silver Conference is still yours.` : `You beat ${l.name} and won the Silver Conference! ${nextUp}`, earned: true };
+    return { title: winTitle, body: again ? `You've beaten ${l.name} before. ${nextUp}` : nextUp, earned: true };
+  }
+  const partner = GYM_ACES[johto ? 'oak-johto' : 'oak'].name;
+  const other = johto ? 'Kanto' : 'Johto';
+  return johto
+    ? { title: winTitle, body: again ? 'You beat Professor Oak again. Your place in the Johto Hall of Fame is secure.' : `Professor Oak enters you into the Johto Hall of Fame. ${partner} now joins your aces in ${other}.`, earned: true }
+    : { title: winTitle, body: again ? 'You beat Professor Oak again. Your place in the Hall of Fame is secure.' : `Professor Oak proudly enters you into the Hall of Fame. ${partner} now joins your aces in ${other}.`, earned: true };
 }
 
 // What a finished gym battle means: badge earned (plus the ace that comes with it), badge already
@@ -3469,7 +4050,25 @@ function GymResultPanel({ gym, result }) {
   const l = gym.leader;
   const ace = GYM_ACES[l.id];
   let title, body, earned = false, note = null;
-  if (opponentKind(l) !== 'gym') {
+  const region = regionOf(l).name;
+  if (opponentKind(l) === 'rocket') {
+    const gymStill = l.ambushAt ? ` The ${l.ambushAt.city} Gym is still waiting.` : '';
+    if (!result.won) {
+      title = 'TEAM ROCKET GOT AWAY';
+      body = `They'll be back, they always are.${gymStill}`;
+    } else {
+      title = 'TEAM ROCKET IS FLYING OFF AGAIN!';
+      earned = true;
+      if (result.guest) body = `Guests can't keep rewards. Play with a trainer name to earn the Team Rocket bonus: +${ROCKET_BONUS_PCT}% to every stat on your team in ${region}.`;
+      else if (result.saving) body = 'Saving your reward…';
+      else if (result.newWin === false && result.ok) body = `You've beaten them in ${region} before, so your +${ROCKET_BONUS_PCT}% team bonus is already in place.${gymStill}`;
+      else {
+        body = `Reward: every Pokémon on your team gets +${ROCKET_BONUS_PCT}% to every stat in ${region} from now on, aces included.${gymStill}`;
+        if (!result.ok) note = `Couldn't save the reward (${result.reason}).`;
+        else if (!result.persisted) note = `Saved for this session only (${result.reason}).`;
+      }
+    }
+  } else if (opponentKind(l) !== 'gym') {
     ({ title, body, earned } = leagueResultText(l, result));
     if (result.won && !result.saving && !result.ok) note = `Couldn't save your progress (${result.reason}).`;
     else if (result.won && !result.saving && result.persisted === false) note = `Saved for this session only (${result.reason}).`;
@@ -3485,11 +4084,11 @@ function GymResultPanel({ gym, result }) {
     earned = true;
   } else if (result.newBadge === false && result.ok) {
     title = `${l.badge.toUpperCase()} ALREADY IN YOUR CASE`;
-    body = `You've beaten ${l.name} before. ${ace.name} is still yours to bring into any VS Computer battle.`;
+    body = `You've beaten ${l.name} before. ${ace.name} is still yours to bring into any ${region} battle.`;
     earned = true;
   } else {
     title = `${l.badge.toUpperCase()} EARNED!`;
-    body = `${l.name} entrusts you with ${ace.name}. Bring it into any VS Computer battle from the gym menu. It can't be used in 2-player drafts.`;
+    body = `${l.name} entrusts you with ${ace.name}. Bring it into any ${region} battle from the gym menu. It can't be used in 2-player drafts.`;
     earned = true;
     if (!result.ok) note = `Couldn't save the badge (${result.reason}).`;
     else if (!result.persisted) note = `Saved for this session only (${result.reason}).`;
@@ -3511,8 +4110,8 @@ function GymResultPanel({ gym, result }) {
 // ===================== BATTLE MUSIC =====================
 // Original chiptune battle loops in the spirit of classic handheld battle themes, synthesized live
 // with Web Audio: a pulse-wave lead and harmony, a triangle bass and noise drums. No audio files.
-// All melodies here are original. Two-player battles, each of the eight gyms, and the League each
-// have their own theme. Phones only allow sound after a tap, so the battle buttons call
+// All melodies here are original. Two-player battles, each of the sixteen gyms, each region's League
+// and Team Rocket have their own theme. Phones only allow sound after a tap, so the battle buttons call
 // BattleMusic.unlock() inside their tap handler; everything is a silent no-op without Web Audio.
 
 const NOTE_INDEX = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
@@ -3661,6 +4260,117 @@ const MUSIC_SONGS = {
       'C6:3 C6:1 .:2 Bb5:2 G5:2 Eb5:2 C5:4', 'D5:2 Eb5:2 F5:2 G5:2 Ab5:4 G5:4', 'F5:2 Ab5:2 C6:2 F6:2 Eb6:2 C6:2 Ab5:4', 'B5:6 D6:2 G5:4 B4:4',
       'Eb6:4 C6:2 Ab5:2 Eb5:4 Ab5:4', 'Ab5:4 F5:2 C5:2 F5:4 Ab5:4', 'Db6:4 Ab5:2 F5:2 Db5:4 F5:4', 'D6:4 B5:2 G5:2 F5:4 D5:4',
       'C6:3 C6:1 .:2 Eb6:2 Db6:2 C6:2 Ab5:4', 'D6:3 D6:1 .:2 F6:2 Eb6:2 D6:2 Bb5:4', 'B5:2 D6:2 F6:2 Ab6:2 G6:4 F6:4', 'G6:4 F6:2 D6:2 B5:2 G5:2 D5:2 B4:2',
+    ],
+  },
+  // ----- Johto: one theme per gym, again styled after the leader's type -----
+  // Falkner, Flying: "Zephyr Wings" -- breezy rising arpeggios, a thin airy lead, light drums, G major.
+  falkner: {
+    title: 'Zephyr Wings', bpm: 168, drums: 'light', bass: 'roll', harm: 'arp', lead: { duty: 0.125, vib: 0.01 },
+    chords: ['G', 'D', 'Em', 'C', 'G', 'D', 'C', 'D', 'Em', 'C', 'G', 'D', 'C', 'D', 'G', 'G'],
+    melody: [
+      'D5:2 G5:2 B5:4 A5:2 G5:2 D5:4', 'F#5:2 A5:2 D6:4 C6:2 A5:2 F#5:4', 'G5:2 B5:2 E6:4 D6:2 B5:2 G5:4', 'E5:3 G5:1 C6:4 B5:2 A5:2 G5:4',
+      'B5:4 A5:2 G5:2 D6:4 B5:4', 'A5:4 F#5:2 D5:2 A5:4 F#5:4', 'G5:2 E5:2 C5:2 E5:2 G5:2 C6:2 E6:4', 'D6:6 C6:2 A5:4 F#5:4',
+      'E6:4 D6:2 B5:2 G5:4 B5:4', 'C6:4 B5:2 A5:2 E5:4 G5:4', 'D6:2 B5:2 G5:2 B5:2 D6:2 G6:2 D6:4', 'F#6:4 E6:2 D6:2 A5:8',
+      'E6:2 G6:2 E6:2 C6:2 G5:4 C6:4', 'F#6:2 A6:2 F#6:2 D6:2 A5:4 D6:4', 'B5:4 D6:4 G6:6 F#6:2', 'G6:4 D6:2 B5:2 G5:4 .:4',
+    ],
+  },
+  // Bugsy, Bug: "Hive Swarm" -- fast and buzzing, staccato trills, a thin lead, E minor.
+  bugsy: {
+    title: 'Hive Swarm', bpm: 188, drums: 'drive', bass: 'drive', harm: 'fastarp', lead: { duty: 0.125, gate: 0.7, vib: 0.004 },
+    chords: ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'Am', 'B', 'C', 'D', 'Em', 'Em', 'Am', 'B', 'Em', 'B'],
+    melody: [
+      'E5:1 F#5:1 G5:1 F#5:1 E5:2 B4:2 E5:2 G5:2 B5:4', 'A5:1 G5:1 F#5:1 G5:1 E5:4 B4:4 E5:4', 'C6:2 B5:2 G5:2 E5:2 G5:2 C6:2 E6:4', 'D6:2 C6:2 A5:2 F#5:2 A5:2 D6:2 F#6:4',
+      'E6:1 D6:1 E6:1 D6:1 B5:4 G5:4 E5:4', 'G5:1 F#5:1 G5:1 A5:1 B5:4 E6:4 B5:4', 'C6:2 A5:2 E5:2 A5:2 C6:2 E6:2 A6:4', 'B5:4 D#6:4 F#6:4 B5:4',
+      'E6:2 E6:1 .:1 C6:2 G5:2 E6:2 C6:2 G5:4', 'F#6:2 F#6:1 .:1 D6:2 A5:2 F#6:2 D6:2 A5:4', 'G6:4 F#6:2 E6:2 B5:4 G5:4', 'E5:1 G5:1 B5:1 E6:1 G6:4 E6:8',
+      'A5:2 C6:2 E6:2 A6:2 G6:2 E6:2 C6:4', 'B5:2 D#6:2 F#6:2 B6:2 A6:2 F#6:2 D#6:4', 'E6:4 B5:2 G5:2 E5:4 G5:4', 'F#5:1 G5:1 A5:1 B5:1 D#6:4 F#6:4 B5:4',
+    ],
+  },
+  // Whitney, Normal: "Goldenrod Bounce" -- a bouncy, poppy tune with a skipping lead, F major.
+  whitney: {
+    title: 'Goldenrod Bounce', bpm: 172, drums: 'rock', bass: 'roll', harm: 'mixed', arpBars: [8, 16], lead: { duty: 0.25, gate: 0.75, vib: 0.006 },
+    chords: ['F', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'F', 'F'],
+    melody: [
+      'C5:2 F5:2 A5:2 C6:2 A5:2 F5:2 A5:4', 'G5:2 E5:2 C5:2 E5:2 G5:4 C6:4', 'D5:2 F5:2 A5:2 D6:2 C6:2 A5:2 F5:4', 'F5:3 G5:1 Bb5:4 A5:2 G5:2 F5:4',
+      'A5:2 A5:2 C6:4 A5:2 F5:2 C6:4', 'G5:2 G5:2 C6:4 B5:2 G5:2 E5:4', 'F5:2 Bb5:2 D6:2 F6:2 D6:2 Bb5:2 F5:4', 'G5:6 A5:2 Bb5:4 C6:4',
+      'D6:4 C6:2 A5:2 F5:4 A5:4', 'Bb5:4 A5:2 G5:2 D5:4 G5:4', 'A5:2 C6:2 F6:4 E6:2 C6:2 A5:4', 'G5:2 C6:2 E6:4 D6:2 C6:2 G5:4',
+      'F6:4 D6:2 Bb5:2 F5:4 Bb5:4', 'E6:4 C6:2 G5:2 E5:4 G5:4', 'F5:2 A5:2 C6:2 F6:2 E6:2 C6:2 A5:4', 'F6:4 C6:2 A5:2 F5:4 .:4',
+    ],
+  },
+  // Morty, Ghost: "Ecruteak Fog" -- slow and haunting, wide vibrato, a borrowed chord that hangs in the air, B minor.
+  morty: {
+    title: 'Ecruteak Fog', bpm: 128, drums: 'halftime', bass: 'pulse', harm: 'slowarp', lead: { duty: 0.125, vib: 0.018 },
+    chords: ['Bm', 'G', 'Em', 'F#', 'Bm', 'G', 'C', 'F#', 'Em', 'Bm', 'G', 'F#', 'Em', 'F#', 'Bm', 'F#'],
+    melody: [
+      'F#5:4 B5:4 D6:6 C#6:2', 'B5:4 G5:4 D5:6 E5:2', 'G5:2 F#5:2 E5:2 G5:2 B5:8', 'A#5:4 C#6:4 F#5:8',
+      'D6:4 F#6:4 B5:6 A5:2', 'G5:4 B5:4 D6:4 B5:4', 'C6:4 E6:4 G6:4 E6:2 C6:2', 'A#5:8 C#6:4 F#5:4',
+      'E5:2 G5:2 B5:2 E6:2 D6:4 B5:4', 'D6:2 C#6:2 B5:2 F#5:2 B5:8', 'G5:2 B5:2 D6:2 G6:2 F#6:4 D6:4', 'E6:4 C#6:4 A#5:4 F#5:4',
+      'G6:4 F#6:2 E6:2 B5:4 G5:4', 'F#6:4 E6:2 C#6:2 A#5:4 C#6:4', 'B5:4 D6:4 F#6:6 E6:2', 'C#6:4 A#5:4 F#5:4 .:4',
+    ],
+  },
+  // Chuck, Fighting: "Storm Fist" -- pounding and relentless, power chords, a low thick lead, D minor.
+  chuck: {
+    title: 'Storm Fist', bpm: 180, drums: 'stomp', crash: true, bass: 'stomp', harm: 'power', lead: { duty: 0.5, vib: 0.004 },
+    chords: ['D5', 'D5', 'F5', 'G5', 'D5', 'D5', 'Bb5', 'A5', 'Bb5', 'C5', 'D5', 'D5', 'Bb5', 'C5', 'A5', 'A5'],
+    melody: [
+      'D4:2 D4:1 D4:1 F4:2 D4:2 G4:2 F4:2 D4:2 C4:2', 'D4:2 D4:1 D4:1 F4:2 G4:2 A4:4 G4:2 F4:2', 'F4:3 G4:1 A4:2 C5:2 A4:2 G4:2 F4:4', 'G4:3 A4:1 Bb4:2 C5:2 D5:4 C5:2 A4:2',
+      'D5:4 C5:2 A4:2 D5:4 F5:4', 'E5:2 D5:2 C5:2 A4:2 G4:4 A4:4', 'Bb4:2 D5:2 F5:2 D5:2 Bb4:2 D5:2 F5:4', 'E5:4 D5:2 C#5:2 A4:4 C#5:4',
+      'D5:2 D5:2 .:2 D5:2 C5:2 Bb4:2 A4:4', 'C5:2 C5:2 .:2 C5:2 D5:2 E5:2 G5:4', 'A5:6 G5:2 F5:4 D5:4', 'C5:2 D5:2 F5:2 G5:2 A5:8',
+      'F5:4 D5:2 Bb4:2 F5:4 D5:4', 'G5:4 E5:2 C5:2 G5:4 E5:4', 'A4:2 C#5:2 E5:2 A5:2 G5:2 E5:2 C#5:2 A4:2', 'A4:8 .:4 C#5:2 E5:2',
+    ],
+  },
+  // Jasmine, Steel: "Lighthouse Steel" -- steady and noble, held pad chords under a calm lead, G minor.
+  jasmine: {
+    title: 'Lighthouse Steel', bpm: 150, drums: 'rock', bass: 'drive', harm: 'pad', lead: { duty: 0.25, vib: 0.008 },
+    chords: ['Gm', 'Eb', 'Bb', 'F', 'Gm', 'Eb', 'Cm', 'D', 'Eb', 'F', 'Bb', 'Gm', 'Cm', 'D', 'Gm', 'D'],
+    melody: [
+      'G5:4 Bb5:2 A5:2 G5:4 D5:4', 'Eb5:4 G5:2 Bb5:2 Eb6:4 D6:4', 'D6:2 C6:2 Bb5:2 F5:2 Bb5:4 D6:4', 'C6:6 A5:2 F5:4 A5:4',
+      'Bb5:4 D6:2 C6:2 Bb5:4 G5:4', 'G5:2 Bb5:2 Eb6:4 D6:2 C6:2 Bb5:4', 'C6:2 Eb6:2 G6:4 F6:2 Eb6:2 C6:4', 'D6:6 F#5:2 A5:4 D6:4',
+      'Eb6:4 D6:2 C6:2 Bb5:4 G5:4', 'F5:4 A5:2 C6:2 F6:4 Eb6:4', 'D6:4 F6:4 Bb6:4 F6:4', 'G6:6 F6:2 D6:4 Bb5:4',
+      'C6:4 Eb6:2 D6:2 C6:4 G5:4', 'A5:4 D6:2 C6:2 A5:4 F#5:4', 'G5:2 Bb5:2 D6:2 G6:2 F6:2 D6:2 Bb5:4', 'A5:4 F#5:4 D5:4 .:4',
+    ],
+  },
+  // Pryce, Ice: "Glacier Elder" -- slow and frosty, shimmering arpeggios, C# minor.
+  pryce: {
+    title: 'Glacier Elder', bpm: 132, drums: 'halftime', bass: 'pulse', harm: 'arp', lead: { duty: 0.125, vib: 0.012 },
+    chords: ['C#m', 'A', 'F#m', 'G#', 'C#m', 'A', 'E', 'G#', 'A', 'B', 'C#m', 'C#m', 'F#m', 'G#', 'C#m', 'G#'],
+    melody: [
+      'G#5:4 C#6:4 E6:6 D#6:2', 'C#6:4 A5:4 E5:6 F#5:2', 'A5:2 G#5:2 F#5:2 A5:2 C#6:8', 'C6:4 D#6:4 G#5:8',
+      'E6:4 G#6:4 C#6:6 B5:2', 'A5:4 C#6:4 E6:4 C#6:4', 'B5:2 G#5:2 E5:2 G#5:2 B5:4 E6:4', 'D#6:8 C6:4 G#5:4',
+      'C#6:4 E6:4 A6:4 E6:4', 'D#6:4 F#6:4 B6:4 F#6:4', 'G#6:6 F#6:2 E6:4 C#6:4', 'C#6:8 .:4 G#5:2 B5:2',
+      'C#6:4 A5:2 F#5:2 A5:4 C#6:4', 'C6:4 D#6:2 G#6:2 F#6:4 D#6:4', 'E6:4 C#6:2 G#5:2 E5:4 G#5:4', 'G#5:8 C6:4 D#6:4',
+    ],
+  },
+  // Clair, Dragon: "Rising Dragon" -- epic and soaring, heavy drums with cymbals, E minor.
+  clair: {
+    title: 'Rising Dragon', bpm: 176, drums: 'heavy', crash: true, bass: 'drive', harm: 'mixed', arpBars: [8, 16], lead: { duty: 0.25, vib: 0.007 },
+    chords: ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B', 'C', 'D', 'Em', 'Em', 'Am', 'B', 'C', 'B'],
+    melody: [
+      'E5:2 G5:2 B5:4 E6:4 D6:2 B5:2', 'C6:4 B5:2 G5:2 E5:4 G5:4', 'F#5:2 A5:2 D6:4 C6:2 A5:2 F#5:4', 'D#6:4 F#6:4 B5:8',
+      'G6:4 F#6:2 E6:2 B5:4 E6:4', 'E6:2 D6:2 C6:2 G5:2 C6:4 E6:4', 'A5:2 C6:2 E6:2 A6:2 G6:2 E6:2 C6:4', 'B5:4 D#6:4 F#6:4 A6:4',
+      'G6:3 F#6:1 E6:4 C6:4 E6:4', 'F#6:3 E6:1 D6:4 A5:4 D6:4', 'E6:2 F#6:2 G6:4 B6:4 G6:4', 'E6:8 .:4 B5:2 D6:2',
+      'E6:4 C6:2 A5:2 E6:4 A6:4', 'F#6:4 D#6:2 B5:2 F#6:4 B6:4', 'G6:2 E6:2 C6:2 E6:2 G6:4 C7:4', 'B6:4 A6:2 F#6:2 D#6:2 B5:2 F#5:2 D#5:2',
+    ],
+  },
+  // The Silver Conference and Professor Oak at the Bell Tower: "Silver Anthem", C minor.
+  silver: {
+    title: 'Silver Anthem', bpm: 180, drums: 'drive', crash: true, bass: 'drive', harm: 'mixed', arpBars: [8, 16],
+    chords: ['Cm', 'Ab', 'Bb', 'G', 'Cm', 'Ab', 'Fm', 'G', 'Ab', 'Bb', 'Eb', 'Cm', 'Ab', 'Bb', 'G', 'G'],
+    melody: [
+      'C5:2 Eb5:2 G5:2 C6:6 Bb5:2 G5:2', 'Ab5:4 G5:2 Eb5:2 C5:4 Eb5:4', 'D5:2 F5:2 Bb5:4 Ab5:2 G5:2 F5:4', 'G5:4 B5:4 D6:4 B5:2 G5:2',
+      'Eb6:4 D6:2 C6:2 G5:4 C6:4', 'C6:2 Bb5:2 Ab5:2 G5:2 Ab5:4 Eb5:4', 'F5:2 Ab5:2 C6:2 F6:2 Eb6:2 C6:2 Ab5:2 C6:2', 'B5:6 D6:2 G5:8',
+      'C6:3 Bb5:1 Ab5:4 Eb5:4 Ab5:4', 'D6:3 C6:1 Bb5:4 F5:4 Bb5:4', 'Eb6:2 F6:2 G6:4 F6:2 Eb6:2 Bb5:4', 'C6:8 .:4 G5:2 Bb5:2',
+      'C6:4 Eb6:4 Ab6:4 G6:2 Eb6:2', 'D6:4 F6:4 Bb6:4 Ab6:2 F6:2', 'G6:4 F6:2 D6:2 B5:4 D6:4', 'G6:2 F6:2 D6:2 B5:2 G5:2 B5:2 D6:2 F6:2',
+    ],
+  },
+  // Team Rocket: "Rocket Scheme" -- a sneaky, tiptoeing villain march with a clipped lead, A minor.
+  rocket: {
+    title: 'Rocket Scheme', bpm: 160, drums: 'march', bass: 'drive', harm: 'stab', lead: { duty: 0.25, gate: 0.55, vib: 0 },
+    chords: ['Am', 'Am', 'F', 'E', 'Am', 'Am', 'Dm', 'E', 'F', 'G', 'Am', 'Am', 'Dm', 'E', 'Am', 'E'],
+    melody: [
+      'A4:1 .:1 C5:1 .:1 E5:1 .:1 D#5:1 E5:1 .:2 A4:2 C5:4', 'B4:1 .:1 C5:1 .:1 D5:2 C5:2 B4:2 A4:2 G#4:4', 'A4:1 .:1 C5:1 .:1 F5:2 E5:2 F5:2 A5:2 C6:4', 'B5:2 G#5:2 E5:2 D5:2 C5:2 B4:2 G#4:4',
+      'E5:1 .:1 E5:1 .:1 A5:2 G#5:2 A5:2 C6:2 E6:4', 'D6:2 C6:2 B5:2 A5:2 G#5:2 A5:2 E5:4', 'F5:1 .:1 F5:1 .:1 A5:2 D6:2 C6:2 A5:2 F5:4', 'E5:2 F5:2 E5:2 D#5:2 E5:4 G#5:4',
+      'C6:2 .:2 A5:2 F5:2 C6:2 F6:2 E6:4', 'D6:2 .:2 B5:2 G5:2 D6:2 G6:2 F6:4', 'E6:2 D#6:2 E6:2 C6:2 A5:2 C6:2 E6:4', 'A6:4 G#6:2 E6:2 C6:2 A5:2 .:4',
+      'D6:1 .:1 F6:1 .:1 A6:2 F6:2 D6:2 A5:2 F5:4', 'G#5:1 .:1 B5:1 .:1 E6:2 D6:2 B5:2 G#5:2 E5:4', 'A5:2 C6:2 E6:2 A6:2 G#6:2 E6:2 C6:4', 'B5:2 .:2 G#5:2 .:2 E5:2 D#5:2 E5:4',
     ],
   },
 };
@@ -3937,10 +4647,12 @@ const BattleMusic = (() => {
   };
 })();
 
-// Two-player battles get the rival theme, each gym its own, and the League its finale.
+// Two-player battles get the rival theme, each gym its own, Team Rocket theirs, and each League its finale.
 function songForBattle(gym) {
   if (!gym) return 'rival';
-  if (opponentKind(gym.leader) !== 'gym') return 'league';
+  const kind = opponentKind(gym.leader);
+  if (kind === 'rocket') return 'rocket';
+  if (kind !== 'gym') return regionOf(gym.leader).id === 'johto' ? 'silver' : 'league';
   return MUSIC_SONGS[gym.leader.id] ? gym.leader.id : 'gym';
 }
 
@@ -4080,9 +4792,15 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
       if (battle.winner !== 0) { setGymResult({ won: false }); return; }
       if (trainers[0].isGuest) { setGymResult({ won: true, guest: true }); return; }
       setGymResult({ won: true, saving: true });
-      const isGymBattle = opponentKind(gym.leader) === 'gym';
-      if (onGymResult) onGymResult(isGymBattle ? 'badges' : 'league', [gym.leader.id]);
-      (isGymBattle ? recordGymBadge : recordLeagueWin)(trainers[0].name, gym.leader.id).then(result => {
+      const kind = opponentKind(gym.leader);
+      const region = regionOf(gym.leader).id;
+      if (onGymResult) {
+        if (kind === 'rocket') onGymResult('rocket', [region]);
+        else onGymResult(kind === 'gym' ? 'badges' : 'league', [gym.leader.id]);
+      }
+      const save = kind === 'rocket' ? recordRocketWin(trainers[0].name, region)
+        : (kind === 'gym' ? recordGymBadge : recordLeagueWin)(trainers[0].name, gym.leader.id);
+      save.then(result => {
         if (mountedRef.current) setGymResult({ won: true, ...result });
       }).catch(e => {
         if (mountedRef.current) setGymResult({ won: true, ok: false, reason: (e && e.message) ? e.message : String(e) });
@@ -4458,6 +5176,7 @@ export default function App() {
   // VS Computer: the current challenge ({ leaderId, aceIds }) and who's taking it on.
   const [gym, setGym] = useState(null);
   const [challenger, setChallenger] = useState(null);
+  const [region, setRegion] = useState('kanto');
 
   const startDraft = (names) => {
     const styled = names.map((name, i) => {
@@ -4479,22 +5198,27 @@ export default function App() {
 
   const enterGyms = (rawName) => {
     const trimmed = rawName.trim();
-    setChallenger({ name: trimmed || 'Guest', isGuest: trimmed.length === 0, badges: [], league: [] });
+    setChallenger({ name: trimmed || 'Guest', isGuest: trimmed.length === 0, badges: [], league: [], rocket: [] });
     setPhase('gym-hub');
   };
 
-  const startGymChallenge = (leaderId, aceIds) => {
+  // A gym challenge has a small chance of turning into a Team Rocket ambush (gyms only, never the
+  // League). The challenger keeps the aces they picked, and their region's Rocket bonus if earned.
+  const startGymChallenge = (leaderId, aceIds, rocketBonus = false) => {
     const aces = Array.isArray(aceIds) ? aceIds : (aceIds ? [aceIds] : []);
-    const leader = getLeader(leaderId);
+    const picked = getLeader(leaderId);
+    const ambushed = opponentKind(picked) === 'gym' && Math.random() < ROCKET_AMBUSH_CHANCE;
+    const opponentId = ambushed ? regionOf(picked).rocket : leaderId;
+    const opponent = withAmbush(getLeader(opponentId), ambushed ? leaderId : null);
     setTrainers([
       { name: challenger.name, isGuest: challenger.isGuest, style: BATTLE_STYLES[Math.floor(Math.random() * BATTLE_STYLES.length)] },
-      { name: leader.name, isGuest: false, isCpu: true, style: leader.style },
+      { name: opponent.name, isGuest: false, isCpu: true, style: opponent.style },
     ]);
-    setGym({ leaderId, aceIds: aces });
-    setPool(getGymPool(leader));
+    setGym({ leaderId: opponentId, aceIds: aces, ambushedAt: ambushed ? leaderId : null, bonusPct: rocketBonus && !challenger.isGuest ? ROCKET_BONUS_PCT : 0 });
+    setPool(getGymPool(opponent));
     setPickOrder(getGymPickOrder(aces.length));
     setPickIndex(0);
-    setRosters(buildGymStartRosters(leaderId, aces));
+    setRosters(buildGymStartRosters(opponentId, aces));
     setPhase('drafting');
   };
 
@@ -4502,7 +5226,8 @@ export default function App() {
   const noteProgress = (field, ids) => setChallenger(prev => {
     if (!prev) return prev;
     const merged = [...(prev[field] || []), ...ids];
-    return { ...prev, [field]: field === 'badges' ? sortBadges(merged) : sortLeague(merged) };
+    const sorted = field === 'badges' ? sortBadges(merged) : field === 'rocket' ? REGION_IDS.filter(id => merged.includes(id)) : sortLeague(merged);
+    return { ...prev, [field]: sorted };
   });
 
   const draftPick = (pokemon) => {
@@ -4511,7 +5236,7 @@ export default function App() {
     setRosters(prev => {
       const next = prev.map(r => [...r]);
       next[trainerIdx] = [...next[trainerIdx], pokemon];
-      return isLastPick && gym ? finalizeGymRosters(next, getLeader(gym.leaderId)) : next;
+      return isLastPick && gym ? finalizeGymRosters(next, leader, gym.bonusPct) : next;
     });
     setPool(prev => prev.filter(p => p.name !== pokemon.name));
     if (isLastPick) setPhase('review');
@@ -4521,7 +5246,6 @@ export default function App() {
   // The leader's draft picks, made automatically after a short pause on their turn.
   useEffect(() => {
     if (phase !== 'drafting' || !gym || pickOrder[pickIndex] !== 1) return undefined;
-    const leader = getLeader(gym.leaderId);
     const timer = setTimeout(() => draftPick(cpuDraftPick(pool, rosters[1], rosters[0], leader)), 900);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -4529,7 +5253,7 @@ export default function App() {
 
   const reset = () => { setPhase('title'); setGym(null); };
   const backToGyms = () => { setPhase('gym-hub'); setGym(null); };
-  const leader = gym ? getLeader(gym.leaderId) : null;
+  const leader = useMemo(() => (gym ? withAmbush(getLeader(gym.leaderId), gym.ambushedAt) : null), [gym]);
 
   const beginBattle = (audio, quick) => {
     setBattleOptions({ audio, quick });
@@ -4562,6 +5286,7 @@ export default function App() {
         @keyframes sheetRiseKf { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         .sheet-rise { animation: sheetRiseKf 0.18s ease-out; }
         @keyframes arenaWaves { to { background-position: 120px 0; } }
+        @keyframes arenaWind { to { background-position: 160px 0; } }
         @keyframes arenaRise { to { background-position: 0 -120px; } }
         @keyframes arenaFall { to { background-position: 0 120px; } }
         @keyframes arenaPetals { to { background-position: 140px 140px; } }
@@ -4611,7 +5336,7 @@ export default function App() {
         {phase === 'title' && <TitleScreen onStart={() => setPhase('setup')} onStartCpu={() => setPhase('vs-setup')} />}
         {phase === 'setup' && <SetupScreen onStart={startDraft} onBack={() => setPhase('title')} />}
         {phase === 'vs-setup' && <VsSetupScreen onContinue={enterGyms} onBack={() => setPhase('title')} />}
-        {phase === 'gym-hub' && challenger && <GymHubScreen challenger={challenger} onChallenge={startGymChallenge} onBack={reset} />}
+        {phase === 'gym-hub' && challenger && <GymHubScreen challenger={challenger} region={region} onRegion={setRegion} onChallenge={startGymChallenge} onBack={reset} />}
         {phase === 'drafting' && (
           <DraftScreen trainers={trainers} pool={pool} rosters={rosters} pickOrder={pickOrder} pickIndex={pickIndex} onPick={draftPick}
             onReset={gym ? backToGyms : reset} cpuSide={gym ? 1 : null} backLabel={gym ? 'GYMS' : 'NEW DRAFT'} leader={leader} />

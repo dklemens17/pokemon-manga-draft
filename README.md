@@ -4,9 +4,9 @@ A pass-and-play Pokémon drafting game with manga-style battle narration, built 
 
 Every game deals a fresh pool of 15 from a roster of 106 Pokémon covering all nine generations, with no legendaries or mythicals. Trainers snake-draft three each, then battle. On each exchange the attacker picks a move and the defender chooses to **counter** (both hit) or **dodge** (speed decides the odds; a clean dodge punishes). Pokémon can evolve when they're low on HP, and can discover a **New Move** mid-fight that replaces whatever was chosen. Every beat is narrated in short manga-style prose.
 
-Most Pokémon get a flat stat boost when they evolve, but twelve lines are **late bloomers**: Magikarp, Abra, Gastly, Ralts, Togepi, Marill, Litwick, Magnemite, Mareep, Smoochum, Toxel and Omanyte. They're weak when drafted and jump to their real strength if they evolve. Magikarp's Attack goes from 15 to 150 as Gyarados, one of the strongest Pokémon in the game, so taking one into battle is a gamble that can pay off.
+Most Pokémon get a flat stat boost when they evolve, but twelve lines are **late bloomers**: Magikarp, Abra, Ralts, Togepi, Marill, Litwick, Magnemite, Mareep, Smoochum, Toxel, Omanyte and Snom. They're weak when drafted and jump to their real strength if they evolve. Magikarp's Attack goes from 15 to 150 as Gyarados, one of the strongest Pokémon in the game, so taking one into battle is a gamble that can pay off.
 
-Movesets are spread across about 275 moves, so names rarely repeat: Pikachu fights with Electroweb, Krabby with Crabhammer, and each starter line has its own finisher. Moves of the same type sit at matching power, so variety doesn't change the balance.
+Movesets are spread across about 280 moves, so names rarely repeat: Pikachu fights with Electroweb, Krabby with Crabhammer, and each starter line has its own finisher. Moves of the same type sit at matching power, so variety doesn't change the balance.
 
 On the draft screen each trainer has a color, and a row of pips shows the snake pick order. Each team has slots that fill in as you draft, with a strip underneath showing its type mix. The pool is always sorted by attack, highest first. Each card is tinted by its type and shows its four stats as big numbers over thin bars, Pokémon that evolve twice are marked **EVO ×2**, and late bloomers are marked **BLOOM** in gold. Tap a card for its scouting report: stats, its moves by role (attack, counter, dodge and the New Move it can discover), its evolution line (and, for a late bloomer, the Attack it grows into), and which of the other side's picks it hits hard or should watch out for.
 
@@ -14,7 +14,9 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 
 **2-Player Draft.** Two trainers share one device. Named trainers get a scoreboard record: wins, losses, draws, win percentage and an ELO-style grade. Leave a name blank to play as a guest (nothing is recorded).
 
-**VS Computer: Gym Challenge.** Take on the eight Kanto Gym Leaders in the order Ash earned his badges in the original anime. Each leader drafts and battles with their own skill level, so the ladder gets steadily harder.
+**VS Computer: Gym Challenge.** Two regions, Kanto and Johto, each with eight Gym Leaders in the order Ash earned his badges in the original anime and its own endgame. Switch regions with the tabs at the top of the gym menu; both are open from the start. Each leader drafts and battles with their own skill level, so each region's ladder gets steadily harder.
+
+**Kanto**
 
 | # | Leader | Gym | Badge | Type | Team | Exclusive ace | Gym exclusives |
 |---|--------|-----|-------|------|------|---------------|----------------|
@@ -29,10 +31,10 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 
 - Gyms open one at a time for a named trainer. Guests can practice against any gym, but nothing is saved.
 - You always field six in the gym challenge. Brock, Misty, Lt. Surge and Sabrina field three; Erika, Koga, Blaine and Giovanni field a full six. Every leader drafts just two from the shared pool. The rest of their team is their ace plus, for the six-Pokémon leaders, three gym-exclusive Pokémon of their own type.
-- Each leader's **ace** is a fully evolved Pokémon that never appears in the 2-player draft. Beat the leader and you earn their badge, and the ace becomes yours to bring into later VS Computer battles. It takes one of your six slots. Gym exclusives are never earned.
+- Each leader's **ace** is a fully evolved Pokémon that never appears in the 2-player draft. Beat the leader and you earn their badge, and the ace becomes yours to bring into later battles in that region. It takes one of your six slots. Gym exclusives are never earned.
 - Later leaders also bring stronger aces and a small "gym-trained" stat boost on everyone but their ace (shown on the team screen).
 - Difficulty is tuned by simulating players who draft for type advantage (Water and Grass against Brock, and so on). Such a player wins about three times in four against Brock, about half the time against Erika, and about one in three against Giovanni. Drafting for stats as well as type does better.
-- Gym and League battles never change your scoreboard record or grade. Every badge and League opponent has its own original badge design, and the badges you've earned appear as mini badges next to your name on the scoreboard.
+- Gym and League battles never change your scoreboard record or grade. Every badge and League opponent has its own original badge design, and the badges you've earned appear as mini badges next to your name on the scoreboard, one row per region.
 
 **The Pokémon League.** After the gyms comes the Indigo Plateau, and each step stays hidden until you've earned it:
 
@@ -41,10 +43,39 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 - **Professor Oak**: a special final battle in his lab in Pallet Town, which appears only after you beat Gary. His ace is Mew, and he lets you bring up to three of your earned aces instead of one. Beat him to enter the Hall of Fame.
 - League drafts are dealt fully evolved (Charmander comes as Charizard, Dreepy as Dragapult; a line that splits shows one of its final forms), and never include a species already on that opponent's team. The League's own Pokémon are scaled to match, and the Elite Four ramp gently in difficulty, with Gary and Professor Oak the hardest.
 - Every League opponent fields a full six (two drafted, plus four of their own with their ace last). League wins are saved as progress and show on the scoreboard as **★ CHAMPION** or **★ HALL OF FAME**. Guests never see the League.
+- Beating Professor Oak in Kanto also makes **Mew** your partner in Johto: it joins your Johto aces.
 
-**Battle presentation.** Every gym and League battle opens with a manga-style versus splash: the opponent's badge, title and taunt facing your team. Each arena has its own animated backdrop in the opponent's color (stone cracks for Brock, waves for Misty, embers for Blaine, falling snow for Lorelei, and so on). Opponents speak up when their ace takes the field, which also gets an entrance banner, when they're down to their last Pokémon, and when the battle ends. In every battle, two-player included, a row of pips under each Pokémon shows who's still standing, and an evolution stops the action for a short scene: the old name glows in its type color, flickers into the new form under a burst of light, and the new types are revealed along with the stat boost, or a late bloomer's Attack jump (tap to skip). Animations switch off on phones set to reduce motion.
+**Johto** works the same way, with its own badges and aces:
 
-**Battle music.** Every battle has original chiptune music, synthesized in the browser with no audio files: a rival theme for two-player battles, a theme for each gym styled after its type (a stomping rock riff for Brock, flowing arpeggios for Misty, an electric march for Lt. Surge, an eerie theme for Sabrina, a waltz for Erika, a ninja theme for Koga, fiery runs for Blaine and a menacing boss theme for Giovanni), and a League theme for the Elite Four, Gary and Professor Oak. Each result gets its own victory, defeat or draw jingle. Turn it on or off on the team screen or with the ♫ button during a battle; the choice is remembered on that device. Music gets quieter while narration reads aloud. On iPhone, the silent switch mutes it.
+| # | Leader | Gym | Badge | Type | Team | Exclusive ace | Gym exclusives |
+|---|--------|-----|-------|------|------|---------------|----------------|
+| 1 | Falkner | Violet City | Zephyr | Flying | 3 | Pidgeot | |
+| 2 | Bugsy | Azalea Town | Hive | Bug | 3 | Scizor | |
+| 3 | Whitney | Goldenrod City | Plain | Normal | 3 | Miltank | |
+| 4 | Morty | Ecruteak City | Fog | Ghost | 3 | Gengar | |
+| 5 | Chuck | Cianwood City | Storm | Fighting | 6 | Poliwrath | Sawk, Throh, Breloom |
+| 6 | Jasmine | Olivine City | Mineral | Steel | 6 | Steelix | Forretress, Bronzong, Probopass |
+| 7 | Pryce | Mahogany Town | Glacier | Ice | 6 | Mamoswine | Abomasnow, Beartic, Avalugg |
+| 8 | Clair | Blackthorn City | Rising | Dragon | 6 | Kingdra | Druddigon, Noivern, Kommo-o |
+
+- Each Johto gym is tuned to play like its Kanto counterpart: Falkner about as gentle as Brock, Clair about as tough as Giovanni.
+- To give the Johto leaders their anime aces, seven lines left the 2-player draft (Pidgey, Scyther, Gastly, Poliwag, Onix, Swinub and Horsea) and seven joined it (Gligar, Yanma, Starly, Drifloon, Buizel, Deino and Snom), so the roster stays at 106.
+- Aces earned in one region are used in that region. The one carryover each way is a Hall of Fame partner: Mew (from Kanto's Professor Oak) in Johto, and Ho-Oh (from Johto's) in Kanto.
+
+**The Silver Conference.** With all 8 Johto badges, the Victory Tournament opens. It's drawn as a bracket on the gym menu, and the rest of the field plays out around you as you advance. You face, in order:
+
+- **Quarterfinal: Harrison**, who beat Darren in the preliminaries. His ace is Blaziken.
+- **Semifinal: Gary Oak**, who beat Macy in the quarterfinals. His ace is Blastoise.
+- **Final: Ash Ketchum**, who beat Jackson and Jon Dickson. His ace is a high-powered Pikachu, trained across two regions and far stronger than any Pikachu in the draft.
+- **Professor Oak**, a special final battle at the top of the Bell Tower in Ecruteak City. His ace is Ho-Oh, and he lets you bring up to three aces. Beat him to enter the Johto Hall of Fame, and Ho-Oh becomes your partner in Kanto.
+
+The Conference runs like the Kanto League: fully evolved drafts, a full six from every opponent, and each round hidden until you reach it. Wins show on the scoreboard as **★ SILVER CHAMPION** or **★ JOHTO HALL OF FAME**. Guests never see it.
+
+**Team Rocket.** Any gym challenge, in either region, has a 5% chance of turning into an ambush by Jessie, James and Meowth. They swipe two Pokémon from the pool and bring their own: Arbok and Weezing in Kanto, Wobbuffet and Victreebel in Johto, with Meowth last. Beat them once in a region and every Pokémon on your team gets +5% to every stat in that region from then on, aces included. The gym you were heading to is still waiting afterwards.
+
+**Battle presentation.** Every gym, League and Team Rocket battle opens with a manga-style versus splash: the opponent's badge, title and taunt facing your team. Each arena has its own animated backdrop in the opponent's color (stone cracks for Brock, waves for Misty, a honeycomb for Bugsy, drifting fog for Morty, falling snow for Pryce, and so on). Opponents speak up when their ace takes the field, which also gets an entrance banner, when they're down to their last Pokémon, and when the battle ends. In every battle, two-player included, a row of pips under each Pokémon shows who's still standing, and an evolution stops the action for a short scene: the old name glows in its type color, flickers into the new form under a burst of light, and the new types are revealed along with the stat boost, or a late bloomer's Attack jump (tap to skip). Animations switch off on phones set to reduce motion.
+
+**Battle music.** Every battle has original chiptune music, synthesized in the browser with no audio files: a rival theme for two-player battles, a theme for each of the sixteen gyms styled after its type (a stomping rock riff for Brock, a waltz for Erika, a menacing boss theme for Giovanni, a buzzing swarm for Bugsy, a haunting fog for Morty, a soaring dragon anthem for Clair, and so on), a League theme for the Elite Four, Gary and Professor Oak, a Silver Conference anthem, and a sneaky villain march for Team Rocket. Each result gets its own victory, defeat or draw jingle. Turn it on or off on the team screen or with the ♫ button during a battle; the choice is remembered on that device. Music gets quieter while narration reads aloud. On iPhone, the silent switch mutes it.
 
 ## Run it locally
 
