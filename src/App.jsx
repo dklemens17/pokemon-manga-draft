@@ -7,6 +7,7 @@ const COLORS = {
   hairline: '#45392F', jade: '#3E8577', jadeBright: '#4FA393',
   hpGood: '#4FA393', hpMid: '#D9B54A', hpLow: '#C0503D',
 };
+const BLOOM_COLOR = '#F0C24B'; // late bloomers (Magikarp and co.): weak now, a powerhouse if they evolve
 const FONT_DISPLAY = "'Big Shoulders Display', sans-serif";
 const FONT_BODY = "'Work Sans', sans-serif";
 const FONT_MONO = "'JetBrains Mono', monospace";
@@ -176,12 +177,12 @@ const POKEMON_DB = [
     {name:'Poliwrath', types:['Water','Fighting'], note:'A Water Stone sets the swirl on its belly spinning.'},
     {name:'Politoed', types:['Water'], note:"A King's Rock settles onto its head like a crown."},
   ], mult:1.4}}),
-  mon('Abra', ['Psychic'], 30,20,15,90, ['Confusion','Shadow Ball'],['Psybeam','Feint Attack'],['Psyshock','Extrasensory'], ['Future Sight'], {name:'Kadabra', types:['Psychic'], mult:1.35, evolvesTo:{name:'Alakazam', types:['Psychic'], mult:1.4}}),
+  mon('Abra', ['Psychic'], 30,20,15,90, ['Confusion','Shadow Ball'],['Psybeam','Feint Attack'],['Psyshock','Extrasensory'], ['Future Sight'], {name:'Kadabra', types:['Psychic'], stats:[40,120,30,105], evolvesTo:{name:'Alakazam', types:['Psychic'], stats:[55,135,50,120]}}),
   mon('Machop', ['Fighting'], 70,80,50,35, ['Karate Chop','Ice Punch'],['Force Palm','Rock Slide'],['Cross Chop','Brick Break'], ['Dynamic Punch'], {name:'Machoke', types:['Fighting'], mult:1.3, evolvesTo:{name:'Machamp', types:['Fighting'], mult:1.4}}),
   mon('Geodude', ['Rock','Ground'], 40,80,100,20, ['Rock Throw','Sand Tomb'],['Tackle','Mud Shot'],['Rock Blast','Dig'], ['Head Smash'], {name:'Graveler', types:['Rock','Ground'], mult:1.3, evolvesTo:{name:'Golem', types:['Rock','Ground'], mult:1.4}}),
-  mon('Gastly', ['Ghost','Poison'], 30,35,30,80, ['Lick','Sludge Bomb'],['Astonish','Shadow Punch'],['Shadow Ball','Clear Smog'], ['Phantom Force'], {name:'Haunter', types:['Ghost','Poison'], mult:1.3, evolvesTo:{name:'Gengar', types:['Ghost','Poison'], mult:1.4}}),
+  mon('Gastly', ['Ghost','Poison'], 30,35,30,80, ['Lick','Sludge Bomb'],['Astonish','Shadow Punch'],['Shadow Ball','Clear Smog'], ['Phantom Force'], {name:'Haunter', types:['Ghost','Poison'], stats:[45,115,45,95], evolvesTo:{name:'Gengar', types:['Ghost','Poison'], stats:[60,130,65,110]}}),
   mon('Drowzee', ['Psychic'], 50,45,65,42, ['Confusion','Icy Wind'],['Headbutt','Take Down'],['Psychic','Zen Headbutt'], ['Dream Eater'], {name:'Hypno', types:['Psychic'], mult:1.3}),
-  mon('Magnemite', ['Electric','Steel'], 35,35,70,45, ['Thunder Shock','Flash Cannon'],['Metal Claw','Electro Ball'],['Wild Charge','Magnet Bomb'], ['Thunder'], {name:'Magneton', types:['Electric','Steel'], mult:1.3, evolvesTo:{name:'Magnezone', types:['Electric','Steel'], mult:1.3}}),
+  mon('Magnemite', ['Electric','Steel'], 35,35,70,45, ['Thunder Shock','Flash Cannon'],['Metal Claw','Electro Ball'],['Wild Charge','Magnet Bomb'], ['Thunder'], {name:'Magneton', types:['Electric','Steel'], stats:[50,115,95,70], evolvesTo:{name:'Magnezone', types:['Electric','Steel'], stats:[70,130,115,70]}}),
   mon('Onix', ['Rock','Ground'], 35,45,120,70, ['Smack Down','Sand Tomb'],['Tackle','Iron Tail'],['Rock Blast','Mud Shot'], ['Head Smash','High Horsepower'], {name:'Steelix', types:['Steel','Ground'], mult:1.35}),
   mon('Scyther', ['Bug','Flying'], 70,110,80,105, ['Quick Attack','Smart Strike'],['Acrobatics','Wing Attack'],['X-Scissor','Fury Cutter'], ['Megahorn','Hurricane'], {branch:[
     {name:'Scizor', types:['Bug','Steel'], note:'A Metal Coat hardens its body into steel.'},
@@ -196,17 +197,17 @@ const POKEMON_DB = [
   mon('Spinarak', ['Bug','Poison'], 40,60,40,30, ['Pin Missile','Poison Jab'],['Poison Sting','Skitter Smack'],['U-turn','Poison Fang'], ['Megahorn'], {name:'Ariados', types:['Bug','Poison'], mult:1.25}),
   mon('Chinchou', ['Water','Electric'], 75,38,38,67, ['Water Gun','Spark'],['Charge Beam','Bubble'],['Bubble Beam','Discharge'], ['Hydro Pump'], {name:'Lanturn', types:['Water','Electric'], mult:1.3}),
   mon('Natu', ['Psychic','Flying'], 40,50,45,70, ['Peck','Extrasensory'],['Psywave','Drill Peck'],['Psychic','Acrobatics'], ['Dream Eater'], {name:'Xatu', types:['Psychic','Flying'], mult:1.25}),
-  mon('Mareep', ['Electric'], 55,40,40,35, ['Thunder Shock','Headbutt'],['Tackle','Electro Ball'],['Wild Charge','Discharge'], ['Thunder'], {name:'Flaaffy', types:['Electric'], mult:1.25, evolvesTo:{name:'Ampharos', types:['Electric'], mult:1.35}}),
+  mon('Mareep', ['Electric'], 55,40,40,35, ['Thunder Shock','Headbutt'],['Tackle','Electro Ball'],['Wild Charge','Discharge'], ['Thunder'], {name:'Flaaffy', types:['Electric'], stats:[70,80,55,45], evolvesTo:{name:'Ampharos', types:['Electric'], stats:[90,115,85,55]}}),
   mon('Hoppip', ['Grass','Flying'], 35,35,40,50, ['Gust','Giga Drain'],['Bullet Seed','Air Cutter'],['Air Slash','Seed Bomb'], ['Solar Beam'], {name:'Skiploom', types:['Grass','Flying'], mult:1.2, evolvesTo:{name:'Jumpluff', types:['Grass','Flying'], mult:1.3}}),
   mon('Wooper', ['Water','Ground'], 55,45,45,15, ['Whirlpool','Mud Shot'],['Sand Tomb','Chilling Water'],['Earth Power','Aqua Tail'], ['Hydro Pump'], {name:'Quagsire', types:['Water','Ground'], mult:1.3}),
   mon('Snubbull', ['Fairy'], 60,80,50,30, ['Fairy Wind','Knock Off'],['Covet','Headbutt'],['Play Rough','Crunch'], ['Dazzling Gleam'], {name:'Granbull', types:['Fairy'], mult:1.3}),
   mon('Teddiursa', ['Normal'], 60,80,50,50, ['Fury Swipes','Brutal Swing'],['Slash','Crush Claw'],['Mega Punch','Throat Chop'], ['Giga Impact'], {name:'Ursaring', types:['Normal'], mult:1.35, evolvesTo:{name:'Ursaluna', types:['Ground','Normal'], mult:1.3}}),
   mon('Houndour', ['Dark','Fire'], 45,60,30,65, ['Ember','Dark Pulse'],['Brutal Swing','Flame Burst'],['Inferno','Assurance'], ['Foul Play'], {name:'Houndoom', types:['Dark','Fire'], mult:1.3}),
   mon('Larvitar', ['Rock','Ground'], 50,64,50,41, ['Rock Tomb','Sand Tomb'],['Brutal Swing','Throat Chop'],['Rock Blast','Mud Shot'], ['Stone Edge'], {name:'Pupitar', types:['Rock','Ground'], mult:1.3, evolvesTo:{name:'Tyranitar', types:['Rock','Dark'], mult:1.45}}),
-  mon('Ralts', ['Psychic','Fairy'], 30,25,25,40, ['Psywave','Disarming Voice'],['Fairy Wind','Extrasensory'],['Psychic','Draining Kiss'], ['Future Sight'], {name:'Kirlia', types:['Psychic','Fairy'], mult:1.25, evolvesTo:{branch:[
-    {name:'Gardevoir', types:['Psychic','Fairy'], note:'It vows to protect its trainer with everything it has.'},
-    {name:'Gallade', types:['Psychic','Fighting'], note:'A Dawn Stone flashes, and blades extend from its arms.'},
-  ], mult:1.4}}),
+  mon('Ralts', ['Psychic','Fairy'], 30,25,25,40, ['Psywave','Disarming Voice'],['Fairy Wind','Extrasensory'],['Psychic','Draining Kiss'], ['Future Sight'], {name:'Kirlia', types:['Psychic','Fairy'], stats:[38,85,35,50], evolvesTo:{branch:[
+    {name:'Gardevoir', types:['Psychic','Fairy'], stats:[68,125,75,80], note:'It vows to protect its trainer with everything it has.'},
+    {name:'Gallade', types:['Psychic','Fighting'], stats:[68,125,75,80], note:'A Dawn Stone flashes, and blades extend from its arms.'},
+  ]}}),
   mon('Poochyena', ['Dark'], 35,55,35,35, ['Sucker Punch','Headbutt'],['Tackle','Assurance'],['Dark Pulse','Take Down'], ['Foul Play'], {name:'Mightyena', types:['Dark'], mult:1.3}),
   mon('Swinub', ['Ice','Ground'], 50,50,40,50, ['Powder Snow','Mud Shot'],['Mud Slap','Icicle Spear'],['Frost Breath','Mud Bomb'], ['Blizzard'], {name:'Piloswine', types:['Ice','Ground'], mult:1.3, evolvesTo:{name:'Mamoswine', types:['Ice','Ground'], mult:1.35}}),
   mon('Oddish', ['Grass','Poison'], 45,50,55,30, ['Mega Drain','Gunk Shot'],['Acid','Absorb'],['Magical Leaf','Sludge'], ['Petal Dance'], {name:'Gloom', types:['Grass','Poison'], mult:1.25, evolvesTo:{name:'Vileplume', types:['Grass','Poison'], mult:1.35}}),
@@ -223,14 +224,14 @@ const POKEMON_DB = [
   mon('Rhyhorn', ['Ground','Rock'], 80,85,95,25, ['Smack Down','Mud Bomb'],['Mud Slap','Rock Tomb'],['Rock Blast','Bulldoze'], ['Earth Power'], {name:'Rhydon', types:['Ground','Rock'], mult:1.3}),
   mon('Horsea', ['Water'], 30,40,70,60, ['Bubble','Icy Wind'],['Aqua Jet','Twister'],['Scald','Bubble Beam'], ['Hydro Pump'], {name:'Seadra', types:['Water'], mult:1.3, evolvesTo:{name:'Kingdra', types:['Water','Dragon'], mult:1.45}}),
   mon('Goldeen', ['Water'], 45,67,60,63, ['Whirlpool','Icy Wind'],['Horn Attack','Chilling Water'],['Waterfall','Water Pulse'], ['Hydro Pump'], {name:'Seaking', types:['Water'], mult:1.25}),
-  mon('Magikarp', ['Water'], 45,15,35,70, ['Tackle','Ice Fang'],['Aqua Jet','Whirlpool'],['Waterfall','Take Down'], ['Hydro Pump'], {name:'Gyarados', types:['Water','Flying'], mult:1.9}),
-  mon('Omanyte', ['Rock','Water'], 35,40,100,35, ['Water Gun','Ancient Power'],['Smack Down','Chilling Water'],['Razor Shell','Icy Wind'], ['Stone Edge'], {name:'Omastar', types:['Rock','Water'], mult:1.3}),
+  mon('Magikarp', ['Water'], 45,15,35,70, ['Tackle','Ice Fang'],['Aqua Jet','Whirlpool'],['Waterfall','Take Down'], ['Hydro Pump'], {name:'Gyarados', types:['Water','Flying'], stats:[105,150,105,100]}),
+  mon('Omanyte', ['Rock','Water'], 35,40,100,35, ['Water Gun','Ancient Power'],['Smack Down','Chilling Water'],['Razor Shell','Icy Wind'], ['Stone Edge'], {name:'Omastar', types:['Rock','Water'], stats:[70,115,125,55]}),
   mon('Kabuto', ['Rock','Water'], 35,80,90,55, ['Smack Down','Aqua Jet'],['Rapid Spin','Razor Shell'],['Rock Blast','Ancient Power'], ['Stone Edge'], {name:'Kabutops', types:['Rock','Water'], mult:1.3}),
   mon('Sentret', ['Normal'], 35,46,34,20, ['Fury Swipes','Sucker Punch'],['Covet','Slam'],['Double Edge','Headbutt'], ['Boomburst'], {name:'Furret', types:['Normal'], mult:1.35}),
   mon('Phanpy', ['Ground'], 90,60,60,40, ['Rapid Spin','Ice Fang'],['Mud Slap','Mud Bomb'],['Rock Slide','Ancient Power'], ['High Horsepower'], {name:'Donphan', types:['Ground'], mult:1.3}),
   mon('Slugma', ['Fire'], 40,40,40,20, ['Ember','Ancient Power'],['Rock Throw','Incinerate'],['Heat Crash','Power Gem'], ['Eruption'], {name:'Magcargo', types:['Fire','Rock'], mult:1.25}),
   mon('Remoraid', ['Water'], 35,65,35,65, ['Water Gun','Signal Beam'],['Psybeam','Aqua Jet'],['Octazooka','Icy Wind'], ['Hydro Pump'], {name:'Octillery', types:['Water'], mult:1.3}),
-  mon('Smoochum', ['Ice','Psychic'], 45,30,15,65, ['Powder Snow','Heart Stamp'],['Psywave','Icicle Spear'],['Icicle Crash','Extrasensory'], ['Blizzard'], {name:'Jynx', types:['Ice','Psychic'], mult:1.3}),
+  mon('Smoochum', ['Ice','Psychic'], 45,30,15,65, ['Powder Snow','Heart Stamp'],['Psywave','Icicle Spear'],['Icicle Crash','Extrasensory'], ['Blizzard'], {name:'Jynx', types:['Ice','Psychic'], stats:[65,115,50,95]}),
   mon('Ditto', ['Normal'], 48,48,48,48, ['Transform','Tackle'],['Swift','Slam'],['Double Edge','Quick Attack'], ['Hyper Beam','Earthquake'], null),
   mon('Aerodactyl', ['Rock','Flying'], 80,95,65,115, ['Wing Attack','Ice Fang'],['Smack Down','Dual Wingbeat'],['Rock Blast','Crunch'], ['Stone Edge','Brave Bird'], null),
   mon('Girafarig', ['Normal','Psychic'], 70,80,65,85, ['Psywave','Double Hit'],['Stomp','Psycho Cut'],['Psychic','Crunch'], ['Hyper Beam','Future Sight'], {name:'Farigiraf', types:['Normal','Psychic'], mult:1.25}),
@@ -254,8 +255,8 @@ const POKEMON_DB = [
     {name:'Slowking', types:['Water','Psychic'], note:"A Shellder bites onto its head, and a King's Rock makes it wise."},
   ], mult:1.3}),
   // Johto
-  mon('Togepi', ['Fairy'], 35,20,65,20, ['Fairy Wind','Ancient Power'],['Pound','Draining Kiss'],['Dazzling Gleam','Air Slash'], ['Sky Attack'], {name:'Togetic', types:['Fairy','Flying'], mult:1.3, evolvesTo:{name:'Togekiss', types:['Fairy','Flying'], mult:1.45}}),
-  mon('Marill', ['Water','Fairy'], 70,20,50,40, ['Bubble','Rollout'],['Aqua Jet','Bubble Beam'],['Play Rough','Aqua Tail'], ['Superpower'], {name:'Azumarill', types:['Water','Fairy'], mult:1.4}),
+  mon('Togepi', ['Fairy'], 35,20,65,20, ['Fairy Wind','Ancient Power'],['Pound','Draining Kiss'],['Dazzling Gleam','Air Slash'], ['Sky Attack'], {name:'Togetic', types:['Fairy','Flying'], stats:[55,80,85,40], evolvesTo:{name:'Togekiss', types:['Fairy','Flying'], stats:[85,120,95,80]}}),
+  mon('Marill', ['Water','Fairy'], 70,20,50,40, ['Bubble','Rollout'],['Aqua Jet','Bubble Beam'],['Play Rough','Aqua Tail'], ['Superpower'], {name:'Azumarill', types:['Water','Fairy'], stats:[100,100,80,50]}),
   // Hoenn
   mon('Treecko', ['Grass'], 40,45,35,70, ['Bullet Seed','Pursuit'],['Quick Attack','Fury Cutter'],['Leaf Blade','X-Scissor'], ['Leaf Storm'], {name:'Grovyle', types:['Grass'], mult:1.3, evolvesTo:{name:'Sceptile', types:['Grass'], mult:1.4}}),
   mon('Torchic', ['Fire'], 45,60,40,45, ['Flame Charge','Peck'],['Double Kick','Quick Attack'],['Blaze Kick','Sky Uppercut'], ['Flare Blitz','Brave Bird'], {name:'Combusken', types:['Fire','Fighting'], mult:1.3, evolvesTo:{name:'Blaziken', types:['Fire','Fighting'], mult:1.4}}),
@@ -274,7 +275,7 @@ const POKEMON_DB = [
   // Unova
   mon('Snivy', ['Grass'], 45,45,55,63, ['Leaf Tornado','Tackle'],['Mega Drain','Dragon Tail'],['Leaf Blade','Slam'], ['Leaf Storm'], {name:'Servine', types:['Grass'], mult:1.25, evolvesTo:{name:'Serperior', types:['Grass'], mult:1.35}}),
   mon('Zorua', ['Dark'], 40,65,40,65, ['Pursuit','Shadow Claw'],['Scratch','Feint Attack'],['Night Daze','Night Slash'], ['Foul Play','Flamethrower'], {name:'Zoroark', types:['Dark'], mult:1.35}),
-  mon('Litwick', ['Ghost','Fire'], 50,30,55,20, ['Fire Spin','Astonish'],['Hex','Smog'],['Shadow Ball','Flame Burst'], ['Inferno','Overheat'], {name:'Lampent', types:['Ghost','Fire'], mult:1.3, evolvesTo:{name:'Chandelure', types:['Ghost','Fire'], mult:1.45}}),
+  mon('Litwick', ['Ghost','Fire'], 50,30,55,20, ['Fire Spin','Astonish'],['Hex','Smog'],['Shadow Ball','Flame Burst'], ['Inferno','Overheat'], {name:'Lampent', types:['Ghost','Fire'], stats:[60,95,60,55], evolvesTo:{name:'Chandelure', types:['Ghost','Fire'], stats:[60,145,90,80]}}),
   mon('Larvesta', ['Bug','Fire'], 55,85,55,60, ['Bug Bite','Flame Charge'],['Ember','Leech Life'],['Fiery Dance','Bug Buzz'], ['Heat Wave','Hurricane'], {name:'Volcarona', types:['Bug','Fire'], mult:1.3}),
   // Kalos
   mon('Froakie', ['Water'], 41,56,40,71, ['Water Shuriken','Quick Attack'],['Bubble','Lick'],['Night Slash','Extrasensory'], ['Hydro Cannon','Dark Pulse'], {name:'Frogadier', types:['Water'], mult:1.3, evolvesTo:{name:'Greninja', types:['Water','Dark'], mult:1.4}}),
@@ -287,12 +288,45 @@ const POKEMON_DB = [
   // Galar
   mon('Dreepy', ['Dragon','Ghost'], 30,60,30,82, ['Dragon Breath','Quick Attack'],['Astonish','Sucker Punch'],['Dragon Darts','Hex'], ['Dragon Rush','Phantom Force'], {name:'Drakloak', types:['Dragon','Ghost'], mult:1.35, evolvesTo:{name:'Dragapult', types:['Dragon','Ghost'], mult:1.5}}),
   mon('Rookidee', ['Flying'], 38,47,35,57, ['Peck','Fury Attack'],['Pluck','Steel Wing'],['Drill Peck','Iron Head'], ['Brave Bird','Steel Beam'], {name:'Corvisquire', types:['Flying'], mult:1.25, evolvesTo:{name:'Corviknight', types:['Flying','Steel'], mult:1.4}}),
-  mon('Toxel', ['Electric','Poison'], 40,38,35,40, ['Nuzzle','Acid'],['Shock Wave','Poison Tail'],['Overdrive','Venoshock'], ['Boomburst','Sludge Wave'], {name:'Toxtricity', types:['Electric','Poison'], mult:1.5}),
+  mon('Toxel', ['Electric','Poison'], 40,38,35,40, ['Nuzzle','Acid'],['Shock Wave','Poison Tail'],['Overdrive','Venoshock'], ['Boomburst','Sludge Wave'], {name:'Toxtricity', types:['Electric','Poison'], stats:[75,114,70,75]}),
   // Paldea
   mon('Sprigatito', ['Grass'], 40,61,54,65, ['Leafage','Bite'],['Scratch','Magical Leaf'],['Flower Trick','Night Slash'], ['Leaf Storm'], {name:'Floragato', types:['Grass'], mult:1.3, evolvesTo:{name:'Meowscarada', types:['Grass','Dark'], mult:1.4}}),
   mon('Tinkatink', ['Fairy','Steel'], 50,45,45,58, ['Fairy Wind','Rock Smash'],['Metal Claw','Draining Kiss'],['Brutal Swing','Play Rough'], ['Gigaton Hammer'], {name:'Tinkatuff', types:['Fairy','Steel'], mult:1.25, evolvesTo:{name:'Tinkaton', types:['Fairy','Steel'], mult:1.4}}),
   mon('Frigibax', ['Dragon','Ice'], 65,75,45,55, ['Dragon Tail','Ice Shard'],['Bite','Ice Fang'],['Icicle Crash','Dragon Breath'], ['Glaive Rush'], {name:'Arctibax', types:['Dragon','Ice'], mult:1.3, evolvesTo:{name:'Baxcalibur', types:['Dragon','Ice'], mult:1.45}}),
 ];
+
+// Late bloomers. Most lines grow by one flat multiplier per evolution (`mult`), which leaves a weak
+// base weak forever: Magikarp x1.9 was a 29-Attack Gyarados. So a stage can instead list the stats
+// it grows into (`stats: [hp, atk, def, spd]`) -- taking a Magikarp into battle is a gamble, and if
+// it evolves it pays off as one of the strongest Pokémon in the game. Those stats become per-stat
+// multipliers (`mults`) from the stage before, so a gym-trained Magikarp is still trained as Gyarados.
+function resolveLateBloomers(db) {
+  const walk = (stats, e) => {
+    if (!e) return;
+    for (const pick of (e.branch || [e])) {
+      let next;
+      if (pick.stats) {
+        const [hp, atk, def, spd] = pick.stats;
+        next = { hp, atk, def, spd };
+        pick.mults = { hp: hp / stats.hp, atk: atk / stats.atk, def: def / stats.def, spd: spd / stats.spd };
+        pick.lateBloomer = true;
+      } else {
+        next = evolvedStats(stats, e, pick);
+      }
+      walk(next, pick.evolvesTo);
+    }
+  };
+  for (const p of db) walk(p.stats, p.evolvesTo);
+}
+resolveLateBloomers(POKEMON_DB);
+
+// The stats a Pokémon has after evolving into `picked` (a stage, or one form of a branch): each stat
+// times the late bloomer's own multiplier for it, or the line's flat multiplier.
+function evolvedStats(stats, evo, picked) {
+  const m = picked.mults;
+  const grow = k => Math.round(stats[k] * (m ? m[k] : evo.mult));
+  return { hp: grow('hp'), atk: grow('atk'), def: grow('def'), spd: grow('spd') };
+}
 
 const TYPE_COLORS = {
   Normal:'#9BA090', Fire:'#E2703E', Water:'#4C93C7', Electric:'#E8C93A', Grass:'#5FA65A',
@@ -376,7 +410,7 @@ const GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'Rock-solid and patient, built to outlast' },
     taunt: `My Pokémon are as hard as the mountains around Pewter City. Let's see if you can crack them.` },
   { id: 'misty', name: 'Misty', city: 'Cerulean City', badge: 'Cascade Badge', type: 'Water',
-    skill: 0.32, loyalty: 1.4, trainedPct: 5,
+    skill: 0.32, loyalty: 1.4, trainedPct: 6,
     style: { name: 'Gym Leader', desc: 'Fiery temper, fluid and relentless in battle' },
     taunt: `Water Pokémon are the most beautiful AND the toughest. Don't you dare go easy on me!` },
   { id: 'surge', name: 'Lt. Surge', city: 'Vermilion City', badge: 'Thunder Badge', type: 'Electric',
@@ -396,11 +430,11 @@ const GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'A ninja master who strikes from the shadows' },
     taunt: `A ninja strikes from where you least expect it. Poison works the very same way.` },
   { id: 'blaine', name: 'Blaine', city: 'Cinnabar Island', badge: 'Volcano Badge', type: 'Fire',
-    skill: 0.26, loyalty: 0.4, trainedPct: 9,
+    skill: 0.26, loyalty: 0.4, trainedPct: 10,
     style: { name: 'Gym Leader', desc: 'A hot-headed genius who loves a riddle and a blaze' },
     taunt: `Hah! You've got fire in your eyes. Let's see if it survives the volcano!` },
   { id: 'giovanni', name: 'Giovanni', city: 'Viridian City', badge: 'Earth Badge', type: 'Ground',
-    skill: 0.08, loyalty: 0.2, trainedPct: 14,
+    skill: 0.08, loyalty: 0.2, trainedPct: 15,
     style: { name: 'Gym Leader', desc: 'Ruthless, calculating, and utterly unshaken' },
     taunt: `Seven badges. Impressive. It ends here.` },
 ];
@@ -420,34 +454,36 @@ const GYM_LEADERS = [
 // Professor Oak (bringing three aces), the hardest battle in the game.
 //
 // League drafts are dealt fully evolved (getGymPool), so the League's own Pokémon are scaled to hold
-// their one-on-one targets against fully evolved draftables.
+// their one-on-one targets against fully evolved draftables. Those pools include the late bloomers
+// at full strength (Gyarados, Chandelure...), so the League's training was raised to hold the
+// targets above.
 //
 // Like the gym exclusives, the Elite Four's Pokémon never appear in the two-player draft at any
 // evolution stage. Gary and Professor Oak use classic Kanto Pokémon fully evolved (Gary's Blastoise,
 // Oak's starters), so a few of theirs are species a drafted Pokémon could evolve into mid-battle.
 const LEAGUE = [
   { id: 'lorelei', kind: 'elite', name: 'Lorelei', poss: 'her', mark: 'L', type: 'Ice',
-    skill: 0.17, loyalty: 1.0, trainedPct: 0,
+    skill: 0.17, loyalty: 1.0, trainedPct: 6,
     style: { name: 'Elite Four', desc: 'Cool, composed, and merciless as a blizzard' },
     taunt: `Welcome to the Pokémon League. No one leaves my chamber without feeling the cold.` },
   { id: 'bruno', kind: 'elite', name: 'Bruno', poss: 'his', mark: 'B', type: 'Fighting',
-    skill: 0.33, loyalty: 1.0, trainedPct: 0,
+    skill: 0.33, loyalty: 1.0, trainedPct: 6,
     style: { name: 'Elite Four', desc: 'Pure strength, honed by endless training' },
     taunt: `My Pokémon and I have trained our whole lives for this. Hoo hah!` },
   { id: 'agatha', kind: 'elite', name: 'Agatha', poss: 'her', mark: 'A', type: 'Ghost',
-    skill: 0.00, loyalty: 1.0, trainedPct: 5,
+    skill: 0.00, loyalty: 1.0, trainedPct: 7,
     style: { name: 'Elite Four', desc: 'A sharp-tongued veteran with tricks from the other side' },
     taunt: `Oak's precious trainers, always so sure of themselves. Let's see how you handle a real battle.` },
   { id: 'lance', kind: 'elite', name: 'Lance', poss: 'his', mark: 'L', type: 'Dragon',
-    skill: 0.04, loyalty: 1.0, trainedPct: 11,
+    skill: 0.12, loyalty: 1.0, trainedPct: 16,
     style: { name: 'Elite Four', desc: 'The Dragon Master, proud and fearless' },
     taunt: `Dragons are mythical Pokémon, and they are not easily defeated. Show me your resolve.` },
   { id: 'gary', kind: 'champion', name: 'Gary', poss: 'his', mark: 'G', type: null, color: '#D9B54A',
-    skill: 0.03, loyalty: 0, trainedPct: 11,
+    skill: 0.03, loyalty: 0, trainedPct: 16,
     style: { name: 'Champion', desc: 'Cocky, brilliant, and always one step ahead of his rival' },
     taunt: `Smell ya later? Not this time. I've been waiting for you at the top, and I'm not giving it up.` },
   { id: 'oak', kind: 'professor', name: 'Professor Oak', poss: 'his', mark: 'O', type: null, color: '#EDE6D6', maxAces: 3,
-    skill: 0.41, loyalty: 0, trainedPct: 0,
+    skill: 0.41, loyalty: 0, trainedPct: 4,
     style: { name: 'Professor', desc: 'The world-famous Pokémon Professor, once a formidable trainer himself' },
     taunt: `So you've come all this way. Long ago I was a pretty fair trainer myself. Let's see what you've learned!` },
 ];
@@ -613,8 +649,7 @@ function fullyEvolved(p) {
   let e = p.evolvesTo, stats = { ...p.stats }, name = p.name, types = p.types;
   while (e) {
     const pick = e.branch ? e.branch[Math.floor(Math.random() * e.branch.length)] : e;
-    const k = e.mult;
-    stats = { hp: Math.round(stats.hp * k), atk: Math.round(stats.atk * k), def: Math.round(stats.def * k), spd: Math.round(stats.spd * k) };
+    stats = evolvedStats(stats, e, pick);
     name = pick.name; types = pick.types;
     e = pick.evolvesTo || null;
   }
@@ -667,20 +702,22 @@ function kitBestDamage(attacker, defender) {
 // A draft-time strength estimate. In this engine one side out-lasts the other when its
 // HP x Attack x Defense is bigger, so the core is the cube root of that product (one number on
 // the same scale as a stat). Speed adds dodge odds; an evolution line adds a little for the
-// healed, boosted form it may become mid-fight. The weights were fitted to thousands of simulated
-// 1v1 battles across the whole roster (rank correlation ~0.98 with actual win rates).
+// healed, boosted form it may become mid-fight (averaged over a branch's forms). The weights were
+// fitted to thousands of simulated 1v1 battles across the whole roster (rank correlation ~0.98
+// with actual win rates).
+const coreOf = s => Math.cbrt(s.hp * s.atk * s.def);
 function draftValue(p) {
-  const { hp, atk, def, spd } = p.stats;
-  const core = Math.cbrt(hp * atk * def);
-  let evo = p.evolvesTo;
-  let growth = 1, evoBonus = 0, weight = 0.1;
+  const core = coreOf(p.stats);
+  let evo = p.evolvesTo, stats = p.stats;
+  let evoBonus = 0, weight = 0.1;
   while (evo) {
-    growth *= evo.mult;
-    evoBonus += core * growth * weight;
+    const forms = (evo.branch || [evo]).map(pick => evolvedStats(stats, evo, pick));
+    evoBonus += weight * forms.reduce((sum, f) => sum + coreOf(f), 0) / forms.length;
     weight *= 0.25;
-    evo = evo.branch ? null : evo.evolvesTo;
+    if (evo.branch) break;
+    stats = forms[0]; evo = evo.evolvesTo;
   }
-  return (core + evoBonus) * (0.9 + 0.2 * spd / (spd + 40));
+  return (core + evoBonus) * (0.9 + 0.2 * p.stats.spd / (p.stats.spd + 40));
 }
 
 // Positive when p beats q in a straight exchange: the share of q's HP that p takes per hit,
@@ -787,18 +824,17 @@ function maybeEvolve(target) {
   const picked = evo.branch ? evo.branch[Math.floor(Math.random() * evo.branch.length)] : evo;
   const oldName = target.name;
   const oldTypes = [...target.types];
+  const oldAtk = target.stats.atk;
   target.name = picked.name;
   target.types = picked.types;
-  const mult = evo.mult;
-  target.stats = {
-    hp: Math.round(target.stats.hp * mult), atk: Math.round(target.stats.atk * mult),
-    def: Math.round(target.stats.def * mult), spd: Math.round(target.stats.spd * mult),
-  };
+  target.stats = evolvedStats(target.stats, evo, picked);
   target.maxHp = target.stats.hp;
   target.currentHp = target.maxHp;
   target.hasEvolved = true;
   target.evolvesTo = picked.evolvesTo || null;
-  return { from: oldName, to: picked.name, note: picked.note || null, fromTypes: oldTypes, toTypes: [...picked.types], mult };
+  // A late bloomer reports its Attack jump (15 -> 150) instead of one flat multiplier.
+  const bloom = picked.lateBloomer ? { atkFrom: oldAtk, atkTo: target.stats.atk } : null;
+  return { from: oldName, to: picked.name, note: picked.note || null, fromTypes: oldTypes, toTypes: [...picked.types], mult: bloom ? null : evo.mult, bloom };
 }
 
 // Checks whether this actor discovers a New Move RIGHT NOW, before their move resolves.
@@ -1003,6 +1039,15 @@ const EVOLVE_TEMPLATES = [
   `{from} has pushed past its limit and into something new: {to}, fully restored.`,
   `In one dazzling instant, {from} evolves into {to}, healed completely and ready to keep fighting.`,
 ];
+// For late bloomers, whose evolution turns a liability into a powerhouse.
+const BLOOM_TEMPLATES = [
+  `Everyone wrote {from} off. Then the light hits, and {to} rises in its place, fully healed and nothing like before.`,
+  `{from} was never weak. It was waiting. {to} tears out of the light, fully restored, and the whole arena goes quiet.`,
+  `The joke is over. {from} evolves, and {to} towers over the field, healed and furious.`,
+  `Nobody saw this coming: {from} bursts into {to}, fully healed, its power beyond recognition.`,
+  `{from} has been biding its time all along. Now {to} stands there instead, restored, and the odds have flipped.`,
+  `A trembling {from} is swallowed by light. What steps out is {to}, fully healed and terrifying.`,
+];
 
 const FAINT_TEMPLATES = [
   '{name} can\'t continue — it\'s down.',
@@ -1079,7 +1124,9 @@ function narrate(event) {
     case 'faint':
       return fillTemplate(pickVaried('faint', FAINT_TEMPLATES), { name: event.name });
     case 'evolve': {
-      const base = fillTemplate(pickVaried('evolve', EVOLVE_TEMPLATES), { from: event.from, to: event.to });
+      const base = event.bloom
+        ? fillTemplate(pickVaried('bloom', BLOOM_TEMPLATES), { from: event.from, to: event.to })
+        : fillTemplate(pickVaried('evolve', EVOLVE_TEMPLATES), { from: event.from, to: event.to });
       return event.note ? `${event.note} ${base}` : base;
     }
     case 'switch':
@@ -1889,12 +1936,14 @@ function StatTile({ label, value, color }) {
 
 // A pool card: washed in its type color(s), with a split edge for dual types, the type names, and
 // the four stats as big numbers over thin bars. Nearly everything in the roster evolves, so only
-// Pokémon that evolve twice get a mark (EVO ×2); the scouting report has the full line. On short
+// Pokémon that evolve twice get a mark (EVO ×2), and late bloomers a gold BLOOM in its place; the
+// scouting report has the full line. On short
 // screens the type names shrink to colored dots beside the name (a CSS container query on
 // .pool-card in the App's style block, so it follows the card's real size).
 function PoolCard({ pokemon, selected, dimmed, accent, onClick }) {
   const [c1, c2] = typeColorPair(pokemon);
   const twice = evolutionCount(pokemon) >= 2;
+  const bloomer = lateBloom(pokemon) !== null;
   return (
     <div
       onClick={onClick}
@@ -1922,7 +1971,9 @@ function PoolCard({ pokemon, selected, dimmed, accent, onClick }) {
         <div className="pool-types-inline" aria-hidden="true" style={{ gap: 2 }}>
           {[c1, c2].slice(0, pokemon.types.length).map((c, i) => <span key={i} style={{ width: 7, height: 7, borderRadius: '50%', background: c }} />)}
         </div>
-        {twice && <span title="Evolves twice" style={{ flexShrink: 0, fontFamily: FONT_MONO, fontSize: 8, fontWeight: 600, letterSpacing: '0.04em', color: COLORS.jadeBright }}><span className="pool-evo-word">EVO </span>×2</span>}
+        {bloomer
+          ? <span title="Late bloomer: weak now, a powerhouse if it evolves" style={{ flexShrink: 0, fontFamily: FONT_MONO, fontSize: 8, fontWeight: 600, letterSpacing: '0.04em', color: BLOOM_COLOR }}>BLOOM</span>
+          : twice && <span title="Evolves twice" style={{ flexShrink: 0, fontFamily: FONT_MONO, fontSize: 8, fontWeight: 600, letterSpacing: '0.04em', color: COLORS.jadeBright }}><span className="pool-evo-word">EVO </span>×2</span>}
         {selected && <span style={{ flexShrink: 0, fontSize: 11, color: accent }}>&#10003;</span>}
       </div>
       <div className="pool-types" style={{ gap: 3, overflow: 'hidden' }}>{pokemon.types.map(t => <TypePill key={t} type={t} />)}</div>
@@ -1993,6 +2044,21 @@ function draftColors(leader) {
   return [nearRed ? TRAINER_BLUE : TRAINER_RED, theirs];
 }
 
+// A late bloomer's payoff, for the scouting report: the Attack of its last stage (the best of a
+// branch's forms) and which form(s) reach it. Null for a line that grows by the usual multiplier.
+function lateBloom(p) {
+  let e = p.evolvesTo, stats = p.stats, bloom = false, last = null;
+  while (e) {
+    const forms = (e.branch || [e]).map(pick => ({ pick, s: evolvedStats(stats, e, pick) }));
+    if (forms.some(f => f.pick.lateBloomer)) bloom = true;
+    const top = Math.max(...forms.map(f => f.s.atk));
+    last = { atk: top, names: forms.filter(f => f.s.atk === top).map(f => f.pick.name) };
+    if (e.branch) break;
+    stats = forms[0].s; e = e.evolvesTo;
+  }
+  return bloom ? last : null;
+}
+
 function evolutionStages(p) {
   const stages = [];
   let e = p.evolvesTo;
@@ -2025,6 +2091,7 @@ function MoveChip({ move, isNew }) {
 function ScoutingSheet({ pokemon, accent, pickerName, opponentName, opponentRoster, onCancel, onDraft }) {
   const [c1] = typeColorPair(pokemon);
   const stages = evolutionStages(pokemon);
+  const bloom = lateBloom(pokemon);
   const strong = opponentRoster.filter(q => hitsHard(pokemon, q)).map(q => q.name);
   const threats = opponentRoster.filter(q => hitsHard(q, pokemon)).map(q => q.name);
   const label = { fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.12em', color: COLORS.ash };
@@ -2052,6 +2119,11 @@ function ScoutingSheet({ pokemon, accent, pickerName, opponentName, opponentRost
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 6px', marginTop: 6, fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright }}>
           <span>&#10022; EVOLVES MID-BATTLE</span>
           {stages.map((s, i) => <span key={i}>&#9656; {s.branch ? (s.branch <= 3 ? s.names.join(' / ').toUpperCase() : `1 OF ${s.branch} FORMS`) : s.name.toUpperCase()}</span>)}
+        </div>
+      )}
+      {bloom && (
+        <div style={{ marginTop: 4, fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600, color: BLOOM_COLOR }}>
+          &#10022; LATE BLOOMER: ATK {pokemon.stats.atk} &#8594; {bloom.atk} AS {bloom.names.join(' / ').toUpperCase()}
         </div>
       )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '5px 12px', marginTop: 10 }}>
@@ -2782,6 +2854,14 @@ function EvolutionOverlay({ evo, onDone }) {
             <div style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', color: COLORS.paper }}>
               FULLY HEALED{evo.mult ? ` · STATS ×${evo.mult}` : ''}
             </div>
+            {evo.bloom && (
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, fontWeight: 600, letterSpacing: '0.22em', color: BLOOM_COLOR }}>LATE BLOOMER</div>
+                <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 30, lineHeight: 1.05, color: COLORS.paper, marginTop: 2 }}>
+                  ATK {evo.bloom.atkFrom} <span style={{ color: BLOOM_COLOR }}>→</span> {evo.bloom.atkTo}
+                </div>
+              </div>
+            )}
           </div>
           <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', color: COLORS.ash, marginTop: 16 }}>TAP TO CONTINUE</div>
         </div>
