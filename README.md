@@ -34,7 +34,7 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 - Each leader's **ace** is a fully evolved Pokémon that never appears in the 2-player draft. Beat the leader and you earn their badge, and the ace becomes yours to bring into later battles in that region. It takes one of your six slots. Gym exclusives are never earned.
 - Later leaders also bring stronger aces and a small "gym-trained" stat boost on everyone but their ace (shown on the team screen).
 - Difficulty is tuned by simulating players who draft for type advantage (Water and Grass against Brock, and so on). Such a player wins about three times in four against Brock, about half the time against Erika, and about one in three against Giovanni. Drafting for stats as well as type does better.
-- Gym and League battles never change your scoreboard record or grade. Every badge and League opponent has its own original badge design, and the badges you've earned appear as mini badges next to your name on the scoreboard, one row per region.
+- Gym and League battles never change your scoreboard record or grade. Every badge and League opponent has its own original badge design.
 
 **The Pokémon League.** After the gyms comes the Indigo Plateau, and each step stays hidden until you've earned it:
 
@@ -42,7 +42,7 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 - **Champion Gary**: appears only after all four of the Elite Four are beaten. Win and you're the Champion.
 - **Professor Oak**: a special final battle in his lab in Pallet Town, which appears only after you beat Gary. His ace is Mew, and he lets you bring up to three of your earned aces instead of one. Beat him to enter the Hall of Fame.
 - League drafts are dealt fully evolved (Charmander comes as Charizard, Dreepy as Dragapult; a line that splits shows one of its final forms), and never include a species already on that opponent's team. The League's own Pokémon are scaled to match, and the Elite Four ramp gently in difficulty, with Gary and Professor Oak the hardest.
-- Every League opponent fields a full six (two drafted, plus four of their own with their ace last). League wins are saved as progress and show on the scoreboard as **★ CHAMPION** or **★ HALL OF FAME**. Guests never see the League.
+- Every League opponent fields a full six (two drafted, plus four of their own with their ace last). League wins are saved as progress and show on the scoreboard. Guests never see the League.
 - Beating Professor Oak in Kanto also makes **Mew** your partner in Johto: it joins your Johto aces.
 
 **Johto** works the same way, with its own badges and aces:
@@ -69,9 +69,11 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 - **Final: Ash Ketchum**, who beat Jackson and Jon Dickson. His ace is a high-powered Pikachu, trained across two regions and far stronger than any Pikachu in the draft.
 - **Professor Oak**, a special final battle at the top of the Bell Tower in Ecruteak City. His ace is Ho-Oh, and he lets you bring up to three aces. Beat him to enter the Johto Hall of Fame, and Ho-Oh becomes your partner in Kanto.
 
-The Conference runs like the Kanto League: fully evolved drafts, a full six from every opponent, and each round hidden until you reach it. Wins show on the scoreboard as **★ SILVER CHAMPION** or **★ JOHTO HALL OF FAME**. Guests never see it.
+The Conference runs like the Kanto League: fully evolved drafts, a full six from every opponent, and each round hidden until you reach it. Wins show on the scoreboard. Guests never see it.
 
 **Team Rocket.** Any gym challenge, in either region, has a 5% chance of turning into an ambush by Jessie, James and Meowth. They swipe two Pokémon from the pool and bring their own: Arbok and Weezing in Kanto, Wobbuffet and Victreebel in Johto, with Meowth last. Beat them once in a region and every Pokémon on your team gets +5% to every stat in that region from then on, aces included. The gym you were heading to is still waiting afterwards.
+
+**Scoreboard achievements.** Under each trainer's record, every region they've started gets one emblem that climbs as they go. Its ring has a segment for each of the eight gyms, filling in as badges are won. The center shows the highest point reached: bronze for all eight badges, silver for clearing the Elite Four (Kanto) or reaching the Silver Conference final (Johto), gold for Champion, and gold with a star for the Hall of Fame. A trainer in both Halls of Fame gets a single **Pokémon Master** crest instead. The same emblems appear on the region tabs in the gym menu.
 
 **Battle presentation.** Every gym, League and Team Rocket battle opens with a manga-style versus splash: the opponent's badge, title and taunt facing your team. Each arena has its own animated backdrop in the opponent's color (stone cracks for Brock, waves for Misty, a honeycomb for Bugsy, drifting fog for Morty, falling snow for Pryce, and so on). Opponents speak up when their ace takes the field, which also gets an entrance banner, when they're down to their last Pokémon, and when the battle ends. In every battle, two-player included, a row of pips under each Pokémon shows who's still standing, and an evolution stops the action for a short scene: the old name glows in its type color, flickers into the new form under a burst of light, and the new types are revealed along with the stat boost, or a late bloomer's Attack jump (tap to skip). Animations switch off on phones set to reduce motion.
 

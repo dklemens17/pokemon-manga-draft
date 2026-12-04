@@ -2042,7 +2042,7 @@ async function recordRocketWin(trainerName, region) {
   }
 }
 
-// The highest League title a record has earned in each region, for the scoreboard.
+// The highest League title a record has earned in each region, for the gym menu header.
 function leagueTitles(record) {
   const w = (record && Array.isArray(record.league)) ? record.league : [];
   const titles = [];
@@ -3034,17 +3034,94 @@ function BadgeMedallion({ leader, earned, size = 30, pop = false }) {
   );
 }
 
-// The scoreboard's mini badges: one row per region.
-function BadgeDots({ badges }) {
-  const rows = REGION_IDS.map(id => REGIONS[id].gyms.filter(l => badges.includes(l.id))).filter(r => r.length > 0);
-  const total = rows.reduce((n, r) => n + r.length, 0);
+// ---- Scoreboard achievements ----
+// Each region's journey as one emblem. The ring has a segment per gym that fills in as badges are
+// won; the center climbs through the endgame: bronze for all eight badges, silver for the
+// second-to-last step (Elite Four cleared in Kanto, Silver Conference finalist in Johto), gold for
+// Champion, and gold with a star for the Hall of Fame. Both Halls of Fame fold into one Pokémon
+// Master crest.
+const TIER_COLORS = [null, COLORS.jadeBright, '#C08A57', '#C9D1D9', '#D9B54A', '#D9B54A'];
+const TIER_LABELS = {
+  kanto: [null, null, 'ALL 8 BADGES', 'ELITE FOUR', 'CHAMPION', 'HALL OF FAME'],
+  johto: [null, null, 'ALL 8 BADGES', 'FINALIST', 'CHAMPION', 'HALL OF FAME'],
+};
+const TIER_DETAILS = {
+  kanto: [null, null, 'all 8 badges', 'Elite Four cleared', 'Pokémon League Champion', 'Hall of Fame'],
+  johto: [null, null, 'all 8 badges', 'Silver Conference finalist', 'Silver Conference champion', 'Johto Hall of Fame'],
+};
+function regionProgress(record, regionId) {
+  const R = REGIONS[regionId];
+  const owned = Array.isArray(record.badges) ? record.badges : [];
+  const w = Array.isArray(record.league) ? record.league : [];
+  const earned = R.gyms.map(g => owned.includes(g.id));
+  const n = earned.filter(Boolean).length;
+  let tier = n === 0 ? 0 : n < 8 ? 1 : 2;
+  const steps = regionId === 'kanto'
+    ? [ELITE_FOUR_IDS.every(id => w.includes(id)), w.includes('gary'), w.includes('oak')]
+    : [w.includes('gary-oak'), w.includes('ash'), w.includes('oak-johto')];
+  steps.forEach((done, i) => { if (done && n === 8) tier = Math.max(tier, 3 + i); });
+  const label = tier === 1 ? `${n}/8 BADGES` : TIER_LABELS[regionId][tier];
+  const detail = tier === 0 ? 'no badges yet' : tier === 1 ? `${n} of 8 badges` : TIER_DETAILS[regionId][tier];
+  return { region: regionId, tier, earned, badges: n, label, detail };
+}
+
+function ringSegment(i, r) {
+  const a0 = ((-90 + i * 45 + 3.5) * Math.PI) / 180, a1 = ((-90 + (i + 1) * 45 - 3.5) * Math.PI) / 180;
+  const p = a => `${(20 + r * Math.cos(a)).toFixed(2)} ${(20 + r * Math.sin(a)).toFixed(2)}`;
+  return `M${p(a0)} A${r} ${r} 0 0 1 ${p(a1)}`;
+}
+function RegionEmblem({ progress, size = 22 }) {
+  const { tier, earned, region } = progress;
+  const color = TIER_COLORS[tier];
+  const solid = tier >= 2;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 3 }} title={`${total} gym badge${total === 1 ? '' : 's'}`}>
-      {rows.map((owned, i) => (
-        <div key={i} style={{ display: 'flex', gap: 2 }}>
-          {owned.map(l => <BadgeIcon key={l.id} id={l.id} size={12} label={l.badge} />)}
-        </div>
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" style={{ flexShrink: 0, display: 'block' }}>
+      {earned.map((on, i) => (
+        <path key={i} d={ringSegment(i, 16.5)} fill="none" strokeWidth="4.5" strokeLinecap="butt" stroke={on ? color : COLORS.hairline} />
       ))}
+      <circle cx="20" cy="20" r="10.5" fill={solid ? color : COLORS.panel} stroke={solid ? 'none' : COLORS.hairline} strokeWidth="1.5" />
+      {tier === 5
+        ? <path d={starPath(20, 20.5, 5, 7.5, 3.2)} fill={COLORS.ink} />
+        : <text x="20" y="24.2" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontWeight="700" fontSize="11.5" fill={solid ? COLORS.ink : COLORS.paper}>{region === 'kanto' ? 'K' : 'J'}</text>}
+    </svg>
+  );
+}
+function MasterEmblem({ size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ flexShrink: 0, display: 'block' }}>
+      <path d={CREST_BODY} fill="#D9B54A" stroke="#8A6A12" strokeWidth="6" strokeLinejoin="round" />
+      <path d={starPath(50, 54, 5, 24, 10)} fill={COLORS.ink} />
+    </svg>
+  );
+}
+
+// One player's achievements for the scoreboard: a chip per region they've started, or the Pokémon
+// Master crest once both Halls of Fame are done. Gold-tier labels are drawn in gold.
+function AchievementChips({ record }) {
+  const regions = REGION_IDS.map(id => regionProgress(record, id));
+  const chip = (key, emblem, top, label, color, title) => (
+    <div key={key} title={title} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+      {emblem}
+      <div style={{ minWidth: 0, lineHeight: 1.15 }}>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 7.5, letterSpacing: '0.12em', color: COLORS.ash }}>{top}</div>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 600, letterSpacing: '0.06em', color, whiteSpace: 'nowrap' }}>{label}</div>
+      </div>
+    </div>
+  );
+  if (regions.every(p => p.tier === 5)) {
+    return (
+      <div role="img" aria-label="Pokémon Master: Hall of Fame in Kanto and Johto" style={{ display: 'flex' }}>
+        {chip('master', <MasterEmblem />, 'KANTO & JOHTO', 'POKÉMON MASTER', '#D9B54A', 'Pokémon Master: Hall of Fame in both Kanto and Johto')}
+      </div>
+    );
+  }
+  const shown = regions.filter(p => p.tier > 0);
+  if (shown.length === 0) return null;
+  const summary = shown.map(p => `${REGIONS[p.region].name}: ${p.detail}`).join('; ');
+  return (
+    <div role="img" aria-label={summary} style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
+      {shown.map(p => chip(p.region, <RegionEmblem progress={p} />, REGIONS[p.region].name.toUpperCase(), p.label,
+        p.tier >= 2 ? TIER_COLORS[p.tier] : COLORS.paper, `${REGIONS[p.region].name}: ${p.detail}`))}
     </div>
   );
 }
@@ -3399,6 +3476,7 @@ function Leaderboard({ data, onRefresh }) {
         {data.records.slice(0, 20).map((r, i) => {
           const total = r.wins + r.losses + r.draws;
           const winPct = total > 0 ? Math.round((r.wins / total) * 100) : 0;
+          const achieved = REGION_IDS.some(id => regionProgress(r, id).tier > 0);
           return (
             <div key={r.displayName + i} style={{
               display: 'grid', gridTemplateColumns: '0.3fr 1.5fr 0.9fr 0.6fr 0.7fr', gap: 6, alignItems: 'center',
@@ -3406,22 +3484,15 @@ function Leaderboard({ data, onRefresh }) {
               fontFamily: FONT_BODY, fontSize: 12, color: COLORS.paper,
             }}>
               <div style={{ fontFamily: FONT_MONO, color: COLORS.ash, fontSize: 11 }}>{i + 1}</div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.displayName}</div>
-                {((Array.isArray(r.badges) && r.badges.length > 0) || leagueTitles(r).length > 0) && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 }}>
-                    {Array.isArray(r.badges) && r.badges.length > 0 && <BadgeDots badges={r.badges} />}
-                    {leagueTitles(r).map(t => (
-                      <span key={t} style={{ fontFamily: FONT_MONO, fontSize: 8, fontWeight: 600, letterSpacing: '0.08em', color: COLORS.ink, background: '#D9B54A', borderRadius: 8, padding: '1px 5px', marginTop: 3, whiteSpace: 'nowrap' }}>
-                        ★ {t}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <div style={{ minWidth: 0, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.displayName}</div>
               <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: COLORS.ash }}>{r.wins}-{r.losses}-{r.draws}</div>
               <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: COLORS.ash }}>{winPct}%</div>
               <div style={{ fontFamily: FONT_MONO, fontSize: 12, fontWeight: 700, color: COLORS.jadeBright }}>{r.grade}</div>
+              {achieved && (
+                <div style={{ gridColumn: '2 / -1', marginTop: 2 }}>
+                  <AchievementChips record={r} />
+                </div>
+              )}
             </div>
           );
         })}
@@ -3636,7 +3707,7 @@ function SilverBracket({ challengerName, league }) {
   );
 }
 
-function RegionTabs({ region, onRegion, counts }) {
+function RegionTabs({ region, onRegion, counts, progress }) {
   return (
     <div role="tablist" aria-label="Region" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 14 }}>
       {REGION_IDS.map(id => {
@@ -3647,6 +3718,7 @@ function RegionTabs({ region, onRegion, counts }) {
             border: `${active ? 2 : 1}px solid ${active ? COLORS.jadeBright : COLORS.hairline}`, borderRadius: 4,
             padding: active ? '7px 8px' : '8px 9px', cursor: 'pointer', display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8,
           }}>
+            {progress && <span style={{ alignSelf: 'center' }}><RegionEmblem progress={progress[id]} size={20} /></span>}
             <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 17, letterSpacing: '0.04em' }}>{REGIONS[id].name.toUpperCase()}</span>
             {counts && <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: active ? COLORS.jadeBright : COLORS.ash }}>{counts[id]}/8</span>}
           </button>
@@ -3726,7 +3798,8 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
       <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: isGuest ? COLORS.hpMid : COLORS.jadeBright, letterSpacing: '0.1em', marginTop: 6 }}>
         {isGuest ? 'GUEST · PRACTICE MODE · NOTHING IS SAVED' : `${challenger.name.toUpperCase()} · ${ready ? counts[region] : '–'}/8 ${R.name.toUpperCase()} BADGES${titles.length ? ` · ${titles[0]}` : ''}`}
       </div>
-      <RegionTabs region={region} onRegion={(id) => { setSelectedId(null); setAceIds([]); onRegion(id); }} counts={ready && !isGuest ? counts : null} />
+      <RegionTabs region={region} onRegion={(id) => { setSelectedId(null); setAceIds([]); onRegion(id); }} counts={ready && !isGuest ? counts : null}
+        progress={ready && !isGuest ? Object.fromEntries(REGION_IDS.map(id => [id, regionProgress({ badges: earned, league }, id)])) : null} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 2, margin: '10px 0 14px', padding: '10px 6px', background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4 }}>
         {R.gyms.map(l => (
