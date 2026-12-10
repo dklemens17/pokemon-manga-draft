@@ -342,10 +342,9 @@ const BATTLE_STYLES = [
 // three (two drafted plus their ace); Erika, Koga, Blaine and Giovanni field a full six (two drafted,
 // three signature Pokémon of their own, and their ace) -- see the VS COMPUTER: DRAFT section.
 // The other dials: `skill` (how sharply the leader drafts and battles -- see the AI section),
-// `trainedPct` (a flat stat boost on the leader's drafted and signature Pokémon, like facing
-// higher-level teams) and the strength of the leader's ace. `loyalty` is personality rather than
-// difficulty: how strongly a leader sticks to their own type in the draft (Erika is the purest
-// Grass specialist of them all).
+// `trainedPct` (a flat stat boost on the leader's whole team, ace included, like facing
+// higher-level teams) and the strength of the leader's ace. Gym Leaders always draft their own type
+// first (see cpuDraftPick), so `loyalty` only matters for typed League opponents.
 //
 // The dials are set per gym so the OUTCOME climbs steadily, not so each dial climbs: team size and
 // type matchups already make some gyms naturally harder (the Bug/Ghost/Dark counters to Sabrina's
@@ -401,35 +400,35 @@ const GYM_SIGNATURES = {
 
 const GYM_LEADERS = [
   { id: 'brock', name: 'Brock', city: 'Pewter City', badge: 'Boulder Badge', type: 'Rock',
-    skill: 0.45, loyalty: 1.6, trainedPct: 0,
+    skill: 0.90, loyalty: 1.6, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'Rock-solid and patient, built to outlast' },
     taunt: `My Pokémon are as hard as the mountains around Pewter City. Let's see if you can crack them.` },
   { id: 'misty', name: 'Misty', city: 'Cerulean City', badge: 'Cascade Badge', type: 'Water',
-    skill: 0.32, loyalty: 1.4, trainedPct: 9,
+    skill: 0.90, loyalty: 1.4, trainedPct: 7,
     style: { name: 'Gym Leader', desc: 'Fiery temper, fluid and relentless in battle' },
     taunt: `Water Pokémon are the most beautiful AND the toughest. Don't you dare go easy on me!` },
   { id: 'surge', name: 'Lt. Surge', city: 'Vermilion City', badge: 'Thunder Badge', type: 'Electric',
-    skill: 0.40, loyalty: 1.2, trainedPct: 3,
+    skill: 0.90, loyalty: 1.2, trainedPct: 24,
     style: { name: 'Gym Leader', desc: 'Loud, brash, and lightning-fast' },
     taunt: `Ha! Lightning strikes fast, kid. Blink and you've already lost.` },
   { id: 'sabrina', name: 'Sabrina', city: 'Saffron City', badge: 'Marsh Badge', type: 'Psychic',
-    skill: 0.20, loyalty: 1.0, trainedPct: 10,
+    skill: 0.90, loyalty: 1.0, trainedPct: 7,
     style: { name: 'Gym Leader', desc: 'Cold, calm, and always a step ahead' },
     taunt: `I already know how this battle ends. Show me anyway.` },
   { id: 'erika', name: 'Erika', city: 'Celadon City', badge: 'Rainbow Badge', type: 'Grass',
-    skill: 0.27, loyalty: 2.0, trainedPct: 12,
+    skill: 0.90, loyalty: 2.0, trainedPct: 4,
     style: { name: 'Gym Leader', desc: 'Graceful and gentle, with roots that run deep' },
     taunt: `Oh my, a challenger. Then let my garden show you how strong gentle things can be.` },
   { id: 'koga', name: 'Koga', city: 'Fuchsia City', badge: 'Soul Badge', type: 'Poison',
-    skill: 0.05, loyalty: 0.6, trainedPct: 10,
+    skill: 0.90, loyalty: 0.6, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'A ninja master who strikes from the shadows' },
     taunt: `A ninja strikes from where you least expect it. Poison works the very same way.` },
   { id: 'blaine', name: 'Blaine', city: 'Cinnabar Island', badge: 'Volcano Badge', type: 'Fire',
-    skill: 0.26, loyalty: 0.4, trainedPct: 12,
+    skill: 0.90, loyalty: 0.4, trainedPct: 20,
     style: { name: 'Gym Leader', desc: 'A hot-headed genius who loves a riddle and a blaze' },
     taunt: `Hah! You've got fire in your eyes. Let's see if it survives the volcano!` },
   { id: 'giovanni', name: 'Giovanni', city: 'Viridian City', badge: 'Earth Badge', type: 'Ground',
-    skill: 0.08, loyalty: 0.2, trainedPct: 17,
+    skill: 0.90, loyalty: 0.2, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'Ruthless, calculating, and utterly unshaken' },
     taunt: `Seven badges. Impressive. It ends here.` },
 ];
@@ -538,35 +537,35 @@ Object.assign(GYM_SIGNATURES, {
 // from Harrison to Ash, and Professor Oak with Ho-Oh is the hardest battle in Johto.
 const JOHTO_GYM_LEADERS = [
   { id: 'falkner', region: 'johto', name: 'Falkner', city: 'Violet City', badge: 'Zephyr Badge', type: 'Flying',
-    skill: 0.20, loyalty: 1.5, trainedPct: 0,
+    skill: 0.49, loyalty: 1.5, trainedPct: 0,
     style: { name: 'Gym Leader', desc: "Proud of his father's birds, sharp as the wind" },
     taunt: `My father taught me that Flying Pokémon rule the sky. I'll prove him right, one gust at a time!` },
   { id: 'bugsy', region: 'johto', name: 'Bugsy', city: 'Azalea Town', badge: 'Hive Badge', type: 'Bug',
-    skill: 0.32, loyalty: 1.4, trainedPct: 3,
+    skill: 0.90, loyalty: 1.4, trainedPct: 26,
     style: { name: 'Gym Leader', desc: 'A young bug researcher who knows every weakness' },
     taunt: `I've studied Bug Pokémon my whole life. Let me show you what all that research can do!` },
   { id: 'whitney', region: 'johto', name: 'Whitney', city: 'Goldenrod City', badge: 'Plain Badge', type: 'Normal',
-    skill: 0.38, loyalty: 1.2, trainedPct: 0,
+    skill: 0.90, loyalty: 1.2, trainedPct: 4,
     style: { name: 'Gym Leader', desc: 'All smiles, until she starts losing' },
     taunt: `Everybody thinks cute Pokémon are pushovers. Big mistake. Huge! Let's battle!` },
   { id: 'morty', region: 'johto', name: 'Morty', city: 'Ecruteak City', badge: 'Fog Badge', type: 'Ghost',
-    skill: 0.20, loyalty: 1.3, trainedPct: 14,
+    skill: 0.86, loyalty: 1.3, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'A mystic who trains where the fog never lifts' },
     taunt: `I've trained for years to see what others can't. Can you see what's coming?` },
   { id: 'chuck', region: 'johto', name: 'Chuck', city: 'Cianwood City', badge: 'Storm Badge', type: 'Fighting',
-    skill: 0.21, loyalty: 1.0, trainedPct: 0,
+    skill: 0.30, loyalty: 1.0, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'Trains under a raging waterfall every single day' },
     taunt: `WAHAHAH! I trained under a waterfall for this moment! Show me your strength!` },
   { id: 'jasmine', region: 'johto', name: 'Jasmine', city: 'Olivine City', badge: 'Mineral Badge', type: 'Steel',
-    skill: 0.05, loyalty: 0.6, trainedPct: 6,
+    skill: 0.18, loyalty: 0.6, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'Gentle and shy, with a will as hard as steel' },
     taunt: `Um... I don't really like fighting. But my Pokémon are strong. Please don't hold back.` },
   { id: 'pryce', region: 'johto', name: 'Pryce', city: 'Mahogany Town', badge: 'Glacier Badge', type: 'Ice',
-    skill: 0.26, loyalty: 0.5, trainedPct: 2,
+    skill: 0.90, loyalty: 0.5, trainedPct: 2,
     style: { name: 'Gym Leader', desc: 'An old master hardened by fifty winters' },
     taunt: `I've weathered more winters than you've had birthdays. Let's see if your fire burns long enough.` },
   { id: 'clair', region: 'johto', name: 'Clair', city: 'Blackthorn City', badge: 'Rising Badge', type: 'Dragon',
-    skill: 0.08, loyalty: 0.3, trainedPct: 9,
+    skill: 0.44, loyalty: 0.3, trainedPct: 0,
     style: { name: 'Gym Leader', desc: "Proud dragon tamer, and Lance's own cousin" },
     taunt: `Dragons answer only to the strong. My cousin Lance taught me that, and I don't intend to disappoint him.` },
 ];
@@ -893,7 +892,9 @@ function getGymPool(leader, count = 15) {
     : kind === 'rocket' ? POKEMON_DB.filter(p => !lineNames(p).some(n => theirs.has(n)))
     : POKEMON_DB.map(fullyEvolved).filter(p => !theirs.has(p.name));
   const shuffled = shuffle(source);
-  const onType = shuffled.filter(p => p.types.includes(leader.type)).slice(0, 3);
+  // Gyms deal four of the leader's type (so they still have a choice if the challenger takes one
+  // first); the League deals three.
+  const onType = shuffled.filter(p => p.types.includes(leader.type)).slice(0, kind === 'gym' ? 4 : 3);
   const rest = shuffled.filter(p => !onType.includes(p)).slice(0, count - onType.length);
   return shuffle([...onType, ...rest]);
 }
@@ -959,10 +960,15 @@ function matchupEdge(p, q) {
 
 // The leader's draft pick. Low skill: loyal to their own type, noisy. High skill: takes the
 // strongest Pokémon left and counter-picks what the challenger has drafted.
+// Gym Leaders draft their own type first: while any Pokémon of their type is left in the pool they
+// choose only among those (the best of them by the usual judgement), and only fall back to the
+// whole pool once their type runs out. Everyone else weighs type as one factor among several.
 function cpuDraftPick(pool, ownRoster, oppRoster, leader) {
   const skill = leader.skill;
+  const ownType = opponentKind(leader) === 'gym' && leader.type ? pool.filter(p => p.types.includes(leader.type)) : [];
+  const candidates = ownType.length > 0 ? ownType : pool;
   let best = null, bestScore = -Infinity;
-  for (const p of pool) {
+  for (const p of candidates) {
     const value = draftValue(p) / 25;
     const loyal = p.types.includes(leader.type) ? leader.loyalty : 0;
     const matchup = oppRoster.length > 0 ? oppRoster.reduce((s, o) => s + matchupEdge(p, o), 0) / oppRoster.length : 0;
@@ -978,8 +984,10 @@ function standInDraftPick(pool, ownRoster, oppRoster, skill) {
   return cpuDraftPick(pool, ownRoster, oppRoster, { skill, loyalty: 0, type: null });
 }
 
-// Gym-trained Pokémon: the leader's drafted picks and signature Pokémon get a flat stat boost (their
-// ace doesn't -- it stays exactly the Pokémon a challenger earns). Shown openly on the team screen.
+// Trained Pokémon: an opponent's drafted picks and signature Pokémon get a flat stat boost, shown
+// openly on the team screen. A Gym Leader's own ace is trained too (their teams are all one type,
+// so training is what keeps them a challenge); the ace a challenger earns is always the untrained one.
+// League aces are never trained.
 function applyGymTraining(p, pct, tag = 'GYM-TRAINED') {
   if (!pct) return p;
   const m = 1 + pct / 100;
@@ -988,15 +996,16 @@ function applyGymTraining(p, pct, tag = 'GYM-TRAINED') {
 }
 
 // Once the gym draft is done: the challenger's brought-along ace moves to the back of their team
-// (with the Team Rocket bonus on everyone, once it's earned in that region), the leader's drafted
-// picks and signature Pokémon get their training, and the leader settles their batting order.
+// (with the Team Rocket bonus on everyone, once it's earned in that region), the opponent's team gets
+// its training (a Gym Leader's ace included), and the opponent settles their batting order.
 function trainingTag(leader) {
   return { gym: 'GYM-TRAINED', rocket: 'ROCKET-TRAINED' }[opponentKind(leader)] || 'LEAGUE-TRAINED';
 }
 function finalizeGymRosters(rosters, leader, bonusPct = 0) {
   const human = [...rosters[0].filter(p => !p.aceOf), ...rosters[0].filter(p => p.aceOf)].map(p => applyGymTraining(p, bonusPct, 'ROCKET BONUS'));
   const tag = trainingTag(leader);
-  const cpu = cpuOrderRoster(rosters[1].map(p => (p.aceOf ? p : applyGymTraining(p, leader.trainedPct, tag))), human[0], leader);
+  const isGymLeader = opponentKind(leader) === 'gym';
+  const cpu = cpuOrderRoster(rosters[1].map(p => (p.aceOf && !isGymLeader ? p : applyGymTraining(p, leader.trainedPct, tag))), human[0], leader);
   return [human, cpu];
 }
 
@@ -4031,7 +4040,7 @@ function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLa
           </div>
           {gym.trainedPct > 0 && (
             <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.hpMid, marginTop: 10, lineHeight: 1.4 }}>
-              {gym.name}'s team is {trainingTag(gym).toLowerCase()}: +{gym.trainedPct}% to every stat on everyone but the ace.
+              {gym.name}'s team is {trainingTag(gym).toLowerCase()}: +{gym.trainedPct}% to every stat on {opponentKind(gym) === 'gym' ? 'every Pokémon, ace included' : 'everyone but the ace'}.
             </div>
           )}
           {rosters[0].some(p => p.trainedTag === 'ROCKET BONUS') && (

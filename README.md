@@ -30,9 +30,9 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 | 8 | Giovanni | Viridian City | Earth | Ground | 6 | Nidoking | Dugtrio, Nidoqueen, Hippowdon |
 
 - Gyms open one at a time for a named trainer. Guests can practice against any gym, but nothing is saved.
-- You always field six in the gym challenge. Brock, Misty, Lt. Surge and Sabrina field three; Erika, Koga, Blaine and Giovanni field a full six. Every leader drafts just two from the shared pool. The rest of their team is their ace plus, for the six-Pokémon leaders, three gym-exclusive Pokémon of their own type.
+- You always field six in the gym challenge. Brock, Misty, Lt. Surge and Sabrina field three; Erika, Koga, Blaine and Giovanni field a full six. Every leader drafts just two from the shared pool, and always from their own type first: a gym's pool always includes four of the leader's type, and the leader picks the best of those before looking at anything else. The rest of their team is their ace plus, for the six-Pokémon leaders, three gym-exclusive Pokémon of their own type.
 - Each leader's **ace** is a fully evolved Pokémon that never appears in the 2-player draft. Beat the leader and you earn their badge, and the ace becomes yours to bring into later battles in that region. It takes one of your six slots. Gym exclusives are never earned.
-- Later leaders also bring stronger aces and a small "gym-trained" stat boost on everyone but their ace (shown on the team screen).
+- Later leaders bring stronger aces, and some leaders' teams are "gym-trained": a stat boost on their whole team, ace included, shown on the team screen. Because every leader's team is all one type, training is what keeps the easiest types to counter (Electric, Fire, Bug) a real fight. The ace you earn is always the untrained one.
 - Difficulty is tuned by simulating players who draft for type advantage (Water and Grass against Brock, and so on). Such a player wins about three times in four against Brock, about half the time against Erika, and about one in three against Giovanni. Drafting for stats as well as type does better.
 - Gym and League battles never change your scoreboard record or grade. Every badge and League opponent has its own original badge design.
 
