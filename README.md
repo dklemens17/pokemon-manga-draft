@@ -2,7 +2,7 @@
 
 A pass-and-play Pokémon drafting game with manga-style battle narration, built as a single React component.
 
-Every game deals a fresh pool of 15 from a roster of 106 Pokémon covering all nine generations, with no legendaries or mythicals. Trainers snake-draft three each, then battle. On each exchange the attacker picks a move and the defender chooses to **counter** (both hit) or **dodge** (speed decides the odds; a clean dodge punishes). Pokémon can evolve when they're low on HP, and can discover a **New Move** mid-fight that replaces whatever was chosen. Every beat is narrated in short manga-style prose.
+Every game deals a fresh pool of 15 from a roster of 110 Pokémon covering all nine generations, with no legendaries or mythicals. Trainers snake-draft three each, then battle. On each exchange the attacker picks a move and the defender chooses to **counter** (both hit) or **dodge** (speed decides the odds; a clean dodge punishes). Pokémon can evolve when they're low on HP, and can discover a **New Move** mid-fight that replaces whatever was chosen. Every beat is narrated in short manga-style prose.
 
 Most Pokémon get a flat stat boost when they evolve, but twelve lines are **late bloomers**: Magikarp, Abra, Ralts, Togepi, Marill, Litwick, Magnemite, Mareep, Smoochum, Toxel, Omanyte and Snom. They're weak when drafted and jump to their real strength if they evolve. Magikarp's Attack goes from 15 to 150 as Gyarados, one of the strongest Pokémon in the game, so taking one into battle is a gamble that can pay off.
 
@@ -58,8 +58,8 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 | 7 | Pryce | Mahogany Town | Glacier | Ice | 6 | Mamoswine | Abomasnow, Beartic, Avalugg |
 | 8 | Clair | Blackthorn City | Rising | Dragon | 6 | Kingdra | Druddigon, Noivern, Kommo-o |
 
-- Each Johto gym is tuned to play like its Kanto counterpart: Falkner about as gentle as Brock, Clair about as tough as Giovanni.
-- To give the Johto leaders their anime aces, seven lines left the 2-player draft (Pidgey, Scyther, Gastly, Poliwag, Onix, Swinub and Horsea) and seven joined it (Gligar, Yanma, Starly, Drifloon, Buizel, Deino and Snom), so the roster stays at 106.
+- Each Johto gym is tuned to play like its Kanto counterpart (Falkner about as gentle as Brock), except Clair: with strong Fairy types in the draft, a player who brings them beats her about 3 times in 10, a little more often than Giovanni.
+- To give the Johto leaders their anime aces, seven lines left the 2-player draft (Pidgey, Scyther, Gastly, Poliwag, Onix, Swinub and Horsea) and seven joined it (Gligar, Yanma, Starly, Drifloon, Buizel, Deino and Snom). Four strong Fairy types were added later (Clefairy, Mawile, Comfey and Impidimp) so there are real answers to Clair's dragons, bringing the roster to 110.
 - Aces earned in one region are used in that region. The one carryover each way is a Hall of Fame partner: Mew (from Kanto's Professor Oak) in Johto, and Ho-Oh (from Johto's) in Kanto.
 
 **The Silver Conference.** With all 8 Johto badges, the Victory Tournament opens. It's drawn as a bracket on the gym menu, and the rest of the field plays out around you as you advance. You face, in order:

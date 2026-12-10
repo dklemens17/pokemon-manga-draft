@@ -50,7 +50,7 @@ const MOVES = {
   'Absorb':{type:'Grass',power:35}, 'Leafage':{type:'Grass',power:40}, 'Mega Drain':{type:'Grass',power:40}, 'Bullet Seed':{type:'Grass',power:45},
   'Trailblaze':{type:'Grass',power:45}, 'Vine Whip':{type:'Grass',power:45}, 'Razor Leaf':{type:'Grass',power:55}, 'Leaf Tornado':{type:'Grass',power:60},
   'Magical Leaf':{type:'Grass',power:60}, 'Flower Trick':{type:'Grass',power:65}, 'Giga Drain':{type:'Grass',power:65}, 'Seed Bomb':{type:'Grass',power:65},
-  'Leaf Blade':{type:'Grass',power:75}, 'Power Whip':{type:'Grass',power:85}, 'Solar Beam':{type:'Grass',power:85}, 'Petal Dance':{type:'Grass',power:90},
+  'Leaf Blade':{type:'Grass',power:75}, 'Power Whip':{type:'Grass',power:85}, 'Solar Beam':{type:'Grass',power:85}, 'Petal Dance':{type:'Grass',power:90}, 'Petal Blizzard':{type:'Grass',power:90},
   'Wood Hammer':{type:'Grass',power:90}, 'Frenzy Plant':{type:'Grass',power:95}, 'Leaf Storm':{type:'Grass',power:95},
   // Ice
   'Powder Snow':{type:'Ice',power:35}, 'Ice Shard':{type:'Ice',power:40}, 'Icicle Spear':{type:'Ice',power:45}, 'Icy Wind':{type:'Ice',power:45},
@@ -111,7 +111,7 @@ const MOVES = {
   'Flash Cannon':{type:'Steel',power:80}, 'Heavy Slam':{type:'Steel',power:85}, 'Meteor Mash':{type:'Steel',power:90}, 'Steel Beam':{type:'Steel',power:95}, 'Gigaton Hammer':{type:'Steel',power:100},
   // Fairy
   'Disarming Voice':{type:'Fairy',power:45}, 'Fairy Wind':{type:'Fairy',power:45}, 'Draining Kiss':{type:'Fairy',power:55}, 'Play Rough':{type:'Fairy',power:70},
-  'Dazzling Gleam':{type:'Fairy',power:75}, 'Moonblast':{type:'Fairy',power:80},
+  'Dazzling Gleam':{type:'Fairy',power:75}, 'Moonblast':{type:'Fairy',power:80}, 'Spirit Break':{type:'Fairy',power:85},
 };
 
 // ===================== TYPE CHART =====================
@@ -242,6 +242,7 @@ const POKEMON_DB = [
     {name:'Slowbro', types:['Water','Psychic'], note:'A Shellder clamps down on its tail.'},
     {name:'Slowking', types:['Water','Psychic'], note:"A Shellder bites onto its head, and a King's Rock makes it wise."},
   ], mult:1.3}),
+  mon('Clefairy', ['Fairy'], 75,62,62,40, ['Disarming Voice','Pound'],['Draining Kiss','Double Slap'],['Moonblast','Body Slam'], ['Meteor Mash'], {name:'Clefable', types:['Fairy'], mult:1.45}),
   // Johto
   mon('Togepi', ['Fairy'], 35,20,65,20, ['Fairy Wind','Ancient Power'],['Pound','Draining Kiss'],['Dazzling Gleam','Air Slash'], ['Sky Attack'], {name:'Togetic', types:['Fairy','Flying'], stats:[55,80,85,40], evolvesTo:{name:'Togekiss', types:['Fairy','Flying'], stats:[85,120,95,80]}}),
   mon('Marill', ['Water','Fairy'], 70,20,50,40, ['Bubble','Rollout'],['Aqua Jet','Bubble Beam'],['Play Rough','Aqua Tail'], ['Superpower'], {name:'Azumarill', types:['Water','Fairy'], stats:[100,100,80,50]}),
@@ -256,6 +257,7 @@ const POKEMON_DB = [
     {name:'Froslass', types:['Ice','Ghost'], note:'A Dawn Stone glitters with a cold light.'},
   ], mult:1.4}),
   mon('Beldum', ['Steel','Psychic'], 40,55,80,30, ['Bullet Punch','Confusion'],['Metal Claw','Zen Headbutt'],['Iron Head','Hammer Arm'], ['Meteor Mash'], {name:'Metang', types:['Steel','Psychic'], mult:1.3, evolvesTo:{name:'Metagross', types:['Steel','Psychic'], mult:1.45}}),
+  mon('Mawile', ['Steel','Fairy'], 65,88,88,50, ['Bite','Fairy Wind'],['Iron Head','Sucker Punch'],['Play Rough','Crunch'], ['Steel Beam'], null),
   // Sinnoh
   mon('Turtwig', ['Grass'], 55,68,64,31, ['Razor Leaf','Bite'],['Tackle','Mega Drain'],['Giga Drain','Crunch'], ['Wood Hammer','Earthquake'], {name:'Grotle', types:['Grass'], mult:1.3, evolvesTo:{name:'Torterra', types:['Grass','Ground'], mult:1.4}}),
   mon('Chimchar', ['Fire'], 44,58,44,61, ['Ember','Mach Punch'],['Fury Swipes','Flame Wheel'],['Fire Punch','Thunder Punch'], ['Close Combat','Flare Blitz'], {name:'Monferno', types:['Fire','Fighting'], mult:1.3, evolvesTo:{name:'Infernape', types:['Fire','Fighting'], mult:1.4}}),
@@ -279,11 +281,13 @@ const POKEMON_DB = [
   mon('Rowlet', ['Grass','Flying'], 68,55,55,42, ['Leafage','Peck'],['Astonish','Pluck'],['Razor Leaf','Spirit Shackle'], ['Brave Bird','Frenzy Plant'], {name:'Dartrix', types:['Grass','Flying'], mult:1.3, evolvesTo:{name:'Decidueye', types:['Grass','Ghost'], mult:1.4}}),
   mon('Litten', ['Fire'], 45,65,40,70, ['Ember','Fury Swipes'],['Lick','Fire Fang'],['Throat Chop','Flamethrower'], ['Darkest Lariat','Flare Blitz'], {name:'Torracat', types:['Fire'], mult:1.3, evolvesTo:{name:'Incineroar', types:['Fire','Dark'], mult:1.4}}),
   mon('Mimikyu', ['Ghost','Fairy'], 55,90,80,96, ['Shadow Sneak','Leech Life'],['Scratch','Shadow Claw'],['Play Rough','Drain Punch'], ['Phantom Force','Wood Hammer'], null),
+  mon('Comfey', ['Fairy'], 60,80,90,95, ['Draining Kiss','Magical Leaf'],['Leafage','Fairy Wind'],['Dazzling Gleam','Giga Drain'], ['Petal Blizzard'], null),
   // Galar
   mon('Dreepy', ['Dragon','Ghost'], 30,60,30,82, ['Dragon Breath','Quick Attack'],['Astonish','Sucker Punch'],['Dragon Darts','Hex'], ['Dragon Rush','Phantom Force'], {name:'Drakloak', types:['Dragon','Ghost'], mult:1.35, evolvesTo:{name:'Dragapult', types:['Dragon','Ghost'], mult:1.5}}),
   mon('Rookidee', ['Flying'], 38,47,35,57, ['Peck','Fury Attack'],['Pluck','Steel Wing'],['Drill Peck','Iron Head'], ['Brave Bird','Steel Beam'], {name:'Corvisquire', types:['Flying'], mult:1.25, evolvesTo:{name:'Corviknight', types:['Flying','Steel'], mult:1.4}}),
   mon('Toxel', ['Electric','Poison'], 40,38,35,40, ['Nuzzle','Acid'],['Shock Wave','Poison Tail'],['Overdrive','Venoshock'], ['Boomburst','Sludge Wave'], {name:'Toxtricity', types:['Electric','Poison'], stats:[75,114,70,75]}),
   mon('Snom', ['Ice','Bug'], 30,45,35,20, ['Powder Snow','Struggle Bug'],['Bug Bite','Icy Wind'],['Aurora Beam','Bug Buzz'], ['Blizzard'], {name:'Frosmoth', types:['Ice','Bug'], stats:[70,120,65,70]}),
+  mon('Impidimp', ['Dark','Fairy'], 55,65,45,55, ['Assurance','Disarming Voice'],['Sucker Punch','Draining Kiss'],['Throat Chop','Play Rough'], ['Spirit Break'], {name:'Morgrem', types:['Dark','Fairy'], mult:1.3, evolvesTo:{name:'Grimmsnarl', types:['Dark','Fairy'], mult:1.45}}),
   // Paldea
   mon('Sprigatito', ['Grass'], 40,61,54,65, ['Leafage','Bite'],['Scratch','Magical Leaf'],['Flower Trick','Night Slash'], ['Leaf Storm'], {name:'Floragato', types:['Grass'], mult:1.3, evolvesTo:{name:'Meowscarada', types:['Grass','Dark'], mult:1.4}}),
   mon('Tinkatink', ['Fairy','Steel'], 50,45,45,58, ['Fairy Wind','Rock Smash'],['Metal Claw','Draining Kiss'],['Brutal Swing','Play Rough'], ['Gigaton Hammer'], {name:'Tinkatuff', types:['Fairy','Steel'], mult:1.25, evolvesTo:{name:'Tinkaton', types:['Fairy','Steel'], mult:1.4}}),
@@ -404,7 +408,7 @@ const GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'Rock-solid and patient, built to outlast' },
     taunt: `My Pokémon are as hard as the mountains around Pewter City. Let's see if you can crack them.` },
   { id: 'misty', name: 'Misty', city: 'Cerulean City', badge: 'Cascade Badge', type: 'Water',
-    skill: 0.90, loyalty: 1.4, trainedPct: 7,
+    skill: 0.90, loyalty: 1.4, trainedPct: 9,
     style: { name: 'Gym Leader', desc: 'Fiery temper, fluid and relentless in battle' },
     taunt: `Water Pokémon are the most beautiful AND the toughest. Don't you dare go easy on me!` },
   { id: 'surge', name: 'Lt. Surge', city: 'Vermilion City', badge: 'Thunder Badge', type: 'Electric',
@@ -461,7 +465,7 @@ const LEAGUE = [
     style: { name: 'Elite Four', desc: 'Cool, composed, and merciless as a blizzard' },
     taunt: `Welcome to the Pokémon League. No one leaves my chamber without feeling the cold.` },
   { id: 'bruno', kind: 'elite', name: 'Bruno', poss: 'his', mark: 'B', type: 'Fighting',
-    skill: 0.33, loyalty: 1.0, trainedPct: 6,
+    skill: 0.33, loyalty: 1.0, trainedPct: 10,
     style: { name: 'Elite Four', desc: 'Pure strength, honed by endless training' },
     taunt: `My Pokémon and I have trained our whole lives for this. Hoo hah!` },
   { id: 'agatha', kind: 'elite', name: 'Agatha', poss: 'her', mark: 'A', type: 'Ghost',
@@ -533,7 +537,8 @@ Object.assign(GYM_SIGNATURES, {
 // Aces earned in a region are used in that region. The one carryover each way: beat Professor Oak
 // in Kanto and Mew joins your Johto aces; beat him in Johto and Ho-Oh joins your Kanto aces.
 // Tuned with the same simulated players as Kanto, so each Johto gym plays like its Kanto counterpart
-// (Falkner about as gentle as Brock, Clair about as tough as Giovanni), the Silver Conference climbs
+// (Falkner about as gentle as Brock; Clair a little gentler than Giovanni, since the draft's strong
+// Fairy types -- Clefairy, Mawile, Comfey, Impidimp -- give real answers to her dragons), the Silver Conference climbs
 // from Harrison to Ash, and Professor Oak with Ho-Oh is the hardest battle in Johto.
 const JOHTO_GYM_LEADERS = [
   { id: 'falkner', region: 'johto', name: 'Falkner', city: 'Violet City', badge: 'Zephyr Badge', type: 'Flying',
@@ -549,11 +554,11 @@ const JOHTO_GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'All smiles, until she starts losing' },
     taunt: `Everybody thinks cute Pokémon are pushovers. Big mistake. Huge! Let's battle!` },
   { id: 'morty', region: 'johto', name: 'Morty', city: 'Ecruteak City', badge: 'Fog Badge', type: 'Ghost',
-    skill: 0.86, loyalty: 1.3, trainedPct: 0,
+    skill: 0.90, loyalty: 1.3, trainedPct: 1,
     style: { name: 'Gym Leader', desc: 'A mystic who trains where the fog never lifts' },
     taunt: `I've trained for years to see what others can't. Can you see what's coming?` },
   { id: 'chuck', region: 'johto', name: 'Chuck', city: 'Cianwood City', badge: 'Storm Badge', type: 'Fighting',
-    skill: 0.30, loyalty: 1.0, trainedPct: 0,
+    skill: 0.35, loyalty: 1.0, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'Trains under a raging waterfall every single day' },
     taunt: `WAHAHAH! I trained under a waterfall for this moment! Show me your strength!` },
   { id: 'jasmine', region: 'johto', name: 'Jasmine', city: 'Olivine City', badge: 'Mineral Badge', type: 'Steel',
