@@ -101,7 +101,7 @@ The Conference runs like the Kanto League: fully evolved drafts, a full six from
 
 **Doubles and Synergy.** In a doubles battle each side has two Pokémon on the field. Turns still alternate, but in pairs: the attacking side picks a move and then a target for each of its Pokémon, and each targeted Pokémon picks its own counter or dodge (it sees exactly what's coming first). Faster attackers strike first; if a target goes down before a second attack lands, that attack hits the other foe, who has no time to prepare. When a Pokémon faints, its trainer sends in a replacement from the bench; with nobody left, the side fights on with one.
 
-- **Synergy**: when both of a side's Pokémon use moves of the same type in one exchange, both moves hit at ×1.5 power. It works on defense too, when two Pokémon answer with same-type counters or dodges. The screen shakes, a SYNERGY! banner in the type's color slams across it, and the move buttons tag any choice that would make Synergy with the partner's pick.
+- **Synergy**: when both of a side's Pokémon use moves of the same type in one exchange, they attack in tandem: both moves land together as one combined strike at ×1.5 power, and each Pokémon it hits answers once (one counter, or one dodge against the whole strike) after it lands. It works on defense too: when both defenders strike back with the same type, their counters land together as one strike at ×1.5. The screen shakes, a SYNERGY! banner in the type's color slams across it, and the move buttons tag any choice that would make Synergy with the partner's pick.
 - The computer plans its pairs with Synergy in mind.
 - Quick Battle works in 2v2 too, leaving New Moves, Transform and Pokémon in trouble to you.
 

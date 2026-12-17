@@ -1495,6 +1495,22 @@ const SYNERGY_DEFENSE_TEMPLATES = [
   `{a} and {b} brace side by side. Their {type} response lands in perfect sync!`,
   `No hesitation: {a} and {b} return fire with twin {type} moves. SYNERGY!`,
 ];
+const TANDEM_VERBS = ['slams into', 'tears into', 'crashes into', 'rips into', 'drives into'];
+
+// One hit inside a tandem Synergy strike. `i` is its place in the strike (both land together).
+function tandemHitText(h, i, hits) {
+  const sameTarget = i === 1 && hits[0].defender === h.defender;
+  const who = `${h.attacker}'s ${h.move}`;
+  const lead = i === 0 ? '' : sameTarget ? 'In the same instant, ' : 'At the same moment, ';
+  const target = sameTarget ? 'it too' : h.defender;
+  const learned = h.learnedFinishing ? `${h.attacker} finds a New Move, ${h.learnedFinishing}! ` : '';
+  if (h.dodged) return `${learned}${sameTarget ? `${h.defender} slips past ${who} as well!` : `${h.defender} slips clear of ${who}!`}`;
+  if (h.missed) return `${learned}${lead}${who} goes wide.`;
+  const eff = h.effectiveness === 0 ? ' No effect!' : h.effectiveness > 1 ? ' Super effective!' : h.effectiveness < 1 ? ' Not very effective.' : '';
+  const body = `${lead}${who} ${pickVaried('tandem_verb', TANDEM_VERBS)} ${target}.`;
+  return `${learned}${body.charAt(0).toUpperCase()}${body.slice(1)}${eff}${h.crit ? ' Critical hit!' : ''}`;
+}
+
 const FAINT_TEMPLATES = [
   '{name} can\'t continue — it\'s down.',
   '{name} collapses, unable to battle on.',
@@ -1577,9 +1593,11 @@ function narrate(event) {
     }
     case 'switch':
       return fillTemplate(pickVaried('switch', SWITCH_TEMPLATES), { name: event.name });
-    case 'synergy':
-      return fillTemplate(event.defending ? pickVaried('synergy_def', SYNERGY_DEFENSE_TEMPLATES) : pickVaried('synergy', SYNERGY_TEMPLATES),
+    case 'synergy': {
+      const intro = fillTemplate(event.defending ? pickVaried('synergy_def', SYNERGY_DEFENSE_TEMPLATES) : pickVaried('synergy', SYNERGY_TEMPLATES),
         { a: event.names[0], b: event.names[1], type: event.moveType });
+      return event.hits ? `${intro} ${event.hits.map((h, i) => tandemHitText(h, i, event.hits)).join(' ')}` : intro;
+    }
     default:
       return '';
   }
@@ -1936,6 +1954,13 @@ function chooseDoublesAttack(state, plan) {
 }
 
 // Which defender slots the pending attacks aim at.
+// A plan whose two attacks come from different Pokémon with the same move type: a Synergy tandem.
+function isTandemPlan(plan) {
+  if (!plan || plan.length !== 2 || plan[0].slot === plan[1].slot) return false;
+  if (plan.some(a => a.move === 'Transform' || !MOVES[a.move])) return false;
+  return MOVES[plan[0].move].type === MOVES[plan[1].move].type;
+}
+
 function targetedSlots(state) {
   return [...new Set((state.plan || []).filter(a => a.move !== 'Transform').map(a => a.target))];
 }
@@ -1989,61 +2014,108 @@ function chooseDoublesDefense(state, defenses) {
     responses[slot] = { defender: d, isDodge, move: acting.move, learned: acting.learnedFinishing, announced: false };
   }
 
-  // Synergy: two different Pokémon on one side using the same move type this exchange.
+  // Synergy: two different Pokémon on one side using the same move type this exchange. A Synergy
+  // attack is one tandem strike: both hits land together in one beat, and each Pokémon it targets
+  // answers once (a counter, or one dodge against the whole strike). Defenders get Synergy when
+  // both strike back with the same type, and their two strikes land together the same way.
   const typeOf = m => (MOVES[m] ? MOVES[m].type : null);
-  let atkMult = 1, defMult = 1;
-  if (attacks.length === 2 && attacks[0].attacker !== attacks[1].attacker && typeOf(attacks[0].move) === typeOf(attacks[1].move)) {
-    atkMult = SYNERGY_MULT;
-    pushBeat({ type: 'synergy', side: A, names: [attacks[0].attacker.name, attacks[1].attacker.name], moveType: typeOf(attacks[0].move), moves: [attacks[0].move, attacks[1].move] });
-  }
-  const resp = Object.values(responses);
-  if (resp.length === 2 && typeOf(resp[0].move) === typeOf(resp[1].move)) {
-    defMult = SYNERGY_MULT;
-    pushBeat({ type: 'synergy', side: D, names: [resp[0].defender.name, resp[1].defender.name], moveType: typeOf(resp[0].move), moves: [resp[0].move, resp[1].move], defending: true });
-  }
+  const sameType = (x, y) => !!typeOf(x) && typeOf(x) === typeOf(y);
+  const tandem = attacks.length === 2 && attacks[0].attacker !== attacks[1].attacker && sameType(attacks[0].move, attacks[1].move);
+  const respList = Object.values(responses);
+  const defenseMayJoin = respList.length === 2 && sameType(respList[0].move, respList[1].move);
+  // Strikes back that wait until every attack has landed (always, after a tandem strike; and when
+  // the defenders might answer together).
+  const returns = [];
+  const deferReturns = tandem || defenseMayJoin;
+  const down = b => b.fainted || b.currentHp <= 0;
+  // A defender answering two attackers hits back at whichever its move hurts more.
+  const pickVictim = (r, attackers) => attackers.reduce((best, x) => (doublesHitValue(r.defender, x, r.move, 1) > doublesHitValue(r.defender, best, r.move, 1) ? x : best));
 
-  // Faster attackers go first. A KO'd attacker loses its action; a KO'd target means the attack
-  // switches to the other foe, who takes it without a prepared response.
   attacks.sort((x, y) => (y.attacker.stats.spd - x.attacker.stats.spd) || (Math.random() - 0.5));
-  for (const a of attacks) {
-    const attacker = a.attacker;
-    if (attacker.fainted) continue;
-    let tSlot = a.target;
-    let target = at(D, tSlot);
-    if (!target || target.fainted) {
-      const other = liveSlots({ ...state, teams, active }, D)[0];
-      if (other === undefined) break;
-      tSlot = other; target = at(D, tSlot);
+  if (tandem) {
+    // One dodge check per targeted defender, against the fastest of the attackers aiming at it.
+    const evaded = {};
+    for (const [slotKey, r] of Object.entries(responses)) {
+      const aimers = attacks.filter(a => a.target === Number(slotKey)).map(a => a.attacker);
+      if (r.isDodge && aimers.length) evaded[slotKey] = Math.random() < Math.min(...aimers.map(x => getDodgeChance(x, r.defender)));
     }
-    const r = tSlot === a.target ? responses[tSlot] : null;
-    const learnedNote = (x) => { const v = x.learned; x.learned = null; return v; };
-    if (r && r.isDodge) {
-      if (Math.random() < getDodgeChance(attacker, target)) {
+    const hits = attacks.map(a => {
+      const target = at(D, a.target);
+      const note = { attacker: a.attacker.name, defender: target.name, move: a.move, learnedFinishing: a.learned };
+      if (evaded[a.target]) return { ...note, dodged: true };
+      const roll = rollMove(a.attacker, target, a.move, SYNERGY_MULT);
+      applyDamage(a.attacker, target, roll);
+      return { ...note, ...roll, move: a.move };
+    });
+    for (const [slotKey, ok] of Object.entries(evaded)) if (ok) responses[slotKey].defender.battleRecord.dodgesSucceeded += 1;
+    pushBeat({ type: 'synergy', side: A, names: attacks.map(a => a.attacker.name), moveType: typeOf(attacks[0].move), moves: attacks.map(a => a.move), hits });
+    for (const [slotKey, r] of Object.entries(responses)) {
+      const aimers = attacks.filter(a => a.target === Number(slotKey)).map(a => a.attacker);
+      if (!aimers.length || (r.isDodge && !evaded[slotKey])) continue;
+      returns.push({ r, victim: pickVictim(r, aimers), kind: r.isDodge ? 'dodge_punish' : 'counter' });
+    }
+  } else {
+    // Separate attacks, faster first. A KO'd attacker loses its action; a KO'd target means the
+    // attack switches to the other foe, who takes it without a prepared response.
+    for (const a of attacks) {
+      const attacker = a.attacker;
+      if (down(attacker)) continue;
+      let tSlot = a.target;
+      let target = at(D, tSlot);
+      if (!target || down(target)) {
+        const other = liveSlots({ ...state, teams, active }, D).find(sl => !down(at(D, sl)));
+        if (other === undefined) break;
+        tSlot = other; target = at(D, tSlot);
+      }
+      const r = tSlot === a.target ? responses[tSlot] : null;
+      const learnedNote = (x) => { const v = x.learned; x.learned = null; return v; };
+      if (r && r.isDodge && Math.random() < getDodgeChance(attacker, target)) {
         target.battleRecord.dodgesSucceeded += 1;
         pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, move: a.move, dodged: true });
-        const punish = rollMove(target, attacker, r.move, defMult);
-        applyDamage(target, attacker, punish);
-        pushBeat({ type: 'dodge_punish', side: D, attacker: target.name, defender: attacker.name, learnedFinishing: r.announced ? null : r.learned, synergy: defMult > 1, ...punish });
-        r.announced = true;
+        if (deferReturns) { if (!r.queued) { r.queued = true; returns.push({ r, victim: attacker, kind: 'dodge_punish' }); } }
+        else {
+          const punish = rollMove(target, attacker, r.move);
+          applyDamage(target, attacker, punish);
+          pushBeat({ type: 'dodge_punish', side: D, attacker: target.name, defender: attacker.name, learnedFinishing: r.announced ? null : r.learned, ...punish });
+          r.announced = true;
+        }
       } else {
-        const roll = rollMove(attacker, target, a.move, atkMult);
+        const roll = rollMove(attacker, target, a.move);
         applyDamage(attacker, target, roll);
-        pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, dodgeFailed: true, learnedFinishing: learnedNote(a), synergy: atkMult > 1, ...roll });
+        pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, learnedFinishing: learnedNote(a), dodgeFailed: !!(r && r.isDodge), ...roll });
+        if (r && !r.isDodge) {
+          if (deferReturns) { if (!r.queued) { r.queued = true; returns.push({ r, victim: attacker, kind: 'counter' }); } }
+          else {
+            const counter = rollMove(target, attacker, r.move);
+            applyDamage(target, attacker, counter);
+            pushBeat({ type: 'counter', side: D, attacker: target.name, defender: attacker.name, learnedFinishing: r.announced ? null : r.learned, ...counter });
+            r.announced = true;
+          }
+        }
       }
-    } else {
-      const roll = rollMove(attacker, target, a.move, atkMult);
-      applyDamage(attacker, target, roll);
-      pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, learnedFinishing: learnedNote(a), synergy: atkMult > 1, ...roll });
-      if (r) {
-        const counter = rollMove(target, attacker, r.move, defMult);
-        applyDamage(target, attacker, counter);
-        pushBeat({ type: 'counter', side: D, attacker: target.name, defender: attacker.name, learnedFinishing: r.announced ? null : r.learned, synergy: defMult > 1, ...counter });
-        r.announced = true;
-      }
+      if (!deferReturns) { faintCheck(D, target); faintCheck(A, attacker); }
     }
-    faintCheck(D, target);
-    faintCheck(A, attacker);
   }
+
+  // The strikes back: together as one Synergy beat when both defenders answer with the same type,
+  // otherwise one at a time.
+  if (returns.length === 2 && sameType(returns[0].r.move, returns[1].r.move)) {
+    const hits = returns.map(x => {
+      const roll = rollMove(x.r.defender, x.victim, x.r.move, SYNERGY_MULT);
+      applyDamage(x.r.defender, x.victim, roll);
+      return { attacker: x.r.defender.name, defender: x.victim.name, learnedFinishing: x.r.learned, ...roll, move: x.r.move };
+    });
+    pushBeat({ type: 'synergy', side: D, names: returns.map(x => x.r.defender.name), moveType: typeOf(returns[0].r.move), moves: returns.map(x => x.r.move), hits, defending: true });
+  } else {
+    for (const x of returns) {
+      const roll = rollMove(x.r.defender, x.victim, x.r.move);
+      applyDamage(x.r.defender, x.victim, roll);
+      pushBeat({ type: x.kind, side: D, attacker: x.r.defender.name, defender: x.victim.name, learnedFinishing: x.r.learned, ...roll });
+    }
+  }
+  // Knockouts are called once everything has landed (separate attacks call them as they go).
+  for (const slot of active[D].keys()) { const b = at(D, slot); if (b) faintCheck(D, b); }
+  for (const slot of active[A].keys()) { const b = at(A, slot); if (b) faintCheck(A, b); }
 
   // Evolutions, for everyone still standing on the field.
   for (const side of [D, A]) {
@@ -2138,6 +2210,7 @@ function cpuDoublesDefense(state, side, skill) {
   const slots = targetedSlots(state);
   if (slots.length === 0) return {};
   const incomingFor = (slot) => state.plan.filter(a => a.move !== 'Transform' && a.target === slot).map(a => ({ attacker: slotBattler(state, other, a.slot), move: a.move }));
+  const tandem = isTandemPlan(state.plan);
   const choicesFor = (slot) => { const d = slotBattler(state, side, slot); return [...d.movesByRole.counter, ...d.movesByRole.dodge]; };
   if (Math.random() >= skill) {
     const out = {};
@@ -2151,6 +2224,14 @@ function cpuDoublesDefense(state, side, skill) {
   const scoreOne = (slot, move, mult) => {
     const d = slotBattler(state, side, slot);
     const isDodge = d.movesByRole.dodge.includes(move);
+    const inc = incomingFor(slot);
+    if (tandem && inc.length) {
+      // One answer to the whole tandem strike: one dodge check, one strike back at the best target.
+      const incoming = Math.min(inc.reduce((t, x) => t + expectedDamage(x.attacker, d, x.move) * SYNERGY_MULT, 0), d.currentHp) / Math.max(1, d.currentHp);
+      const dealt = Math.max(...inc.map(x => Math.min(expectedDamage(d, x.attacker, move) * mult, x.attacker.currentHp) / Math.max(1, x.attacker.currentHp)));
+      const p = Math.min(...inc.map(x => getDodgeChance(x.attacker, d)));
+      return isDodge ? p * dealt - (1 - p) * incoming : dealt - incoming;
+    }
     let s = 0;
     for (const { attacker, move: am } of incomingFor(slot)) {
       const incoming = Math.min(expectedDamage(attacker, d, am), d.currentHp) / Math.max(1, d.currentHp);
@@ -5822,7 +5903,7 @@ function DoublesAttackPicker({ battle, trainer, pending, onPending, onSubmit }) 
       {header(`${trainer.name.toUpperCase()}: ${b.name.toUpperCase()}'S ATTACK${counterLabel}`)}
       {synergyType && (
         <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, textAlign: 'center', margin: '-2px 0 6px' }}>
-          Match {slotBattler(battle, A, first.slot).name}'s {synergyType}-type move for Synergy: both hit ×{SYNERGY_MULT}.
+          Match {slotBattler(battle, A, first.slot).name}'s {synergyType}-type move for Synergy: one tandem strike, both at ×{SYNERGY_MULT}.
         </div>
       )}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
@@ -5862,7 +5943,7 @@ function DoublesDefensePicker({ battle, trainer, pending, onPending, onSubmit })
       </div>
       {synergyType && (
         <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, textAlign: 'center', margin: '-2px 0 6px' }}>
-          Match {slotBattler(battle, D, answered[0]).name}'s {synergyType}-type response for Synergy: both hit back ×{SYNERGY_MULT}.
+          Match {slotBattler(battle, D, answered[0]).name}'s {synergyType}-type response for Synergy: both strike back together at ×{SYNERGY_MULT}.
         </div>
       )}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
@@ -5886,8 +5967,16 @@ function DoublesDefensePicker({ battle, trainer, pending, onPending, onSubmit })
 // and its target.
 function IncomingAttacks({ battle }) {
   const A = battle.initiator, D = A === 0 ? 1 : 0;
+  const tandem = isTandemPlan(battle.plan);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 6 }}>
+      {tandem && (
+        <div style={{ textAlign: 'center', marginBottom: 2 }}>
+          <span style={{ display: 'inline-block', background: glowColor(TYPE_COLORS[MOVES[battle.plan[0].move].type]), color: COLORS.ink, fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, letterSpacing: '0.1em', padding: '2px 9px', borderRadius: 10 }}>
+            ⚡ SYNERGY TANDEM · ONE COMBINED STRIKE
+          </span>
+        </div>
+      )}
       {battle.plan.map((a, i) => {
         const att = slotBattler(battle, A, a.slot), tgt = slotBattler(battle, D, a.target);
         const type = MOVES[a.move] ? MOVES[a.move].type : null;
