@@ -2720,14 +2720,10 @@ async function recordRocketWin(trainerName, region) {
   }
 }
 
-// The highest endgame title a record has earned in a region, for the gym menu header.
+// The region's title a record has earned, for the gym menu header (same as the scoreboard).
 function leagueTitle(record, regionId) {
-  const w = (record && Array.isArray(record.league)) ? record.league : [];
-  if (regionId === 'kanto') return w.includes('oak') ? 'HALL OF FAME' : w.includes('gary') ? 'CHAMPION' : null;
-  if (regionId === 'johto') return w.includes('oak-johto') ? 'JOHTO HALL OF FAME' : w.includes('ash') ? 'SILVER CHAMPION' : null;
-  if (w.includes('rayquaza')) return 'SKY PILLAR CONQUEROR';
-  if (w.includes('maxie') && w.includes('archie')) return 'HOENN HERO';
-  return null;
+  const t = regionTitle(record, regionId);
+  return t ? `${t.complete ? '★ ' : ''}${t.name}` : null;
 }
 
 async function fetchLeaderboard() {
@@ -3882,33 +3878,54 @@ function MasterEmblem({ size = 22 }) {
   );
 }
 
-// One player's achievements for the scoreboard: a chip per region they've started, or the Pokémon
-// Master crest once every region's top step is done. Gold-tier labels are drawn in gold.
+// Each region's title, earned by winning its championship: Champion Gary in Kanto, the Silver
+// Conference final in Johto, Rayquaza in Hoenn. A star marks a region finished all the way (its
+// Hall of Fame; in Hoenn, Rayquaza is both). Winning all three makes a Pokémon Master.
+const REGION_TITLES = {
+  kanto: { name: 'INDIGO CHAMP', champ: 'gary', complete: 'oak', won: 'beat Champion Gary', finished: 'entered the Kanto Hall of Fame' },
+  johto: { name: 'SILVER CHAMP', champ: 'ash', complete: 'oak-johto', won: 'won the Silver Conference', finished: 'entered the Johto Hall of Fame' },
+  hoenn: { name: 'SKY CHAMP', champ: 'rayquaza', complete: 'rayquaza', won: 'calmed Rayquaza at the Sky Pillar', finished: 'calmed Rayquaza at the Sky Pillar' },
+};
+function regionTitle(record, regionId) {
+  const w = (record && Array.isArray(record.league)) ? record.league : [];
+  const t = REGION_TITLES[regionId];
+  const complete = w.includes(t.complete);
+  if (!complete && !w.includes(t.champ)) return null;
+  return { region: regionId, name: t.name, complete, detail: `${REGIONS[regionId].name}: ${complete ? t.finished : t.won}` };
+}
+function isPokemonMaster(record) {
+  return REGION_IDS.every(id => { const t = regionTitle(record, id); return t && t.complete; });
+}
+function badgeTotal(record) {
+  const owned = Array.isArray(record.badges) ? record.badges : [];
+  return ALL_GYMS.filter(g => owned.includes(g.id)).length;
+}
+
+// One player's achievements for the scoreboard, on one tidy line: a title for each region won
+// (silver, or gold with a star once finished), or the single Pokémon Master crest for all three,
+// plus their badge total.
 function AchievementChips({ record }) {
-  const regions = REGION_IDS.map(id => regionProgress(record, id));
-  const chip = (key, emblem, top, label, color, title) => (
-    <div key={key} title={title} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-      {emblem}
-      <div style={{ minWidth: 0, lineHeight: 1.15 }}>
-        <div style={{ fontFamily: FONT_MONO, fontSize: 7.5, letterSpacing: '0.12em', color: COLORS.ash }}>{top}</div>
-        <div style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 600, letterSpacing: '0.06em', color, whiteSpace: 'nowrap' }}>{label}</div>
-      </div>
-    </div>
+  const titles = REGION_IDS.map(id => regionTitle(record, id)).filter(Boolean);
+  const badges = badgeTotal(record);
+  const master = isPokemonMaster(record);
+  if (!titles.length && !badges) return null;
+  const pill = (key, content, color, filled, title) => (
+    <span key={key} title={title} style={{
+      display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 10, whiteSpace: 'nowrap',
+      fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, letterSpacing: '0.07em',
+      color: filled ? COLORS.ink : color, background: filled ? color : 'transparent', border: `1px solid ${color}`,
+    }}>{content}</span>
   );
-  if (regions.every(p => p.tier === 5)) {
-    return (
-      <div role="img" aria-label="Pokémon Master: Hall of Fame in Kanto and Johto, and Rayquaza in Hoenn" style={{ display: 'flex' }}>
-        {chip('master', <MasterEmblem />, 'KANTO · JOHTO · HOENN', 'POKÉMON MASTER', '#D9B54A', 'Pokémon Master: Hall of Fame in Kanto and Johto, and Rayquaza at the Sky Pillar in Hoenn')}
-      </div>
-    );
-  }
-  const shown = regions.filter(p => p.tier > 0);
-  if (shown.length === 0) return null;
-  const summary = shown.map(p => `${REGIONS[p.region].name}: ${p.detail}`).join('; ');
+  const summary = master ? 'Pokémon Master: won Kanto, Johto and Hoenn'
+    : [...titles.map(t => `${t.name.toLowerCase()} (${t.detail})`), badges ? `${badges} badges` : null].filter(Boolean).join('; ');
   return (
-    <div role="img" aria-label={summary} style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
-      {shown.map(p => chip(p.region, <RegionEmblem progress={p} />, REGIONS[p.region].name.toUpperCase(), p.label,
-        p.tier >= 2 ? TIER_COLORS[p.tier] : COLORS.paper, `${REGIONS[p.region].name}: ${p.detail}`))}
+    <div role="img" aria-label={summary} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+      {master
+        ? pill('master', <><MasterEmblem size={13} /> POKÉMON MASTER</>, '#D9B54A', true, summary)
+        : titles.map(t => pill(t.region, <>{t.complete ? '★ ' : ''}{t.name}</>, t.complete ? '#D9B54A' : '#C9D1D9', false, t.detail))}
+      {!master && badges > 0 && titles.length < 3 && (
+        <span style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.08em', color: COLORS.ash }}>{badges} {badges === 1 ? 'BADGE' : 'BADGES'}</span>
+      )}
     </div>
   );
 }
