@@ -835,14 +835,15 @@ Object.assign(GYM_SIGNATURES, {
 
 for (const o of [...GYM_LEADERS, ...LEAGUE]) o.region = 'kanto';
 
-// Each region's gyms, its endgame, its Team Rocket, whose win carries a partner over from another
-// region (Professor Oak's ace: Mew into Johto, Ho-Oh into Kanto), and any endgame wins that earn an
-// ace (Groudon and Kyogre in Hoenn).
+// Each region's gyms, its endgame, its Team Rocket, whose wins carry a partner over from the other
+// regions (finish a region and its partner joins your aces everywhere else: Mew from Kanto's Hall of
+// Fame, Ho-Oh from Johto's, a tamed Rayquaza from the Sky Pillar), and any endgame wins that earn
+// an ace in the region itself (Groudon and Kyogre in Hoenn).
 const REGIONS = {
-  kanto: { id: 'kanto', name: 'Kanto', gyms: GYM_LEADERS, league: LEAGUE, leagueName: 'THE POKÉMON LEAGUE', rocket: 'rocket-kanto', partnerFrom: 'oak-johto' },
-  johto: { id: 'johto', name: 'Johto', gyms: JOHTO_GYM_LEADERS, league: SILVER_CONFERENCE, leagueName: 'THE SILVER CONFERENCE', rocket: 'rocket-johto', partnerFrom: 'oak' },
+  kanto: { id: 'kanto', name: 'Kanto', gyms: GYM_LEADERS, league: LEAGUE, leagueName: 'THE POKÉMON LEAGUE', rocket: 'rocket-kanto', partnersFrom: ['oak-johto', 'rayquaza'] },
+  johto: { id: 'johto', name: 'Johto', gyms: JOHTO_GYM_LEADERS, league: SILVER_CONFERENCE, leagueName: 'THE SILVER CONFERENCE', rocket: 'rocket-johto', partnersFrom: ['oak', 'rayquaza'] },
   // Every Hoenn battle is doubles. Beating Maxie and Archie earns Groudon and Kyogre as Hoenn aces.
-  hoenn: { id: 'hoenn', name: 'Hoenn', gyms: HOENN_GYM_LEADERS, league: HOENN_PATH, leagueName: 'MAGMA, AQUA & THE SKY PILLAR', rocket: 'rocket-hoenn', partnerFrom: null, doubles: true, leagueAces: ['maxie', 'archie'] },
+  hoenn: { id: 'hoenn', name: 'Hoenn', gyms: HOENN_GYM_LEADERS, league: HOENN_PATH, leagueName: 'MAGMA, AQUA & THE SKY PILLAR', rocket: 'rocket-hoenn', partnersFrom: ['oak', 'oak-johto'], doubles: true, leagueAces: ['maxie', 'archie'] },
 };
 const REGION_IDS = Object.keys(REGIONS);
 function regionOf(o) { return REGIONS[(o && o.region) || 'kanto']; }
@@ -890,8 +891,9 @@ function isLeagueUnlocked(o, badges, league, isGuest) {
   const i = ELITE_FOUR_IDS.indexOf(o.id);
   return i === 0 || (league || []).includes(ELITE_FOUR_IDS[i - 1]);
 }
-// The aces a named trainer can bring in a region: each beaten leader's ace from that region, plus the
-// partner carried over from the other region once its Professor Oak is beaten.
+// The aces a named trainer can bring in a region: each beaten leader's ace from that region, any
+// legendary earned in its endgame, plus the partners carried over from other regions whose
+// Professor Oak they've beaten.
 // Team Rocket remembers which gym they ambushed the challenger on the way to (for the story).
 function withAmbush(o, ambushedAtId) {
   return o && ambushedAtId ? { ...o, ambushAt: getLeader(ambushedAtId) } : o;
@@ -900,7 +902,7 @@ function availableAceIds(region, badges, league) {
   const r = REGIONS[region];
   const ids = r.gyms.filter(l => (badges || []).includes(l.id)).map(l => l.id);
   for (const id of r.leagueAces || []) if ((league || []).includes(id)) ids.push(id);
-  if (r.partnerFrom && (league || []).includes(r.partnerFrom)) ids.push(r.partnerFrom);
+  for (const id of r.partnersFrom || []) if ((league || []).includes(id)) ids.push(id);
   return ids;
 }
 
@@ -1103,12 +1105,20 @@ function getGymPickOrder(acesBrought, leaderPicks = GYM_LEADER_DRAFT_PICKS) {
   return order;
 }
 
+// The version of an ace a challenger earns, where it differs from the one they fought: Rayquaza
+// fights the Sky Pillar with 580 HP, but the partner that flies with a challenger afterwards is in
+// line with Ho-Oh and Mew.
+const EARNED_ACES = {
+  rayquaza: gymAce('rayquaza', mon('Rayquaza', ['Dragon','Flying'], 120,140,105,110, ['Dragon Pulse','Air Slash'],['Extreme Speed','Crunch'],['Dragon Claw','Fly'], ['Dragon Ascent','Outrage'], null)),
+};
+function earnedAce(id) { return EARNED_ACES[id] || GYM_ACES[id]; }
+
 // Both teams before the draft: the challenger starts with their brought-along aces (an id, a list
 // of ids, or none); the opponent starts with their signature Pokémon and their ace.
 function buildGymStartRosters(leaderId, aceIds) {
   const ids = Array.isArray(aceIds) ? aceIds : (aceIds ? [aceIds] : []);
   return [
-    ids.map(id => ({ ...GYM_ACES[id], earnedAce: true })),
+    ids.map(id => ({ ...earnedAce(id), earnedAce: true })),
     [...gymSignatures(leaderId), GYM_ACES[leaderId]],
   ];
 }
@@ -2486,7 +2496,7 @@ function gymResultLine(trainers, winnerIdx, gym) {
     if (winnerIdx === 0) {
       if (kind === 'admin') return `${challenger} beat ${l.title} ${l.name} ${l.placeAt}, and the trail now leads to ${l.team === 'magma' ? 'Maxie' : 'Archie'} himself.`;
       if (kind === 'boss') return `${challenger} defeated ${l.name} in the ${l.place}. The awakened ${ace} calmed down and chose ${challenger} as its new partner.`;
-      return `${challenger} stood firm against Rayquaza at the top of the Sky Pillar, and the lord of the sky acknowledged them as a true Pokémon Master of Hoenn.`;
+      return `${challenger} stood firm against Rayquaza at the top of the Sky Pillar, and the lord of the sky acknowledged them as a true Pokémon Master of Hoenn, choosing to fly at their side in other regions.`;
     }
     if (winnerIdx === 1) {
       if (kind === 'legend') return `Rayquaza proved too powerful this time, and ${challenger} retreated down the Sky Pillar to train harder.`;
@@ -2811,6 +2821,7 @@ function PokemonCard({ pokemon, onClick, interactive = true, selected = false })
               ★ {pokemon.earnedAce
                 ? (getLeader(pokemon.aceOf).badge ? `${getLeader(pokemon.aceOf).badge.toUpperCase()} ACE`
                   : opponentKind(getLeader(pokemon.aceOf)) === 'boss' ? `LEGENDARY PARTNER · FROM ${getLeader(pokemon.aceOf).name.toUpperCase()}`
+                  : opponentKind(getLeader(pokemon.aceOf)) === 'legend' ? 'SKY PILLAR PARTNER'
                   : `${regionOf(getLeader(pokemon.aceOf)).name.toUpperCase()} HALL OF FAME PARTNER`)
                 : opponentKind(getLeader(pokemon.aceOf)) === 'legend' ? 'LEGENDARY · NO TRAINER' : `${getLeader(pokemon.aceOf).name.toUpperCase()}'S ACE`}
             </span>
@@ -4665,9 +4676,11 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
     if (region === 'johto') return { label: '✦', tag: 'FINAL BATTLE', sub: 'Bell Tower · Ecruteak City' };
     return { label: '✦', tag: 'FINAL BATTLE', sub: 'Professor Oak’s Lab · Pallet Town' };
   };
-  const partner = R.partnerFrom ? GYM_ACES[R.partnerFrom] : null;
-  const otherRegion = R.partnerFrom ? REGIONS[regionOf(getLeader(R.partnerFrom)).id].name : null;
-  const special = (id) => id === R.partnerFrom || (R.leagueAces || []).includes(id);
+  // Partners carried over from other regions' Halls of Fame (Mew from Kanto, Ho-Oh from Johto).
+  const partnerIds = R.partnersFrom || [];
+  const partnerFromText = (id) => `${GYM_ACES[id].name} from ${regionOf(getLeader(id)).name}`;
+  const partnerSource = (id) => (opponentKind(getLeader(id)) === 'legend' ? 'the Sky Pillar' : `${regionOf(getLeader(id)).name}'s Hall of Fame`);
+  const special = (id) => partnerIds.includes(id) || (R.leagueAces || []).includes(id);
   const aceLabel = (id) => (special(id) ? `${GYM_ACES[id].name} ✦` : GYM_ACES[id].name);
   const aceNote = chosen.length > 0
     ? `${chosen.map(id => GYM_ACES[id].name).join(', ')} ${chosen.length === 1 ? 'takes one' : `take ${chosen.length}`} of your six slots, so you'll draft ${GYM_CHALLENGER_TEAM_SIZE - chosen.length}.`
@@ -4762,7 +4775,9 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
           </div>
           {aceChoices.length === 0 ? (
             <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash, lineHeight: 1.5 }}>
-              Beat a Gym Leader to earn their badge and their ace. You can bring one ace into any {R.name} battle. {partner ? `Win ${otherRegion}'s Hall of Fame and ${partner.name} joins your ${R.name} aces too.` : 'Beat Maxie or Archie and their legendary joins your Hoenn aces too.'}
+              Beat a Gym Leader to earn their badge and their ace. You can bring one ace into any {R.name} battle.
+              {R.leagueAces ? ' Beat Maxie or Archie and their legendary joins your Hoenn aces too.' : ''}
+              {` Finish another region and its partner joins your ${R.name} aces too: ${partnerIds.map(partnerFromText).join(', ')}.`}
             </div>
           ) : (
             <>
@@ -4774,8 +4789,10 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
                 ))}
               </div>
               <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 8, lineHeight: 1.45 }}>{aceNote}</div>
-              {partner && aceChoices.includes(R.partnerFrom) && (
-                <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 4, lineHeight: 1.45 }}>✦ {partner.name} is your partner from {otherRegion}'s Hall of Fame.</div>
+              {partnerIds.some(id => aceChoices.includes(id)) && (
+                <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 4, lineHeight: 1.45 }}>
+                  {partnerIds.filter(id => aceChoices.includes(id)).map(id => `✦ ${GYM_ACES[id].name} is your partner from ${partnerSource(id)}.`).join(' ')}
+                </div>
               )}
               {aceChoices.some(id => (R.leagueAces || []).includes(id)) && (
                 <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 4, lineHeight: 1.45 }}>✦ Legendary partners earned from {R.leagueAces.filter(id => aceChoices.includes(id)).map(id => getLeader(id).name).join(' and ')}.</div>
@@ -5029,7 +5046,7 @@ function leagueResultText(l, result) {
     return { title: winTitle, body: again ? `You've beaten ${l.name} before, and ${GYM_ACES[l.id].name} is still yours. ${nextUp}` : `${l.name} gives up, and ${GYM_ACES[l.id].name} chooses you as its partner. Bring it into any Hoenn battle. ${nextUp}`, earned: true };
   }
   if (kind === 'legend') {
-    return { title: winTitle, body: again ? 'You calmed Rayquaza once again. Hoenn is safe.' : 'Rayquaza acknowledges you, and peace returns to Hoenn. You have conquered the Sky Pillar!', earned: true };
+    return { title: winTitle, body: again ? 'You calmed Rayquaza once again. Hoenn is safe.' : 'Rayquaza acknowledges you, and peace returns to Hoenn. You have conquered the Sky Pillar! Rayquaza now flies with you as an ace in Kanto and Johto.', earned: true };
   }
   if (kind === 'elite') {
     const i = ELITE_FOUR_IDS.indexOf(l.id);
@@ -5047,8 +5064,8 @@ function leagueResultText(l, result) {
     if (final) return { title: winTitle, body: again ? `You've beaten ${l.name} before, and the Silver Conference is still yours.` : `You beat ${l.name} and won the Silver Conference! ${nextUp}`, earned: true };
     return { title: winTitle, body: again ? `You've beaten ${l.name} before. ${nextUp}` : nextUp, earned: true };
   }
-  const partner = GYM_ACES[johto ? 'oak-johto' : 'oak'].name;
-  const other = johto ? 'Kanto' : 'Johto';
+  const partner = GYM_ACES[l.id].name;
+  const other = REGION_IDS.filter(id => (REGIONS[id].partnersFrom || []).includes(l.id)).map(id => REGIONS[id].name).join(' and ');
   return johto
     ? { title: winTitle, body: again ? 'You beat Professor Oak again. Your place in the Johto Hall of Fame is secure.' : `Professor Oak enters you into the Johto Hall of Fame. ${partner} now joins your aces in ${other}.`, earned: true }
     : { title: winTitle, body: again ? 'You beat Professor Oak again. Your place in the Hall of Fame is secure.' : `Professor Oak proudly enters you into the Hall of Fame. ${partner} now joins your aces in ${other}.`, earned: true };

@@ -48,7 +48,7 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 - **Professor Oak**: a special final battle in his lab in Pallet Town, which appears only after you beat Gary. His ace is Mew, and he lets you bring up to three of your earned aces instead of one. Beat him to enter the Hall of Fame.
 - League drafts are dealt fully evolved (Charmander comes as Charizard, Dreepy as Dragapult; a line that splits shows one of its final forms), and never include a species already on that opponent's team. The League's own Pokémon are scaled to match, and the Elite Four ramp gently in difficulty, with Gary and Professor Oak the hardest.
 - Every League opponent fields a full six (two drafted, plus four of their own with their ace last). League wins are saved as progress and show on the scoreboard. Guests never see the League.
-- Beating Professor Oak in Kanto also makes **Mew** your partner in Johto: it joins your Johto aces.
+- Beating Professor Oak in Kanto also makes **Mew** your partner in Johto and Hoenn: it joins your aces there.
 
 **Johto** works the same way, with its own badges and aces:
 
@@ -65,14 +65,14 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 
 - Each Johto gym is tuned to play like its Kanto counterpart (Falkner about as gentle as Brock), except Clair: with strong Fairy types in the draft, a player who brings them beats her about 3 times in 10, a little more often than Giovanni.
 - To give the Johto leaders their anime aces, seven lines left the 2-player draft (Pidgey, Scyther, Gastly, Poliwag, Onix, Swinub and Horsea) and seven joined it (Gligar, Yanma, Starly, Drifloon, Buizel, Deino and Snom). Four strong Fairy types were added later (Clefairy, Mawile, Comfey and Impidimp) so there are real answers to Clair's dragons, bringing the roster to 110.
-- Aces earned in one region are used in that region. The one carryover each way is a Hall of Fame partner: Mew (from Kanto's Professor Oak) in Johto, and Ho-Oh (from Johto's) in Kanto.
+- Aces earned in one region are used in that region. The exception is each region's partner, which joins your aces in the other two once you finish its region: **Mew** from Kanto's Professor Oak, **Ho-Oh** from Johto's, and **Rayquaza** from the Sky Pillar in Hoenn.
 
 **The Silver Conference.** With all 8 Johto badges, the Victory Tournament opens. It's drawn as a bracket on the gym menu, and the rest of the field plays out around you as you advance. You face, in order:
 
 - **Quarterfinal: Harrison**, who beat Darren in the preliminaries. His ace is Blaziken.
 - **Semifinal: Gary Oak**, who beat Macy in the quarterfinals. His ace is Blastoise.
 - **Final: Ash Ketchum**, who beat Jackson and Jon Dickson. His ace is a high-powered Pikachu, trained across two regions and far stronger than any Pikachu in the draft.
-- **Professor Oak**, a special final battle at the top of the Bell Tower in Ecruteak City. His ace is Ho-Oh, and he lets you bring up to three aces. Beat him to enter the Johto Hall of Fame, and Ho-Oh becomes your partner in Kanto.
+- **Professor Oak**, a special final battle at the top of the Bell Tower in Ecruteak City. His ace is Ho-Oh, and he lets you bring up to three aces. Beat him to enter the Johto Hall of Fame, and Ho-Oh becomes your partner in Kanto and Hoenn.
 
 The Conference runs like the Kanto League: fully evolved drafts, a full six from every opponent, and each round hidden until you reach it. Wins show on the scoreboard. Guests never see it.
 
@@ -95,8 +95,8 @@ The Conference runs like the Kanto League: fully evolved drafts, a full six from
 
 - **Team Magma**: Admin **Tabitha** on Mt. Chimney (ace Camerupt), then leader **Maxie** in the Magma Hideout, whose ace is **Groudon**.
 - **Team Aqua**: Admin **Shelly** at the Weather Institute (ace Sharpedo), then leader **Archie** in the Seafloor Cavern, whose ace is **Kyogre**.
-- Beat a boss and their legendary chooses you: Groudon and Kyogre join your Hoenn aces.
-- **Rayquaza** waits at the top of the Sky Pillar once both bosses are beaten. It has no trainer and drafts nothing: it's one Pokémon with 580 HP against your six, two of yours on the field at a time, and it attacks twice every turn. You can bring up to three aces. A strong drafter with no aces beats it about one time in six; bringing Groudon, Kyogre and a third ace turns that into most of the time.
+- Beat a boss and their legendary chooses you: Groudon and Kyogre join your Hoenn aces. Mew and Ho-Oh join them too if you've finished Kanto or Johto.
+- **Rayquaza** waits at the top of the Sky Pillar once both bosses are beaten. It has no trainer and drafts nothing: it's one Pokémon with 580 HP against your six, two of yours on the field at a time, and it attacks twice every turn. You can bring up to three aces. A strong drafter with no aces beats it about one time in six; bringing Groudon, Kyogre and a third ace turns that into most of the time. Beat it and Rayquaza becomes your partner in Kanto and Johto, tamed to the strength of Ho-Oh and Mew (120 HP instead of 580).
 - All five draft fully evolved Pokémon, like the other regions' endgames. Wins show on the scoreboard; guests never see the path.
 
 **Doubles and Synergy.** In a doubles battle each side has two Pokémon on the field. Turns still alternate, but in pairs: the attacking side picks a move and then a target for each of its Pokémon, and each targeted Pokémon picks its own counter or dodge (it sees exactly what's coming first). Faster attackers strike first; if a target goes down before a second attack lands, that attack hits the other foe, who has no time to prepare. When a Pokémon faints, its trainer sends in a replacement from the bench; with nobody left, the side fights on with one.
