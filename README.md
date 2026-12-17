@@ -2,9 +2,11 @@
 
 A pass-and-play Pokémon drafting game with manga-style battle narration, built as a single React component.
 
-Every game deals a fresh pool of 15 from a roster of 110 Pokémon covering all nine generations, with no legendaries or mythicals. Trainers snake-draft three each, then battle. On each exchange the attacker picks a move and the defender chooses to **counter** (both hit) or **dodge** (speed decides the odds; a clean dodge punishes). Pokémon can evolve when they're low on HP, and can discover a **New Move** mid-fight that replaces whatever was chosen. Every beat is narrated in short manga-style prose.
+Every game deals a fresh pool of 15 from a roster of 110 Pokémon covering all nine generations, with no legendaries or mythicals. Trainers snake-draft three each (four each in 2v2), then battle. On each exchange the attacker picks a move and the defender chooses to **counter** (both hit) or **dodge** (speed decides the odds; a clean dodge punishes). Pokémon can evolve when they're low on HP, and can discover a **New Move** mid-fight that replaces whatever was chosen. Every beat is narrated in short manga-style prose.
 
-Most Pokémon get a flat stat boost when they evolve, but twelve lines are **late bloomers**: Magikarp, Abra, Ralts, Togepi, Marill, Litwick, Magnemite, Mareep, Smoochum, Toxel, Omanyte and Snom. They're weak when drafted and jump to their real strength if they evolve. Magikarp's Attack goes from 15 to 150 as Gyarados, one of the strongest Pokémon in the game, so taking one into battle is a gamble that can pay off.
+Every line evolves into a final form worth fighting with. Sixteen lines are **late bloomers**: Magikarp, Abra, Ralts, Togepi, Marill, Litwick, Magnemite, Mareep, Smoochum, Toxel, Omanyte, Snom, Hoothoot, Ledyba, Voltorb and Slugma. They're weak when drafted, and their Attack at least doubles if they evolve. Magikarp's Attack goes from 15 to 150 as Gyarados, one of the strongest Pokémon in the game, so taking one into battle is a gamble that can pay off.
+
+A roster review rebuilt nearly sixty final forms that were too weak or too lopsided to be worth evolving into. Ledian, Noctowl, Magcargo, Furret, Electrode, Wigglytuff, Raticate and Persian are now real fighters; every Eevee evolution is built for its own role; and Goodra, Corviknight, Staraptor, Lucario, Metagross, Dragapult and other late-game picks now hit as hard as they should. A few base forms with stats that made no sense were also fixed: Shuckle, Ditto, Delibird, Corsola, Absol, Hitmonlee and Hitmonchan. Golem, Aegislash and Machamp came down a little, since their defense or attack was far beyond anything else. The weakest tenth of fully evolved Pokémon went from a draft value of 55 to 79.
 
 Movesets are spread across about 280 moves, so names rarely repeat: Pikachu fights with Electroweb, Krabby with Crabhammer, and each starter line has its own finisher. Moves of the same type sit at matching power, so variety doesn't change the balance.
 
@@ -14,7 +16,10 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 
 **2-Player Draft.** Two trainers share one device. Named trainers get a scoreboard record: wins, losses, draws, win percentage and an ELO-style grade. Leave a name blank to play as a guest (nothing is recorded).
 
-**VS Computer: Gym Challenge.** Two regions, Kanto and Johto, each with eight Gym Leaders in the order Ash earned his badges in the original anime and its own endgame. Switch regions with the tabs at the top of the gym menu; both are open from the start. Each leader drafts and battles with their own skill level, so each region's ladder gets steadily harder.
+- Tick **2v2 doubles** on the setup screen to draft four each and battle two at a time (see Doubles below).
+- After the draft, each trainer taps a Pokémon to choose who leads. In 2v2, tap two to choose the opening pair: tapping a chosen one frees its spot, and with both spots taken, a new tap replaces the earlier pick. The rest of the team follows in draft order.
+
+**VS Computer: Gym Challenge.** Three regions, Kanto, Johto and Hoenn, each with eight Gym Leaders in the order Ash earned his badges in the original anime and its own endgame. Switch regions with the tabs at the top of the gym menu; all three are open from the start. Each leader drafts and battles with their own skill level, so each region's ladder gets steadily harder.
 
 **Kanto**
 
@@ -71,13 +76,42 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 
 The Conference runs like the Kanto League: fully evolved drafts, a full six from every opponent, and each round hidden until you reach it. Wins show on the scoreboard. Guests never see it.
 
-**Team Rocket.** Any gym challenge, in either region, has a 5% chance of turning into an ambush by Jessie, James and Meowth. They swipe two Pokémon from the pool and bring their own: Arbok and Weezing in Kanto, Wobbuffet and Victreebel in Johto, with Meowth last. Beat them once in a region and every Pokémon on your team gets +5% to every stat in that region from then on, aces included. The gym you were heading to is still waiting afterwards.
+**Hoenn** is fought entirely in doubles: every gym, both villain teams and the final battle put two Pokémon per side on the field.
 
-**Scoreboard achievements.** Under each trainer's record, every region they've started gets one emblem that climbs as they go. Its ring has a segment for each of the eight gyms, filling in as badges are won. The center shows the highest point reached: bronze for all eight badges, silver for clearing the Elite Four (Kanto) or reaching the Silver Conference final (Johto), gold for Champion, and gold with a star for the Hall of Fame. A trainer in both Halls of Fame gets a single **Pokémon Master** crest instead. The same emblems appear on the region tabs in the gym menu.
+| # | Leader | Gym | Badge | Type | Team | Exclusive ace | Gym exclusives |
+|---|--------|-----|-------|------|------|---------------|----------------|
+| 1 | Roxanne | Rustboro City | Stone | Rock | 4 | Probopass | Relicanth |
+| 2 | Brawly | Dewford Town | Knuckle | Fighting | 4 | Hariyama | Medicham |
+| 3 | Wattson | Mauville City | Dynamo | Electric | 4 | Manectric | Plusle |
+| 4 | Flannery | Lavaridge Town | Heat | Fire | 4 | Torkoal | Camerupt |
+| 5 | Norman | Petalburg City | Balance | Normal | 6 | Slaking | Vigoroth, Linoone, Spinda |
+| 6 | Winona | Fortree City | Feather | Flying | 6 | Altaria | Swellow, Pelipper, Tropius |
+| 7 | Tate & Liza | Mossdeep City | Mind | Psychic | 6 | Solrock | Lunatone, Claydol, Grumpig |
+| 8 | Juan | Sootopolis City | Rain | Water | 6 | Milotic | Whiscash, Crawdaunt, Sealeo |
 
-**Battle presentation.** Every gym, League and Team Rocket battle opens with a manga-style versus splash: the opponent's badge, title and taunt facing your team. Each arena has its own animated backdrop in the opponent's color (stone cracks for Brock, waves for Misty, a honeycomb for Bugsy, drifting fog for Morty, falling snow for Pryce, and so on). Opponents speak up when their ace takes the field, which also gets an entrance banner, when they're down to their last Pokémon, and when the battle ends. In every battle, two-player included, a row of pips under each Pokémon shows who's still standing, and an evolution stops the action for a short scene: the old name glows in its type color, flickers into the new form under a burst of light, and the new types are revealed along with the stat boost, or a late bloomer's Attack jump (tap to skip). Animations switch off on phones set to reduce motion.
+- The first four leaders field four Pokémon (two drafted, one gym exclusive and their ace); the last four field a full six. Tuned the same way as the other regions: a type-counter player beats Roxanne about three times in four, Flannery about half the time, and Juan about one time in four.
 
-**Battle music.** Every battle has original chiptune music, synthesized in the browser with no audio files: a rival theme for two-player battles, a theme for each of the sixteen gyms styled after its type (a stomping rock riff for Brock, a waltz for Erika, a menacing boss theme for Giovanni, a buzzing swarm for Bugsy, a haunting fog for Morty, a soaring dragon anthem for Clair, and so on), a League theme for the Elite Four, Gary and Professor Oak, a Silver Conference anthem, and a sneaky villain march for Team Rocket. Each result gets its own victory, defeat or draw jingle. Turn it on or off on the team screen or with the ♫ button during a battle; the choice is remembered on that device. Music gets quieter while narration reads aloud. On iPhone, the silent switch mutes it.
+**Magma, Aqua and the Sky Pillar.** With all 8 Hoenn badges, two paths open, and you can take them in either order. The gym menu draws them as two tracks that meet at the Sky Pillar:
+
+- **Team Magma**: Admin **Tabitha** on Mt. Chimney (ace Camerupt), then leader **Maxie** in the Magma Hideout, whose ace is **Groudon**.
+- **Team Aqua**: Admin **Shelly** at the Weather Institute (ace Sharpedo), then leader **Archie** in the Seafloor Cavern, whose ace is **Kyogre**.
+- Beat a boss and their legendary chooses you: Groudon and Kyogre join your Hoenn aces.
+- **Rayquaza** waits at the top of the Sky Pillar once both bosses are beaten. It has no trainer and drafts nothing: it's one Pokémon with 580 HP against your six, two of yours on the field at a time, and it attacks twice every turn. You can bring up to three aces. A strong drafter with no aces beats it about one time in six; bringing Groudon, Kyogre and a third ace turns that into most of the time.
+- All five draft fully evolved Pokémon, like the other regions' endgames. Wins show on the scoreboard; guests never see the path.
+
+**Doubles and Synergy.** In a doubles battle each side has two Pokémon on the field. Turns still alternate, but in pairs: the attacking side picks a move and then a target for each of its Pokémon, and each targeted Pokémon picks its own counter or dodge (it sees exactly what's coming first). Faster attackers strike first; if a target goes down before a second attack lands, that attack hits the other foe, who has no time to prepare. When a Pokémon faints, its trainer sends in a replacement from the bench; with nobody left, the side fights on with one.
+
+- **Synergy**: when both of a side's Pokémon use moves of the same type in one exchange, both moves hit at ×1.5 power. It works on defense too, when two Pokémon answer with same-type counters or dodges. The screen shakes, a SYNERGY! banner in the type's color slams across it, and the move buttons tag any choice that would make Synergy with the partner's pick.
+- The computer plans its pairs with Synergy in mind.
+- Quick Battle works in 2v2 too, leaving New Moves, Transform and Pokémon in trouble to you.
+
+**Team Rocket.** Any gym challenge, in any region, has a 5% chance of turning into an ambush by Jessie, James and Meowth. They swipe two Pokémon from the pool and bring their own: Arbok and Weezing in Kanto, Wobbuffet and Victreebel in Johto, Seviper and Cacturne in Hoenn (where the ambush is a double battle), with Meowth last. Beat them once in a region and every Pokémon on your team gets +5% to every stat in that region from then on, aces included. The gym you were heading to is still waiting afterwards.
+
+**Scoreboard achievements.** Under each trainer's record, every region they've started gets one emblem that climbs as they go. Its ring has a segment for each of the eight gyms, filling in as badges are won. The center shows the highest point reached: bronze for all eight badges, silver for clearing the Elite Four (Kanto), reaching the Silver Conference final (Johto) or beating one villain boss (Hoenn), gold for Champion (both bosses in Hoenn), and gold with a star for the Hall of Fame (Rayquaza in Hoenn). A trainer who reaches the top in all three regions gets a single **Pokémon Master** crest instead. The same emblems appear on the region tabs in the gym menu.
+
+**Battle presentation.** Every gym, League, villain and Team Rocket battle opens with a manga-style versus splash: the opponent's badge, title and taunt facing your team. Each arena has its own animated backdrop in the opponent's color (stone cracks for Brock, waves for Misty, a honeycomb for Bugsy, drifting fog for Morty, falling snow for Pryce, rising embers for Team Magma, deep water for Team Aqua, and so on). Opponents speak up when their ace takes the field, which also gets an entrance banner, when they're down to their last Pokémon, and when the battle ends. In every battle, two-player included, a row of pips under each Pokémon shows who's still standing, and an evolution stops the action for a short scene: the old name glows in its type color, flickers into the new form under a burst of light, and the new types are revealed along with the stat boost, or a late bloomer's Attack jump (tap to skip). Animations switch off on phones set to reduce motion.
+
+**Battle music.** Every battle has original chiptune music, synthesized in the browser with no audio files: a rival theme for two-player battles, a theme for each of the 24 gyms styled after its type (a stomping rock riff for Brock, a waltz for Erika, a menacing boss theme for Giovanni, a buzzing swarm for Bugsy, a haunting fog for Morty, a soaring dragon anthem for Clair, surf rock for Brawly, a call-and-answer theme for the twins Tate & Liza, and so on), a League theme for the Elite Four, Gary and Professor Oak, a Silver Conference anthem, a heavy march for Teams Magma and Aqua, a thundering finale for Rayquaza, and a sneaky villain march for Team Rocket. Each result gets its own victory, defeat or draw jingle. Turn it on or off on the team screen or with the ♫ button during a battle; the choice is remembered on that device. Music gets quieter while narration reads aloud. On iPhone, the silent switch mutes it.
 
 ## Run it locally
 

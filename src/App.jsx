@@ -33,6 +33,7 @@ const MOVES = {
   'Heat Crash':{type:'Fire',power:75}, 'Flamethrower':{type:'Fire',power:80}, 'Heat Wave':{type:'Fire',power:85}, 'Inferno':{type:'Fire',power:85},
   'Fire Blast':{type:'Fire',power:90}, 'Flare Blitz':{type:'Fire',power:90}, 'Blast Burn':{type:'Fire',power:95}, 'Eruption':{type:'Fire',power:95},
   'Overheat':{type:'Fire',power:95}, 'Sacred Fire':{type:'Fire',power:100},
+  'Precipice Blades':{type:'Ground',power:100}, 'Origin Pulse':{type:'Water',power:100}, 'Dragon Ascent':{type:'Flying',power:100},
   // Water
   'Aqua Jet':{type:'Water',power:40}, 'Bubble':{type:'Water',power:40}, 'Water Gun':{type:'Water',power:40}, 'Whirlpool':{type:'Water',power:40},
   'Chilling Water':{type:'Water',power:45}, 'Water Shuriken':{type:'Water',power:45}, 'Brine':{type:'Water',power:55}, 'Bubble Beam':{type:'Water',power:55},
@@ -157,87 +158,87 @@ const POKEMON_DB = [
   mon('Bulbasaur', ['Grass','Poison'], 45,49,49,45, ['Vine Whip','Clear Smog'],['Quick Attack','Swift'],['Razor Leaf','Sludge'], ['Solar Beam'], {name:'Ivysaur', types:['Grass','Poison'], mult:1.3, evolvesTo:{name:'Venusaur', types:['Grass','Poison'], mult:1.4}}),
   mon('Charmander', ['Fire'], 39,52,43,65, ['Fire Spin','Slash'],['Scratch','Flame Burst'],['Flamethrower','Aerial Ace'], ['Blast Burn'], {name:'Charmeleon', types:['Fire'], mult:1.3, evolvesTo:{name:'Charizard', types:['Fire','Flying'], mult:1.4}}),
   mon('Squirtle', ['Water'], 44,48,65,43, ['Water Gun','Ice Fang'],['Rapid Spin','Knock Off'],['Aqua Tail','Strength'], ['Hydro Cannon'], {name:'Wartortle', types:['Water'], mult:1.3, evolvesTo:{name:'Blastoise', types:['Water'], mult:1.4}}),
-  mon('Pikachu', ['Electric'], 35,55,40,90, ['Electroweb','Iron Tail'],['Quick Attack','Take Down'],['Thunderbolt','Swift'], ['Thunder'], {name:'Raichu', types:['Electric'], mult:1.3}),
+  mon('Pikachu', ['Electric'], 35,55,40,90, ['Electroweb','Iron Tail'],['Quick Attack','Take Down'],['Thunderbolt','Swift'], ['Thunder'], {name:'Raichu', types:['Electric'], stats:[70,95,65,115]}),
   mon('Eevee', ['Normal'], 55,55,50,55, ['Covet','Extrasensory'],['Quick Attack','Swift'],['Feint Attack','Headbutt'], ['Last Resort'], {branch:[
-    {name:'Vaporeon', types:['Water'], note:'A Water Stone glimmers in the light.'},
-    {name:'Jolteon', types:['Electric'], note:'A Thunder Stone crackles with energy.'},
-    {name:'Flareon', types:['Fire'], note:'A Fire Stone glows warm to the touch.'},
-    {name:'Espeon', types:['Psychic'], note:'Their bond deepens as dawn breaks.'},
-    {name:'Umbreon', types:['Dark'], note:'Their bond deepens under the moonlit sky.'},
-    {name:'Leafeon', types:['Grass'], note:'The scent of fresh leaves drifts through the air.'},
-    {name:'Glaceon', types:['Ice'], note:'A crystalline chill spreads through the air.'},
-    {name:'Sylveon', types:['Fairy'], note:'Ribbons of soft light swirl warmly around them.'},
-  ], mult:1.4}),
-  mon('Rattata', ['Normal'], 35,56,35,72, ['Quick Attack','Sucker Punch'],['Tackle','Headbutt'],['Hyper Fang','Strength'], ['Giga Impact'], {name:'Raticate', types:['Normal'], mult:1.3}),
-  mon('Ekans', ['Poison'], 35,60,44,55, ['Poison Sting','Crunch'],['Knock Off','Sludge'],['Poison Fang','Gunk Shot'], ['Sludge Bomb'], {name:'Arbok', types:['Poison'], mult:1.3}),
+    {name:'Vaporeon', types:['Water'], stats:[110,88,62,65], note:'A Water Stone glimmers in the light.'},
+    {name:'Jolteon', types:['Electric'], stats:[72,100,65,130], note:'A Thunder Stone crackles with energy.'},
+    {name:'Flareon', types:['Fire'], stats:[70,108,62,65], note:'A Fire Stone glows warm to the touch.'},
+    {name:'Espeon', types:['Psychic'], stats:[70,108,62,110], note:'Their bond deepens as dawn breaks.'},
+    {name:'Umbreon', types:['Dark'], stats:[92,70,105,65], note:'Their bond deepens under the moonlit sky.'},
+    {name:'Leafeon', types:['Grass'], stats:[66,100,100,90], note:'The scent of fresh leaves drifts through the air.'},
+    {name:'Glaceon', types:['Ice'], stats:[66,105,95,62], note:'A crystalline chill spreads through the air.'},
+    {name:'Sylveon', types:['Fairy'], stats:[92,105,70,62], note:'Ribbons of soft light swirl warmly around them.'},
+  ]}),
+  mon('Rattata', ['Normal'], 35,56,35,72, ['Quick Attack','Sucker Punch'],['Tackle','Headbutt'],['Hyper Fang','Strength'], ['Giga Impact'], {name:'Raticate', types:['Normal'], stats:[70,90,65,100]}),
+  mon('Ekans', ['Poison'], 35,60,44,55, ['Poison Sting','Crunch'],['Knock Off','Sludge'],['Poison Fang','Gunk Shot'], ['Sludge Bomb'], {name:'Arbok', types:['Poison'], stats:[72,95,70,82]}),
   mon('Sandshrew', ['Ground'], 50,75,85,40, ['Sand Tomb','Rock Throw'],['Scratch','Night Slash'],['Dig','Rock Slide'], ['Earth Power'], {name:'Sandslash', types:['Ground'], mult:1.3}),
-  mon('Vulpix', ['Fire'], 38,41,40,65, ['Fire Spin','Powder Snow'],['Quick Attack','Flame Burst'],['Heat Wave','Confusion'], ['Inferno'], {name:'Ninetales', types:['Fire'], mult:1.35}),
+  mon('Vulpix', ['Fire'], 38,41,40,65, ['Fire Spin','Powder Snow'],['Quick Attack','Flame Burst'],['Heat Wave','Confusion'], ['Inferno'], {name:'Ninetales', types:['Fire'], stats:[78,80,75,100]}),
   mon('Growlithe', ['Fire'], 55,70,45,60, ['Ember','Crunch'],['Bite','Fire Fang'],['Flame Wheel','Swift'], ['Flare Blitz'], {name:'Arcanine', types:['Fire'], mult:1.4}),
   mon('Abra', ['Psychic'], 30,20,15,90, ['Confusion','Shadow Ball'],['Psybeam','Feint Attack'],['Psyshock','Extrasensory'], ['Future Sight'], {name:'Kadabra', types:['Psychic'], stats:[40,120,30,105], evolvesTo:{name:'Alakazam', types:['Psychic'], stats:[55,135,50,120]}}),
-  mon('Machop', ['Fighting'], 70,80,50,35, ['Karate Chop','Ice Punch'],['Force Palm','Rock Slide'],['Cross Chop','Brick Break'], ['Dynamic Punch'], {name:'Machoke', types:['Fighting'], mult:1.3, evolvesTo:{name:'Machamp', types:['Fighting'], mult:1.4}}),
-  mon('Geodude', ['Rock','Ground'], 40,80,100,20, ['Rock Throw','Sand Tomb'],['Tackle','Mud Shot'],['Rock Blast','Dig'], ['Head Smash'], {name:'Graveler', types:['Rock','Ground'], mult:1.3, evolvesTo:{name:'Golem', types:['Rock','Ground'], mult:1.4}}),
-  mon('Drowzee', ['Psychic'], 50,45,65,42, ['Confusion','Icy Wind'],['Headbutt','Take Down'],['Psychic','Zen Headbutt'], ['Dream Eater'], {name:'Hypno', types:['Psychic'], mult:1.3}),
+  mon('Machop', ['Fighting'], 70,80,50,35, ['Karate Chop','Ice Punch'],['Force Palm','Rock Slide'],['Cross Chop','Brick Break'], ['Dynamic Punch'], {name:'Machoke', types:['Fighting'], mult:1.3, evolvesTo:{name:'Machamp', types:['Fighting'], stats:[105,135,85,60]}}),
+  mon('Geodude', ['Rock','Ground'], 40,80,100,20, ['Rock Throw','Sand Tomb'],['Tackle','Mud Shot'],['Rock Blast','Dig'], ['Head Smash'], {name:'Graveler', types:['Rock','Ground'], mult:1.3, evolvesTo:{name:'Golem', types:['Rock','Ground'], stats:[85,125,130,45]}}),
+  mon('Drowzee', ['Psychic'], 50,45,65,42, ['Confusion','Icy Wind'],['Headbutt','Take Down'],['Psychic','Zen Headbutt'], ['Dream Eater'], {name:'Hypno', types:['Psychic'], stats:[88,78,85,65]}),
   mon('Magnemite', ['Electric','Steel'], 35,35,70,45, ['Thunder Shock','Flash Cannon'],['Metal Claw','Electro Ball'],['Wild Charge','Magnet Bomb'], ['Thunder'], {name:'Magneton', types:['Electric','Steel'], stats:[50,115,95,70], evolvesTo:{name:'Magnezone', types:['Electric','Steel'], stats:[70,130,115,70]}}),
   mon('Dratini', ['Dragon'], 41,64,45,50, ['Dragon Rage','Aqua Tail'],['Twister','Icy Wind'],['Dragon Pulse','Iron Tail'], ['Draco Meteor'], {name:'Dragonair', types:['Dragon'], mult:1.3, evolvesTo:{name:'Dragonite', types:['Dragon','Flying'], mult:1.45}}),
   mon('Chikorita', ['Grass'], 45,49,65,32, ['Trailblaze','Swift'],['Tackle','Body Slam'],['Razor Leaf','Magical Leaf'], ['Solar Beam'], {name:'Bayleef', types:['Grass'], mult:1.25, evolvesTo:{name:'Meganium', types:['Grass'], mult:1.35}}),
   mon('Cyndaquil', ['Fire'], 39,52,43,65, ['Flame Charge','Stomping Tantrum'],['Scratch','Incinerate'],['Flamethrower','Flame Wheel'], ['Inferno'], {name:'Quilava', types:['Fire'], mult:1.3, evolvesTo:{name:'Typhlosion', types:['Fire'], mult:1.4}}),
   mon('Totodile', ['Water'], 50,65,64,43, ['Water Gun','Crunch'],['Knock Off','Ice Fang'],['Scald','Crush Claw'], ['Hydro Cannon'], {name:'Croconaw', types:['Water'], mult:1.3, evolvesTo:{name:'Feraligatr', types:['Water'], mult:1.4}}),
-  mon('Hoothoot', ['Normal','Flying'], 60,30,30,50, ['Gust','Confusion'],['Fury Attack','Swift'],['Air Slash','Pluck'], ['Hyper Beam'], {name:'Noctowl', types:['Normal','Flying'], mult:1.25}),
-  mon('Ledyba', ['Bug','Flying'], 40,20,30,55, ['Bug Bite','Dual Wingbeat'],['Gust','Silver Wind'],['Lunge','Struggle Bug'], ['Megahorn'], {name:'Ledian', types:['Bug','Flying'], mult:1.2}),
-  mon('Spinarak', ['Bug','Poison'], 40,60,40,30, ['Pin Missile','Poison Jab'],['Poison Sting','Skitter Smack'],['U-turn','Poison Fang'], ['Megahorn'], {name:'Ariados', types:['Bug','Poison'], mult:1.25}),
-  mon('Chinchou', ['Water','Electric'], 75,38,38,67, ['Water Gun','Spark'],['Charge Beam','Bubble'],['Bubble Beam','Discharge'], ['Hydro Pump'], {name:'Lanturn', types:['Water','Electric'], mult:1.3}),
-  mon('Natu', ['Psychic','Flying'], 40,50,45,70, ['Peck','Extrasensory'],['Psywave','Drill Peck'],['Psychic','Acrobatics'], ['Dream Eater'], {name:'Xatu', types:['Psychic','Flying'], mult:1.25}),
+  mon('Hoothoot', ['Normal','Flying'], 60,30,30,50, ['Gust','Confusion'],['Fury Attack','Swift'],['Air Slash','Pluck'], ['Hyper Beam'], {name:'Noctowl', types:['Normal','Flying'], stats:[100,80,62,72]}),
+  mon('Ledyba', ['Bug','Flying'], 40,20,30,55, ['Bug Bite','Dual Wingbeat'],['Gust','Silver Wind'],['Lunge','Struggle Bug'], ['Megahorn'], {name:'Ledian', types:['Bug','Flying'], stats:[80,80,75,90]}),
+  mon('Spinarak', ['Bug','Poison'], 40,60,40,30, ['Pin Missile','Poison Jab'],['Poison Sting','Skitter Smack'],['U-turn','Poison Fang'], ['Megahorn'], {name:'Ariados', types:['Bug','Poison'], stats:[75,90,72,45]}),
+  mon('Chinchou', ['Water','Electric'], 75,38,38,67, ['Water Gun','Spark'],['Charge Beam','Bubble'],['Bubble Beam','Discharge'], ['Hydro Pump'], {name:'Lanturn', types:['Water','Electric'], stats:[115,75,66,70]}),
+  mon('Natu', ['Psychic','Flying'], 40,50,45,70, ['Peck','Extrasensory'],['Psywave','Drill Peck'],['Psychic','Acrobatics'], ['Dream Eater'], {name:'Xatu', types:['Psychic','Flying'], stats:[72,92,70,98]}),
   mon('Mareep', ['Electric'], 55,40,40,35, ['Thunder Shock','Headbutt'],['Tackle','Electro Ball'],['Wild Charge','Discharge'], ['Thunder'], {name:'Flaaffy', types:['Electric'], stats:[70,80,55,45], evolvesTo:{name:'Ampharos', types:['Electric'], stats:[90,115,85,55]}}),
-  mon('Hoppip', ['Grass','Flying'], 35,35,40,50, ['Gust','Giga Drain'],['Bullet Seed','Air Cutter'],['Air Slash','Seed Bomb'], ['Solar Beam'], {name:'Skiploom', types:['Grass','Flying'], mult:1.2, evolvesTo:{name:'Jumpluff', types:['Grass','Flying'], mult:1.3}}),
-  mon('Wooper', ['Water','Ground'], 55,45,45,15, ['Whirlpool','Mud Shot'],['Sand Tomb','Chilling Water'],['Earth Power','Aqua Tail'], ['Hydro Pump'], {name:'Quagsire', types:['Water','Ground'], mult:1.3}),
+  mon('Hoppip', ['Grass','Flying'], 35,35,40,50, ['Gust','Giga Drain'],['Bullet Seed','Air Cutter'],['Air Slash','Seed Bomb'], ['Solar Beam'], {name:'Skiploom', types:['Grass','Flying'], mult:1.2, evolvesTo:{name:'Jumpluff', types:['Grass','Flying'], stats:[80,78,78,110]}}),
+  mon('Wooper', ['Water','Ground'], 55,45,45,15, ['Whirlpool','Mud Shot'],['Sand Tomb','Chilling Water'],['Earth Power','Aqua Tail'], ['Hydro Pump'], {name:'Quagsire', types:['Water','Ground'], stats:[95,84,82,35]}),
   mon('Snubbull', ['Fairy'], 60,80,50,30, ['Fairy Wind','Knock Off'],['Covet','Headbutt'],['Play Rough','Crunch'], ['Dazzling Gleam'], {name:'Granbull', types:['Fairy'], mult:1.3}),
   mon('Teddiursa', ['Normal'], 60,80,50,50, ['Fury Swipes','Brutal Swing'],['Slash','Crush Claw'],['Mega Punch','Throat Chop'], ['Giga Impact'], {name:'Ursaring', types:['Normal'], mult:1.35, evolvesTo:{name:'Ursaluna', types:['Ground','Normal'], mult:1.3}}),
-  mon('Houndour', ['Dark','Fire'], 45,60,30,65, ['Ember','Dark Pulse'],['Brutal Swing','Flame Burst'],['Inferno','Assurance'], ['Foul Play'], {name:'Houndoom', types:['Dark','Fire'], mult:1.3}),
+  mon('Houndour', ['Dark','Fire'], 45,60,30,65, ['Ember','Dark Pulse'],['Brutal Swing','Flame Burst'],['Inferno','Assurance'], ['Foul Play'], {name:'Houndoom', types:['Dark','Fire'], stats:[78,100,62,95]}),
   mon('Larvitar', ['Rock','Ground'], 50,64,50,41, ['Rock Tomb','Sand Tomb'],['Brutal Swing','Throat Chop'],['Rock Blast','Mud Shot'], ['Stone Edge'], {name:'Pupitar', types:['Rock','Ground'], mult:1.3, evolvesTo:{name:'Tyranitar', types:['Rock','Dark'], mult:1.45}}),
   mon('Ralts', ['Psychic','Fairy'], 30,25,25,40, ['Psywave','Disarming Voice'],['Fairy Wind','Extrasensory'],['Psychic','Draining Kiss'], ['Future Sight'], {name:'Kirlia', types:['Psychic','Fairy'], stats:[38,85,35,50], evolvesTo:{branch:[
     {name:'Gardevoir', types:['Psychic','Fairy'], stats:[68,125,75,80], note:'It vows to protect its trainer with everything it has.'},
     {name:'Gallade', types:['Psychic','Fighting'], stats:[68,125,75,80], note:'A Dawn Stone flashes, and blades extend from its arms.'},
   ]}}),
-  mon('Poochyena', ['Dark'], 35,55,35,35, ['Sucker Punch','Headbutt'],['Tackle','Assurance'],['Dark Pulse','Take Down'], ['Foul Play'], {name:'Mightyena', types:['Dark'], mult:1.3}),
+  mon('Poochyena', ['Dark'], 35,55,35,35, ['Sucker Punch','Headbutt'],['Tackle','Assurance'],['Dark Pulse','Take Down'], ['Foul Play'], {name:'Mightyena', types:['Dark'], stats:[75,92,70,72]}),
   mon('Oddish', ['Grass','Poison'], 45,50,55,30, ['Mega Drain','Gunk Shot'],['Acid','Absorb'],['Magical Leaf','Sludge'], ['Petal Dance'], {name:'Gloom', types:['Grass','Poison'], mult:1.25, evolvesTo:{name:'Vileplume', types:['Grass','Poison'], mult:1.35}}),
   mon('Bellsprout', ['Grass','Poison'], 50,75,35,40, ['Vine Whip','Poison Jab'],['Acid','Giga Drain'],['Razor Leaf','Gunk Shot'], ['Power Whip'], {name:'Weepinbell', types:['Grass','Poison'], mult:1.25, evolvesTo:{name:'Victreebel', types:['Grass','Poison'], mult:1.35}}),
-  mon('Meowth', ['Normal'], 40,45,35,90, ['Fury Swipes','Assurance'],['Feint Attack','Slam'],['Slash','Dark Pulse'], ['Hyper Beam'], {name:'Persian', types:['Normal'], mult:1.3}),
-  mon('Psyduck', ['Water'], 50,52,48,55, ['Water Gun','Zen Headbutt'],['Confusion','Whirlpool'],['Dive','Ice Punch'], ['Hydro Pump'], {name:'Golduck', types:['Water'], mult:1.3}),
+  mon('Meowth', ['Normal'], 40,45,35,90, ['Fury Swipes','Assurance'],['Feint Attack','Slam'],['Slash','Dark Pulse'], ['Hyper Beam'], {name:'Persian', types:['Normal'], stats:[75,85,65,115]}),
+  mon('Psyduck', ['Water'], 50,52,48,55, ['Water Gun','Zen Headbutt'],['Confusion','Whirlpool'],['Dive','Ice Punch'], ['Hydro Pump'], {name:'Golduck', types:['Water'], stats:[80,88,76,85]}),
   mon('Mankey', ['Fighting'], 40,80,35,70, ['Karate Chop','Throat Chop'],['Low Kick','Brick Break'],['Cross Chop','Rock Slide'], ['Superpower'], {name:'Primeape', types:['Fighting'], mult:1.3, evolvesTo:{name:'Annihilape', types:['Fighting','Ghost'], mult:1.35}}),
-  mon('Doduo', ['Normal','Flying'], 35,85,45,75, ['Peck','Stomp'],['Fury Attack','Pluck'],['Dual Wingbeat','Drill Peck'], ['Giga Impact'], {name:'Dodrio', types:['Normal','Flying'], mult:1.25}),
-  mon('Shellder', ['Water'], 35,65,100,40, ['Chilling Water','Aurora Beam'],['Bite','Icicle Spear'],['Razor Shell','Ice Shard'], ['Hydro Pump'], {name:'Cloyster', types:['Water','Ice'], mult:1.35}),
-  mon('Krabby', ['Water'], 35,105,90,50, ['Bubble','Ice Punch'],['Whirlpool','Knock Off'],['Razor Shell','Bubble Beam'], ['Crabhammer'], {name:'Kingler', types:['Water'], mult:1.3}),
-  mon('Voltorb', ['Electric'], 40,30,50,100, ['Charge Beam','Rollout'],['Tackle','Spark'],['Supercell Slam','Discharge'], ['Zap Cannon'], {name:'Electrode', types:['Electric'], mult:1.3}),
+  mon('Doduo', ['Normal','Flying'], 35,85,45,75, ['Peck','Stomp'],['Fury Attack','Pluck'],['Dual Wingbeat','Drill Peck'], ['Giga Impact'], {name:'Dodrio', types:['Normal','Flying'], stats:[70,105,65,105]}),
+  mon('Shellder', ['Water'], 35,65,100,40, ['Chilling Water','Aurora Beam'],['Bite','Icicle Spear'],['Razor Shell','Ice Shard'], ['Hydro Pump'], {name:'Cloyster', types:['Water','Ice'], stats:[58,92,135,70]}),
+  mon('Krabby', ['Water'], 35,105,90,50, ['Bubble','Ice Punch'],['Whirlpool','Knock Off'],['Razor Shell','Bubble Beam'], ['Crabhammer'], {name:'Kingler', types:['Water'], stats:[65,125,105,72]}),
+  mon('Voltorb', ['Electric'], 40,30,50,100, ['Charge Beam','Rollout'],['Tackle','Spark'],['Supercell Slam','Discharge'], ['Zap Cannon'], {name:'Electrode', types:['Electric'], stats:[70,82,72,140]}),
   mon('Cubone', ['Ground'], 50,50,95,35, ['Bone Club','Rock Tomb'],['Mud Slap','Bone Rush'],['Rock Slide','Headbutt'], ['High Horsepower'], {name:'Marowak', types:['Ground'], mult:1.3}),
   mon('Koffing', ['Poison'], 40,65,95,35, ['Clear Smog','Flamethrower'],['Tackle','Smog'],['Gunk Shot','Fire Punch'], ['Sludge Bomb'], {name:'Weezing', types:['Poison'], mult:1.3}),
   mon('Rhyhorn', ['Ground','Rock'], 80,85,95,25, ['Smack Down','Mud Bomb'],['Mud Slap','Rock Tomb'],['Rock Blast','Bulldoze'], ['Earth Power'], {name:'Rhydon', types:['Ground','Rock'], mult:1.3}),
-  mon('Goldeen', ['Water'], 45,67,60,63, ['Whirlpool','Icy Wind'],['Horn Attack','Chilling Water'],['Waterfall','Water Pulse'], ['Hydro Pump'], {name:'Seaking', types:['Water'], mult:1.25}),
+  mon('Goldeen', ['Water'], 45,67,60,63, ['Whirlpool','Icy Wind'],['Horn Attack','Chilling Water'],['Waterfall','Water Pulse'], ['Hydro Pump'], {name:'Seaking', types:['Water'], stats:[80,92,70,70]}),
   mon('Magikarp', ['Water'], 45,15,35,70, ['Tackle','Ice Fang'],['Aqua Jet','Whirlpool'],['Waterfall','Take Down'], ['Hydro Pump'], {name:'Gyarados', types:['Water','Flying'], stats:[105,150,105,100]}),
   mon('Omanyte', ['Rock','Water'], 35,40,100,35, ['Water Gun','Ancient Power'],['Smack Down','Chilling Water'],['Razor Shell','Icy Wind'], ['Stone Edge'], {name:'Omastar', types:['Rock','Water'], stats:[70,115,125,55]}),
-  mon('Kabuto', ['Rock','Water'], 35,80,90,55, ['Smack Down','Aqua Jet'],['Rapid Spin','Razor Shell'],['Rock Blast','Ancient Power'], ['Stone Edge'], {name:'Kabutops', types:['Rock','Water'], mult:1.3}),
-  mon('Sentret', ['Normal'], 35,46,34,20, ['Fury Swipes','Sucker Punch'],['Covet','Slam'],['Double Edge','Headbutt'], ['Boomburst'], {name:'Furret', types:['Normal'], mult:1.35}),
+  mon('Kabuto', ['Rock','Water'], 35,80,90,55, ['Smack Down','Aqua Jet'],['Rapid Spin','Razor Shell'],['Rock Blast','Ancient Power'], ['Stone Edge'], {name:'Kabutops', types:['Rock','Water'], stats:[68,112,100,80]}),
+  mon('Sentret', ['Normal'], 35,46,34,20, ['Fury Swipes','Sucker Punch'],['Covet','Slam'],['Double Edge','Headbutt'], ['Boomburst'], {name:'Furret', types:['Normal'], stats:[90,76,64,90]}),
   mon('Phanpy', ['Ground'], 90,60,60,40, ['Rapid Spin','Ice Fang'],['Mud Slap','Mud Bomb'],['Rock Slide','Ancient Power'], ['High Horsepower'], {name:'Donphan', types:['Ground'], mult:1.3}),
-  mon('Slugma', ['Fire'], 40,40,40,20, ['Ember','Ancient Power'],['Rock Throw','Incinerate'],['Heat Crash','Power Gem'], ['Eruption'], {name:'Magcargo', types:['Fire','Rock'], mult:1.25}),
-  mon('Remoraid', ['Water'], 35,65,35,65, ['Water Gun','Signal Beam'],['Psybeam','Aqua Jet'],['Octazooka','Icy Wind'], ['Hydro Pump'], {name:'Octillery', types:['Water'], mult:1.3}),
+  mon('Slugma', ['Fire'], 40,40,40,20, ['Ember','Ancient Power'],['Rock Throw','Incinerate'],['Heat Crash','Power Gem'], ['Eruption'], {name:'Magcargo', types:['Fire','Rock'], stats:[65,85,110,30]}),
+  mon('Remoraid', ['Water'], 35,65,35,65, ['Water Gun','Signal Beam'],['Psybeam','Aqua Jet'],['Octazooka','Icy Wind'], ['Hydro Pump'], {name:'Octillery', types:['Water'], stats:[80,100,72,65]}),
   mon('Smoochum', ['Ice','Psychic'], 45,30,15,65, ['Powder Snow','Heart Stamp'],['Psywave','Icicle Spear'],['Icicle Crash','Extrasensory'], ['Blizzard'], {name:'Jynx', types:['Ice','Psychic'], stats:[65,115,50,95]}),
-  mon('Ditto', ['Normal'], 48,48,48,48, ['Transform','Tackle'],['Swift','Slam'],['Double Edge','Quick Attack'], ['Hyper Beam','Earthquake'], null),
+  mon('Ditto', ['Normal'], 75,48,48,48, ['Transform','Tackle'],['Swift','Slam'],['Double Edge','Quick Attack'], ['Hyper Beam','Earthquake'], null),
   mon('Aerodactyl', ['Rock','Flying'], 80,95,65,115, ['Wing Attack','Ice Fang'],['Smack Down','Dual Wingbeat'],['Rock Blast','Crunch'], ['Stone Edge','Brave Bird'], null),
   mon('Girafarig', ['Normal','Psychic'], 70,80,65,85, ['Psywave','Double Hit'],['Stomp','Psycho Cut'],['Psychic','Crunch'], ['Hyper Beam','Future Sight'], {name:'Farigiraf', types:['Normal','Psychic'], mult:1.25}),
-  mon('Shuckle', ['Bug','Rock'], 28,10,230,5, ['Rollout','Infestation'],['Struggle Bug','Ancient Power'],['Rock Blast','Lunge'], ['Megahorn','Stone Edge'], null),
+  mon('Shuckle', ['Bug','Rock'], 60,55,170,15, ['Rollout','Infestation'],['Struggle Bug','Ancient Power'],['Rock Blast','Lunge'], ['Megahorn','Stone Edge'], null),
   mon('Sudowoodo', ['Rock'], 70,100,115,30, ['Rock Throw','Double Edge'],['Mud Slap','Rock Tomb'],['Rock Blast','Mud Bomb'], ['Head Smash','Earthquake'], null),
   mon('Skarmory', ['Steel','Flying'], 65,80,140,70, ['Air Cutter','Steel Wing'],['Metal Claw','Acrobatics'],['Drill Peck','Gyro Ball'], ['Steel Beam','Brave Bird'], null),
-  mon('Corsola', ['Water','Rock'], 55,55,95,35, ['Whirlpool','Ancient Power'],['Smack Down','Bubble'],['Brine','Dive'], ['Hydro Pump','Stone Edge'], null),
-  mon('Delibird', ['Ice','Flying'], 45,55,45,75, ['Ice Shard','Dual Wingbeat'],['Peck','Icicle Spear'],['Icicle Crash','Acrobatics'], ['Blizzard','Hurricane'], null),
-  mon('Riolu', ['Fighting'], 45,55,40,65, ['Mach Punch','Metal Claw'],['Force Palm','Iron Head'],['High Jump Kick','Flash Cannon'], ['Close Combat','Meteor Mash'], {name:'Lucario', types:['Fighting','Steel'], mult:1.45}),
+  mon('Corsola', ['Water','Rock'], 70,70,100,40, ['Whirlpool','Ancient Power'],['Smack Down','Bubble'],['Brine','Dive'], ['Hydro Pump','Stone Edge'], null),
+  mon('Delibird', ['Ice','Flying'], 65,90,60,90, ['Ice Shard','Dual Wingbeat'],['Peck','Icicle Spear'],['Icicle Crash','Acrobatics'], ['Blizzard','Hurricane'], null),
+  mon('Riolu', ['Fighting'], 45,55,40,65, ['Mach Punch','Metal Claw'],['Force Palm','Iron Head'],['High Jump Kick','Flash Cannon'], ['Close Combat','Meteor Mash'], {name:'Lucario', types:['Fighting','Steel'], stats:[75,108,70,95]}),
   mon('Munchlax', ['Normal'], 100,70,45,20, ['Covet','Ice Punch'],['Stomp','Knock Off'],['Body Slam','Mega Punch'], ['Skull Bash','Earthquake'], {name:'Snorlax', types:['Normal'], mult:1.5}),
-  mon('Rockruff', ['Rock'], 45,65,45,60, ['Accelerock','Feint Attack'],['Rock Tomb','Crunch'],['Rock Slide','Double Edge'], ['Stone Edge'], {name:'Lycanroc', types:['Rock'], mult:1.4}),
-  mon('Absol', ['Dark'], 65,100,50,75, ['Night Slash','Icy Wind'],['Sucker Punch','Rock Slide'],['Assurance','Shadow Ball'], ['Foul Play'], null),
-  mon('Goomy', ['Dragon'], 32,40,15,25, ['Dragon Rage','Water Gun'],['Dual Chop','Bubble'],['Breaking Swipe','Water Pulse'], ['Outrage'], {name:'Sliggoo', types:['Dragon'], mult:1.35, evolvesTo:{name:'Goodra', types:['Dragon'], mult:1.5}}),
-  mon('Hitmonchan', ['Fighting'], 50,105,80,75, ['Mach Punch','Fire Punch'],['Low Kick','Thunder Punch'],['Dynamic Punch','Ice Punch'], ['Close Combat'], null),
-  mon('Hitmonlee', ['Fighting'], 50,120,55,85, ['Double Kick','Rock Slide'],['Low Kick','Mud Bomb'],['High Jump Kick','Bulldoze'], ['Close Combat'], null),
+  mon('Rockruff', ['Rock'], 45,65,45,60, ['Accelerock','Feint Attack'],['Rock Tomb','Crunch'],['Rock Slide','Double Edge'], ['Stone Edge'], {name:'Lycanroc', types:['Rock'], stats:[75,108,66,108]}),
+  mon('Absol', ['Dark'], 65,120,60,75, ['Night Slash','Icy Wind'],['Sucker Punch','Rock Slide'],['Assurance','Shadow Ball'], ['Foul Play'], null),
+  mon('Goomy', ['Dragon'], 45,50,40,35, ['Dragon Rage','Water Gun'],['Dual Chop','Bubble'],['Breaking Swipe','Water Pulse'], ['Outrage'], {name:'Sliggoo', types:['Dragon'], stats:[68,80,70,60], evolvesTo:{name:'Goodra', types:['Dragon'], stats:[100,110,95,80]}}),
+  mon('Hitmonchan', ['Fighting'], 60,105,80,76, ['Mach Punch','Fire Punch'],['Low Kick','Thunder Punch'],['Dynamic Punch','Ice Punch'], ['Close Combat'], null),
+  mon('Hitmonlee', ['Fighting'], 60,120,55,85, ['Double Kick','Rock Slide'],['Low Kick','Mud Bomb'],['High Jump Kick','Bulldoze'], ['Close Combat'], null),
   // ----- Fan favorites from every generation (no legendaries or mythicals) -----
   // Kanto
-  mon('Jigglypuff', ['Normal','Fairy'], 115,45,20,20, ['Double Slap','Disarming Voice'],['Pound','Rollout'],['Hyper Voice','Play Rough'], ['Giga Impact'], {name:'Wigglytuff', types:['Normal','Fairy'], mult:1.3}),
+  mon('Jigglypuff', ['Normal','Fairy'], 115,45,20,20, ['Double Slap','Disarming Voice'],['Pound','Rollout'],['Hyper Voice','Play Rough'], ['Giga Impact'], {name:'Wigglytuff', types:['Normal','Fairy'], stats:[135,80,52,48]}),
   mon('Slowpoke', ['Water','Psychic'], 90,65,65,15, ['Chilling Water','Confusion'],['Headbutt','Water Pulse'],['Zen Headbutt','Surf'], ['Future Sight'], {branch:[
     {name:'Slowbro', types:['Water','Psychic'], note:'A Shellder clamps down on its tail.'},
     {name:'Slowking', types:['Water','Psychic'], note:"A Shellder bites onto its head, and a King's Rock makes it wise."},
@@ -249,42 +250,42 @@ const POKEMON_DB = [
   mon('Gligar', ['Ground','Flying'], 60,70,90,80, ['Sand Tomb','Wing Attack'],['Poison Fang','Night Slash'],['Dig','Acrobatics'], ['Earthquake'], {name:'Gliscor', types:['Ground','Flying'], mult:1.3}),
   mon('Yanma', ['Bug','Flying'], 65,65,45,95, ['Bug Bite','Gust'],['Quick Attack','Silver Wind'],['Air Slash','Signal Beam'], ['Hurricane'], {name:'Yanmega', types:['Bug','Flying'], mult:1.45}),
   // Hoenn
-  mon('Treecko', ['Grass'], 40,45,35,70, ['Bullet Seed','Pursuit'],['Quick Attack','Fury Cutter'],['Leaf Blade','X-Scissor'], ['Leaf Storm'], {name:'Grovyle', types:['Grass'], mult:1.3, evolvesTo:{name:'Sceptile', types:['Grass'], mult:1.4}}),
+  mon('Treecko', ['Grass'], 40,45,35,70, ['Bullet Seed','Pursuit'],['Quick Attack','Fury Cutter'],['Leaf Blade','X-Scissor'], ['Leaf Storm'], {name:'Grovyle', types:['Grass'], mult:1.3, evolvesTo:{name:'Sceptile', types:['Grass'], stats:[78,105,72,120]}}),
   mon('Torchic', ['Fire'], 45,60,40,45, ['Flame Charge','Peck'],['Double Kick','Quick Attack'],['Blaze Kick','Sky Uppercut'], ['Flare Blitz','Brave Bird'], {name:'Combusken', types:['Fire','Fighting'], mult:1.3, evolvesTo:{name:'Blaziken', types:['Fire','Fighting'], mult:1.4}}),
   mon('Mudkip', ['Water'], 50,70,50,40, ['Water Gun','Mud Shot'],['Tackle','Rock Smash'],['Muddy Water','Rock Slide'], ['Earthquake','Hydro Cannon'], {name:'Marshtomp', types:['Water','Ground'], mult:1.3, evolvesTo:{name:'Swampert', types:['Water','Ground'], mult:1.4}}),
   mon('Snorunt', ['Ice'], 50,50,50,50, ['Powder Snow','Headbutt'],['Ice Shard','Bite'],['Ice Fang','Shadow Ball'], ['Blizzard'], {branch:[
-    {name:'Glalie', types:['Ice'], note:'A hard shell of ice locks into place.'},
-    {name:'Froslass', types:['Ice','Ghost'], note:'A Dawn Stone glitters with a cold light.'},
-  ], mult:1.4}),
-  mon('Beldum', ['Steel','Psychic'], 40,55,80,30, ['Bullet Punch','Confusion'],['Metal Claw','Zen Headbutt'],['Iron Head','Hammer Arm'], ['Meteor Mash'], {name:'Metang', types:['Steel','Psychic'], mult:1.3, evolvesTo:{name:'Metagross', types:['Steel','Psychic'], mult:1.45}}),
+    {name:'Glalie', types:['Ice'], stats:[80,88,80,80], note:'A hard shell of ice locks into place.'},
+    {name:'Froslass', types:['Ice','Ghost'], stats:[72,92,68,110], note:'A Dawn Stone glitters with a cold light.'},
+  ]}),
+  mon('Beldum', ['Steel','Psychic'], 40,55,80,30, ['Bullet Punch','Confusion'],['Metal Claw','Zen Headbutt'],['Iron Head','Hammer Arm'], ['Meteor Mash'], {name:'Metang', types:['Steel','Psychic'], mult:1.3, evolvesTo:{name:'Metagross', types:['Steel','Psychic'], stats:[85,130,125,70]}}),
   mon('Mawile', ['Steel','Fairy'], 65,88,88,50, ['Bite','Fairy Wind'],['Iron Head','Sucker Punch'],['Play Rough','Crunch'], ['Steel Beam'], null),
   // Sinnoh
   mon('Turtwig', ['Grass'], 55,68,64,31, ['Razor Leaf','Bite'],['Tackle','Mega Drain'],['Giga Drain','Crunch'], ['Wood Hammer','Earthquake'], {name:'Grotle', types:['Grass'], mult:1.3, evolvesTo:{name:'Torterra', types:['Grass','Ground'], mult:1.4}}),
   mon('Chimchar', ['Fire'], 44,58,44,61, ['Ember','Mach Punch'],['Fury Swipes','Flame Wheel'],['Fire Punch','Thunder Punch'], ['Close Combat','Flare Blitz'], {name:'Monferno', types:['Fire','Fighting'], mult:1.3, evolvesTo:{name:'Infernape', types:['Fire','Fighting'], mult:1.4}}),
   mon('Piplup', ['Water'], 53,51,53,40, ['Bubble','Peck'],['Pound','Metal Claw'],['Waterfall','Drill Peck'], ['Hydro Pump','Flash Cannon'], {name:'Prinplup', types:['Water'], mult:1.3, evolvesTo:{name:'Empoleon', types:['Water','Steel'], mult:1.4}}),
   mon('Gible', ['Dragon','Ground'], 58,70,45,42, ['Sand Tomb','Dragon Breath'],['Dual Chop','Slash'],['Dragon Claw','Dig'], ['Dragon Rush','Earthquake'], {name:'Gabite', types:['Dragon','Ground'], mult:1.3, evolvesTo:{name:'Garchomp', types:['Dragon','Ground'], mult:1.45}}),
-  mon('Shinx', ['Electric'], 45,65,34,45, ['Spark','Bite'],['Tackle','Thunder Fang'],['Wild Charge','Crunch'], ['Supercell Slam'], {name:'Luxio', types:['Electric'], mult:1.25, evolvesTo:{name:'Luxray', types:['Electric'], mult:1.35}}),
-  mon('Starly', ['Normal','Flying'], 40,55,30,60, ['Wing Attack','Double Hit'],['Quick Attack','Pluck'],['Aerial Ace','Take Down'], ['Brave Bird'], {name:'Staravia', types:['Normal','Flying'], mult:1.25, evolvesTo:{name:'Staraptor', types:['Normal','Flying'], mult:1.4}}),
-  mon('Drifloon', ['Ghost','Flying'], 80,50,34,70, ['Astonish','Gust'],['Ominous Wind','Air Cutter'],['Shadow Ball','Acrobatics'], ['Phantom Force'], {name:'Drifblim', types:['Ghost','Flying'], mult:1.4}),
-  mon('Buizel', ['Water'], 55,65,35,85, ['Aqua Jet','Quick Attack'],['Bite','Water Pulse'],['Aqua Tail','Crunch'], ['Wave Crash'], {name:'Floatzel', types:['Water'], mult:1.4}),
+  mon('Shinx', ['Electric'], 45,65,34,45, ['Spark','Bite'],['Tackle','Thunder Fang'],['Wild Charge','Crunch'], ['Supercell Slam'], {name:'Luxio', types:['Electric'], mult:1.25, evolvesTo:{name:'Luxray', types:['Electric'], stats:[82,118,78,72]}}),
+  mon('Starly', ['Normal','Flying'], 40,55,30,60, ['Wing Attack','Double Hit'],['Quick Attack','Pluck'],['Aerial Ace','Take Down'], ['Brave Bird'], {name:'Staravia', types:['Normal','Flying'], mult:1.25, evolvesTo:{name:'Staraptor', types:['Normal','Flying'], stats:[85,120,72,100]}}),
+  mon('Drifloon', ['Ghost','Flying'], 80,50,34,70, ['Astonish','Gust'],['Ominous Wind','Air Cutter'],['Shadow Ball','Acrobatics'], ['Phantom Force'], {name:'Drifblim', types:['Ghost','Flying'], stats:[115,82,58,95]}),
+  mon('Buizel', ['Water'], 55,65,35,85, ['Aqua Jet','Quick Attack'],['Bite','Water Pulse'],['Aqua Tail','Crunch'], ['Wave Crash'], {name:'Floatzel', types:['Water'], stats:[85,100,60,115]}),
   // Unova
   mon('Snivy', ['Grass'], 45,45,55,63, ['Leaf Tornado','Tackle'],['Mega Drain','Dragon Tail'],['Leaf Blade','Slam'], ['Leaf Storm'], {name:'Servine', types:['Grass'], mult:1.25, evolvesTo:{name:'Serperior', types:['Grass'], mult:1.35}}),
-  mon('Zorua', ['Dark'], 40,65,40,65, ['Pursuit','Shadow Claw'],['Scratch','Feint Attack'],['Night Daze','Night Slash'], ['Foul Play','Flamethrower'], {name:'Zoroark', types:['Dark'], mult:1.35}),
+  mon('Zorua', ['Dark'], 40,65,40,65, ['Pursuit','Shadow Claw'],['Scratch','Feint Attack'],['Night Daze','Night Slash'], ['Foul Play','Flamethrower'], {name:'Zoroark', types:['Dark'], stats:[72,110,62,105]}),
   mon('Litwick', ['Ghost','Fire'], 50,30,55,20, ['Fire Spin','Astonish'],['Hex','Smog'],['Shadow Ball','Flame Burst'], ['Inferno','Overheat'], {name:'Lampent', types:['Ghost','Fire'], stats:[60,95,60,55], evolvesTo:{name:'Chandelure', types:['Ghost','Fire'], stats:[60,145,90,80]}}),
   mon('Larvesta', ['Bug','Fire'], 55,85,55,60, ['Bug Bite','Flame Charge'],['Ember','Leech Life'],['Fiery Dance','Bug Buzz'], ['Heat Wave','Hurricane'], {name:'Volcarona', types:['Bug','Fire'], mult:1.3}),
   mon('Deino', ['Dark','Dragon'], 52,65,50,38, ['Bite','Dragon Breath'],['Assurance','Dragon Tail'],['Dragon Pulse','Crunch'], ['Outrage'], {name:'Zweilous', types:['Dark','Dragon'], mult:1.3, evolvesTo:{name:'Hydreigon', types:['Dark','Dragon'], mult:1.4}}),
   // Kalos
   mon('Froakie', ['Water'], 41,56,40,71, ['Water Shuriken','Quick Attack'],['Bubble','Lick'],['Night Slash','Extrasensory'], ['Hydro Cannon','Dark Pulse'], {name:'Frogadier', types:['Water'], mult:1.3, evolvesTo:{name:'Greninja', types:['Water','Dark'], mult:1.4}}),
-  mon('Fennekin', ['Fire'], 40,45,40,60, ['Ember','Psybeam'],['Scratch','Fire Spin'],['Mystical Fire','Psyshock'], ['Fire Blast','Future Sight'], {name:'Braixen', types:['Fire'], mult:1.3, evolvesTo:{name:'Delphox', types:['Fire','Psychic'], mult:1.4}}),
-  mon('Honedge', ['Steel','Ghost'], 45,80,100,28, ['Fury Cutter','Shadow Sneak'],['Metal Claw','Slash'],['Night Slash','Iron Head'], ['Sacred Sword','Poltergeist'], {name:'Doublade', types:['Steel','Ghost'], mult:1.3, evolvesTo:{name:'Aegislash', types:['Steel','Ghost'], mult:1.35}}),
+  mon('Fennekin', ['Fire'], 40,45,40,60, ['Ember','Psybeam'],['Scratch','Fire Spin'],['Mystical Fire','Psyshock'], ['Fire Blast','Future Sight'], {name:'Braixen', types:['Fire'], mult:1.3, evolvesTo:{name:'Delphox', types:['Fire','Psychic'], stats:[78,110,75,104]}}),
+  mon('Honedge', ['Steel','Ghost'], 45,80,100,28, ['Fury Cutter','Shadow Sneak'],['Metal Claw','Slash'],['Night Slash','Iron Head'], ['Sacred Sword','Poltergeist'], {name:'Doublade', types:['Steel','Ghost'], mult:1.3, evolvesTo:{name:'Aegislash', types:['Steel','Ghost'], stats:[75,135,140,60]}}),
   // Alola
   mon('Rowlet', ['Grass','Flying'], 68,55,55,42, ['Leafage','Peck'],['Astonish','Pluck'],['Razor Leaf','Spirit Shackle'], ['Brave Bird','Frenzy Plant'], {name:'Dartrix', types:['Grass','Flying'], mult:1.3, evolvesTo:{name:'Decidueye', types:['Grass','Ghost'], mult:1.4}}),
   mon('Litten', ['Fire'], 45,65,40,70, ['Ember','Fury Swipes'],['Lick','Fire Fang'],['Throat Chop','Flamethrower'], ['Darkest Lariat','Flare Blitz'], {name:'Torracat', types:['Fire'], mult:1.3, evolvesTo:{name:'Incineroar', types:['Fire','Dark'], mult:1.4}}),
   mon('Mimikyu', ['Ghost','Fairy'], 55,90,80,96, ['Shadow Sneak','Leech Life'],['Scratch','Shadow Claw'],['Play Rough','Drain Punch'], ['Phantom Force','Wood Hammer'], null),
   mon('Comfey', ['Fairy'], 60,80,90,95, ['Draining Kiss','Magical Leaf'],['Leafage','Fairy Wind'],['Dazzling Gleam','Giga Drain'], ['Petal Blizzard'], null),
   // Galar
-  mon('Dreepy', ['Dragon','Ghost'], 30,60,30,82, ['Dragon Breath','Quick Attack'],['Astonish','Sucker Punch'],['Dragon Darts','Hex'], ['Dragon Rush','Phantom Force'], {name:'Drakloak', types:['Dragon','Ghost'], mult:1.35, evolvesTo:{name:'Dragapult', types:['Dragon','Ghost'], mult:1.5}}),
-  mon('Rookidee', ['Flying'], 38,47,35,57, ['Peck','Fury Attack'],['Pluck','Steel Wing'],['Drill Peck','Iron Head'], ['Brave Bird','Steel Beam'], {name:'Corvisquire', types:['Flying'], mult:1.25, evolvesTo:{name:'Corviknight', types:['Flying','Steel'], mult:1.4}}),
+  mon('Dreepy', ['Dragon','Ghost'], 30,60,30,82, ['Dragon Breath','Quick Attack'],['Astonish','Sucker Punch'],['Dragon Darts','Hex'], ['Dragon Rush','Phantom Force'], {name:'Drakloak', types:['Dragon','Ghost'], mult:1.35, evolvesTo:{name:'Dragapult', types:['Dragon','Ghost'], stats:[88,120,75,142]}}),
+  mon('Rookidee', ['Flying'], 38,47,35,57, ['Peck','Fury Attack'],['Pluck','Steel Wing'],['Drill Peck','Iron Head'], ['Brave Bird','Steel Beam'], {name:'Corvisquire', types:['Flying'], mult:1.25, evolvesTo:{name:'Corviknight', types:['Flying','Steel'], stats:[95,90,100,72]}}),
   mon('Toxel', ['Electric','Poison'], 40,38,35,40, ['Nuzzle','Acid'],['Shock Wave','Poison Tail'],['Overdrive','Venoshock'], ['Boomburst','Sludge Wave'], {name:'Toxtricity', types:['Electric','Poison'], stats:[75,114,70,75]}),
   mon('Snom', ['Ice','Bug'], 30,45,35,20, ['Powder Snow','Struggle Bug'],['Bug Bite','Icy Wind'],['Aurora Beam','Bug Buzz'], ['Blizzard'], {name:'Frosmoth', types:['Ice','Bug'], stats:[70,120,65,70]}),
   mon('Impidimp', ['Dark','Fairy'], 55,65,45,55, ['Assurance','Disarming Voice'],['Sucker Punch','Draining Kiss'],['Throat Chop','Play Rough'], ['Spirit Break'], {name:'Morgrem', types:['Dark','Fairy'], mult:1.3, evolvesTo:{name:'Grimmsnarl', types:['Dark','Fairy'], mult:1.45}}),
@@ -294,11 +295,13 @@ const POKEMON_DB = [
   mon('Frigibax', ['Dragon','Ice'], 65,75,45,55, ['Dragon Tail','Ice Shard'],['Bite','Ice Fang'],['Icicle Crash','Dragon Breath'], ['Glaive Rush'], {name:'Arctibax', types:['Dragon','Ice'], mult:1.3, evolvesTo:{name:'Baxcalibur', types:['Dragon','Ice'], mult:1.45}}),
 ];
 
-// Late bloomers. Most lines grow by one flat multiplier per evolution (`mult`), which leaves a weak
-// base weak forever: Magikarp x1.9 was a 29-Attack Gyarados. So a stage can instead list the stats
-// it grows into (`stats: [hp, atk, def, spd]`) -- taking a Magikarp into battle is a gamble, and if
-// it evolves it pays off as one of the strongest Pokémon in the game. Those stats become per-stat
-// multipliers (`mults`) from the stage before, so a gym-trained Magikarp is still trained as Gyarados.
+// Explicit evolution stats. Most lines grow by one flat multiplier per evolution (`mult`), but that
+// leaves a weak base weak forever (Magikarp x1.9 was a 29-Attack Gyarados) and can blow one stat out
+// of shape (Geodude x1.3 x1.4 was a 182-Defense Golem). So a stage can instead list the stats it grows
+// into (`stats: [hp, atk, def, spd]`). Those become per-stat multipliers (`mults`) from the stage
+// before, so a gym-trained Pokémon stays trained after it evolves. A stage whose Attack at least
+// doubles is a LATE BLOOMER (Magikarp into Gyarados): weak when drafted, a powerhouse if it evolves,
+// and the game says so on the pool card, the scouting report and the evolution scene.
 function resolveLateBloomers(db) {
   const walk = (stats, e) => {
     if (!e) return;
@@ -308,7 +311,10 @@ function resolveLateBloomers(db) {
         const [hp, atk, def, spd] = pick.stats;
         next = { hp, atk, def, spd };
         pick.mults = { hp: hp / stats.hp, atk: atk / stats.atk, def: def / stats.def, spd: spd / stats.spd };
-        pick.lateBloomer = true;
+        pick.lateBloomer = atk / stats.atk >= 2;
+        // For the evolution scene: the overall boost, as one rounded multiplier.
+        const m = pick.mults;
+        pick.displayMult = Math.round(Math.pow(m.hp * m.atk * m.def * m.spd, 0.25) * 20) / 20;
       } else {
         next = evolvedStats(stats, e, pick);
       }
@@ -412,7 +418,7 @@ const GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'Fiery temper, fluid and relentless in battle' },
     taunt: `Water Pokémon are the most beautiful AND the toughest. Don't you dare go easy on me!` },
   { id: 'surge', name: 'Lt. Surge', city: 'Vermilion City', badge: 'Thunder Badge', type: 'Electric',
-    skill: 0.90, loyalty: 1.2, trainedPct: 24,
+    skill: 0.9, loyalty: 1.2, trainedPct: 22,
     style: { name: 'Gym Leader', desc: 'Loud, brash, and lightning-fast' },
     taunt: `Ha! Lightning strikes fast, kid. Blink and you've already lost.` },
   { id: 'sabrina', name: 'Sabrina', city: 'Saffron City', badge: 'Marsh Badge', type: 'Psychic',
@@ -420,19 +426,19 @@ const GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'Cold, calm, and always a step ahead' },
     taunt: `I already know how this battle ends. Show me anyway.` },
   { id: 'erika', name: 'Erika', city: 'Celadon City', badge: 'Rainbow Badge', type: 'Grass',
-    skill: 0.90, loyalty: 2.0, trainedPct: 4,
+    skill: 0.9, loyalty: 2.0, trainedPct: 7,
     style: { name: 'Gym Leader', desc: 'Graceful and gentle, with roots that run deep' },
     taunt: `Oh my, a challenger. Then let my garden show you how strong gentle things can be.` },
   { id: 'koga', name: 'Koga', city: 'Fuchsia City', badge: 'Soul Badge', type: 'Poison',
-    skill: 0.90, loyalty: 0.6, trainedPct: 0,
+    skill: 0.9, loyalty: 0.6, trainedPct: 3,
     style: { name: 'Gym Leader', desc: 'A ninja master who strikes from the shadows' },
     taunt: `A ninja strikes from where you least expect it. Poison works the very same way.` },
   { id: 'blaine', name: 'Blaine', city: 'Cinnabar Island', badge: 'Volcano Badge', type: 'Fire',
-    skill: 0.90, loyalty: 0.4, trainedPct: 20,
+    skill: 0.9, loyalty: 0.4, trainedPct: 25,
     style: { name: 'Gym Leader', desc: 'A hot-headed genius who loves a riddle and a blaze' },
     taunt: `Hah! You've got fire in your eyes. Let's see if it survives the volcano!` },
   { id: 'giovanni', name: 'Giovanni', city: 'Viridian City', badge: 'Earth Badge', type: 'Ground',
-    skill: 0.90, loyalty: 0.2, trainedPct: 0,
+    skill: 0.9, loyalty: 0.2, trainedPct: 5,
     style: { name: 'Gym Leader', desc: 'Ruthless, calculating, and utterly unshaken' },
     taunt: `Seven badges. Impressive. It ends here.` },
 ];
@@ -461,27 +467,27 @@ const GYM_LEADERS = [
 // Oak's starters), so a few of theirs are species a drafted Pokémon could evolve into mid-battle.
 const LEAGUE = [
   { id: 'lorelei', kind: 'elite', name: 'Lorelei', poss: 'her', mark: 'L', type: 'Ice',
-    skill: 0.17, loyalty: 1.0, trainedPct: 4,
+    skill: 0.17, loyalty: 1.0, trainedPct: 13,
     style: { name: 'Elite Four', desc: 'Cool, composed, and merciless as a blizzard' },
     taunt: `Welcome to the Pokémon League. No one leaves my chamber without feeling the cold.` },
   { id: 'bruno', kind: 'elite', name: 'Bruno', poss: 'his', mark: 'B', type: 'Fighting',
-    skill: 0.33, loyalty: 1.0, trainedPct: 10,
+    skill: 0.33, loyalty: 1.0, trainedPct: 21,
     style: { name: 'Elite Four', desc: 'Pure strength, honed by endless training' },
     taunt: `My Pokémon and I have trained our whole lives for this. Hoo hah!` },
   { id: 'agatha', kind: 'elite', name: 'Agatha', poss: 'her', mark: 'A', type: 'Ghost',
-    skill: 0.00, loyalty: 1.0, trainedPct: 10,
+    skill: 0, loyalty: 1.0, trainedPct: 19,
     style: { name: 'Elite Four', desc: 'A sharp-tongued veteran with tricks from the other side' },
     taunt: `Oak's precious trainers, always so sure of themselves. Let's see how you handle a real battle.` },
   { id: 'lance', kind: 'elite', name: 'Lance', poss: 'his', mark: 'L', type: 'Dragon',
-    skill: 0.12, loyalty: 1.0, trainedPct: 16,
+    skill: 0.12, loyalty: 1.0, trainedPct: 24,
     style: { name: 'Elite Four', desc: 'The Dragon Master, proud and fearless' },
     taunt: `Dragons are mythical Pokémon, and they are not easily defeated. Show me your resolve.` },
   { id: 'gary', kind: 'champion', name: 'Gary', poss: 'his', mark: 'G', type: null, color: '#D9B54A',
-    skill: 0.03, loyalty: 0, trainedPct: 16,
+    skill: 0.03, loyalty: 0, trainedPct: 18,
     style: { name: 'Champion', desc: 'Cocky, brilliant, and always one step ahead of his rival' },
     taunt: `Smell ya later? Not this time. I've been waiting for you at the top, and I'm not giving it up.` },
   { id: 'oak', kind: 'professor', name: 'Professor Oak', poss: 'his', mark: 'O', type: null, color: '#EDE6D6', maxAces: 3,
-    skill: 0.41, loyalty: 0, trainedPct: 4,
+    skill: 0.41, loyalty: 0, trainedPct: 7,
     style: { name: 'Professor', desc: 'The world-famous Pokémon Professor, once a formidable trainer himself' },
     taunt: `So you've come all this way. Long ago I was a pretty fair trainer myself. Let's see what you've learned!` },
 ];
@@ -546,15 +552,15 @@ const JOHTO_GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: "Proud of his father's birds, sharp as the wind" },
     taunt: `My father taught me that Flying Pokémon rule the sky. I'll prove him right, one gust at a time!` },
   { id: 'bugsy', region: 'johto', name: 'Bugsy', city: 'Azalea Town', badge: 'Hive Badge', type: 'Bug',
-    skill: 0.90, loyalty: 1.4, trainedPct: 26,
+    skill: 0.9, loyalty: 1.4, trainedPct: 21,
     style: { name: 'Gym Leader', desc: 'A young bug researcher who knows every weakness' },
     taunt: `I've studied Bug Pokémon my whole life. Let me show you what all that research can do!` },
   { id: 'whitney', region: 'johto', name: 'Whitney', city: 'Goldenrod City', badge: 'Plain Badge', type: 'Normal',
-    skill: 0.90, loyalty: 1.2, trainedPct: 4,
+    skill: 0.9, loyalty: 1.2, trainedPct: 5,
     style: { name: 'Gym Leader', desc: 'All smiles, until she starts losing' },
     taunt: `Everybody thinks cute Pokémon are pushovers. Big mistake. Huge! Let's battle!` },
   { id: 'morty', region: 'johto', name: 'Morty', city: 'Ecruteak City', badge: 'Fog Badge', type: 'Ghost',
-    skill: 0.90, loyalty: 1.3, trainedPct: 1,
+    skill: 0.9, loyalty: 1.3, trainedPct: 3,
     style: { name: 'Gym Leader', desc: 'A mystic who trains where the fog never lifts' },
     taunt: `I've trained for years to see what others can't. Can you see what's coming?` },
   { id: 'chuck', region: 'johto', name: 'Chuck', city: 'Cianwood City', badge: 'Storm Badge', type: 'Fighting',
@@ -562,7 +568,7 @@ const JOHTO_GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'Trains under a raging waterfall every single day' },
     taunt: `WAHAHAH! I trained under a waterfall for this moment! Show me your strength!` },
   { id: 'jasmine', region: 'johto', name: 'Jasmine', city: 'Olivine City', badge: 'Mineral Badge', type: 'Steel',
-    skill: 0.18, loyalty: 0.6, trainedPct: 0,
+    skill: 0.18, loyalty: 0.6, trainedPct: 2,
     style: { name: 'Gym Leader', desc: 'Gentle and shy, with a will as hard as steel' },
     taunt: `Um... I don't really like fighting. But my Pokémon are strong. Please don't hold back.` },
   { id: 'pryce', region: 'johto', name: 'Pryce', city: 'Mahogany Town', badge: 'Glacier Badge', type: 'Ice',
@@ -570,7 +576,7 @@ const JOHTO_GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'An old master hardened by fifty winters' },
     taunt: `I've weathered more winters than you've had birthdays. Let's see if your fire burns long enough.` },
   { id: 'clair', region: 'johto', name: 'Clair', city: 'Blackthorn City', badge: 'Rising Badge', type: 'Dragon',
-    skill: 0.44, loyalty: 0.3, trainedPct: 0,
+    skill: 0.44, loyalty: 0.3, trainedPct: 2,
     style: { name: 'Gym Leader', desc: "Proud dragon tamer, and Lance's own cousin" },
     taunt: `Dragons answer only to the strong. My cousin Lance taught me that, and I don't intend to disappoint him.` },
 ];
@@ -579,11 +585,11 @@ const JOHTO_GYM_LEADERS = [
 // None of them has a single type to counter, so their color comes from their partner Pokémon.
 const SILVER_CONFERENCE = [
   { id: 'harrison', region: 'johto', kind: 'conference', round: 'Quarterfinal', name: 'Harrison', poss: 'his', mark: 'H', type: null, color: '#E2703E',
-    skill: 0.20, loyalty: 0, trainedPct: 10,
+    skill: 0.2, loyalty: 0, trainedPct: 12,
     style: { name: 'Hoenn Challenger', desc: 'Calm, sharp, and holding something back' },
     taunt: `I came all the way from Hoenn for this tournament. I hope you're as good as everyone says.` },
   { id: 'gary-oak', region: 'johto', kind: 'conference', round: 'Semifinal', name: 'Gary Oak', poss: 'his', mark: 'G', type: null, color: '#8F7FE0',
-    skill: 0.10, loyalty: 0, trainedPct: 12,
+    skill: 0.1, loyalty: 0, trainedPct: 14,
     style: { name: 'Rival', desc: 'Still cocky, and better than ever' },
     taunt: `So you made the semifinals. Don't think I'll go easy on you just because we go way back.` },
   { id: 'ash', region: 'johto', kind: 'conference', round: 'Final', name: 'Ash Ketchum', poss: 'his', mark: 'A', type: null, color: '#D8443A',
@@ -591,7 +597,7 @@ const SILVER_CONFERENCE = [
     style: { name: 'Pallet Town Trainer', desc: 'Never gives up, never stops believing in his Pokémon' },
     taunt: `I've battled all over Kanto and Johto with my best buddy. Let's make this the best battle ever!` },
   { id: 'oak-johto', region: 'johto', kind: 'professor', name: 'Professor Oak', poss: 'his', mark: 'O', type: null, color: '#E6C25A', maxAces: 3,
-    skill: 0.41, loyalty: 0, trainedPct: 1,
+    skill: 0.41, loyalty: 0, trainedPct: 5,
     style: { name: 'Professor', desc: 'Still full of surprises, even after the Hall of Fame' },
     taunt: `Congratulations on your victory! Now, will you humor an old professor? There's someone very special I'd like you to meet.` },
 ];
@@ -618,7 +624,7 @@ const ROCKET_AMBUSH_CHANCE = 0.05;
 const ROCKET_BONUS_PCT = 5;
 const TEAM_ROCKET = [
   { id: 'rocket-kanto', region: 'kanto', kind: 'rocket', name: 'Team Rocket', poss: 'their', mark: 'R', type: null, color: '#B8304A',
-    skill: 0.20, loyalty: 0, trainedPct: 0,
+    skill: 0.2, loyalty: 0, trainedPct: 1,
     style: { name: 'Villains', desc: 'Scheming, dramatic, and always one plan from victory' },
     taunt: `Going somewhere, twerp? The Gym can wait. Team Rocket is here to swipe every Pokémon you've got!` },
   { id: 'rocket-johto', region: 'johto', kind: 'rocket', name: 'Team Rocket', poss: 'their', mark: 'R', type: null, color: '#B8304A',
@@ -695,18 +701,153 @@ Object.assign(GYM_SIGNATURES, {
   ],
 });
 
+// ===================== HOENN: DOUBLES, MAGMA & AQUA, AND THE SKY PILLAR =====================
+// The third region. Every Hoenn battle is a 2v2 doubles battle (see the DOUBLES section), and it's
+// open from the start like Johto. The eight leaders come in the order Ash earned their badges in the
+// anime; the first four field four (two drafted, one gym exclusive, their ace) and the last four a
+// full six. After the badges, two paths open in either order -- Team Magma (Admin Tabitha, then
+// Maxie and Groudon) and Team Aqua (Admin Shelly, then Archie and Kyogre) -- and beating each boss
+// earns their legendary as a Hoenn ace. With both bosses down, Rayquaza waits at the Sky Pillar: no
+// trainer, no draft, just six of yours against one Pokémon that acts twice a turn.
+const HOENN_GYM_LEADERS = [
+  { id: 'roxanne', region: 'hoenn', name: 'Roxanne', city: 'Rustboro City', badge: 'Stone Badge', type: 'Rock',
+    skill: 0.21, loyalty: 1.5, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A top student turned teacher, precise as a textbook' },
+    taunt: `Class is in session. Let's see whether you've done your homework on Rock types.` },
+  { id: 'brawly', region: 'hoenn', name: 'Brawly', city: 'Dewford Town', badge: 'Knuckle Badge', type: 'Fighting',
+    skill: 0.3, loyalty: 1.2, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A surfer who fights like the big waves he rides' },
+    taunt: `I ride the biggest waves around, and I battle the same way. Ready to wipe out?` },
+  { id: 'wattson', region: 'hoenn', name: 'Wattson', city: 'Mauville City', badge: 'Dynamo Badge', type: 'Electric',
+    skill: 0.9, loyalty: 1.2, trainedPct: 18,
+    style: { name: 'Gym Leader', desc: 'A cheerful old inventor who lives for a good jolt' },
+    taunt: `Hohoho! This whole city runs on electricity, and so does my gym! Let's get charged up!` },
+  { id: 'flannery', region: 'hoenn', name: 'Flannery', city: 'Lavaridge Town', badge: 'Heat Badge', type: 'Fire',
+    skill: 0.9, loyalty: 1.2, trainedPct: 25,
+    style: { name: 'Gym Leader', desc: 'A brand-new leader burning to prove herself' },
+    taunt: `I only just took over this gym, and I'm burning to prove I deserve it! Don't you dare hold back!` },
+  { id: 'norman', region: 'hoenn', name: 'Norman', city: 'Petalburg City', badge: 'Balance Badge', type: 'Normal',
+    skill: 0.15, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A father who believes strength means nothing without heart' },
+    taunt: `As a father and a Gym Leader, I've learned one thing: strength without heart means nothing. Show me yours.` },
+  { id: 'winona', region: 'hoenn', name: 'Winona', city: 'Fortree City', badge: 'Feather Badge', type: 'Flying',
+    skill: 0.52, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'Graceful and fearless, at home high in the sky' },
+    taunt: `My birds and I have become one with the sky. Let's see if you can keep up with us.` },
+  { id: 'tate-liza', region: 'hoenn', name: 'Tate & Liza', city: 'Mossdeep City', badge: 'Mind Badge', type: 'Psychic',
+    skill: 0.69, loyalty: 1.0, trainedPct: 0, poss: 'their',
+    style: { name: 'Gym Leaders', desc: 'Twins who share one mind, made for double battles' },
+    taunt: `We're twins, and we battle as one. Two minds, one plan. Can you keep up with both of us?` },
+  { id: 'juan', region: 'hoenn', name: 'Juan', city: 'Sootopolis City', badge: 'Rain Badge', type: 'Water',
+    skill: 0.44, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'An elegant master who battles like a dancer' },
+    taunt: `Ah, a challenger. Allow me to show you the elegance of Water Pokémon, in a battle as graceful as a dance.` },
+];
+
+const HOENN_PATH = [
+  { id: 'tabitha', region: 'hoenn', kind: 'admin', team: 'magma', name: 'Tabitha', poss: 'his', mark: 'T', type: null, color: '#D0503E',
+    title: 'Team Magma Admin', place: 'Mt. Chimney', placeAt: 'on Mt. Chimney', skill: 0.9, loyalty: 0, trainedPct: 13,
+    style: { name: 'Team Magma Admin', desc: 'Giggling, loyal, and hotter-headed than his volcano' },
+    taunt: `Hehehe! So you're the one getting in Team Magma's way? Time you got burned!` },
+  { id: 'maxie', region: 'hoenn', kind: 'boss', team: 'magma', name: 'Maxie', poss: 'his', mark: 'M', type: null, color: '#B3342A',
+    title: 'Team Magma Leader', place: 'Magma Hideout', skill: 0.42, loyalty: 0, trainedPct: 0,
+    style: { name: 'Team Magma Leader', desc: 'Cold, brilliant, and certain the world needs more land' },
+    taunt: `Humanity needs more land to thrive. Groudon will give it to us, and no child is going to stand in the way.` },
+  { id: 'shelly', region: 'hoenn', kind: 'admin', team: 'aqua', name: 'Shelly', poss: 'her', mark: 'S', type: null, color: '#3878C8',
+    title: 'Team Aqua Admin', place: 'Weather Institute', placeAt: 'at the Weather Institute', skill: 0.9, loyalty: 0, trainedPct: 16,
+    style: { name: 'Team Aqua Admin', desc: 'Loud, fearless, and all in on the plan' },
+    taunt: `Ahaha! Team Aqua is going to expand the seas, and you're about to get washed away!` },
+  { id: 'archie', region: 'hoenn', kind: 'boss', team: 'aqua', name: 'Archie', poss: 'his', mark: 'A', type: null, color: '#24569E',
+    title: 'Team Aqua Leader', place: 'Seafloor Cavern', skill: 0.31, loyalty: 0, trainedPct: 0,
+    style: { name: 'Team Aqua Leader', desc: 'A booming sea captain who wants the oceans back' },
+    taunt: `All life was born in the sea. Kyogre will make the world whole again. You want to stop me? Ha! Go on and try!` },
+  { id: 'rayquaza', region: 'hoenn', kind: 'legend', name: 'Rayquaza', poss: 'its', mark: 'R', type: null, color: '#3E9B5A',
+    title: 'Legendary Pokémon', place: 'Sky Pillar', skill: 0.9, loyalty: 0, trainedPct: 0, draftPicks: 0, maxAces: 3, solo: true,
+    style: { name: 'Legendary Pokémon', desc: 'Lord of the sky, answering to no trainer' },
+    taunt: `High above the clouds, the Sky Pillar trembles. Rayquaza has woken, and it answers to no one.` },
+];
+
+TEAM_ROCKET.push({ id: 'rocket-hoenn', region: 'hoenn', kind: 'rocket', name: 'Team Rocket', poss: 'their', mark: 'R', type: null, color: '#B8304A',
+  skill: 0.09, loyalty: 0, trainedPct: 0,
+  style: { name: 'Villains', desc: 'Scheming, dramatic, and always one plan from victory' },
+  taunt: `Two on two? Even better, twerp! That's twice as many Pokémon for Team Rocket to swipe!` });
+
+Object.assign(GYM_ACES, {
+  roxanne:  gymAce('roxanne',  mon('Probopass',  ['Rock','Steel'],     70,78,120,40, ['Rock Tomb','Magnet Bomb'],['Smack Down','Spark'],['Power Gem','Flash Cannon'], ['Stone Edge','Earth Power'], null)),
+  brawly:   gymAce('brawly',   mon('Hariyama',   ['Fighting'],         100,80,55,50, ['Force Palm','Knock Off'],['Mach Punch','Brick Break'],['Close Combat','Heavy Slam'], ['Dynamic Punch','Hammer Arm'], null)),
+  wattson:  gymAce('wattson',  mon('Manectric',  ['Electric'],         64,92,62,100, ['Thunder Fang','Quick Attack'],['Spark','Bite'],['Wild Charge','Flamethrower'], ['Thunder','Overheat'], null)),
+  flannery: gymAce('flannery', mon('Torkoal',    ['Fire'],             70,85,110,25, ['Flame Wheel','Smog'],['Rapid Spin','Lava Plume'],['Heat Crash','Body Slam'], ['Eruption','Solar Beam'], null)),
+  norman:   gymAce('norman',   mon('Slaking',    ['Normal'],           100,110,75,75, ['Slash','Shadow Claw'],['Headbutt','Hammer Arm'],['Giga Impact','Earthquake'], ['Hyper Beam','Play Rough'], null)),
+  winona:   gymAce('winona',   mon('Altaria',    ['Dragon','Flying'],  90,85,95,80, ['Dragon Breath','Peck'],['Dragon Pulse','Moonblast'],['Sky Attack','Dragon Claw'], ['Hurricane','Draco Meteor'], null)),
+  'tate-liza': gymAce('tate-liza', mon('Solrock', ['Rock','Psychic'],  85,100,90,70, ['Rock Slide','Confusion'],['Zen Headbutt','Rock Tomb'],['Psychic','Stone Edge'], ['Solar Beam','Future Sight'], null)),
+  juan:     gymAce('juan',     mon('Milotic',    ['Water'],            100,100,85,85, ['Water Pulse','Twister'],['Aqua Tail','Ice Beam'],['Surf','Dragon Pulse'], ['Hydro Pump','Blizzard'], null)),
+  tabitha:  gymAce('tabitha',  mon('Camerupt',   ['Fire','Ground'],    95,110,85,50, ['Lava Plume','Bulldoze'],['Flame Burst','Rock Slide'],['Earth Power','Flamethrower'], ['Eruption','Earthquake'], null)),
+  shelly:   gymAce('shelly',   mon('Sharpedo',   ['Water','Dark'],     75,125,55,105, ['Aqua Jet','Bite'],['Crunch','Ice Fang'],['Waterfall','Night Slash'], ['Liquidation','Foul Play'], null)),
+  // The two legendaries a challenger can earn in Hoenn.
+  maxie:    gymAce('maxie',    mon('Groudon',    ['Ground'],           120,140,130,90, ['Earth Power','Fire Punch'],['Bulldoze','Rock Slide'],['Stone Edge','Dragon Claw'], ['Precipice Blades','Eruption'], null)),
+  archie:   gymAce('archie',   mon('Kyogre',     ['Water'],            120,140,120,90, ['Water Pulse','Ice Beam'],['Aqua Tail','Thunder'],['Surf','Ancient Power'], ['Origin Pulse','Blizzard'], null)),
+  // Rayquaza alone at the Sky Pillar: enormous HP, and two attacks every time it moves.
+  rayquaza: gymAce('rayquaza', mon('Rayquaza',   ['Dragon','Flying'],  580,138,105,100, ['Dragon Pulse','Air Slash'],['Extreme Speed','Crunch'],['Dragon Claw','Fly'], ['Dragon Ascent','Outrage'], null)),
+  'rocket-hoenn': gymAce('rocket-hoenn', mon('Meowth', ['Normal'],     70,84,64,104, ['Fury Swipes','Pay Day'],['Scratch','Bite'],['Slash','Night Slash'], ['Foul Play','Hyper Beam'], null)),
+});
+Object.assign(GYM_SIGNATURES, {
+  roxanne:  [gymSignature('roxanne',  mon('Relicanth', ['Water','Rock'],   70,70,90,40, ['Rock Tomb','Water Gun'],['Ancient Power','Aqua Tail'],['Head Smash','Dive'], ['Stone Edge'], null))],
+  brawly:   [gymSignature('brawly',   mon('Medicham',  ['Fighting','Psychic'], 50,70,60,70, ['Force Palm','Confusion'],['Drain Punch','Zen Headbutt'],['High Jump Kick','Psycho Cut'], ['Close Combat'], null))],
+  wattson:  [gymSignature('wattson',  mon('Plusle',    ['Electric'],       50,60,45,90, ['Spark','Quick Attack'],['Nuzzle','Electro Ball'],['Discharge','Swift'], ['Thunder'], null))],
+  flannery: [gymSignature('flannery', mon('Camerupt',  ['Fire','Ground'],  68,80,65,40, ['Ember','Mud Shot'],['Flame Burst','Bulldoze'],['Lava Plume','Earth Power'], ['Eruption'], null))],
+  norman: [
+    gymSignature('norman',  mon('Vigoroth',   ['Normal'],           60,70,55,80, ['Fury Swipes','Slash'],['Scratch','Brick Break'],['Double Edge','Shadow Claw'], ['Giga Impact'], null)),
+    gymSignature('norman',  mon('Linoone',    ['Normal'],           58,62,52,85, ['Quick Attack','Headbutt'],['Pin Missile','Sucker Punch'],['Slash','Shadow Claw'], ['Double Edge'], null)),
+    gymSignature('norman',  mon('Spinda',     ['Normal'],           55,55,55,55, ['Double Slap','Psybeam'],['Tackle','Sucker Punch'],['Hyper Voice','Psychic'], ['Giga Impact'], null)),
+  ],
+  winona: [
+    gymSignature('winona',  mon('Swellow',    ['Normal','Flying'],  55,72,50,105, ['Wing Attack','Quick Attack'],['Peck','Pluck'],['Aerial Ace','Double Edge'], ['Brave Bird'], null)),
+    gymSignature('winona',  mon('Pelipper',   ['Water','Flying'],   58,68,80,55, ['Water Gun','Wing Attack'],['Air Cutter','Water Pulse'],['Air Slash','Surf'], ['Hurricane'], null)),
+    gymSignature('winona',  mon('Tropius',    ['Grass','Flying'],   75,60,65,45, ['Razor Leaf','Gust'],['Magical Leaf','Air Cutter'],['Leaf Blade','Air Slash'], ['Solar Beam'], null)),
+  ],
+  'tate-liza': [
+    gymSignature('tate-liza', mon('Lunatone', ['Rock','Psychic'],   70,85,65,70, ['Rock Throw','Confusion'],['Psybeam','Rock Tomb'],['Psychic','Power Gem'], ['Moonblast'], null)),
+    gymSignature('tate-liza', mon('Claydol',  ['Ground','Psychic'], 60,65,85,60, ['Mud Shot','Confusion'],['Bulldoze','Psybeam'],['Earth Power','Extrasensory'], ['Earthquake'], null)),
+    gymSignature('tate-liza', mon('Grumpig',  ['Psychic'],          70,72,60,60, ['Psybeam','Headbutt'],['Confusion','Zen Headbutt'],['Psychic','Psyshock'], ['Future Sight'], null)),
+  ],
+  juan: [
+    gymSignature('juan',    mon('Whiscash',   ['Water','Ground'],   75,65,60,50, ['Mud Shot','Water Gun'],['Bulldoze','Aqua Tail'],['Earth Power','Surf'], ['Earthquake'], null)),
+    gymSignature('juan',    mon('Crawdaunt',  ['Water','Dark'],     55,80,70,55, ['Bubble Beam','Night Slash'],['Razor Shell','Knock Off'],['Crunch','Aqua Tail'], ['Liquidation'], null)),
+    gymSignature('juan',    mon('Sealeo',     ['Ice','Water'],      75,60,60,45, ['Ice Shard','Water Gun'],['Powder Snow','Aqua Tail'],['Ice Beam','Surf'], ['Blizzard'], null)),
+  ],
+  tabitha: [gymSignature('tabitha', mon('Mightyena', ['Dark'],        80,95,75,80, ['Bite','Sucker Punch'],['Crunch','Ice Fang'],['Night Slash','Play Rough'], ['Foul Play'], null))],
+  shelly:  [gymSignature('shelly',  mon('Mightyena', ['Dark'],        80,95,75,80, ['Bite','Sucker Punch'],['Crunch','Thunder Fang'],['Night Slash','Play Rough'], ['Foul Play'], null))],
+  maxie: [
+    gymSignature('maxie',   mon('Mightyena',  ['Dark'],             75,88,70,80, ['Bite','Fire Fang'],['Crunch','Sucker Punch'],['Night Slash','Play Rough'], ['Foul Play'], null)),
+    gymSignature('maxie',   mon('Crobat',     ['Poison','Flying'],  80,90,76,110, ['Wing Attack','Poison Fang'],['Cross Poison','Bite'],['Air Slash','Sludge Bomb'], ['Brave Bird'], null)),
+    gymSignature('maxie',   mon('Camerupt',   ['Fire','Ground'],    85,96,76,45, ['Lava Plume','Bulldoze'],['Flame Burst','Rock Slide'],['Earth Power','Flamethrower'], ['Eruption'], null)),
+  ],
+  archie: [
+    gymSignature('archie',  mon('Sharpedo',   ['Water','Dark'],     70,108,50,95, ['Aqua Jet','Bite'],['Crunch','Ice Fang'],['Waterfall','Night Slash'], ['Liquidation'], null)),
+    gymSignature('archie',  mon('Crobat',     ['Poison','Flying'],  80,90,76,110, ['Wing Attack','Poison Fang'],['Cross Poison','Bite'],['Air Slash','Sludge Bomb'], ['Brave Bird'], null)),
+    gymSignature('archie',  mon('Muk',        ['Poison'],           105,92,72,45, ['Poison Jab','Shadow Sneak'],['Sludge','Ice Punch'],['Gunk Shot','Fire Punch'], ['Sludge Wave'], null)),
+  ],
+  'rocket-hoenn': [
+    gymSignature('rocket-hoenn', mon('Seviper',  ['Poison'],        80,100,70,65, ['Poison Jab','Bite'],['Poison Fang','Crunch'],['Sludge Bomb','Night Slash'], ['Gunk Shot'], null)),
+    gymSignature('rocket-hoenn', mon('Cacturne', ['Grass','Dark'],  75,105,70,60, ['Bullet Seed','Sucker Punch'],['Pin Missile','Feint Attack'],['Seed Bomb','Night Slash'], ['Leaf Storm'], null)),
+  ],
+});
+
 for (const o of [...GYM_LEADERS, ...LEAGUE]) o.region = 'kanto';
 
-// Each region's gyms, its endgame, its Team Rocket, and whose win carries a partner over from the
-// other region (Professor Oak's ace: Mew into Johto, Ho-Oh into Kanto).
+// Each region's gyms, its endgame, its Team Rocket, whose win carries a partner over from another
+// region (Professor Oak's ace: Mew into Johto, Ho-Oh into Kanto), and any endgame wins that earn an
+// ace (Groudon and Kyogre in Hoenn).
 const REGIONS = {
   kanto: { id: 'kanto', name: 'Kanto', gyms: GYM_LEADERS, league: LEAGUE, leagueName: 'THE POKÉMON LEAGUE', rocket: 'rocket-kanto', partnerFrom: 'oak-johto' },
   johto: { id: 'johto', name: 'Johto', gyms: JOHTO_GYM_LEADERS, league: SILVER_CONFERENCE, leagueName: 'THE SILVER CONFERENCE', rocket: 'rocket-johto', partnerFrom: 'oak' },
+  // Every Hoenn battle is doubles. Beating Maxie and Archie earns Groudon and Kyogre as Hoenn aces.
+  hoenn: { id: 'hoenn', name: 'Hoenn', gyms: HOENN_GYM_LEADERS, league: HOENN_PATH, leagueName: 'MAGMA, AQUA & THE SKY PILLAR', rocket: 'rocket-hoenn', partnerFrom: null, doubles: true, leagueAces: ['maxie', 'archie'] },
 };
 const REGION_IDS = Object.keys(REGIONS);
 function regionOf(o) { return REGIONS[(o && o.region) || 'kanto']; }
-const ALL_GYMS = [...GYM_LEADERS, ...JOHTO_GYM_LEADERS];
-const ALL_LEAGUE = [...LEAGUE, ...SILVER_CONFERENCE];
+const ALL_GYMS = [...GYM_LEADERS, ...JOHTO_GYM_LEADERS, ...HOENN_GYM_LEADERS];
+const ALL_LEAGUE = [...LEAGUE, ...SILVER_CONFERENCE, ...HOENN_PATH];
 const ALL_OPPONENTS = [...ALL_GYMS, ...ALL_LEAGUE, ...TEAM_ROCKET];
 function opponentKind(o) { return (o && o.kind) || 'gym'; }
 function opponentColor(o) { return o.color || TYPE_COLORS[o.type] || COLORS.ash; }
@@ -720,6 +861,7 @@ const ELITE_FOUR_IDS = LEAGUE.filter(o => o.kind === 'elite').map(o => o.id);
 // Hidden until earned (named trainers only -- guests never see either League):
 //   Kanto -- Elite Four: all 8 badges. Champion: all four Elite Four beaten. Professor Oak: the Champion beaten.
 //   Johto -- the Silver Conference opens with all 8 Johto badges, one round at a time, then Professor Oak.
+//   Hoenn -- with all 8 Hoenn badges, both admins; each boss after their admin; Rayquaza after both bosses.
 function isLeagueVisible(o, badges, league, isGuest) {
   if (isGuest) return false;
   const b = badges || [], w = league || [];
@@ -728,6 +870,13 @@ function isLeagueVisible(o, badges, league, isGuest) {
   if (region.id === 'johto') {
     const i = SILVER_CONFERENCE.indexOf(o);
     return i === 0 || (i > 0 && w.includes(SILVER_CONFERENCE[i - 1].id));
+  }
+  if (region.id === 'hoenn') {
+    // Either team's path first (admin, then boss); Rayquaza once both bosses are down.
+    if (o.kind === 'admin') return true;
+    if (o.id === 'maxie') return w.includes('tabitha');
+    if (o.id === 'archie') return w.includes('shelly');
+    return w.includes('maxie') && w.includes('archie');
   }
   if (o.kind === 'elite') return true;
   if (o.kind === 'champion') return ELITE_FOUR_IDS.every(id => w.includes(id));
@@ -750,7 +899,8 @@ function withAmbush(o, ambushedAtId) {
 function availableAceIds(region, badges, league) {
   const r = REGIONS[region];
   const ids = r.gyms.filter(l => (badges || []).includes(l.id)).map(l => l.id);
-  if ((league || []).includes(r.partnerFrom)) ids.push(r.partnerFrom);
+  for (const id of r.leagueAces || []) if ((league || []).includes(id)) ids.push(id);
+  if (r.partnerFrom && (league || []).includes(r.partnerFrom)) ids.push(r.partnerFrom);
   return ids;
 }
 
@@ -814,12 +964,42 @@ const LEADER_LINES = {
               lose: `Looks like Team Rocket's flying off agaaain!`, win: `For once, Team Rocket comes out on top! Somebody take a picture!` },
   'rocket-johto': { ace: `It's showtime, {ace}! Fury Swipes, maximum style!`, last: `Jessie! James! We need a new plan, and fast!`,
               lose: `Looks like Team Rocket's flying off agaaain!`, win: `For once, Team Rocket comes out on top! Somebody take a picture!` },
+  // Hoenn
+  roxanne:  { ace: `Time for the practical exam. {ace}, show them what we've studied!`, last: `This wasn't in the textbook...`,
+              lose: `You passed with top marks. The Stone Badge is yours.`, win: `Study a little harder and try again. I'll be here!` },
+  brawly:   { ace: `Here comes the big wave! {ace}, let's ride it!`, last: `Whoa, I'm about to wipe out!`,
+              lose: `Now that's a gnarly battle! Take the Knuckle Badge, dude.`, win: `You got caught in the undertow! Paddle back out anytime.` },
+  wattson:  { ace: `Wahahaha! Time to crank it all the way up! {ace}, max power!`, last: `Hohoho! My circuits are getting a little fried!`,
+              lose: `Wahahaha! I'm shocked! Positively shocked! The Dynamo Badge is yours!`, win: `Hohoho! That's what I call a power outage!` },
+  flannery: { ace: `This is it! {ace}, show them how hot I really burn!`, last: `I'm not done! I'm still fired up!`,
+              lose: `...You were amazing. Take the Heat Badge. I'll be stronger next time!`, win: `I did it! I'm a real Gym Leader! ...Ahem. Better luck next time.` },
+  norman:   { ace: `This is the strength I've built over a lifetime. {ace}, go!`, last: `Don't think this is over just yet.`,
+              lose: `Strength and heart. You have both. The Balance Badge is yours.`, win: `You're not quite ready. Come back when your heart is as strong as your Pokémon.` },
+  winona:   { ace: `Soar with me, {ace}! Show them the grace of the sky!`, last: `The wind is changing... but I'm still flying.`,
+              lose: `You flew higher than I ever expected. The Feather Badge is yours.`, win: `The sky will wait for you. Come back when you can reach it.` },
+  'tate-liza': { ace: `Our hearts beat as one. {ace}, now!`, last: `We're not finished! Right, Liza? Right, Tate!`,
+              lose: `You broke our link! The Mind Badge is yours, fair and square.`, win: `Two minds beat one every time! Hee hee!` },
+  juan:     { ace: `And now the finale. {ace}, the most beautiful of all.`, last: `Such passion... but the dance is not over.`,
+              lose: `Magnificent! A battle like a work of art. The Rain Badge is yours.`, win: `A lovely performance, but the curtain falls on you today.` },
+  tabitha:  { ace: `Hehehe! Here comes the eruption! {ace}, burn them up!`, last: `Hey, hey! This wasn't the plan!`,
+              lose: `Ugh! The boss is gonna be so mad at me...`, win: `Hehehe! Team Magma wins! Nobody stops the boss's plan!` },
+  maxie:    { ace: `Awaken, {ace}. Show this child the power that shapes the land!`, last: `Impossible... my calculations were flawless.`,
+              lose: `...Perhaps I was wrong. Take Groudon. It belongs with someone who sees more clearly than I did.`, win: `As I predicted. The land will rise, and you cannot stop it.` },
+  shelly:   { ace: `Ahaha! Time to sink you! {ace}, go get 'em!`, last: `You're really starting to annoy me!`,
+              lose: `No way! The boss is NOT gonna like this...`, win: `Ahaha! That's what you get for messing with Team Aqua!` },
+  archie:   { ace: `Rise from the deep, {ace}! Let the sea take back the world!`, last: `Hah! You've got guts, I'll give you that!`,
+              lose: `Hah... maybe the world's fine the way it is. Kyogre's yours now. Take good care of it.`, win: `Bwahaha! The seas will rise, and nothing will stop them!` },
+  rayquaza: { ace: ``, last: `Rayquaza lets out a roar that splits the clouds! It isn't finished yet.`,
+              draw: `Rayquaza and the last of the challengers fall together. When the dust clears, it rises slowly and vanishes into the clouds.`,
+              lose: `Rayquaza's roar fades into the wind. It bows its great head, and climbs back into the sky.`, win: `Rayquaza's roar echoes across the sky. It is still the lord of the heavens.` },
+  'rocket-hoenn': { ace: `It's showtime, {ace}! Fury Swipes, maximum style!`, last: `Jessie! James! We need a new plan, and fast!`,
+              lose: `Looks like Team Rocket's flying off agaaain!`, win: `Double trouble pays off! Team Rocket wins!` },
 };
 function leaderLine(leader, moment, vars = {}) {
   const lines = LEADER_LINES[leader.id] || {};
   let text = lines[moment];
   if (moment === 'loseGuest') text = `Well battled! Come back with a trainer name and the ${leader.badge} is yours.`;
-  if (moment === 'draw') text = `A draw? Then we settle this next time.`;
+  if (moment === 'draw') text = lines.draw || `A draw? Then we settle this next time.`;
   return fillTemplate(text || '', vars);
 }
 
@@ -863,7 +1043,11 @@ const GYM_CHALLENGER_TEAM_SIZE = 6;
 const GYM_LEADER_DRAFT_PICKS = 2;
 
 function gymSignatures(leaderId) { return GYM_SIGNATURES[leaderId] || []; }
-function gymTeamSize(leader) { return GYM_LEADER_DRAFT_PICKS + 1 + gymSignatures(leader.id).length; }
+// How many an opponent drafts (Rayquaza drafts none), and how many they field in all.
+function leaderDraftPicks(leader) { return leader && typeof leader.draftPicks === 'number' ? leader.draftPicks : GYM_LEADER_DRAFT_PICKS; }
+function gymTeamSize(leader) { return leaderDraftPicks(leader) + 1 + gymSignatures(leader.id).length; }
+// Hoenn battles are doubles; a "solo" opponent (Rayquaza) fields one Pokémon that acts twice.
+function isDoublesOpponent(o) { return !!(o && regionOf(o).doubles); }
 
 // A gym's pool always holds a few Pokémon of the leader's specialty type (that's what a Gym Leader
 // reaches for), topped up with random picks. Like the two-player draft, it's 15 Pokémon.
@@ -908,8 +1092,8 @@ function getGymPool(leader, count = 15) {
 // then 0,1..., and once one side is done the other finishes. The challenger drafts 6 minus however
 // many earned aces they bring (1, or up to 3 against Professor Oak); the leader drafts 2.
 // So: [0,1,1,0,0,0,0,0], or [0,1,1,0,0,0,0] with one ace. (A boolean works too: true = one ace.)
-function getGymPickOrder(acesBrought) {
-  const left = [GYM_CHALLENGER_TEAM_SIZE - Number(acesBrought || 0), GYM_LEADER_DRAFT_PICKS];
+function getGymPickOrder(acesBrought, leaderPicks = GYM_LEADER_DRAFT_PICKS) {
+  const left = [GYM_CHALLENGER_TEAM_SIZE - Number(acesBrought || 0), leaderPicks];
   const order = [];
   for (let round = 0; left[0] + left[1] > 0; round++) {
     for (const side of (round % 2 === 0 ? [0, 1] : [1, 0])) {
@@ -1004,6 +1188,7 @@ function applyGymTraining(p, pct, tag = 'GYM-TRAINED') {
 // (with the Team Rocket bonus on everyone, once it's earned in that region), the opponent's team gets
 // its training (a Gym Leader's ace included), and the opponent settles their batting order.
 function trainingTag(leader) {
+  if (leader.team) return `${leader.team.toUpperCase()}-TRAINED`;
   return { gym: 'GYM-TRAINED', rocket: 'ROCKET-TRAINED' }[opponentKind(leader)] || 'LEAGUE-TRAINED';
 }
 function finalizeGymRosters(rosters, leader, bonusPct = 0) {
@@ -1038,13 +1223,13 @@ function makeBattler(p) {
   };
 }
 
-function rollMove(attacker, defender, moveName) {
+function rollMove(attacker, defender, moveName, powerMult = 1) {
   const move = MOVES[moveName];
   if (Math.random() < 0.05) return { move: moveName, missed: true, damage: 0, effectiveness: 1, crit: false };
   const eff = getEffectiveness(move.type, defender.types);
   const crit = Math.random() < 1 / 16;
   const variance = 0.85 + Math.random() * 0.15;
-  let dmg = Math.round((move.power * attacker.stats.atk / defender.stats.def / 3) * eff * variance * (crit ? 1.5 : 1));
+  let dmg = Math.round((move.power * powerMult * attacker.stats.atk / defender.stats.def / 3) * eff * variance * (crit ? 1.5 : 1));
   dmg = eff === 0 ? 0 : Math.max(dmg, 1);
   return { move: moveName, missed: false, damage: dmg, effectiveness: eff, crit };
 }
@@ -1082,7 +1267,7 @@ function maybeEvolve(target) {
   target.evolvesTo = picked.evolvesTo || null;
   // A late bloomer reports its Attack jump (15 -> 150) instead of one flat multiplier.
   const bloom = picked.lateBloomer ? { atkFrom: oldAtk, atkTo: target.stats.atk } : null;
-  return { from: oldName, to: picked.name, note: picked.note || null, fromTypes: oldTypes, toTypes: [...picked.types], mult: bloom ? null : evo.mult, bloom };
+  return { from: oldName, to: picked.name, note: picked.note || null, fromTypes: oldTypes, toTypes: [...picked.types], mult: bloom ? null : (picked.mults ? picked.displayMult : evo.mult), bloom };
 }
 
 // Checks whether this actor discovers a New Move RIGHT NOW, before their move resolves.
@@ -1297,6 +1482,19 @@ const BLOOM_TEMPLATES = [
   `A trembling {from} is swallowed by light. What steps out is {to}, fully healed and terrifying.`,
 ];
 
+// Doubles: two Pokémon on one side using the same move type at once.
+const SYNERGY_TEMPLATES = [
+  `SYNERGY! {a} and {b} move as one, and their {type} attacks crash down together!`,
+  `{a} and {b} lock eyes. Twin {type} attacks, perfectly in sync!`,
+  `Perfect timing! {a} and {b} pour their {type} power into one strike!`,
+  `The air hums as {a} and {b} unleash matching {type} moves. SYNERGY!`,
+  `Two {type} strikes, one rhythm. {a} and {b} hit with SYNERGY!`,
+];
+const SYNERGY_DEFENSE_TEMPLATES = [
+  `SYNERGY! {a} and {b} answer together, and their {type} moves strike back as one!`,
+  `{a} and {b} brace side by side. Their {type} response lands in perfect sync!`,
+  `No hesitation: {a} and {b} return fire with twin {type} moves. SYNERGY!`,
+];
 const FAINT_TEMPLATES = [
   '{name} can\'t continue — it\'s down.',
   '{name} collapses, unable to battle on.',
@@ -1379,6 +1577,9 @@ function narrate(event) {
     }
     case 'switch':
       return fillTemplate(pickVaried('switch', SWITCH_TEMPLATES), { name: event.name });
+    case 'synergy':
+      return fillTemplate(event.defending ? pickVaried('synergy_def', SYNERGY_DEFENSE_TEMPLATES) : pickVaried('synergy', SYNERGY_TEMPLATES),
+        { a: event.names[0], b: event.names[1], type: event.moveType });
     default:
       return '';
   }
@@ -1513,7 +1714,8 @@ function applySwitchIn(state, sideIdx, newIdx) {
 // Adds an opponent's speech-bubble line to the story: straight into the log when nothing is waiting
 // behind CONTINUE, otherwise at the end of the queue so it reads after the beats that caused it.
 function appendLeaderBeat(state, speaker, moment, text) {
-  const beat = { id: state.beatCounter, event: { type: 'leader_line', side: 1, speaker, moment }, mechanicalText: text, aiText: null, snapshotAfter: makeSnapshot(state.teams, state.active) };
+  const snapshotAfter = state.format === 'doubles' ? makeDoublesSnapshot(state.teams, state.active) : makeSnapshot(state.teams, state.active);
+  const beat = { id: state.beatCounter, event: { type: 'leader_line', side: 1, speaker, moment }, mechanicalText: text, aiText: null, snapshotAfter };
   if (state.pendingBeats.length > 0) return { ...state, pendingBeats: [...state.pendingBeats, beat], beatCounter: state.beatCounter + 1 };
   return { ...state, log: [...state.log, beat], beatCounter: state.beatCounter + 1 };
 }
@@ -1655,6 +1857,353 @@ function cpuTakeTurn(state, side, skill) {
   return chooseDefense(state, cpuPickDefense(defender, attacker, state.pendingAttackMove, skill));
 }
 
+// ===================== DOUBLES (2v2) =====================
+// Hoenn's gyms (and the 2v2 option in two-player drafts) put two Pokémon per side on the field at
+// once. Turns still alternate attacker and defender, in pairs: the attacking side picks a move and a
+// target for each of its two Pokémon, then each targeted defender picks one response -- COUNTER
+// (trade blows with every attacker that hit it) or DODGE (a speed check against each attacker; a
+// clean dodge punishes). When a side's two Pokémon use moves of the same type in the same exchange,
+// that's SYNERGY: both moves hit with x1.5 power. A fainted Pokémon is replaced from the bench; with
+// no bench left, the side fights on with one.
+//
+// A "solo" side (Rayquaza at the Sky Pillar) has a single Pokémon that acts twice on its attack turn
+// and answers every attack aimed at it. One Pokémon can't make synergy with itself.
+const SYNERGY_MULT = 1.5;
+
+function cloneTeams(teams) {
+  return teams.map(t => t.map(m => ({ ...m, stats: { ...m.stats }, learnedFinishing: [...m.learnedFinishing], movesByRole: { attack: [...m.movesByRole.attack], counter: [...m.movesByRole.counter], dodge: [...m.movesByRole.dodge] }, finishingPool: [...m.finishingPool], battleRecord: { ...m.battleRecord } })));
+}
+function doublesSlotCount(state, side) { return state.solo[side] ? 1 : 2; }
+// The battler in a side's slot, or null if that slot is empty (fainted with no one left to send in).
+function slotBattler(state, side, slot) {
+  const idx = state.active[side][slot];
+  return idx === null || idx === undefined ? null : state.teams[side][idx];
+}
+function liveSlots(state, side) {
+  return state.active[side].map((idx, slot) => slot).filter(slot => { const b = slotBattler(state, side, slot); return b && !b.fainted; });
+}
+// The actions a side takes when it attacks: one per live Pokémon, or two for a solo side.
+function attackActions(state, side) {
+  const live = liveSlots(state, side);
+  return state.solo[side] ? (live.length ? [live[0], live[0]] : []) : live;
+}
+function benchIndices(state, side) {
+  return state.teams[side].map((m, i) => i).filter(i => !state.teams[side][i].fainted && !state.active[side].includes(i));
+}
+
+function makeDoublesSnapshot(teams, active) {
+  return {
+    doubles: true,
+    sides: [0, 1].map(side => ({
+      slots: active[side].map(idx => {
+        if (idx === null || idx === undefined) return null;
+        const b = teams[side][idx];
+        return { index: idx, name: b.name, types: [...b.types], currentHp: b.currentHp, maxHp: b.maxHp, hasEvolved: b.hasEvolved, fainted: b.fainted };
+      }),
+      team: teams[side].map(m => ({ fainted: m.fainted })),
+    })),
+  };
+}
+
+function doublesLineupText(teams, active, side) {
+  const names = active[side].filter(i => i !== null).map(i => teams[side][i].name);
+  return names.length === 2 ? `${names[0]} and ${names[1]}` : names[0];
+}
+
+function initDoubles(roster0, roster1, trainerNames, gym, opts = {}) {
+  resetVarietyTracking();
+  const solo = opts.solo || [false, false];
+  const teams = [roster0.map(makeBattler), roster1.map(makeBattler)];
+  const active = [0, 1].map(side => {
+    const n = solo[side] ? 1 : 2;
+    return Array.from({ length: n }, (_, i) => (i < teams[side].length ? i : null));
+  });
+  active.forEach((slots, side) => slots.forEach(i => { if (i !== null) teams[side][i].everActive = true; }));
+  const fastest = side => Math.max(...active[side].filter(i => i !== null).map(i => teams[side][i].stats.spd));
+  const initiator = fastest(0) >= fastest(1) ? 0 : 1;
+  const names = trainerNames || ['Trainer 1', 'Trainer 2'];
+  const lineup = `${names[0]} sends out ${doublesLineupText(teams, active, 0)}; ${solo[1] ? `${doublesLineupText(teams, active, 1)} looms over them alone` : `${names[1]} answers with ${doublesLineupText(teams, active, 1)}`}!`;
+  const startEvent = { type: 'start', t0: names[0], t1: names[1], gym: { line: gym ? `${opponentStartLine(gym, names[0])} ${lineup}` : lineup } };
+  const log = [{ id: 0, event: startEvent, mechanicalText: narrate(startEvent), aiText: null, snapshotAfter: makeDoublesSnapshot(teams, active) }];
+  return { format: 'doubles', solo, teams, active, log, pendingBeats: [], beatCounter: 1, initiator, plan: null, winner: null, needsSwitch: [] };
+}
+
+// The attacking side's choices: [{ slot, move, target }], one per action (see attackActions).
+function chooseDoublesAttack(state, plan) {
+  const next = { ...state, plan: plan.map(a => ({ ...a })) };
+  // Nothing to answer (a lone Transform): resolve right away.
+  return targetedSlots(next).length === 0 ? chooseDoublesDefense(next, {}) : next;
+}
+
+// Which defender slots the pending attacks aim at.
+function targetedSlots(state) {
+  return [...new Set((state.plan || []).filter(a => a.move !== 'Transform').map(a => a.target))];
+}
+
+// Resolves the exchange. `defenses` maps each targeted defender slot to its counter or dodge move.
+function chooseDoublesDefense(state, defenses) {
+  const teams = cloneTeams(state.teams);
+  const active = state.active.map(a => [...a]);
+  const A = state.initiator, D = A === 0 ? 1 : 0;
+  const at = (side, slot) => { const idx = active[side][slot]; return idx === null || idx === undefined ? null : teams[side][idx]; };
+  const beats = [];
+  let beatId = state.beatCounter;
+  const pushBeat = (event) => {
+    beats.push({ id: beatId, event, mechanicalText: narrate(event), aiText: null, snapshotAfter: makeDoublesSnapshot(teams, active) });
+    beatId += 1;
+  };
+  const applyDamage = (source, target, roll) => {
+    if (roll.missed) return;
+    target.currentHp = Math.max(0, target.currentHp - roll.damage);
+    source.battleRecord.damageDealt += roll.damage;
+    source.battleRecord.hitsLanded += 1;
+    target.battleRecord.damageTaken += roll.damage;
+    if (roll.crit) source.battleRecord.critsLanded += 1;
+    if (target.currentHp <= 0) source.battleRecord.koScored += 1;
+  };
+  const faintCheck = (side, b) => {
+    if (b.currentHp <= 0 && !b.fainted) { b.fainted = true; pushBeat({ type: 'faint', side, name: b.name }); }
+  };
+
+  // Transform resolves first and deals no damage.
+  const plan = state.plan || [];
+  for (const a of plan.filter(x => x.move === 'Transform')) {
+    const user = at(A, a.slot), target = at(D, a.target);
+    if (user && target && !user.fainted && !target.fainted) pushBeat({ type: 'transform', side: A, ...applyTransform(user, target) });
+  }
+  const attacks = plan.filter(x => x.move !== 'Transform').map(a => {
+    const attacker = at(A, a.slot);
+    const acting = resolveActingMove(attacker, a.move);
+    if (acting.learnedFinishing) attacker.battleRecord.finishingMovesUsed += 1;
+    return { ...a, attacker, move: acting.move, learned: acting.learnedFinishing };
+  });
+  // Each targeted defender commits to one response (a New Move can still surprise here too).
+  const responses = {};
+  for (const slot of Object.keys(defenses).map(Number)) {
+    const d = at(D, slot);
+    if (!d || d.fainted) continue;
+    const chosen = defenses[slot];
+    const isDodge = d.movesByRole.dodge.includes(chosen);
+    const acting = resolveActingMove(d, chosen);
+    if (acting.learnedFinishing) d.battleRecord.finishingMovesUsed += 1;
+    responses[slot] = { defender: d, isDodge, move: acting.move, learned: acting.learnedFinishing, announced: false };
+  }
+
+  // Synergy: two different Pokémon on one side using the same move type this exchange.
+  const typeOf = m => (MOVES[m] ? MOVES[m].type : null);
+  let atkMult = 1, defMult = 1;
+  if (attacks.length === 2 && attacks[0].attacker !== attacks[1].attacker && typeOf(attacks[0].move) === typeOf(attacks[1].move)) {
+    atkMult = SYNERGY_MULT;
+    pushBeat({ type: 'synergy', side: A, names: [attacks[0].attacker.name, attacks[1].attacker.name], moveType: typeOf(attacks[0].move), moves: [attacks[0].move, attacks[1].move] });
+  }
+  const resp = Object.values(responses);
+  if (resp.length === 2 && typeOf(resp[0].move) === typeOf(resp[1].move)) {
+    defMult = SYNERGY_MULT;
+    pushBeat({ type: 'synergy', side: D, names: [resp[0].defender.name, resp[1].defender.name], moveType: typeOf(resp[0].move), moves: [resp[0].move, resp[1].move], defending: true });
+  }
+
+  // Faster attackers go first. A KO'd attacker loses its action; a KO'd target means the attack
+  // switches to the other foe, who takes it without a prepared response.
+  attacks.sort((x, y) => (y.attacker.stats.spd - x.attacker.stats.spd) || (Math.random() - 0.5));
+  for (const a of attacks) {
+    const attacker = a.attacker;
+    if (attacker.fainted) continue;
+    let tSlot = a.target;
+    let target = at(D, tSlot);
+    if (!target || target.fainted) {
+      const other = liveSlots({ ...state, teams, active }, D)[0];
+      if (other === undefined) break;
+      tSlot = other; target = at(D, tSlot);
+    }
+    const r = tSlot === a.target ? responses[tSlot] : null;
+    const learnedNote = (x) => { const v = x.learned; x.learned = null; return v; };
+    if (r && r.isDodge) {
+      if (Math.random() < getDodgeChance(attacker, target)) {
+        target.battleRecord.dodgesSucceeded += 1;
+        pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, move: a.move, dodged: true });
+        const punish = rollMove(target, attacker, r.move, defMult);
+        applyDamage(target, attacker, punish);
+        pushBeat({ type: 'dodge_punish', side: D, attacker: target.name, defender: attacker.name, learnedFinishing: r.announced ? null : r.learned, synergy: defMult > 1, ...punish });
+        r.announced = true;
+      } else {
+        const roll = rollMove(attacker, target, a.move, atkMult);
+        applyDamage(attacker, target, roll);
+        pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, dodgeFailed: true, learnedFinishing: learnedNote(a), synergy: atkMult > 1, ...roll });
+      }
+    } else {
+      const roll = rollMove(attacker, target, a.move, atkMult);
+      applyDamage(attacker, target, roll);
+      pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, learnedFinishing: learnedNote(a), synergy: atkMult > 1, ...roll });
+      if (r) {
+        const counter = rollMove(target, attacker, r.move, defMult);
+        applyDamage(target, attacker, counter);
+        pushBeat({ type: 'counter', side: D, attacker: target.name, defender: attacker.name, learnedFinishing: r.announced ? null : r.learned, synergy: defMult > 1, ...counter });
+        r.announced = true;
+      }
+    }
+    faintCheck(D, target);
+    faintCheck(A, attacker);
+  }
+
+  // Evolutions, for everyone still standing on the field.
+  for (const side of [D, A]) {
+    for (const slot of active[side].keys()) {
+      const b = at(side, slot);
+      if (b && !b.fainted) { const evo = maybeEvolve(b); if (evo) pushBeat({ type: 'evolve', side, ...evo }); }
+    }
+  }
+
+  const alive = side => teams[side].some(m => !m.fainted);
+  let winner = null;
+  if (!alive(0) && !alive(1)) winner = 'draw';
+  else if (!alive(0)) winner = 1;
+  else if (!alive(1)) winner = 0;
+  const needsSwitch = [];
+  if (winner === null) {
+    for (const side of [A, D]) {
+      const bench = benchIndices({ teams, active }, side).length;
+      let available = bench;
+      active[side].forEach((idx, slot) => {
+        if (idx !== null && teams[side][idx].fainted) {
+          if (available > 0) { needsSwitch.push({ side, slot }); available -= 1; }
+          else active[side][slot] = null;
+        }
+      });
+    }
+  }
+  const [firstBeat, ...restBeats] = beats.length ? beats : [{ id: beatId++, event: { type: 'noop' }, mechanicalText: 'Nothing lands this time.', aiText: null, snapshotAfter: makeDoublesSnapshot(teams, active) }];
+  return {
+    ...state, teams, active, log: [...state.log, firstBeat], pendingBeats: [...state.pendingBeats, ...restBeats],
+    beatCounter: beatId, initiator: D, plan: null, winner, needsSwitch,
+  };
+}
+
+function applyDoublesSwitch(state, side, slot, newIdx) {
+  const teams = state.teams.map((t, s) => (s === side ? t.map((m, i) => (i === newIdx ? { ...m, everActive: true } : m)) : t));
+  const active = state.active.map(a => [...a]);
+  active[side][slot] = newIdx;
+  const needsSwitch = state.needsSwitch.filter(n => !(n.side === side && n.slot === slot));
+  const event = { type: 'switch', side, name: teams[side][newIdx].name };
+  const beat = { id: state.beatCounter, event, mechanicalText: narrate(event), aiText: null, snapshotAfter: makeDoublesSnapshot(teams, active) };
+  return { ...state, teams, active, needsSwitch, log: [...state.log, beat], beatCounter: state.beatCounter + 1 };
+}
+
+// ---- Doubles AI (the same `skill` dial as singles) ----
+// Damage as a share of what the target has left, with a bonus for a knockout.
+function doublesHitValue(attacker, target, move, mult) {
+  const dmg = expectedDamage(attacker, target, move) * mult;
+  const share = Math.min(dmg, target.currentHp) / Math.max(1, target.currentHp);
+  return share + (dmg >= target.currentHp ? 0.5 : 0);
+}
+
+function cpuDoublesAttack(state, side, skill) {
+  const other = side === 0 ? 1 : 0;
+  const actions = attackActions(state, side);
+  const foes = liveSlots(state, other);
+  const optionsFor = (slot) => {
+    const b = slotBattler(state, side, slot);
+    const moves = [...b.movesByRole.attack, ...b.learnedFinishing];
+    return moves.flatMap(move => foes.map(target => ({ slot, move, target })));
+  };
+  const lists = actions.map(optionsFor);
+  if (Math.random() >= skill) return lists.map(l => l[Math.floor(Math.random() * l.length)]);
+  const value = (o, mult) => {
+    if (o.move === 'Transform') {
+      const user = slotBattler(state, side, o.slot), foe = slotBattler(state, other, o.target);
+      return bestExpectedDamage(foe, user) > bestExpectedDamage(user, foe) * 1.2 ? 0.6 : 0.05;
+    }
+    return doublesHitValue(slotBattler(state, side, o.slot), slotBattler(state, other, o.target), o.move, mult);
+  };
+  if (lists.length === 1) return [lists[0].reduce((best, o) => (value(o, 1) > value(best, 1) ? o : best))];
+  const distinct = actions[0] !== actions[1];
+  let best = null, bestScore = -Infinity;
+  for (const o1 of lists[0]) for (const o2 of lists[1]) {
+    const same = distinct && o1.move !== 'Transform' && o2.move !== 'Transform' && MOVES[o1.move].type === MOVES[o2.move].type;
+    const mult = same ? SYNERGY_MULT : 1;
+    // Two hits on one target can't take more than it has left.
+    let score;
+    if (o1.target === o2.target && o1.move !== 'Transform' && o2.move !== 'Transform') {
+      const t = slotBattler(state, other, o1.target);
+      const dmg = (expectedDamage(slotBattler(state, side, o1.slot), t, o1.move) + expectedDamage(slotBattler(state, side, o2.slot), t, o2.move)) * mult;
+      score = Math.min(dmg, t.currentHp) / Math.max(1, t.currentHp) + (dmg >= t.currentHp ? 0.5 : 0);
+    } else score = value(o1, mult) + value(o2, mult);
+    score *= 0.97 + Math.random() * 0.06;
+    if (score > bestScore) { bestScore = score; best = [o1, o2]; }
+  }
+  return best;
+}
+
+function cpuDoublesDefense(state, side, skill) {
+  const other = side === 0 ? 1 : 0;
+  const slots = targetedSlots(state);
+  if (slots.length === 0) return {};
+  const incomingFor = (slot) => state.plan.filter(a => a.move !== 'Transform' && a.target === slot).map(a => ({ attacker: slotBattler(state, other, a.slot), move: a.move }));
+  const choicesFor = (slot) => { const d = slotBattler(state, side, slot); return [...d.movesByRole.counter, ...d.movesByRole.dodge]; };
+  if (Math.random() >= skill) {
+    const out = {};
+    for (const slot of slots) {
+      const d = slotBattler(state, side, slot);
+      const pool = Math.random() < 0.6 ? d.movesByRole.counter : d.movesByRole.dodge;
+      out[slot] = pool[Math.floor(Math.random() * pool.length)];
+    }
+    return out;
+  }
+  const scoreOne = (slot, move, mult) => {
+    const d = slotBattler(state, side, slot);
+    const isDodge = d.movesByRole.dodge.includes(move);
+    let s = 0;
+    for (const { attacker, move: am } of incomingFor(slot)) {
+      const incoming = Math.min(expectedDamage(attacker, d, am), d.currentHp) / Math.max(1, d.currentHp);
+      const dealt = Math.min(expectedDamage(d, attacker, move) * mult, attacker.currentHp) / Math.max(1, attacker.currentHp);
+      const p = getDodgeChance(attacker, d);
+      s += isDodge ? p * dealt - (1 - p) * incoming : dealt - incoming;
+    }
+    return s;
+  };
+  if (slots.length === 1) {
+    const slot = slots[0];
+    return { [slot]: choicesFor(slot).reduce((b, m) => (scoreOne(slot, m, 1) > scoreOne(slot, b, 1) ? m : b)) };
+  }
+  let best = null, bestScore = -Infinity;
+  for (const m1 of choicesFor(slots[0])) for (const m2 of choicesFor(slots[1])) {
+    const mult = MOVES[m1].type === MOVES[m2].type ? SYNERGY_MULT : 1;
+    const s = (scoreOne(slots[0], m1, mult) + scoreOne(slots[1], m2, mult)) * (0.97 + Math.random() * 0.06);
+    if (s > bestScore) { bestScore = s; best = { [slots[0]]: m1, [slots[1]]: m2 }; }
+  }
+  return best;
+}
+
+function cpuDoublesSwitch(state, side, skill) {
+  const other = side === 0 ? 1 : 0;
+  const bench = benchIndices(state, side);
+  if (bench.length <= 1 || Math.random() >= skill) return bench[0];
+  const foes = liveSlots(state, other).map(s => slotBattler(state, other, s));
+  let best = bench[0], bestScore = -Infinity;
+  for (const i of bench) {
+    const m = state.teams[side][i];
+    const s = foes.reduce((acc, f) => acc + bestExpectedDamage(m, f) / Math.max(1, f.currentHp) - bestExpectedDamage(f, m) / Math.max(1, m.currentHp), 0);
+    if (s > bestScore) { bestScore = s; best = i; }
+  }
+  return best;
+}
+
+// Whatever single action `side` owes right now in a doubles battle, or null.
+function cpuTakeTurnDoubles(state, side, skill) {
+  if (state.winner !== null || state.pendingBeats.length > 0) return null;
+  if (state.needsSwitch.length > 0) {
+    const n = state.needsSwitch[0];
+    if (n.side !== side) return null;
+    return applyDoublesSwitch(state, side, n.slot, cpuDoublesSwitch(state, side, skill));
+  }
+  const D = state.initiator === 0 ? 1 : 0;
+  if (state.plan === null) {
+    if (state.initiator !== side) return null;
+    return chooseDoublesAttack(state, cpuDoublesAttack(state, side, skill));
+  }
+  if (D !== side) return null;
+  return chooseDoublesDefense(state, cpuDoublesDefense(state, side, skill));
+}
+
 // ===================== BATTLE INTRO (the one remaining live AI call, once per battle) =====================
 // Browsers expose whatever text-to-speech voices are installed on the device; the default
 // picked automatically is often the most basic/robotic one. This prefers voices that tend to
@@ -1689,7 +2238,10 @@ function opponentStartLine(o, challenger) {
     case 'rocket': return o.ambushAt
       ? `On the road to the ${o.ambushAt.city} Gym, ${challenger} walks straight into a trap. Team Rocket bursts out of the bushes!`
       : `Team Rocket bursts out of nowhere to ambush ${challenger}!`;
-    default: return `${o.name}, Leader of the ${o.city} Gym, accepts ${challenger}'s challenge. The ${o.badge} is on the line!`;
+    case 'admin': return `${o.placeAt.charAt(0).toUpperCase()}${o.placeAt.slice(1)}, ${o.title} ${o.name} blocks ${challenger}'s path. It's a double battle, two on two!`;
+    case 'boss': return `Deep in the ${o.place}, ${o.name} turns to face ${challenger}. Behind ${o.poss === 'her' ? 'her' : 'him'}, something ancient is stirring.`;
+    case 'legend': return `At the top of the Sky Pillar, the clouds part. Rayquaza descends to face ${challenger}, with no trainer and no mercy!`;
+    default: return `${o.name}, Leader of the ${o.city} Gym, accept${o.id === 'tate-liza' ? '' : 's'} ${challenger}'s challenge. The ${o.badge} is on the line!`;
   }
 }
 
@@ -1701,6 +2253,8 @@ function opponentHeading(o) {
     case 'professor': return regionOf(o).id === 'johto' ? 'PROFESSOR OAK · BELL TOWER' : 'PROFESSOR OAK · PALLET TOWN';
     case 'conference': return `${o.round.toUpperCase()} · ${o.name.toUpperCase()}`;
     case 'rocket': return 'TEAM ROCKET · AMBUSH!';
+    case 'admin': case 'boss': return `${o.name.toUpperCase()} · ${o.place.toUpperCase()}`;
+    case 'legend': return 'RAYQUAZA · SKY PILLAR';
     default: return `${o.name.toUpperCase()} · ${o.city.toUpperCase()} GYM`;
   }
 }
@@ -1711,12 +2265,20 @@ function opponentSubheading(o) {
     case 'professor': return 'THE FINAL BATTLE · UP TO THREE ACES ALLOWED';
     case 'conference': return o.round === 'Final' ? 'SILVER CONFERENCE · THE TITLE IS ON THE LINE' : 'SILVER CONFERENCE · VICTORY TOURNAMENT';
     case 'rocket': return o.ambushAt ? `JESSIE, JAMES & MEOWTH · ON THE WAY TO ${o.ambushAt.city.toUpperCase()}` : 'JESSIE, JAMES & MEOWTH';
+    case 'admin': return `${o.title.toUpperCase()} · DOUBLE BATTLE`;
+    case 'boss': return `${o.title.toUpperCase()} · ${GYM_ACES[o.id].name.toUpperCase()} AWAITS`;
+    case 'legend': return 'NO TRAINER · TWO ATTACKS A TURN · UP TO THREE ACES';
     default: return `${o.type.toUpperCase()} SPECIALIST · ${o.badge.toUpperCase()} ON THE LINE`;
   }
 }
 function challengeLabel(o) {
   if (opponentKind(o) === 'champion') return `CHAMPION ${o.name.toUpperCase()}`;
   return o.name.toUpperCase();
+}
+
+// Hoenn battles are double battles: two Pokémon per side on the field at once.
+function doublesNote(o) {
+  return isDoublesOpponent(o) ? ' It is a double battle: each side has two Pokémon on the field at once, and two Pokémon using the same type of move together get a Synergy power boost.' : '';
 }
 
 function gymStoryLine(trainers, gym) {
@@ -1734,26 +2296,35 @@ function gymStoryLine(trainers, gym) {
     case 'conference':
       return `\nThis is the ${l.round.toLowerCase()} of the Silver Conference, Johto's Pokémon League tournament. ${l.name} reached it the hard way (${SILVER_PATHS[l.id].charAt(0).toLowerCase()}${SILVER_PATHS[l.id].slice(1)}) and now faces ${c}. ${l.name} is saving ${l.poss} ace, ${ace}, for last.\n`;
     case 'rocket':
-      return `\nThis is an ambush, not a Gym battle: Team Rocket (Jessie, James and their talking Meowth) has jumped ${c}${l.ambushAt ? ` on the way to the ${l.ambushAt.city} Gym` : ''}, hoping to steal their Pokémon. Meowth is fighting too, and saving itself for last.\n`;
+      return `\nThis is an ambush, not a Gym battle: Team Rocket (Jessie, James and their talking Meowth) has jumped ${c}${l.ambushAt ? ` on the way to the ${l.ambushAt.city} Gym` : ''}, hoping to steal their Pokémon. Meowth is fighting too, and saving itself for last.${doublesNote(l)}\n`;
+    case 'admin':
+      return `\nThis is a battle against ${l.title} ${l.name} ${l.placeAt} in the Hoenn region. ${l.team === 'magma' ? 'Team Magma wants to awaken Groudon and expand the land' : 'Team Aqua wants to awaken Kyogre and expand the seas'}, and ${c} is trying to stop them. ${l.name} is saving ${l.poss} ace, ${ace}, for last.${doublesNote(l)}\n`;
+    case 'boss':
+      return `\nThis is the showdown with ${l.name}, leader of ${l.team === 'magma' ? 'Team Magma' : 'Team Aqua'}, in the ${l.place}. ${l.name} has awakened the legendary ${ace} and is saving it for last. If ${c} wins, ${ace} will choose ${c} as its new partner.${doublesNote(l)}\n`;
+    case 'legend':
+      return `\nThis is the final battle of the Hoenn region, at the top of the Sky Pillar. With Groudon and Kyogre calmed, the legendary Rayquaza has descended to test ${c}. Rayquaza has no trainer: it fights alone and acts on its own, striking twice every turn against ${c}'s Pokémon, two of them on the field at a time.\n`;
     default:
-      return `\nThis is an official Gym battle at the ${l.city} Gym. ${l.name} is the Gym Leader, a ${l.type}-type specialist, defending the ${l.badge}; ${c} is the challenger. ${l.name} is saving their ace, ${ace}, for last.\n`;
+      return `\nThis is an official Gym battle at the ${l.city} Gym. ${l.name} ${l.id === 'tate-liza' ? 'are the twin Gym Leaders' : 'is the Gym Leader'}, ${l.id === 'tate-liza' ? '' : 'a '}${l.type}-type specialist${l.id === 'tate-liza' ? 's' : ''}, defending the ${l.badge}; ${c} is the challenger. ${l.name} ${l.id === 'tate-liza' ? 'are' : 'is'} saving their ace, ${ace}, for last.${doublesNote(l)}\n`;
   }
 }
 
-function buildIntroPrompt(trainers, rosters, gym) {
+function buildIntroPrompt(trainers, rosters, gym, doubles = false) {
+  const pair = (i) => rosters[i].slice(0, 2).map(p => p.name).join(' and ');
   const teamList = (i) => rosters[i].map(p => p.name).join(', ');
   return `Write a short scene-setting opener for a manga-style Pokémon battle that's about to begin, in PRESENT TENSE, 2-3 sentences. Set the mood and introduce the matchup -- don't describe any specific attacks or moves, just the charged moment right before the battle starts. Plain prose only: no markdown, no quotation marks wrapping the whole thing, nothing else in your reply but the prose itself.
 
 ${trainers[0].name} (${trainers[0].style.name} style -- ${trainers[0].style.desc}) has a team of: ${teamList(0)}.
 ${trainers[1].name} (${trainers[1].style.name} style -- ${trainers[1].style.desc}) has a team of: ${teamList(1)}.
 ${gymStoryLine(trainers, gym)}
-Their lead Pokémon are about to face off first: ${rosters[0][0].name} vs ${rosters[1][0].name}.`;
+${doubles
+    ? `It's a double battle, with two Pokémon per side on the field at once. The opening line-up: ${pair(0)} vs ${pair(1)}.`
+    : `Their lead Pokémon are about to face off first: ${rosters[0][0].name} vs ${rosters[1][0].name}.`}`;
 }
 
-async function fetchBattleIntro(trainers, rosters, fetchImpl, timeoutMs, gym) {
+async function fetchBattleIntro(trainers, rosters, fetchImpl, timeoutMs, gym, doubles = false) {
   const doFetch = fetchImpl || fetch;
   const ms = timeoutMs || 25000;
-  const prompt = buildIntroPrompt(trainers, rosters, gym);
+  const prompt = buildIntroPrompt(trainers, rosters, gym, doubles);
   const fetchPromise = (async () => {
     const response = await doFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -1830,6 +2401,18 @@ function gymResultLine(trainers, winnerIdx, gym) {
     if (winnerIdx === 1) return `Team Rocket got the better of ${challenger} this time, but ${challenger}'s Pokémon slipped away before they could be stolen.`;
     return `The scuffle with Team Rocket ended in a stalemate, and Team Rocket fled while they still could.`;
   }
+  if (kind === 'admin' || kind === 'boss' || kind === 'legend') {
+    if (winnerIdx === 0) {
+      if (kind === 'admin') return `${challenger} beat ${l.title} ${l.name} ${l.placeAt}, and the trail now leads to ${l.team === 'magma' ? 'Maxie' : 'Archie'} himself.`;
+      if (kind === 'boss') return `${challenger} defeated ${l.name} in the ${l.place}. The awakened ${ace} calmed down and chose ${challenger} as its new partner.`;
+      return `${challenger} stood firm against Rayquaza at the top of the Sky Pillar, and the lord of the sky acknowledged them as a true Pokémon Master of Hoenn.`;
+    }
+    if (winnerIdx === 1) {
+      if (kind === 'legend') return `Rayquaza proved too powerful this time, and ${challenger} retreated down the Sky Pillar to train harder.`;
+      return `${l.name} won this round, and ${l.team === 'magma' ? 'Team Magma' : 'Team Aqua'}'s plan rolls on for now.`;
+    }
+    return kind === 'legend' ? `The battle with Rayquaza ended in a standstill, and it climbed back into the clouds.` : `The battle with ${l.name} ended in a draw, so ${challenger} will have to try again.`;
+  }
   if (kind !== 'gym') {
     if (winnerIdx === 0) {
       if (kind === 'elite') return `${challenger} defeated ${l.name} of the Elite Four and moved one step closer to the Champion.`;
@@ -1852,7 +2435,7 @@ function gymResultLine(trainers, winnerIdx, gym) {
   if (winnerIdx === 0) {
     return gym.challengerIsGuest
       ? `${challenger} beat Gym Leader ${l.name} at the ${l.city} Gym.`
-      : `${challenger} beat Gym Leader ${l.name} and earned the ${l.badge}. ${l.name} also entrusted ${challenger} with a ${ace} of their own, a partner for future Gym battles.`;
+      : `${challenger} beat Gym ${l.id === 'tate-liza' ? 'Leaders' : 'Leader'} ${l.name} and earned the ${l.badge}. ${l.name} also entrusted ${challenger} with a ${ace} of their own, a partner for future Gym battles.`;
   }
   if (winnerIdx === 1) return `Gym Leader ${l.name} defended the ${l.badge}; ${challenger} will have to train harder and come back.`;
   return `The Gym battle at the ${l.city} Gym ended in a draw, so the ${l.badge} stays with ${l.name} for now.`;
@@ -2056,15 +2639,14 @@ async function recordRocketWin(trainerName, region) {
   }
 }
 
-// The highest League title a record has earned in each region, for the gym menu header.
-function leagueTitles(record) {
+// The highest endgame title a record has earned in a region, for the gym menu header.
+function leagueTitle(record, regionId) {
   const w = (record && Array.isArray(record.league)) ? record.league : [];
-  const titles = [];
-  if (w.includes('oak')) titles.push('HALL OF FAME');
-  else if (w.includes('gary')) titles.push('CHAMPION');
-  if (w.includes('oak-johto')) titles.push('JOHTO HALL OF FAME');
-  else if (w.includes('ash')) titles.push('SILVER CHAMPION');
-  return titles;
+  if (regionId === 'kanto') return w.includes('oak') ? 'HALL OF FAME' : w.includes('gary') ? 'CHAMPION' : null;
+  if (regionId === 'johto') return w.includes('oak-johto') ? 'JOHTO HALL OF FAME' : w.includes('ash') ? 'SILVER CHAMPION' : null;
+  if (w.includes('rayquaza')) return 'SKY PILLAR CONQUEROR';
+  if (w.includes('maxie') && w.includes('archie')) return 'HOENN HERO';
+  return null;
 }
 
 async function fetchLeaderboard() {
@@ -2142,7 +2724,7 @@ function PokemonCard({ pokemon, onClick, interactive = true, selected = false })
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {pokemon.signatureOf && (
             <span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 600, letterSpacing: '0.08em', color: opponentColor(getLeader(pokemon.signatureOf)), border: `1px solid ${opponentColor(getLeader(pokemon.signatureOf))}`, borderRadius: 10, padding: '1px 7px' }}>
-              {['champion', 'professor', 'conference', 'rocket'].includes(opponentKind(getLeader(pokemon.signatureOf)))
+              {['champion', 'professor', 'conference', 'rocket', 'admin', 'boss'].includes(opponentKind(getLeader(pokemon.signatureOf)))
                 ? `${getLeader(pokemon.signatureOf).name.toUpperCase()}'S TEAM`
                 : `${getLeader(pokemon.signatureOf).name.toUpperCase()} EXCLUSIVE`}
             </span>
@@ -2150,8 +2732,10 @@ function PokemonCard({ pokemon, onClick, interactive = true, selected = false })
           {pokemon.aceOf && (
             <span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 600, letterSpacing: '0.08em', color: COLORS.ink, background: opponentColor(getLeader(pokemon.aceOf)), borderRadius: 10, padding: '2px 8px' }}>
               ★ {pokemon.earnedAce
-                ? (getLeader(pokemon.aceOf).badge ? `${getLeader(pokemon.aceOf).badge.toUpperCase()} ACE` : `${regionOf(getLeader(pokemon.aceOf)).name.toUpperCase()} HALL OF FAME PARTNER`)
-                : `${getLeader(pokemon.aceOf).name.toUpperCase()}'S ACE`}
+                ? (getLeader(pokemon.aceOf).badge ? `${getLeader(pokemon.aceOf).badge.toUpperCase()} ACE`
+                  : opponentKind(getLeader(pokemon.aceOf)) === 'boss' ? `LEGENDARY PARTNER · FROM ${getLeader(pokemon.aceOf).name.toUpperCase()}`
+                  : `${regionOf(getLeader(pokemon.aceOf)).name.toUpperCase()} HALL OF FAME PARTNER`)
+                : opponentKind(getLeader(pokemon.aceOf)) === 'legend' ? 'LEGENDARY · NO TRAINER' : `${getLeader(pokemon.aceOf).name.toUpperCase()}'S ACE`}
             </span>
           )}
           {pokemon.gymTrained > 0 && (
@@ -2511,14 +3095,15 @@ function BattlerPanel({ battler, align, aceIndices = [] }) {
   );
 }
 
-function SwitchPicker({ trainer, roster, onPick }) {
+// `only` limits the choices to those roster indices (the bench, in a doubles battle).
+function SwitchPicker({ trainer, roster, onPick, title = null, only = null }) {
   return (
     <div>
       <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, letterSpacing: '0.1em', marginBottom: 6, textAlign: 'center' }}>
-        {trainer.name.toUpperCase()}, SEND OUT YOUR NEXT POKÉMON
+        {title || `${trainer.name.toUpperCase()}, SEND OUT YOUR NEXT POKÉMON`}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {roster.map((m, i) => !m.fainted && (
+        {roster.map((m, i) => !m.fainted && (!only || only.includes(i)) && (
           <button key={i} onClick={() => onPick(i)} style={{
             background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '10px 12px',
             color: COLORS.paper, fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 15, cursor: 'pointer', textAlign: 'left',
@@ -2533,32 +3118,34 @@ function SwitchPicker({ trainer, roster, onPick }) {
   );
 }
 
-function MoveButton({ move, onClick, finishing }) {
+function MoveButton({ move, onClick, finishing, synergy = false }) {
   const data = MOVES[move];
   const isTransform = move === 'Transform';
   return (
     <button onClick={onClick} style={{
       background: finishing ? COLORS.jade : COLORS.panel,
-      border: `1px solid ${finishing ? COLORS.jadeBright : COLORS.hairline}`,
+      border: `1px solid ${synergy ? glowColor(TYPE_COLORS[data.type]) : finishing ? COLORS.jadeBright : COLORS.hairline}`,
+      boxShadow: synergy ? `0 0 10px ${hexA(glowColor(TYPE_COLORS[data.type]), 0.45)}` : 'none',
       borderRadius: 4, padding: '10px 8px', color: COLORS.paper, fontFamily: FONT_BODY,
       fontWeight: 600, fontSize: 13, cursor: 'pointer', textAlign: 'left',
     }}>
       {finishing && <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.1em', marginBottom: 3 }}>★ NEW MOVE</div>}
       <div>{move}</div>
       <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: finishing ? COLORS.paper : glowColor(TYPE_COLORS[data.type]), marginTop: 3 }}>
-        {isTransform ? 'Copies your opponent!' : `${data.type.toUpperCase()} · ${data.power}`}
+        {isTransform ? 'Copies your opponent!' : `${data.type.toUpperCase()} · ${data.power}`}{synergy && <SynergyTag type={data.type} />}
       </div>
     </button>
   );
 }
 
-function DefenseButton({ role, move, onClick, chance }) {
+function DefenseButton({ role, move, onClick, chance, synergy = false }) {
   const data = MOVES[move];
   const showChance = typeof chance === 'number';
   const chanceColor = showChance ? dodgeChanceColor(chance) : null;
   return (
     <button onClick={onClick} style={{
-      background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '9px 8px',
+      background: COLORS.panel, border: `1px solid ${synergy ? glowColor(TYPE_COLORS[data.type]) : COLORS.hairline}`, borderRadius: 4, padding: '9px 8px',
+      boxShadow: synergy ? `0 0 10px ${hexA(glowColor(TYPE_COLORS[data.type]), 0.45)}` : 'none',
       color: COLORS.paper, fontFamily: FONT_BODY, fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left',
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -2573,7 +3160,7 @@ function DefenseButton({ role, move, onClick, chance }) {
         )}
       </div>
       <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, marginTop: 2 }}>{move}</div>
-      <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[data.type]), marginTop: 2 }}>{data.type.toUpperCase()} · {data.power}</div>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[data.type]), marginTop: 2 }}>{data.type.toUpperCase()} · {data.power}{synergy && <SynergyTag type={data.type} />}</div>
       {showChance && (
         <div style={{ width: '100%', height: 4, background: COLORS.hairline, borderRadius: 2, marginTop: 5, overflow: 'hidden' }}>
           <div style={{ width: `${Math.round(chance * 100)}%`, height: '100%', background: chanceColor }} />
@@ -2991,6 +3578,107 @@ const BADGE_ART = {
   // Team Rocket: a crimson seal with Meowth's lucky coin and the twinkle they leave behind
   'rocket-kanto': ROCKET_ART,
   'rocket-johto': ROCKET_ART,
+  'rocket-hoenn': ROCKET_ART,
+
+  // ---- Hoenn (original designs) ----
+  // Stone: a cut gem with stacked strata
+  roxanne: {
+    light: '#F1E6D6', mid: '#B89A72', dark: '#5E4528', edge: '#3A2A16',
+    body: 'M30 6 H70 L94 34 L50 94 L6 34 Z',
+    emblem: c => (<>
+      <path d="M6 34 H94 M30 6 L38 34 L50 94 L62 34 L70 6" fill="none" stroke={c.light} strokeWidth="3" strokeLinejoin="round" opacity="0.75" />
+      <path d="M38 34 H62 L50 70 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+    </>),
+  },
+  // Knuckle: a rounded square with a breaking wave over a fist-knuckle ridge
+  brawly: {
+    light: '#FFE2D2', mid: '#D8724A', dark: '#7A3014', edge: '#4A1A08',
+    body: 'M22 8 H78 Q92 8 92 22 V78 Q92 92 78 92 H22 Q8 92 8 78 V22 Q8 8 22 8 Z',
+    emblem: c => (<>
+      <path d="M14 62 C24 40 46 30 62 40 C52 38 46 46 52 54 C60 64 78 58 86 48 C84 70 62 84 40 80 C28 78 18 72 14 62 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      {[24, 40, 56, 72].map(x => <rect key={x} x={x - 6} y="18" width="12" height="14" rx="5" fill={c.light} stroke={c.dark} strokeWidth="2" />)}
+    </>),
+  },
+  // Dynamo: a gear with a coil spark in the middle
+  wattson: {
+    light: '#FFF6C8', mid: '#E8C43A', dark: '#7A5E0A', edge: '#4A3806',
+    body: starPath(50, 50, 10, 46, 38, 0),
+    emblem: c => (<>
+      <circle cx="50" cy="50" r="22" fill="none" stroke={c.light} strokeWidth="5" />
+      <path d="M54 30 L40 52 L50 52 L44 72 L62 46 L52 46 L58 30 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+    </>),
+  },
+  // Heat: a shield of lava with a rising plume
+  flannery: {
+    light: '#FFDCC8', mid: '#E8603A', dark: '#8A2410', edge: '#551408',
+    body: 'M50 4 L90 18 V50 C90 72 72 88 50 96 C28 88 10 72 10 50 V18 Z',
+    emblem: c => (<>
+      <path d="M10 72 C26 64 38 74 50 66 C62 58 74 70 90 62 V100 H10 Z" fill={c.dark} opacity="0.55" />
+      <path d="M50 16 C62 30 70 40 64 56 C62 64 56 68 50 68 C44 68 36 64 36 54 C36 46 42 42 44 34 C47 40 49 43 52 44 C54 36 53 26 50 16 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+    </>),
+  },
+  // Balance: twin squares in perfect balance on a beam
+  norman: {
+    light: '#F4F0E6', mid: '#B0A890', dark: '#56503C', edge: '#363224',
+    body: 'M50 4 L96 50 L50 96 L4 50 Z',
+    emblem: c => (<>
+      <path d="M50 22 V70 M24 40 H76" stroke={c.light} strokeWidth="4.5" strokeLinecap="round" />
+      <rect x="16" y="44" width="16" height="16" rx="2" fill={c.light} stroke={c.dark} strokeWidth="2" />
+      <rect x="68" y="44" width="16" height="16" rx="2" fill={c.light} stroke={c.dark} strokeWidth="2" />
+      <path d="M40 76 H60 L50 64 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+    </>),
+  },
+  // Feather: a pair of swept wings
+  winona: {
+    light: '#E2F2FF', mid: '#6FB0E8', dark: '#22527A', edge: '#14344F',
+    body: 'M50 10 C66 10 96 20 96 44 C96 66 72 90 50 90 C28 90 4 66 4 44 C4 20 34 10 50 10 Z',
+    emblem: c => (<>
+      <path d="M50 62 C40 46 26 34 10 30 C18 44 22 56 34 64 C40 68 46 66 50 62 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M50 62 C60 46 74 34 90 30 C82 44 78 56 66 64 C60 68 54 66 50 62 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="50" cy="70" r="5" fill={c.light} stroke={c.dark} strokeWidth="2" />
+    </>),
+  },
+  // Mind: a sun and a moon sharing one circle
+  'tate-liza': {
+    light: '#FCE8FF', mid: '#C27ADB', dark: '#5E2A78', edge: '#3A1A4C',
+    body: CIRCLE_BODY,
+    emblem: c => (<>
+      <path d="M50 14 A36 36 0 0 1 50 86 Z" fill={c.dark} opacity="0.55" />
+      <circle cx="34" cy="50" r="12" fill="#F5C542" stroke={c.dark} strokeWidth="2" />
+      <path d="M72 36 A14 14 0 1 0 72 64 A10 10 0 1 1 72 36 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+    </>),
+  },
+  // Rain: a raindrop crowned with falling drops
+  juan: {
+    light: '#DDF6FF', mid: '#4FA8D8', dark: '#145078', edge: '#0A3250',
+    body: 'M50 4 C66 28 88 46 88 64 A38 32 0 0 1 12 64 C12 46 34 28 50 4 Z',
+    emblem: c => (<>
+      <path d="M50 30 C58 42 64 50 64 60 A14 14 0 0 1 36 60 C36 50 42 42 50 30 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      {[[28, 50], [72, 50], [40, 82], [60, 82]].map(([x, y], i) => <path key={i} d={`M${x} ${y - 7} C${x + 4} ${y - 1} ${x + 5} ${y + 2} ${x} ${y + 5} C${x - 5} ${y + 2} ${x - 4} ${y - 1} ${x} ${y - 7} Z`} fill={c.light} opacity="0.75" />)}
+    </>),
+  },
+  // Team Magma's admin and boss: a volcano; Team Aqua's: a wave; both in their team's color
+  tabitha: { light: '#FFD9D2', mid: '#D0503E', dark: '#6E1A10', edge: '#45100A', body: CIRCLE_BODY,
+    emblem: c => <path d="M16 78 L40 34 H60 L84 78 Z M44 34 L50 20 L56 34" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" /> },
+  maxie: { light: '#FFD2C8', mid: '#B3342A', dark: '#5E120A', edge: '#3A0A06', body: CREST_BODY,
+    emblem: c => (<>
+      <path d="M14 80 L40 36 H60 L86 80 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M44 36 C40 24 46 18 50 12 C54 18 60 24 56 36 Z" fill="#F5C542" stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+    </>) },
+  shelly: { light: '#D8E8FF', mid: '#3878C8', dark: '#123E78', edge: '#0A264A', body: CIRCLE_BODY,
+    emblem: c => <path d="M12 64 C26 40 50 36 62 50 C50 46 44 56 52 62 C62 70 80 62 88 52 C84 74 62 84 40 80 C26 78 16 72 12 64 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" /> },
+  archie: { light: '#D2E2FF', mid: '#24569E', dark: '#0A2A5A', edge: '#061A3A', body: CREST_BODY,
+    emblem: c => (<>
+      <path d="M12 70 C26 46 50 42 62 56 C50 52 44 62 52 68 C62 76 80 68 88 58 C84 80 62 88 40 86 C26 84 16 78 12 70 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M50 18 L50 46 M38 28 L50 18 L62 28" fill="none" stroke="#F5C542" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    </>) },
+  // Rayquaza at the Sky Pillar: a green crest with a coiling ribbon and a star
+  rayquaza: { light: '#DDF5E2', mid: '#3E9B5A', dark: '#12482A', edge: '#0A2E1A', body: CREST_BODY,
+    emblem: c => (<>
+      <path d="M22 76 C34 60 66 70 70 54 C74 40 44 44 40 32 C37 22 52 16 66 20" fill="none" stroke={c.light} strokeWidth="7" strokeLinecap="round" />
+      <path d="M22 76 C34 60 66 70 70 54 C74 40 44 44 40 32 C37 22 52 16 66 20" fill="none" stroke="#F5C542" strokeWidth="2" strokeLinecap="round" strokeDasharray="2 8" />
+      <path d={starPath(70, 20, 4, 9, 3, 0)} fill="#FFFFFF" />
+    </>) },
 };
 
 // Stable per-instance id for SVG gradients (several badges share a page, so ids must not collide).
@@ -3051,17 +3739,19 @@ function BadgeMedallion({ leader, earned, size = 30, pop = false }) {
 // ---- Scoreboard achievements ----
 // Each region's journey as one emblem. The ring has a segment per gym that fills in as badges are
 // won; the center climbs through the endgame: bronze for all eight badges, silver for the
-// second-to-last step (Elite Four cleared in Kanto, Silver Conference finalist in Johto), gold for
-// Champion, and gold with a star for the Hall of Fame. Both Halls of Fame fold into one Pokémon
-// Master crest.
+// second-to-last step (Elite Four cleared in Kanto, Silver Conference finalist in Johto, one boss
+// down in Hoenn), gold for Champion (both bosses in Hoenn), and gold with a star for the Hall of
+// Fame (Rayquaza in Hoenn). Every region's top step together folds into one Pokémon Master crest.
 const TIER_COLORS = [null, COLORS.jadeBright, '#C08A57', '#C9D1D9', '#D9B54A', '#D9B54A'];
 const TIER_LABELS = {
   kanto: [null, null, 'ALL 8 BADGES', 'ELITE FOUR', 'CHAMPION', 'HALL OF FAME'],
   johto: [null, null, 'ALL 8 BADGES', 'FINALIST', 'CHAMPION', 'HALL OF FAME'],
+  hoenn: [null, null, 'ALL 8 BADGES', 'ONE BOSS DOWN', 'HOENN HERO', 'SKY PILLAR'],
 };
 const TIER_DETAILS = {
   kanto: [null, null, 'all 8 badges', 'Elite Four cleared', 'Pokémon League Champion', 'Hall of Fame'],
   johto: [null, null, 'all 8 badges', 'Silver Conference finalist', 'Silver Conference champion', 'Johto Hall of Fame'],
+  hoenn: [null, null, 'all 8 badges', 'beat Maxie or Archie', 'beat both Maxie and Archie', 'conquered the Sky Pillar'],
 };
 function regionProgress(record, regionId) {
   const R = REGIONS[regionId];
@@ -3072,7 +3762,9 @@ function regionProgress(record, regionId) {
   let tier = n === 0 ? 0 : n < 8 ? 1 : 2;
   const steps = regionId === 'kanto'
     ? [ELITE_FOUR_IDS.every(id => w.includes(id)), w.includes('gary'), w.includes('oak')]
-    : [w.includes('gary-oak'), w.includes('ash'), w.includes('oak-johto')];
+    : regionId === 'johto'
+      ? [w.includes('gary-oak'), w.includes('ash'), w.includes('oak-johto')]
+      : [w.includes('maxie') || w.includes('archie'), w.includes('maxie') && w.includes('archie'), w.includes('rayquaza')];
   steps.forEach((done, i) => { if (done && n === 8) tier = Math.max(tier, 3 + i); });
   const label = tier === 1 ? `${n}/8 BADGES` : TIER_LABELS[regionId][tier];
   const detail = tier === 0 ? 'no badges yet' : tier === 1 ? `${n} of 8 badges` : TIER_DETAILS[regionId][tier];
@@ -3096,7 +3788,7 @@ function RegionEmblem({ progress, size = 22 }) {
       <circle cx="20" cy="20" r="10.5" fill={solid ? color : COLORS.panel} stroke={solid ? 'none' : COLORS.hairline} strokeWidth="1.5" />
       {tier === 5
         ? <path d={starPath(20, 20.5, 5, 7.5, 3.2)} fill={COLORS.ink} />
-        : <text x="20" y="24.2" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontWeight="700" fontSize="11.5" fill={solid ? COLORS.ink : COLORS.paper}>{region === 'kanto' ? 'K' : 'J'}</text>}
+        : <text x="20" y="24.2" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontWeight="700" fontSize="11.5" fill={solid ? COLORS.ink : COLORS.paper}>{REGIONS[region].name[0]}</text>}
     </svg>
   );
 }
@@ -3110,7 +3802,7 @@ function MasterEmblem({ size = 22 }) {
 }
 
 // One player's achievements for the scoreboard: a chip per region they've started, or the Pokémon
-// Master crest once both Halls of Fame are done. Gold-tier labels are drawn in gold.
+// Master crest once every region's top step is done. Gold-tier labels are drawn in gold.
 function AchievementChips({ record }) {
   const regions = REGION_IDS.map(id => regionProgress(record, id));
   const chip = (key, emblem, top, label, color, title) => (
@@ -3124,8 +3816,8 @@ function AchievementChips({ record }) {
   );
   if (regions.every(p => p.tier === 5)) {
     return (
-      <div role="img" aria-label="Pokémon Master: Hall of Fame in Kanto and Johto" style={{ display: 'flex' }}>
-        {chip('master', <MasterEmblem />, 'KANTO & JOHTO', 'POKÉMON MASTER', '#D9B54A', 'Pokémon Master: Hall of Fame in both Kanto and Johto')}
+      <div role="img" aria-label="Pokémon Master: Hall of Fame in Kanto and Johto, and Rayquaza in Hoenn" style={{ display: 'flex' }}>
+        {chip('master', <MasterEmblem />, 'KANTO · JOHTO · HOENN', 'POKÉMON MASTER', '#D9B54A', 'Pokémon Master: Hall of Fame in Kanto and Johto, and Rayquaza at the Sky Pillar in Hoenn')}
       </div>
     );
   }
@@ -3200,6 +3892,12 @@ const ARENA_THEMES = {
   harrison: { pattern: 'embers', base: '#24170F', strength: 0.3 }, 'gary-oak': { pattern: 'sparkle', base: '#1C1A2A', strength: 0.16 },
   ash: { pattern: 'speedlines', base: '#24120F', strength: 0.08 }, 'oak-johto': { pattern: 'rays', base: '#26221A', strength: 0.08 },
   'rocket-kanto': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 }, 'rocket-johto': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
+  roxanne: { pattern: 'strata', strength: 0.14 }, brawly: { pattern: 'waves', strength: 0.16 }, wattson: { pattern: 'hazard', strength: 0.07 },
+  flannery: { pattern: 'embers', strength: 0.3 }, norman: { pattern: 'grid', strength: 0.08 }, winona: { pattern: 'wind', strength: 0.16 },
+  'tate-liza': { pattern: 'ripples', base: '#1E1A26' }, juan: { pattern: 'waves', base: '#0F1C26', strength: 0.2 },
+  tabitha: { pattern: 'embers', base: '#26120F', strength: 0.26 }, maxie: { pattern: 'embers', base: '#2A0F0B', strength: 0.36 },
+  shelly: { pattern: 'waves', base: '#0F1626', strength: 0.18 }, archie: { pattern: 'waves', base: '#0B1530', strength: 0.26 },
+  rayquaza: { pattern: 'rays', base: '#0F2418', strength: 0.1 }, 'rocket-hoenn': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
 };
 function arenaLayers(leader) {
   const theme = ARENA_THEMES[leader.id] || { pattern: 'grid' };
@@ -3229,13 +3927,19 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
   const { p } = arenaLayers(leader);
   const kind = opponentKind(leader);
   const johto = regionOf(leader).id === 'johto';
-  const title = { gym: 'GYM LEADER', elite: 'ELITE FOUR', champion: 'CHAMPION', professor: 'POKÉMON PROFESSOR', rocket: 'AMBUSH!' }[kind]
+  const doubles = isDoublesOpponent(leader);
+  const title = { gym: leader.id === 'tate-liza' ? 'GYM LEADERS' : 'GYM LEADER', elite: 'ELITE FOUR', champion: 'CHAMPION', professor: 'POKÉMON PROFESSOR', rocket: 'AMBUSH!',
+    admin: leader.title && leader.title.toUpperCase(), boss: leader.title && leader.title.toUpperCase(), legend: 'LEGENDARY' }[kind]
     || (kind === 'conference' ? leader.round.toUpperCase() : '');
   const venue = kind === 'gym' ? `${leader.city} Gym` : kind === 'professor' ? (johto ? 'Bell Tower' : 'Pallet Town')
-    : kind === 'conference' ? 'Silver Conference' : kind === 'rocket' ? (leader.ambushAt ? `Road to ${leader.ambushAt.city}` : 'Out of nowhere') : 'Indigo Plateau';
+    : kind === 'conference' ? 'Silver Conference' : kind === 'rocket' ? (leader.ambushAt ? `Road to ${leader.ambushAt.city}` : 'Out of nowhere')
+    : leader.place || 'Indigo Plateau';
   const stake = kind === 'gym' ? `the ${leader.badge}` : kind === 'elite' ? 'the road to the Champion' : kind === 'champion' ? 'the Championship'
     : kind === 'conference' ? (leader.round === 'Final' ? 'the Silver Conference title' : `the ${leader.round.toLowerCase()}`)
-    : kind === 'rocket' ? 'your Pokémon' : 'the final battle';
+    : kind === 'rocket' ? 'your Pokémon' : kind === 'admin' ? `the trail to ${leader.team === 'magma' ? 'Maxie' : 'Archie'}`
+    : kind === 'boss' ? GYM_ACES[leader.id].name : kind === 'legend' ? 'the sky' : 'the final battle';
+  const leads = doubles ? rosters[1].slice(0, leader.solo ? 1 : 2).map(p => p.name.toUpperCase()).join(' & ') : rosters[1][0].name.toUpperCase();
+  const myLeads = doubles ? 2 : 1;
   return (
     <div role="dialog" aria-label={`${leader.name} versus ${trainers[0].name}`} style={{ position: 'fixed', inset: 0, zIndex: 60, background: COLORS.ink, overflowY: 'auto' }}>
       <div style={{ minHeight: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column' }}>
@@ -3253,7 +3957,7 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
             “{leader.taunt}”
           </div>
           <div style={{ position: 'relative', marginTop: 12, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', color: fg, opacity: 0.85 }}>
-            LEADS WITH {rosters[1][0].name.toUpperCase()}
+            {leader.solo ? `ALONE · TWO ATTACKS A TURN` : `LEADS WITH ${leads}`}{doubles ? ' · DOUBLE BATTLE' : ''}
           </div>
         </div>
 
@@ -3269,10 +3973,10 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
             {rosters[0].map((p, i) => (
               <span key={p.name} style={{
                 fontFamily: FONT_MONO, fontSize: 11, padding: '4px 10px', borderRadius: 20,
-                color: COLORS.paper, background: i === 0 ? hexA(COLORS.jade, 0.55) : 'rgba(255,255,255,0.04)',
-                border: `1px solid ${p.earnedAce ? '#D9B54A' : i === 0 ? COLORS.jadeBright : COLORS.hairline}`,
+                color: COLORS.paper, background: i < myLeads ? hexA(COLORS.jade, 0.55) : 'rgba(255,255,255,0.04)',
+                border: `1px solid ${p.earnedAce ? '#D9B54A' : i < myLeads ? COLORS.jadeBright : COLORS.hairline}`,
               }}>
-                {p.earnedAce ? '★ ' : ''}{p.name}{i === 0 ? ' · LEAD' : ''}
+                {p.earnedAce ? '★ ' : ''}{p.name}{i < myLeads ? ' · LEAD' : ''}
               </span>
             ))}
           </div>
@@ -3306,7 +4010,7 @@ function AceBanner({ leader, aceName, onDone }) {
         <div style={{ position: 'relative', transform: 'skewY(7deg)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
           <BadgeIcon id={leader.id} size={58} label={leader.badge || leader.name} />
           <div>
-            <div style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 600, letterSpacing: '0.2em', color: fg }}>{leader.name.toUpperCase()}'S ACE</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 600, letterSpacing: '0.2em', color: fg }}>{leader.solo ? 'THE LEGENDARY POKÉMON' : `${leader.name.toUpperCase()}'S ACE`}</div>
             <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 46, lineHeight: 1, color: fg }}>{aceName.toUpperCase()}</div>
           </div>
         </div>
@@ -3327,7 +4031,7 @@ function TeamPips({ snapshot, align, aceIndices = [] }) {
     <div aria-label={`${left} of ${snapshot.team.length} Pokémon left`} style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 6, justifyContent: align === 'right' ? 'flex-end' : 'flex-start' }}>
       {align === 'right' && count}
       {snapshot.team.map((m, i) => {
-        const active = i === snapshot.activeIndex && !m.fainted;
+        const active = (snapshot.activeIndices ? snapshot.activeIndices.includes(i) : i === snapshot.activeIndex) && !m.fainted;
         const ace = aceIndices.includes(i);
         const d = active ? 11 : 8;
         return (
@@ -3563,7 +4267,7 @@ function TitleScreen({ onStart, onStartCpu }) {
           }}
         >
           <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>VS COMPUTER</span>
-          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.jadeBright, letterSpacing: '0.12em' }}>GYM CHALLENGE · KANTO &amp; JOHTO</span>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.jadeBright, letterSpacing: '0.12em' }}>GYM CHALLENGE · KANTO, JOHTO &amp; HOENN</span>
         </button>
       </div>
 
@@ -3575,6 +4279,7 @@ function TitleScreen({ onStart, onStartCpu }) {
 function SetupScreen({ onStart, onBack }) {
   const [name1, setName1] = useState('');
   const [name2, setName2] = useState('');
+  const [doubles, setDoubles] = useState(false);
 
   return (
     <div className="min-screen" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, position: 'relative' }}>
@@ -3589,8 +4294,9 @@ function SetupScreen({ onStart, onBack }) {
       <div style={{ width: '100%', maxWidth: 340, display: 'flex', flexDirection: 'column', gap: 20 }}>
         <TrainerInput label="Trainer 1" value={name1} onChange={setName1} />
         <TrainerInput label="Trainer 2" value={name2} onChange={setName2} />
+        <ToggleOption label="2v2 doubles" desc={`Draft four each and battle two at a time. Same-type moves together make Synergy (×${SYNERGY_MULT})`} checked={doubles} onChange={setDoubles} />
         <button
-          onClick={() => onStart([name1, name2])}
+          onClick={() => onStart([name1, name2], doubles)}
           style={{
             marginTop: 8, background: COLORS.jade, color: COLORS.paper, border: 'none', borderRadius: 4,
             padding: '14px', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 18, letterSpacing: '0.05em', cursor: 'pointer',
@@ -3615,7 +4321,7 @@ function VsSetupScreen({ onContinue, onBack }) {
           GYM CHALLENGE
         </div>
         <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, marginTop: 10, letterSpacing: '0.12em' }}>
-          KANTO &amp; JOHTO · SIXTEEN BADGES
+          KANTO, JOHTO &amp; HOENN · 24 BADGES
         </div>
       </div>
       <div style={{ width: '100%', maxWidth: 340, display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -3635,6 +4341,20 @@ function VsSetupScreen({ onContinue, onBack }) {
       </div>
     </div>
   );
+}
+
+// What the opponent brings, for the team screen: how many, from where, and the battle format.
+function opponentTeamText(o) {
+  const kind = opponentKind(o), n = gymTeamSize(o), sigs = gymSignatures(o.id).length;
+  const doublesNote = isDoublesOpponent(o) ? ' Double battle: two on the field per side.' : '';
+  if (kind === 'rocket') return `Team Rocket fields five against your six: two they swiped from the pool, Jessie's and James's own Pokémon, and Meowth.${doublesNote}`;
+  if (kind === 'legend') return `Rayquaza fights alone: one Pokémon with ${GYM_ACES[o.id].stats.hp} HP against your six, and it attacks twice every turn. Two of yours are on the field at a time. Everyone drafts fully evolved Pokémon here.`;
+  const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+  const poss = kind === 'gym' ? 'their' : o.poss;
+  const own = kind === 'gym' ? (sigs === 1 ? 'gym exclusive' : 'gym exclusives') : `of ${o.poss} own`;
+  const body = sigs === 0 ? `two drafted, plus ${poss} ace` : `two drafted, ${words[sigs]} ${own}, and ${poss} ace`;
+  const verb = o.id === 'tate-liza' ? 'field' : 'fields';
+  return `${o.name} ${verb} ${n === 6 ? 'a full six' : `${words[n]} Pokémon`} against your six: ${body}.${kind === 'gym' ? '' : ' Everyone drafts fully evolved Pokémon here.'}${doublesNote}`;
 }
 
 // The gym menu: badge case, the eight gyms (opening one at a time for a named trainer), then the
@@ -3721,19 +4441,69 @@ function SilverBracket({ challengerName, league }) {
   );
 }
 
+// Hoenn's endgame as a map: Team Magma's track and Team Aqua's track side by side, each admin then
+// boss, converging on the Sky Pillar. Steps you've beaten are ticked; the next ones glow.
+function HoennPath({ league }) {
+  const step = (o, open) => {
+    const done = league.includes(o.id);
+    return (
+      <div key={o.id} style={{
+        boxSizing: 'border-box', borderRadius: 4, padding: '4px 6px', minWidth: 0, textAlign: 'center',
+        background: !done && open ? hexA(o.color, 0.22) : COLORS.panel,
+        border: `1px solid ${done || open ? o.color : COLORS.hairline}`, opacity: done || open ? 1 : 0.55,
+      }}>
+        <div style={{ fontFamily: FONT_BODY, fontSize: 11, fontWeight: 600, color: COLORS.paper, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {o.name}{done && <span style={{ fontFamily: FONT_MONO, fontSize: 8, color: COLORS.jadeBright }}> ✓</span>}
+        </div>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 7.5, letterSpacing: '0.08em', color: COLORS.ash }}>
+          {o.kind === 'boss' ? GYM_ACES[o.id].name.toUpperCase() : o.kind === 'admin' ? 'ADMIN' : 'NO TRAINER'}
+        </div>
+      </div>
+    );
+  };
+  const track = (team, label, color) => {
+    const [admin, boss] = HOENN_PATH.filter(o => o.team === team);
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.12em', color, textAlign: 'center' }}>{label}</div>
+        {step(admin, true)}
+        <div style={{ textAlign: 'center', fontSize: 9, color: COLORS.ash, lineHeight: 1 }}>↓</div>
+        {step(boss, league.includes(admin.id))}
+      </div>
+    );
+  };
+  const ray = HOENN_PATH.find(o => o.kind === 'legend');
+  const bothBosses = league.includes('maxie') && league.includes('archie');
+  return (
+    <div style={{ background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '10px 8px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+        {track('magma', 'TEAM MAGMA', '#E2705E')}
+        {track('aqua', 'TEAM AQUA', '#6FA3E6')}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', margin: '2px 0', color: COLORS.ash, fontSize: 9, lineHeight: 1, textAlign: 'center' }}>
+        <span>↘</span><span>↙</span>
+      </div>
+      <div style={{ width: '55%', margin: '0 auto' }}>{step(ray, bothBosses)}</div>
+      <div style={{ marginTop: 8, textAlign: 'center', fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', color: league.includes('rayquaza') ? '#D9B54A' : COLORS.ash }}>
+        {league.includes('rayquaza') ? '★ THE SKY IS CALM ★' : 'SKY PILLAR · BEAT BOTH BOSSES TO CLIMB IT'}
+      </div>
+    </div>
+  );
+}
+
 function RegionTabs({ region, onRegion, counts, progress }) {
   return (
-    <div role="tablist" aria-label="Region" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 14 }}>
+    <div role="tablist" aria-label="Region" style={{ display: 'grid', gridTemplateColumns: `repeat(${REGION_IDS.length}, minmax(0, 1fr))`, gap: 6, marginTop: 14 }}>
       {REGION_IDS.map(id => {
         const active = id === region;
         return (
           <button key={id} role="tab" aria-selected={active} onClick={() => onRegion(id)} style={{
             background: active ? '#33413C' : COLORS.panel, color: active ? COLORS.paper : COLORS.ash,
             border: `${active ? 2 : 1}px solid ${active ? COLORS.jadeBright : COLORS.hairline}`, borderRadius: 4,
-            padding: active ? '7px 8px' : '8px 9px', cursor: 'pointer', display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8,
+            padding: active ? '7px 4px' : '8px 5px', cursor: 'pointer', display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 5, minWidth: 0,
           }}>
-            {progress && <span style={{ alignSelf: 'center' }}><RegionEmblem progress={progress[id]} size={20} /></span>}
-            <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 17, letterSpacing: '0.04em' }}>{REGIONS[id].name.toUpperCase()}</span>
+            {progress && <span style={{ alignSelf: 'center' }}><RegionEmblem progress={progress[id]} size={18} /></span>}
+            <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 16, letterSpacing: '0.03em' }}>{REGIONS[id].name.toUpperCase()}</span>
             {counts && <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: active ? COLORS.jadeBright : COLORS.ash }}>{counts[id]}/8</span>}
           </button>
         );
@@ -3786,20 +4556,24 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
     else if (chosen.length < maxAces) setAceIds([...chosen, id]);
   };
   const counts = Object.fromEntries(REGION_IDS.map(id => [id, REGIONS[id].gyms.filter(l => earned.includes(l.id)).length]));
-  const titles = leagueTitles({ league }).filter(t => (region === 'johto') === /JOHTO|SILVER/.test(t));
+  const title = leagueTitle({ league }, region);
   const leagueRowInfo = (o) => {
     if (o.kind === 'elite') return { label: `E${ELITE_FOUR_IDS.indexOf(o.id) + 1}`, tag: o.type.toUpperCase(), sub: 'Elite Four · Indigo Plateau' };
     if (o.kind === 'champion') return { label: '★', tag: 'CHAMPION', sub: 'Pokémon League Champion · Indigo Plateau' };
     if (o.kind === 'conference') return { label: { Quarterfinal: 'QF', Semifinal: 'SF', Final: 'F' }[o.round], tag: o.round.toUpperCase(), sub: SILVER_PATHS[o.id] };
+    if (o.kind === 'admin') return { label: o.team === 'magma' ? 'M1' : 'A1', tag: o.team === 'magma' ? 'MAGMA ADMIN' : 'AQUA ADMIN', sub: `${o.title} · ${o.place}` };
+    if (o.kind === 'boss') return { label: o.team === 'magma' ? 'M2' : 'A2', tag: `${GYM_ACES[o.id].name.toUpperCase()}`, sub: `${o.title} · ${o.place}` };
+    if (o.kind === 'legend') return { label: '✦', tag: 'FINAL BATTLE', sub: 'Six against one · Sky Pillar' };
     if (region === 'johto') return { label: '✦', tag: 'FINAL BATTLE', sub: 'Bell Tower · Ecruteak City' };
     return { label: '✦', tag: 'FINAL BATTLE', sub: 'Professor Oak’s Lab · Pallet Town' };
   };
-  const partner = GYM_ACES[R.partnerFrom];
-  const otherRegion = REGIONS[regionOf(getLeader(R.partnerFrom)).id].name;
-  const aceLabel = (id) => (id === R.partnerFrom ? `${GYM_ACES[id].name} ✦` : GYM_ACES[id].name);
+  const partner = R.partnerFrom ? GYM_ACES[R.partnerFrom] : null;
+  const otherRegion = R.partnerFrom ? REGIONS[regionOf(getLeader(R.partnerFrom)).id].name : null;
+  const special = (id) => id === R.partnerFrom || (R.leagueAces || []).includes(id);
+  const aceLabel = (id) => (special(id) ? `${GYM_ACES[id].name} ✦` : GYM_ACES[id].name);
   const aceNote = chosen.length > 0
     ? `${chosen.map(id => GYM_ACES[id].name).join(', ')} ${chosen.length === 1 ? 'takes one' : `take ${chosen.length}`} of your six slots, so you'll draft ${GYM_CHALLENGER_TEAM_SIZE - chosen.length}.`
-    : maxAces > 1 ? 'Professor Oak lets you bring up to three of your aces. Each one takes one of your six slots.'
+    : maxAces > 1 ? `${opponentKind(leader) === 'legend' ? 'At the Sky Pillar you' : 'Professor Oak lets you'} bring up to three of your aces. Each one takes one of your six slots.`
     : (isGym(leader) && earned.includes(activeId)) ? `${leader.name}'s own ace can't be brought to ${leader.name}'s gym.`
     : 'Bringing an ace means drafting five instead of six.';
 
@@ -3810,7 +4584,7 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
       </button>
       <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 30, color: COLORS.paper, lineHeight: 1 }}>GYM CHALLENGE</div>
       <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: isGuest ? COLORS.hpMid : COLORS.jadeBright, letterSpacing: '0.1em', marginTop: 6 }}>
-        {isGuest ? 'GUEST · PRACTICE MODE · NOTHING IS SAVED' : `${challenger.name.toUpperCase()} · ${ready ? counts[region] : '–'}/8 ${R.name.toUpperCase()} BADGES${titles.length ? ` · ${titles[0]}` : ''}`}
+        {isGuest ? 'GUEST · PRACTICE MODE · NOTHING IS SAVED' : `${challenger.name.toUpperCase()} · ${ready ? counts[region] : '–'}/8 ${R.name.toUpperCase()} BADGES${title ? ` · ${title}` : ''}`}
       </div>
       <RegionTabs region={region} onRegion={(id) => { setSelectedId(null); setAceIds([]); onRegion(id); }} counts={ready && !isGuest ? counts : null}
         progress={ready && !isGuest ? Object.fromEntries(REGION_IDS.map(id => [id, regionProgress({ badges: earned, league }, id)])) : null} />
@@ -3848,11 +4622,18 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
             ★ {R.leagueName} ★
           </div>
           <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash, textAlign: 'center', margin: '-2px 0 8px' }}>
-            {region === 'johto' ? 'The Victory Tournament. Drafts use fully evolved Pokémon.' : 'League drafts use fully evolved Pokémon.'}
+            {region === 'johto' ? 'The Victory Tournament. Drafts use fully evolved Pokémon.'
+              : region === 'hoenn' ? 'Take on Magma and Aqua in either order. Drafts use fully evolved Pokémon.'
+              : 'League drafts use fully evolved Pokémon.'}
           </div>
           {region === 'johto' && (
             <div style={{ marginBottom: 8 }}>
               <SilverBracket challengerName={challenger.name} league={league} />
+            </div>
+          )}
+          {region === 'hoenn' && (
+            <div style={{ marginBottom: 8 }}>
+              <HoennPath league={league} />
             </div>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -3872,7 +4653,7 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
           “{leader.taunt}” <span style={{ fontStyle: 'normal', color: COLORS.ash }}>— {leader.name}</span>
         </div>
         <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, marginTop: 8, letterSpacing: '0.05em' }}>
-          ACE: {GYM_ACES[leader.id].name.toUpperCase()} · FIELDS {gymTeamSize(leader) === 6 ? 'SIX' : 'THREE'} POKÉMON{leader.trainedPct > 0 ? ` · ${trainingTag(leader)} +${leader.trainedPct}%` : ''}
+          {leader.solo ? 'ONE POKÉMON · ACTS TWICE A TURN · DOUBLE BATTLE' : `ACE: ${GYM_ACES[leader.id].name.toUpperCase()} · FIELDS ${['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'][gymTeamSize(leader)]} POKÉMON${isDoublesOpponent(leader) ? ' · 2V2' : ''}`}{leader.trainedPct > 0 ? ` · ${trainingTag(leader)} +${leader.trainedPct}%` : ''}
         </div>
       </div>
 
@@ -3883,7 +4664,7 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
           </div>
           {aceChoices.length === 0 ? (
             <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash, lineHeight: 1.5 }}>
-              Beat a Gym Leader to earn their badge and their ace. You can bring one ace into any {R.name} battle. Win {otherRegion}'s Hall of Fame and {partner.name} joins your {R.name} aces too.
+              Beat a Gym Leader to earn their badge and their ace. You can bring one ace into any {R.name} battle. {partner ? `Win ${otherRegion}'s Hall of Fame and ${partner.name} joins your ${R.name} aces too.` : 'Beat Maxie or Archie and their legendary joins your Hoenn aces too.'}
             </div>
           ) : (
             <>
@@ -3895,8 +4676,11 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
                 ))}
               </div>
               <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 8, lineHeight: 1.45 }}>{aceNote}</div>
-              {aceChoices.includes(R.partnerFrom) && (
+              {partner && aceChoices.includes(R.partnerFrom) && (
                 <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 4, lineHeight: 1.45 }}>✦ {partner.name} is your partner from {otherRegion}'s Hall of Fame.</div>
+              )}
+              {aceChoices.some(id => (R.leagueAces || []).includes(id)) && (
+                <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 4, lineHeight: 1.45 }}>✦ Legendary partners earned from {R.leagueAces.filter(id => aceChoices.includes(id)).map(id => getLeader(id).name).join(' and ')}.</div>
               )}
             </>
           )}
@@ -4014,16 +4798,37 @@ function DraftScreen({ trainers, pool, rosters, pickOrder, pickIndex, onPick, on
   );
 }
 
-function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLabel = 'NEW DRAFT' }) {
+function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLabel = 'NEW DRAFT', doubles = false }) {
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [quickBattle, setQuickBattle] = useState(false);
   const [musicOn, setMusicOn] = useState(BattleMusic.isEnabled());
+  // Two-player only: each trainer picks who leads (or, in 2v2, the opening pair) by tapping. The
+  // rest follow in draft order. Tapping a lead frees its spot; tapping another fills it, or, with
+  // every spot taken, replaces the earliest pick.
+  const leadCount = doubles ? 2 : 1;
+  const [leads, setLeads] = useState(() => rosters.map(r => r.slice(0, leadCount).map((_, i) => i)));
+  const tapLead = (t, i) => setLeads(prev => prev.map((l, k) => {
+    if (k !== t) return l;
+    if (l.includes(i)) return l.filter(x => x !== i);
+    return l.length < leadCount ? [...l, i] : [...l.slice(1), i];
+  }));
+  const orderedRosters = () => rosters.map((r, t) => {
+    const picked = [...leads[t]].sort((a, b) => a - b);
+    const filled = [...picked, ...r.map((_, i) => i).filter(i => !picked.includes(i))].slice(0, leadCount);
+    const front = filled.sort((a, b) => a - b);
+    return [...front.map(i => r[i]), ...r.filter((_, i) => !front.includes(i))];
+  });
   return (
     <div className="min-screen" style={{ padding: '32px 16px 60px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <button onClick={onReset} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: 0, marginBottom: 20 }}>
         &larr; {backLabel}
       </button>
-      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 30, color: COLORS.paper, marginBottom: gym ? 16 : 28 }}>{gym ? ({ elite: 'ELITE FOUR', champion: 'CHAMPIONSHIP', professor: 'FINAL BATTLE', rocket: 'TEAM ROCKET!' }[opponentKind(gym)] || (opponentKind(gym) === 'conference' ? gym.round.toUpperCase() : 'GYM BATTLE')) : 'TEAMS SET'}</div>
+      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 30, color: COLORS.paper, marginBottom: gym ? 16 : 8 }}>{gym ? ({ elite: 'ELITE FOUR', champion: 'CHAMPIONSHIP', professor: 'FINAL BATTLE', rocket: 'TEAM ROCKET!', admin: gym.team === 'magma' ? 'TEAM MAGMA!' : 'TEAM AQUA!', boss: 'SHOWDOWN', legend: 'THE SKY PILLAR' }[opponentKind(gym)] || (opponentKind(gym) === 'conference' ? gym.round.toUpperCase() : 'GYM BATTLE')) : 'TEAMS SET'}</div>
+      {!gym && (
+        <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash, textAlign: 'center', maxWidth: 340, lineHeight: 1.45, marginBottom: 24 }}>
+          {doubles ? 'Double battle: two on the field at a time. Tap two Pokémon to choose your opening pair.' : 'Tap a Pokémon to choose who leads.'} The rest follow in draft order.
+        </div>
+      )}
       {gym && (
         <div style={{ width: '100%', maxWidth: 460, marginBottom: 28, background: COLORS.panel, border: `1px solid ${opponentColor(gym)}`, borderRadius: 4, padding: '14px 16px', boxSizing: 'border-box' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
@@ -4035,13 +4840,7 @@ function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLa
           </div>
           <div style={{ fontFamily: FONT_BODY, fontSize: 14, fontStyle: 'italic', color: COLORS.paper, lineHeight: 1.5 }}>“{gym.taunt}”</div>
           <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, marginTop: 10, lineHeight: 1.4 }}>
-            {opponentKind(gym) === 'rocket'
-              ? `Team Rocket fields five against your six: two they swiped from the pool, Jessie's and James's own Pokémon, and Meowth.`
-              : gymTeamSize(gym) === 3
-              ? `${gym.name} fields three Pokémon against your six: two drafted, plus their ace.`
-              : opponentKind(gym) === 'gym'
-                ? `${gym.name} fields a full six against your six: two drafted, three gym exclusives, and their ace.`
-                : `${gym.name} fields a full six against your six: two drafted, three of ${gym.poss} own, and ${gym.poss} ace. Everyone drafts fully evolved Pokémon here.`}
+            {opponentTeamText(gym)}
           </div>
           {gym.trainedPct > 0 && (
             <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.hpMid, marginTop: 10, lineHeight: 1.4 }}>
@@ -4063,7 +4862,18 @@ function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLa
               <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright }}>{t.style.name.toUpperCase()}</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {rosters[i].map(p => <PokemonCard key={p.name} pokemon={p} interactive={false} />)}
+              {rosters[i].map((p, k) => (gym
+                ? <PokemonCard key={p.name} pokemon={p} interactive={false} />
+                : (
+                  <div key={p.name} style={{ position: 'relative' }}>
+                    <PokemonCard pokemon={p} selected={leads[i].includes(k)} onClick={() => tapLead(i, k)} />
+                    {leads[i].includes(k) && (
+                      <span style={{ position: 'absolute', top: 46, right: 12, fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, letterSpacing: '0.1em', color: COLORS.ink, background: COLORS.jadeBright, borderRadius: 10, padding: '2px 8px', pointerEvents: 'none' }}>
+                        {doubles ? 'OPENING PAIR' : 'LEAD'}
+                      </span>
+                    )}
+                  </div>
+                )))}
             </div>
           </div>
         ))}
@@ -4079,14 +4889,14 @@ function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLa
       </div>
 
       <button
-        onClick={() => { BattleMusic.unlock(); onBattle(audioEnabled, gym ? false : quickBattle); }}
+        onClick={() => { BattleMusic.unlock(); onBattle(audioEnabled, gym ? false : quickBattle, gym ? null : orderedRosters()); }}
         style={{
           marginTop: 24, background: COLORS.jade, color: COLORS.paper, border: 'none', borderRadius: 4,
           padding: '14px 32px', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 18, letterSpacing: '0.05em',
           cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10,
         }}
       >
-        <Swords size={18} /> {gym ? ({ gym: 'BEGIN GYM BATTLE', rocket: 'FIGHT TEAM ROCKET', conference: 'BEGIN CONFERENCE BATTLE' }[opponentKind(gym)] || 'BEGIN LEAGUE BATTLE') : 'BEGIN BATTLE'}
+        <Swords size={18} /> {gym ? ({ gym: 'BEGIN GYM BATTLE', rocket: 'FIGHT TEAM ROCKET', conference: 'BEGIN CONFERENCE BATTLE', admin: `STOP ${gym.name.toUpperCase()}`, boss: `STOP ${gym.name.toUpperCase()}`, legend: 'FACE RAYQUAZA' }[opponentKind(gym)] || 'BEGIN LEAGUE BATTLE') : 'BEGIN BATTLE'}
       </button>
     </div>
   );
@@ -4100,13 +4910,29 @@ function leagueResultText(l, result) {
   const final = kind === 'conference' && l.round === 'Final';
   if (!result.won) {
     const title = kind === 'champion' ? `${l.name.toUpperCase()} KEEPS THE TITLE`
-      : kind === 'conference' ? `${l.name.toUpperCase()} WINS THE ${l.round.toUpperCase()}` : `${l.name.toUpperCase()} WINS THIS ONE`;
-    return { title, body: 'Rework your draft and try again. League losses never count against your scoreboard record.', earned: false };
+      : kind === 'conference' ? `${l.name.toUpperCase()} WINS THE ${l.round.toUpperCase()}`
+      : kind === 'legend' ? 'RAYQUAZA STILL RULES THE SKY' : `${l.name.toUpperCase()} WINS THIS ONE`;
+    return { title, body: `Rework your draft and try again. ${regionOf(l).id === 'hoenn' ? 'Losses here' : 'League losses'} never count against your scoreboard record.`, earned: false };
   }
   const winTitle = kind === 'professor' ? (johto ? 'JOHTO HALL OF FAME!' : 'HALL OF FAME!')
-    : kind === 'champion' ? 'YOU ARE THE CHAMPION!' : final ? 'SILVER CONFERENCE CHAMPION!' : `${l.name.toUpperCase()} DEFEATED!`;
+    : kind === 'champion' ? 'YOU ARE THE CHAMPION!' : final ? 'SILVER CONFERENCE CHAMPION!'
+    : kind === 'legend' ? 'THE SKY IS CALM!' : kind === 'boss' ? `${GYM_ACES[l.id].name.toUpperCase()} JOINS YOU!` : `${l.name.toUpperCase()} DEFEATED!`;
   if (result.saving) return { title: winTitle, body: 'Saving your progress…', earned: true };
   const again = result.newWin === false && result.ok;
+  if (kind === 'admin') {
+    const boss = HOENN_PATH.find(o => o.kind === 'boss' && o.team === l.team);
+    return { title: winTitle, body: `${again ? `You've beaten ${l.name} before. ` : ''}${boss.name} is waiting in the ${boss.place} with ${GYM_ACES[boss.id].name}.`, earned: true };
+  }
+  if (kind === 'boss') {
+    const other = HOENN_PATH.find(o => o.kind === 'boss' && o.team !== l.team);
+    const nextUp = result.league && result.league.includes(other.id)
+      ? 'Both teams are beaten. Rayquaza is waiting at the top of the Sky Pillar.'
+      : `Now stop ${other.team === 'magma' ? 'Team Magma' : 'Team Aqua'} too, and the Sky Pillar opens.`;
+    return { title: winTitle, body: again ? `You've beaten ${l.name} before, and ${GYM_ACES[l.id].name} is still yours. ${nextUp}` : `${l.name} gives up, and ${GYM_ACES[l.id].name} chooses you as its partner. Bring it into any Hoenn battle. ${nextUp}`, earned: true };
+  }
+  if (kind === 'legend') {
+    return { title: winTitle, body: again ? 'You calmed Rayquaza once again. Hoenn is safe.' : 'Rayquaza acknowledges you, and peace returns to Hoenn. You have conquered the Sky Pillar!', earned: true };
+  }
   if (kind === 'elite') {
     const i = ELITE_FOUR_IDS.indexOf(l.id);
     const nextUp = i < ELITE_FOUR_IDS.length - 1 ? `Next up: Elite Four ${getLeader(ELITE_FOUR_IDS[i + 1]).name}.` : 'All four of the Elite Four are down. The Champion is waiting.';
@@ -4449,6 +5275,117 @@ const MUSIC_SONGS = {
       'C6:4 Eb6:4 Ab6:4 G6:2 Eb6:2', 'D6:4 F6:4 Bb6:4 Ab6:2 F6:2', 'G6:4 F6:2 D6:2 B5:4 D6:4', 'G6:2 F6:2 D6:2 B5:2 G5:2 B5:2 D6:2 F6:2',
     ],
   },
+  // ----- Hoenn: one theme per gym, a villain theme for Magma and Aqua, and the Sky Pillar finale -----
+  // Roxanne, Rock: "Rustboro Lesson" -- steady and studious, stomping drums and power chords, D minor.
+  roxanne: {
+    title: 'Rustboro Lesson', bpm: 152, drums: 'stomp', bass: 'stomp', harm: 'power',
+    chords: ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'F', 'C', 'A', 'Bb', 'C', 'Dm', 'Am', 'Bb', 'C', 'Dm', 'A'],
+    melody: [
+      'D5:4 A4:2 D5:2 F5:4 E5:4', 'D5:2 F5:2 A5:4 G5:2 F5:2 D5:4', 'D5:2 F5:2 Bb5:4 A5:2 F5:2 D5:4', 'E5:4 G5:2 E5:2 C5:8',
+      'A5:4 F5:2 A5:2 D6:4 C6:4', 'A5:2 C6:2 F6:4 E6:2 C6:2 A5:4', 'G5:2 E5:2 C5:2 E5:2 G5:4 C6:4', 'C#6:6 B5:2 A5:4 E5:4',
+      'F5:2 Bb5:2 D6:4 C6:2 Bb5:2 F5:4', 'G5:2 C6:2 E6:4 D6:2 C6:2 G5:4', 'F6:4 E6:2 D6:2 A5:4 D6:4', 'E6:4 C6:2 A5:2 E5:4 A5:4',
+      'D6:2 F6:2 D6:2 Bb5:2 F5:4 Bb5:4', 'E6:2 G6:2 E6:2 C6:2 G5:4 C6:4', 'D6:4 A5:2 F5:2 D5:4 F5:4', 'E5:2 A5:2 C#6:2 E6:2 A5:8',
+    ],
+  },
+  // Brawly, Fighting: "Big Wave Brawl" -- surf-rock drive with a punchy lead, E major.
+  brawly: {
+    title: 'Big Wave Brawl', bpm: 184, drums: 'drive', bass: 'roll', harm: 'stab', lead: { duty: 0.25, gate: 0.7, vib: 0.006 },
+    chords: ['E', 'E', 'A', 'B', 'E', 'C#m', 'A', 'B', 'A', 'B', 'G#m', 'C#m', 'A', 'B', 'E', 'B'],
+    melody: [
+      'E5:2 G#5:2 B5:4 G#5:2 E5:2 B4:4', 'E5:1 F#5:1 G#5:2 B5:2 E6:6 D#6:2 B5:2', 'C#6:4 B5:2 A5:2 E5:4 A5:4', 'B5:2 A5:2 F#5:2 D#5:2 F#5:4 B5:4',
+      'G#5:2 B5:2 E6:4 D#6:2 B5:2 G#5:4', 'E5:2 G#5:2 C#6:4 B5:2 G#5:2 E5:4', 'A5:3 B5:1 C#6:4 E6:4 C#6:4', 'D#6:6 C#6:2 B5:4 F#5:4',
+      'E6:2 C#6:2 A5:2 C#6:2 E6:4 A6:4', 'F#6:2 D#6:2 B5:2 D#6:2 F#6:4 B6:4', 'G#6:4 F#6:2 D#6:2 B5:4 G#5:4', 'C#6:4 E6:4 G#6:4 E6:4',
+      'A6:2 G#6:2 E6:2 C#6:2 A5:4 C#6:4', 'B5:2 C#6:2 D#6:2 F#6:2 B6:8', 'G#6:4 E6:2 B5:2 G#5:4 B5:4', 'F#5:1 G#5:1 A5:1 B5:1 D#6:4 F#6:4 .:4',
+    ],
+  },
+  // Wattson, Electric: "Power Surge" -- crackling staccato, pumping bass, quick arpeggios, A major.
+  wattson: {
+    title: 'Power Surge', bpm: 192, drums: 'rock', bass: 'pump', harm: 'fastarp', lead: { duty: 0.125, gate: 0.6, vib: 0.004 },
+    chords: ['A', 'E', 'F#m', 'D', 'A', 'E', 'D', 'E', 'F#m', 'D', 'A', 'E', 'D', 'E', 'A', 'E'],
+    melody: [
+      'A5:1 .:1 A5:1 .:1 C#6:2 E6:2 A6:4 E6:4', 'G#5:1 .:1 G#5:1 .:1 B5:2 E6:2 G#6:4 E6:4', 'F#5:2 A5:2 C#6:2 F#6:2 E6:2 C#6:2 A5:4', 'D6:2 C#6:2 A5:2 F#5:2 A5:4 D6:4',
+      'E6:1 D6:1 C#6:1 B5:1 A5:4 C#6:4 E6:4', 'B5:1 A5:1 G#5:1 F#5:1 E5:4 G#5:4 B5:4', 'A5:2 D6:2 F#6:4 E6:2 D6:2 A5:4', 'B5:2 E6:2 G#6:2 B6:2 G#6:4 E6:4',
+      'C#6:2 .:2 C#6:2 A5:2 F#5:4 A5:4', 'D6:2 .:2 D6:2 A5:2 F#5:4 D6:4', 'E6:2 C#6:2 A5:2 C#6:2 E6:2 A6:2 E6:4', 'G#6:6 F#6:2 E6:4 B5:4',
+      'F#6:2 E6:2 D6:2 A5:2 F#5:2 A5:2 D6:4', 'E6:2 D6:2 B5:2 G#5:2 E5:2 G#5:2 B5:4', 'A5:2 C#6:2 E6:2 G#6:2 A6:8', 'G#6:1 .:1 E6:1 .:1 B5:1 .:1 G#5:1 .:1 E5:4 .:4',
+    ],
+  },
+  // Flannery, Fire: "Lavaridge Blaze" -- hot-headed and driving, galloping drums, G minor.
+  flannery: {
+    title: 'Lavaridge Blaze', bpm: 176, drums: 'fire', bass: 'drive', harm: 'power',
+    chords: ['Gm', 'Gm', 'Eb', 'F', 'Gm', 'Gm', 'Cm', 'D', 'Eb', 'F', 'Gm', 'Gm', 'Cm', 'D', 'Gm', 'D'],
+    melody: [
+      'G5:2 Bb5:2 D6:4 C6:2 Bb5:2 G5:4', 'A5:2 Bb5:2 C6:2 D6:2 G6:8', 'G6:4 F6:2 Eb6:2 Bb5:4 G5:4', 'A5:2 C6:2 F6:4 Eb6:2 C6:2 A5:4',
+      'D6:1 Eb6:1 D6:1 C6:1 Bb5:4 G5:4 D5:4', 'G5:2 A5:2 Bb5:2 C6:2 D6:4 Bb5:4', 'Eb6:4 D6:2 C6:2 G5:4 C6:4', 'F#5:2 A5:2 D6:4 C6:2 A5:2 F#5:4',
+      'Bb5:2 Eb6:2 G6:4 F6:2 Eb6:2 Bb5:4', 'C6:2 F6:2 A6:4 G6:2 F6:2 C6:4', 'Bb6:4 A6:2 G6:2 D6:4 Bb5:4', 'G6:3 F6:1 D6:4 Bb5:4 G5:4',
+      'C6:2 Eb6:2 G6:4 F6:2 Eb6:2 C6:4', 'D6:2 F#6:2 A6:4 F#6:2 D6:2 A5:4', 'G6:4 D6:2 Bb5:2 G5:4 Bb5:4', 'A5:1 Bb5:1 C6:1 D6:1 F#6:4 A6:4 .:4',
+    ],
+  },
+  // Norman, Normal: "Petalburg Resolve" -- a steady, heroic march with a big warm lead, B-flat major.
+  norman: {
+    title: 'Petalburg Resolve', bpm: 164, drums: 'rock', bass: 'drive', harm: 'mixed', arpBars: [8, 16],
+    chords: ['Bb', 'F', 'Gm', 'Eb', 'Bb', 'F', 'Eb', 'F', 'Gm', 'Eb', 'Bb', 'F', 'Eb', 'F', 'Bb', 'F'],
+    melody: [
+      'F5:2 Bb5:2 D6:6 C6:2 Bb5:4', 'C6:4 A5:2 F5:2 C6:4 A5:4', 'Bb5:2 D6:2 G6:4 F6:2 D6:2 Bb5:4', 'Eb6:4 D6:2 Bb5:2 G5:4 Bb5:4',
+      'D6:3 Eb6:1 F6:4 D6:4 Bb5:4', 'C6:3 D6:1 Eb6:4 C6:4 A5:4', 'Bb5:2 Eb6:2 G6:4 F6:2 Eb6:2 Bb5:4', 'A5:6 Bb5:2 C6:8',
+      'D6:4 Bb5:2 G5:2 D6:4 G6:4', 'G6:4 Eb6:2 Bb5:2 Eb6:4 G6:4', 'F6:2 D6:2 Bb5:2 D6:2 F6:4 Bb6:4', 'A6:6 G6:2 F6:4 C6:4',
+      'G6:2 F6:2 Eb6:2 Bb5:2 G5:4 Bb5:4', 'A5:2 C6:2 F6:2 A6:2 G6:4 F6:4', 'D6:4 F6:4 Bb6:8', 'A6:2 G6:2 F6:2 Eb6:2 D6:2 C6:2 A5:4',
+    ],
+  },
+  // Winona, Flying: "Fortree Skyline" -- light and soaring, airy arpeggios, a thin fluttering lead, D major.
+  winona: {
+    title: 'Fortree Skyline', bpm: 160, drums: 'light', bass: 'roll', harm: 'arp', lead: { duty: 0.125, vib: 0.012 },
+    chords: ['D', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A', 'D', 'A'],
+    melody: [
+      'A5:2 D6:2 F#6:4 E6:2 D6:2 A5:4', 'C#6:2 E6:2 A6:4 G6:2 E6:2 C#6:4', 'D6:4 B5:2 F#5:2 B5:4 D6:4', 'B5:2 D6:2 G6:4 F#6:2 D6:2 B5:4',
+      'F#6:6 E6:2 D6:4 A5:4', 'E6:6 D6:2 C#6:4 A5:4', 'D6:2 B5:2 G5:2 B5:2 D6:2 G6:2 B6:4', 'A6:8 E6:4 C#6:4',
+      'B5:3 C#6:1 D6:4 F#6:4 B6:4', 'G6:3 F#6:1 E6:4 D6:4 B5:4', 'A5:2 D6:2 F#6:2 A6:2 F#6:4 D6:4', 'E6:2 C#6:2 A5:2 C#6:2 E6:8',
+      'B6:4 A6:2 G6:2 D6:4 B5:4', 'C#6:4 E6:4 A6:4 G6:4', 'F#6:4 D6:2 A5:2 F#5:4 A5:4', 'E5:2 A5:2 C#6:2 E6:2 A6:4 .:4',
+    ],
+  },
+  // Tate & Liza, Psychic: "Twin Minds" -- every phrase answered by its twin an octave away, C-sharp minor.
+  'tate-liza': {
+    title: 'Twin Minds', bpm: 150, drums: 'halftime', bass: 'pulse', harm: 'pad', lead: { duty: 0.5, vib: 0.01 },
+    chords: ['C#m', 'C#m', 'A', 'B', 'C#m', 'G#', 'A', 'B', 'F#m', 'G#', 'C#m', 'A', 'F#m', 'G#', 'C#m', 'G#'],
+    melody: [
+      'C#5:2 E5:2 G#5:4 C#6:2 E6:2 G#6:4', 'G#5:2 E5:2 C#5:4 G#6:2 E6:2 C#6:4', 'A5:2 C#6:2 E6:4 A5:2 C#6:2 E6:4', 'F#6:2 D#6:2 B5:4 F#5:2 D#5:2 B4:4',
+      'E6:4 D#6:2 C#6:2 G#5:4 C#6:4', 'C6:4 D#6:2 G#6:2 G#5:4 C6:4', 'C#6:2 E6:2 A6:4 C#5:2 E5:2 A5:4', 'B5:4 D#6:4 F#6:4 D#6:4',
+      'F#5:2 A5:2 C#6:4 F#6:2 A6:2 C#6:4', 'G#5:2 C6:2 D#6:4 G#6:2 C6:2 D#6:4', 'E6:2 G#6:2 C#6:4 E5:2 G#5:2 C#5:4', 'A5:4 C#6:4 E6:4 A6:4',
+      'A6:2 F#6:2 C#6:4 A5:2 F#5:2 C#5:4', 'D#6:4 C6:4 G#5:4 D#6:4', 'C#6:2 E6:2 G#6:4 E6:2 C#6:2 G#5:4', 'G#5:4 .:2 G#5:1 .:1 G#6:4 .:4',
+    ],
+  },
+  // Juan, Water: "Sootopolis Grace" -- an elegant, flowing melody over rolling arpeggios, E-flat major.
+  juan: {
+    title: 'Sootopolis Grace', bpm: 156, drums: 'light', bass: 'roll', harm: 'slowarp', lead: { duty: 0.25, vib: 0.012 },
+    chords: ['Eb', 'Cm', 'Ab', 'Bb', 'Eb', 'Cm', 'Fm', 'Bb', 'Ab', 'Bb', 'Gm', 'Cm', 'Ab', 'Bb', 'Eb', 'Bb'],
+    melody: [
+      'Bb5:4 G5:2 Eb5:2 G5:4 Bb5:4', 'C6:4 G5:2 Eb5:2 G5:4 C6:4', 'Eb6:4 C6:2 Ab5:2 C6:4 Eb6:4', 'D6:6 C6:2 Bb5:8',
+      'G6:4 F6:2 Eb6:2 Bb5:4 Eb6:4', 'Eb6:4 D6:2 C6:2 G5:4 C6:4', 'Ab5:2 C6:2 F6:4 Eb6:2 C6:2 Ab5:4', 'Bb5:8 D6:4 F6:4',
+      'Ab6:6 G6:2 Eb6:4 C6:4', 'F6:6 Eb6:2 D6:4 Bb5:4', 'G6:4 D6:2 Bb5:2 G5:4 Bb5:4', 'C6:4 Eb6:4 G6:8',
+      'Ab6:2 G6:2 F6:2 Eb6:2 C6:4 Ab5:4', 'Bb5:2 D6:2 F6:2 Ab6:2 G6:4 F6:4', 'Eb6:4 G6:4 Bb6:8', 'F6:2 D6:2 Bb5:2 F5:2 D5:4 .:4',
+    ],
+  },
+  // Team Magma and Team Aqua: "Grand Design" -- a heavy, menacing march for both villain teams, F minor.
+  teams: {
+    title: 'Grand Design', bpm: 172, drums: 'heavy', crash: true, bass: 'boss', harm: 'power', lead: { duty: 0.25, gate: 0.8, vib: 0.006 },
+    chords: ['Fm', 'Fm', 'Db', 'Eb', 'Fm', 'Fm', 'Bbm', 'C', 'Db', 'Eb', 'Fm', 'Db', 'Bbm', 'C', 'Fm', 'C'],
+    melody: [
+      'F5:2 .:2 F5:2 Ab5:2 C6:4 Bb5:2 Ab5:2', 'G5:2 Ab5:2 F5:4 C5:4 F5:4', 'Ab5:2 .:2 Ab5:2 Db6:2 F6:4 Eb6:2 Db6:2', 'Bb5:2 Eb6:2 G6:4 F6:2 Eb6:2 Bb5:4',
+      'C6:4 Db6:2 C6:2 Ab5:4 F5:4', 'F5:1 G5:1 Ab5:1 Bb5:1 C6:4 F6:4 C6:4', 'Db6:4 C6:2 Bb5:2 F5:4 Bb5:4', 'E5:2 G5:2 C6:4 Bb5:2 G5:2 E5:4',
+      'F6:4 Eb6:2 Db6:2 Ab5:4 Db6:4', 'G6:4 F6:2 Eb6:2 Bb5:4 Eb6:4', 'Ab6:4 G6:2 F6:2 C6:4 F6:4', 'F6:3 Eb6:1 Db6:4 Ab5:8',
+      'Bb5:2 Db6:2 F6:2 Bb6:2 Ab6:4 F6:4', 'G6:2 E6:2 C6:2 G5:2 E5:4 G5:4', 'F6:2 C6:2 Ab5:2 F5:2 C5:4 F5:4', 'E5:2 G5:2 Bb5:2 C6:2 E6:4 .:4',
+    ],
+  },
+  // Rayquaza at the Sky Pillar: "Lord of the Sky" -- the biggest finale yet, thundering taiko and crashes, D minor.
+  rayquaza: {
+    title: 'Lord of the Sky', bpm: 188, drums: 'taiko', crash: true, bass: 'boss', harm: 'mixed', arpBars: [8, 16],
+    chords: ['Dm', 'Bb', 'C', 'A', 'Dm', 'Bb', 'Gm', 'A', 'Bb', 'C', 'F', 'Dm', 'Gm', 'A', 'Dm', 'A'],
+    melody: [
+      'D5:2 F5:2 A5:2 D6:6 C6:2 A5:2', 'Bb5:4 A5:2 F5:2 D5:4 F5:4', 'E5:2 G5:2 C6:4 Bb5:2 G5:2 E5:4', 'A5:4 C#6:4 E6:4 C#6:2 A5:2',
+      'F6:4 E6:2 D6:2 A5:4 D6:4', 'D6:2 C6:2 Bb5:2 A5:2 Bb5:4 F5:4', 'G5:2 Bb5:2 D6:2 G6:2 F6:2 D6:2 Bb5:2 D6:2', 'C#6:6 E6:2 A5:8',
+      'D6:3 C6:1 Bb5:4 F5:4 Bb5:4', 'E6:3 D6:1 C6:4 G5:4 C6:4', 'F6:2 G6:2 A6:4 G6:2 F6:2 C6:4', 'D6:8 .:4 A5:2 C6:2',
+      'D6:4 F6:4 Bb6:4 A6:2 F6:2', 'E6:4 G6:4 A6:4 G6:2 E6:2', 'A6:4 G6:2 F6:2 D6:4 F6:4', 'A6:2 G6:2 E6:2 C#6:2 A5:2 C#6:2 E6:2 G6:2',
+    ],
+  },
   // Team Rocket: "Rocket Scheme" -- a sneaky, tiptoeing villain march with a clipped lead, A minor.
   rocket: {
     title: 'Rocket Scheme', bpm: 160, drums: 'march', bass: 'drive', harm: 'stab', lead: { duty: 0.25, gate: 0.55, vib: 0 },
@@ -4734,17 +5671,271 @@ const BattleMusic = (() => {
   };
 })();
 
-// Two-player battles get the rival theme, each gym its own, Team Rocket theirs, and each League its finale.
+// Two-player battles get the rival theme, each gym its own, Team Rocket theirs, and each League its
+// finale; Hoenn's villain teams share one theme and Rayquaza has its own.
 function songForBattle(gym) {
   if (!gym) return 'rival';
   const kind = opponentKind(gym.leader);
   if (kind === 'rocket') return 'rocket';
+  if (kind === 'admin' || kind === 'boss') return 'teams';
+  if (kind === 'legend') return 'rayquaza';
   if (kind !== 'gym') return regionOf(gym.leader).id === 'johto' ? 'silver' : 'league';
   return MUSIC_SONGS[gym.leader.id] ? gym.leader.id : 'gym';
 }
 
-function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, onPlayAgain, gym = null, onHome, onGymResult }) {
+// ===================== DOUBLES BATTLE UI =====================
+// The header in a doubles battle: each side's Pokémon on the field (two, or one for a solo side),
+// with HP. Slots under attack this exchange glow red.
+function DoublesSlotCard({ b, align, ace, targeted }) {
+  const right = align === 'right';
+  if (!b) {
+    return (
+      <div style={{ height: 42, boxSizing: 'border-box', border: `1px dashed ${COLORS.hairline}`, borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, letterSpacing: '0.1em' }}>
+        EMPTY
+      </div>
+    );
+  }
+  return (
+    <div style={{
+      boxSizing: 'border-box', padding: '4px 7px 5px', borderRadius: 4, opacity: b.fainted ? 0.45 : 1,
+      border: `1px solid ${targeted ? COLORS.hpLow : COLORS.hairline}`, background: targeted ? hexA(COLORS.hpLow, 0.16) : 'rgba(255,255,255,0.03)',
+      transition: 'border-color 0.2s ease, background 0.2s ease',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexDirection: right ? 'row-reverse' : 'row' }}>
+        <div style={{ flex: 1, minWidth: 0, fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, lineHeight: 1.1, color: COLORS.paper, textAlign: align, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {ace && <span title="Ace" style={{ color: '#D9B54A' }}>★ </span>}{b.name}{b.hasEvolved && <span style={{ color: COLORS.jadeBright }}> &#10022;</span>}
+        </div>
+        {b.types.map(t => <StampBadge key={t} type={t} size={17} />)}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, flexDirection: right ? 'row-reverse' : 'row' }}>
+        <div style={{ flex: 1, minWidth: 0 }}><HPBar current={b.currentHp} max={b.maxHp} /></div>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, flexShrink: 0 }}>{b.fainted ? 'DOWN' : `${b.currentHp}/${b.maxHp}`}</div>
+      </div>
+    </div>
+  );
+}
+function DoublesSidePanel({ side, align, aceIndices = [], targeted = [], solo = false }) {
+  return (
+    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {side.slots.map((b, slot) => (
+        <DoublesSlotCard key={slot} b={b} align={align} ace={!!b && aceIndices.includes(b.index)} targeted={targeted.includes(slot)} />
+      ))}
+      {solo && <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', color: COLORS.hpMid, textAlign: align }}>ATTACKS TWICE A TURN</div>}
+      <TeamPips snapshot={{ team: side.team, activeIndices: side.slots.filter(Boolean).map(b => b.index) }} align={align} aceIndices={aceIndices} />
+    </div>
+  );
+}
+
+// The SYNERGY alert: the battle shakes while a banner in the move type's color slams across the
+// screen. It never blocks a tap.
+function SynergyBanner({ fx, onDone }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const color = TYPE_COLORS[fx.moveType] || COLORS.jade;
+  const fg = readableOn(color);
+  return (
+    <div role="status" aria-label={`Synergy! ${fx.names.join(' and ')}: ${fx.moveType} moves at 1.5 times power`} className="syn-fade"
+      style={{ position: 'fixed', inset: 0, zIndex: 54, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', overflow: 'hidden' }}>
+      <div className="syn-slam" style={{ width: '150%', padding: '14px 0 12px', background: `linear-gradient(90deg, transparent, ${color} 18%, ${color} 82%, transparent)`, boxShadow: `0 0 40px ${hexA(color, 0.6)}` }}>
+        <div style={{ transform: 'skewY(6deg)', textAlign: 'center' }}>
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 56, lineHeight: 1, color: fg, letterSpacing: '0.02em', textShadow: `3px 3px 0 ${hexA('#000000', 0.28)}` }}>SYNERGY!</div>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', color: fg, marginTop: 6 }}>
+            {fx.names.map(n => n.toUpperCase()).join(' + ')} · {fx.moveType.toUpperCase()} ×{SYNERGY_MULT}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// A small tag on a move that would make Synergy with the partner's pick.
+function SynergyTag({ type }) {
+  return (
+    <span style={{ fontFamily: FONT_MONO, fontSize: 8, fontWeight: 700, letterSpacing: '0.08em', color: COLORS.ink, background: glowColor(TYPE_COLORS[type] || COLORS.jade), borderRadius: 8, padding: '1px 5px', marginLeft: 4, whiteSpace: 'nowrap' }}>
+      ⚡ SYNERGY
+    </span>
+  );
+}
+
+function effectLabel(eff) {
+  if (eff === 0) return { text: 'NO EFFECT', color: COLORS.ash };
+  if (eff >= 2) return { text: 'SUPER EFFECTIVE', color: COLORS.hpGood };
+  if (eff < 1) return { text: 'NOT VERY EFFECTIVE', color: COLORS.hpMid };
+  return { text: 'NORMAL DAMAGE', color: COLORS.ash };
+}
+
+// The attacking side's choices in a doubles battle: for each of its Pokémon in turn, a move and
+// then (with two foes standing) a target. Moves that match the partner's pick are tagged SYNERGY.
+function DoublesAttackPicker({ battle, trainer, pending, onPending, onSubmit }) {
+  const A = battle.initiator, D = A === 0 ? 1 : 0;
+  const actions = attackActions(battle, A);
+  const step = pending.plan.length;
+  const slot = actions[step];
+  const b = slotBattler(battle, A, slot);
+  const foes = liveSlots(battle, D);
+  const first = pending.plan[0];
+  const distinct = actions.length === 2 && actions[0] !== actions[1];
+  const synergyType = step === 1 && distinct && first.move !== 'Transform' ? MOVES[first.move].type : null;
+  const add = (action) => {
+    const plan = [...pending.plan, action];
+    if (plan.length === actions.length) onSubmit(plan);
+    else onPending({ plan, move: null });
+  };
+  const pickMove = (move) => (foes.length === 1 ? add({ slot, move, target: foes[0] }) : onPending({ plan: pending.plan, move }));
+  const counterLabel = actions.length > 1 ? ` (${step + 1}/${actions.length})` : '';
+  const header = (text, color = COLORS.jadeBright) => (
+    <div style={{ fontFamily: FONT_MONO, fontSize: 10, color, letterSpacing: '0.1em', marginBottom: 6, textAlign: 'center' }}>{text}</div>
+  );
+  const back = (label, fn) => (
+    <button onClick={fn} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', cursor: 'pointer', padding: '6px 0 0', display: 'block', margin: '0 auto' }}>{label}</button>
+  );
+  if (pending.move) {
+    const data = MOVES[pending.move];
+    return (
+      <div>
+        {header(`${b.name.toUpperCase()} · ${pending.move.toUpperCase()}: CHOOSE A TARGET`)}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+          {foes.map(t => {
+            const f = slotBattler(battle, D, t);
+            const eff = pending.move === 'Transform' ? null : effectLabel(getEffectiveness(data.type, f.types));
+            return (
+              <button key={t} onClick={() => add({ slot, move: pending.move, target: t })} style={{
+                background: COLORS.panel, border: `1px solid ${COLORS.hpLow}`, borderRadius: 4, padding: '10px 8px', color: COLORS.paper,
+                fontFamily: FONT_BODY, cursor: 'pointer', textAlign: 'left', minWidth: 0,
+              }}>
+                <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.12em', color: COLORS.hpLow }}>TARGET ▸</div>
+                <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</div>
+                <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: eff ? eff.color : COLORS.jadeBright, marginTop: 2 }}>{eff ? eff.text : 'COPY IT'} · {Math.round(f.currentHp / f.maxHp * 100)}% HP</div>
+              </button>
+            );
+          })}
+        </div>
+        {back('← PICK A DIFFERENT MOVE', () => onPending({ plan: pending.plan, move: null }))}
+      </div>
+    );
+  }
+  return (
+    <div>
+      {header(`${trainer.name.toUpperCase()}: ${b.name.toUpperCase()}'S ATTACK${counterLabel}`)}
+      {synergyType && (
+        <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, textAlign: 'center', margin: '-2px 0 6px' }}>
+          Match {slotBattler(battle, A, first.slot).name}'s {synergyType}-type move for Synergy: both hit ×{SYNERGY_MULT}.
+        </div>
+      )}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+        {b.movesByRole.attack.map(m => (
+          <MoveButton key={m} move={m} onClick={() => pickMove(m)} synergy={!!synergyType && m !== 'Transform' && MOVES[m].type === synergyType} />
+        ))}
+        {b.learnedFinishing.map(m => (
+          <MoveButton key={m} move={m} finishing onClick={() => pickMove(m)} synergy={!!synergyType && MOVES[m].type === synergyType} />
+        ))}
+      </div>
+      {step > 0 && back(`← REDO ${slotBattler(battle, A, first.slot).name.toUpperCase()}'S ATTACK`, () => onPending({ plan: [], move: null }))}
+    </div>
+  );
+}
+
+// The defending side's choices: each targeted Pokémon in turn sees what's coming at it, then picks
+// a counter or a dodge. Matching its partner's response type makes defensive Synergy.
+function DoublesDefensePicker({ battle, trainer, pending, onPending, onSubmit }) {
+  const A = battle.initiator, D = A === 0 ? 1 : 0;
+  const slots = targetedSlots(battle);
+  const answered = Object.keys(pending.defs).map(Number);
+  const slot = slots.find(s => !answered.includes(s));
+  const d = slotBattler(battle, D, slot);
+  const incoming = battle.plan.filter(a => a.move !== 'Transform' && a.target === slot).map(a => slotBattler(battle, A, a.slot));
+  const chance = Math.min(...incoming.map(att => getDodgeChance(att, d)));
+  const firstMove = answered.length ? pending.defs[answered[0]] : null;
+  const synergyType = firstMove ? MOVES[firstMove].type : null;
+  const pick = (move) => {
+    const defs = { ...pending.defs, [slot]: move };
+    if (Object.keys(defs).length === slots.length) onSubmit(defs);
+    else onPending({ defs });
+  };
+  return (
+    <div>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, letterSpacing: '0.1em', marginBottom: 6, textAlign: 'center' }}>
+        {trainer.name.toUpperCase()}: HOW DOES {d.name.toUpperCase()} RESPOND?{slots.length > 1 ? ` (${answered.length + 1}/${slots.length})` : ''}
+      </div>
+      {synergyType && (
+        <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, textAlign: 'center', margin: '-2px 0 6px' }}>
+          Match {slotBattler(battle, D, answered[0]).name}'s {synergyType}-type response for Synergy: both hit back ×{SYNERGY_MULT}.
+        </div>
+      )}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+        {d.movesByRole.counter.map(m => (
+          <DefenseButton key={m} role="COUNTER" move={m} onClick={() => pick(m)} synergy={MOVES[m].type === synergyType} />
+        ))}
+        {d.movesByRole.dodge.map(m => (
+          <DefenseButton key={m} role="DODGE" move={m} onClick={() => pick(m)} chance={chance} synergy={MOVES[m].type === synergyType} />
+        ))}
+      </div>
+      {answered.length > 0 && (
+        <button onClick={() => onPending({ defs: {} })} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', cursor: 'pointer', padding: '6px 0 0', display: 'block', margin: '0 auto' }}>
+          ← REDO {slotBattler(battle, D, answered[0]).name.toUpperCase()}'S RESPONSE
+        </button>
+      )}
+    </div>
+  );
+}
+
+// What's coming in this exchange, shown above the defender's choices: each attacker, its move,
+// and its target.
+function IncomingAttacks({ battle }) {
+  const A = battle.initiator, D = A === 0 ? 1 : 0;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 6 }}>
+      {battle.plan.map((a, i) => {
+        const att = slotBattler(battle, A, a.slot), tgt = slotBattler(battle, D, a.target);
+        const type = MOVES[a.move] ? MOVES[a.move].type : null;
+        return (
+          <div key={i} style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.hpLow, letterSpacing: '0.06em', textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {att.name.toUpperCase()} <span style={{ color: type ? glowColor(TYPE_COLORS[type]) : COLORS.paper }}>{a.move.toUpperCase()}</span> → {tgt ? tgt.name.toUpperCase() : '?'}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Quick Battle in doubles: the most effective move and target for each attacker, and a counter or
+// dodge for each targeted defender. Key moments (a New Move, Transform, a defender in trouble) are
+// still left to the player.
+function autoPlanDoubles(state) {
+  const A = state.initiator, D = A === 0 ? 1 : 0;
+  const foes = liveSlots(state, D);
+  return attackActions(state, A).map(slot => {
+    const b = slotBattler(state, A, slot);
+    let best = null;
+    for (const move of b.movesByRole.attack) {
+      for (const target of foes) {
+        const e = getEffectiveness(MOVES[move].type, slotBattler(state, D, target).types);
+        if (!best || e > best.e) best = { slot, move, target, e };
+      }
+    }
+    return { slot: best.slot, move: best.move, target: best.target };
+  });
+}
+function autoDefenseDoubles(state) {
+  const D = state.initiator === 0 ? 1 : 0;
+  return Object.fromEntries(targetedSlots(state).map(slot => [slot, autoPickDefense(slotBattler(state, D, slot))]));
+}
+function isKeyDoublesAttack(state) {
+  return attackActions(state, state.initiator).some(slot => isKeyAttackMoment(slotBattler(state, state.initiator, slot)));
+}
+function isKeyDoublesDefense(state) {
+  const D = state.initiator === 0 ? 1 : 0;
+  return targetedSlots(state).some(slot => isKeyDefenseMoment(slotBattler(state, D, slot)));
+}
+
+function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, onPlayAgain, gym = null, onHome, onGymResult, doubles = false }) {
   const cpuSide = gym ? 1 : null;
+  // Hoenn battles (and two-player drafts with 2v2 on) are doubles; Rayquaza is a solo side.
+  const isDoubles = gym ? isDoublesOpponent(gym.leader) : doubles;
+  const isLegend = !!gym && opponentKind(gym.leader) === 'legend';
   const cpuSkill = gym ? gym.leader.skill : 0;
   // Gym/League presentation: the versus splash before the first move, the ace's entrance banner,
   // and which in-battle lines the opponent has already said.
@@ -4755,7 +5946,19 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const announcedRef = useRef({ ace: false, last: false });
   const aceIndex1 = gym ? rosters[1].findIndex(p => p.aceOf) : -1;
   const aceIndices = [rosters[0].map((p, i) => (p.earnedAce ? i : -1)).filter(i => i >= 0), aceIndex1 >= 0 ? [aceIndex1] : []];
-  const [battle, setBattle] = useState(() => initBattle(rosters[0], rosters[1], [trainers[0].name, trainers[1].name], gym ? gym.leader : null));
+  const [battle, setBattle] = useState(() => (isDoubles
+    ? initDoubles(rosters[0], rosters[1], [trainers[0].name, trainers[1].name], gym ? gym.leader : null, { solo: [false, !!(gym && gym.leader.solo)] })
+    : initBattle(rosters[0], rosters[1], [trainers[0].name, trainers[1].name], gym ? gym.leader : null)));
+  // Doubles: the choices made so far this turn (moves and targets, or responses), tied to the turn
+  // they were made in so they clear themselves when the turn moves on.
+  const turnKey = `${battle.beatCounter}:${battle.plan ? 'def' : 'atk'}`;
+  const [picks, setPicks] = useState({ key: null, plan: [], move: null, defs: {} });
+  const turnPicks = picks.key === turnKey ? picks : { key: turnKey, plan: [], move: null, defs: {} };
+  const updatePicks = (patch) => setPicks({ ...turnPicks, ...patch, key: turnKey });
+  // The SYNERGY alert: a banner, plus a short screen shake.
+  const [synergyFx, setSynergyFx] = useState(null);
+  const [shaking, setShaking] = useState(false);
+  const synergyShownRef = useRef(new Set());
   const songId = songForBattle(gym);
   const [musicOn, setMusicOn] = useState(BattleMusic.isEnabled());
   useEffect(() => BattleMusic.onChange(setMusicOn), []);
@@ -4816,7 +6019,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   useEffect(() => {
     const startBeat = battle.log[0];
     if (!startBeat || startBeat.event.type !== 'start' || startBeat.aiText !== null) return;
-    fetchBattleIntro(trainers, rosters, undefined, undefined, gym).then(text => {
+    fetchBattleIntro(trainers, rosters, undefined, undefined, gym, isDoubles).then(text => {
       if (!mountedRef.current) return;
       setBattle(prev => ({ ...prev, log: prev.log.map(b => (b.id === 0 ? { ...b, aiText: text || '' } : b)) }));
     }).catch(() => {
@@ -4920,11 +6123,13 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const hasMoreBeats = battle.pendingBeats.length > 0;
   const attackerSide = battle.initiator;
   const defenderSide = attackerSide === 0 ? 1 : 0;
-  const attackerBattler = battle.teams[attackerSide][battle.active[attackerSide]];
-  const defenderBattler = battle.teams[defenderSide][battle.active[defenderSide]];
+  const attackerBattler = isDoubles ? null : battle.teams[attackerSide][battle.active[attackerSide]];
+  const defenderBattler = isDoubles ? null : battle.teams[defenderSide][battle.active[defenderSide]];
+  const awaitingDefense = isDoubles ? battle.plan !== null : battle.pendingAttackMove !== null;
+  const switchSide = battle.needsSwitch.length === 0 ? null : isDoubles ? battle.needsSwitch[0].side : battle.needsSwitch[0];
 
-  const showAttackChoice = !hasMoreBeats && battle.winner === null && battle.needsSwitch.length === 0 && battle.pendingAttackMove === null;
-  const showDefenseChoice = !hasMoreBeats && battle.winner === null && battle.needsSwitch.length === 0 && battle.pendingAttackMove !== null;
+  const showAttackChoice = !hasMoreBeats && battle.winner === null && battle.needsSwitch.length === 0 && !awaitingDefense;
+  const showDefenseChoice = !hasMoreBeats && battle.winner === null && battle.needsSwitch.length === 0 && awaitingDefense;
   const showSwitch = !hasMoreBeats && battle.winner === null && battle.needsSwitch.length > 0;
   const showWinner = !hasMoreBeats && battle.winner !== null;
   const jinglePlayedRef = useRef(false);
@@ -4937,12 +6142,24 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
 
   const handleAttack = (moveName) => setBattle(prev => chooseAttack(prev, moveName));
   const handleDefense = (moveName) => setBattle(prev => chooseDefense(prev, moveName));
-  const handleSwitch = (idx) => setBattle(prev => applySwitchIn(prev, prev.needsSwitch[0], idx));
+  const handleSwitch = (idx) => setBattle(prev => (prev.format === 'doubles'
+    ? applyDoublesSwitch(prev, prev.needsSwitch[0].side, prev.needsSwitch[0].slot, idx)
+    : applySwitchIn(prev, prev.needsSwitch[0], idx)));
+  const submitDoublesAttack = (plan) => setBattle(prev => chooseDoublesAttack(prev, plan));
+  const submitDoublesDefense = (defs) => setBattle(prev => chooseDoublesDefense(prev, defs));
   const handleContinue = () => setBattle(prev => revealNextBeat(prev));
 
   useEffect(() => {
     if (!quickBattle || (!showAttackChoice && !showDefenseChoice) || splashOpen || aceBanner || evolution) return;
     let timer;
+    if (isDoubles) {
+      if (showAttackChoice && attackerSide !== cpuSide && !isKeyDoublesAttack(battle)) {
+        timer = setTimeout(() => setBattle(prev => chooseDoublesAttack(prev, autoPlanDoubles(prev))), 450);
+      } else if (showDefenseChoice && defenderSide !== cpuSide && !isKeyDoublesDefense(battle)) {
+        timer = setTimeout(() => setBattle(prev => chooseDoublesDefense(prev, autoDefenseDoubles(prev))), 450);
+      }
+      return () => clearTimeout(timer);
+    }
     if (showAttackChoice && attackerSide !== cpuSide && !isKeyAttackMoment(attackerBattler)) {
       timer = setTimeout(() => {
         setBattle(prev => {
@@ -4963,22 +6180,22 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     }
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quickBattle, showAttackChoice, showDefenseChoice, attackerBattler, defenderBattler, splashOpen, aceBanner, evolution]);
+  }, [quickBattle, showAttackChoice, showDefenseChoice, attackerBattler, defenderBattler, splashOpen, aceBanner, evolution, battle.beatCounter]);
 
   // VS Computer: whenever side 1 owes an action (switch in, attack, or defend), the leader takes it
   // after a short pause so it reads like they're thinking. Story beats still wait on CONTINUE.
   const cpuOwesAction = cpuSide !== null && !hasMoreBeats && battle.winner === null && !splashOpen && !aceBanner && !evolution && (
-    battle.needsSwitch.length > 0 ? battle.needsSwitch[0] === cpuSide
-      : battle.pendingAttackMove === null ? attackerSide === cpuSide
+    battle.needsSwitch.length > 0 ? switchSide === cpuSide
+      : !awaitingDefense ? attackerSide === cpuSide
       : defenderSide === cpuSide);
   useEffect(() => {
     if (!cpuOwesAction) return undefined;
     const timer = setTimeout(() => {
-      setBattle(prev => cpuTakeTurn(prev, cpuSide, cpuSkill) || prev);
+      setBattle(prev => (prev.format === 'doubles' ? cpuTakeTurnDoubles : cpuTakeTurn)(prev, cpuSide, cpuSkill) || prev);
     }, 900);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cpuOwesAction, battle.beatCounter, battle.pendingAttackMove, battle.needsSwitch.length]);
+  }, [cpuOwesAction, battle.beatCounter, battle.pendingAttackMove, battle.plan, battle.needsSwitch.length]);
 
   // The opponent's in-battle lines: once when their ace takes the field (with the entrance banner),
   // and once when they're down to their last Pokémon -- skipped if that last one is an ace still
@@ -4988,15 +6205,19 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     const said = announcedRef.current;
     const team = battle.teams[1];
     const alive = team.filter(m => !m.fainted);
-    const aceOut = aceIndex1 >= 0 && battle.active[1] === aceIndex1 && !team[aceIndex1].fainted;
+    const onField = isDoubles ? battle.active[1].includes(aceIndex1) : battle.active[1] === aceIndex1;
+    const aceOut = aceIndex1 >= 0 && onField && !team[aceIndex1].fainted;
     const lines = [];
     if (!said.ace && aceOut) {
       said.ace = true;
-      lines.push(['ace', leaderLine(gym.leader, 'ace', { ace: team[aceIndex1].name })]);
+      const text = leaderLine(gym.leader, 'ace', { ace: team[aceIndex1].name });
+      if (text) lines.push(['ace', text]);
       setAceBanner(team[aceIndex1].name);
-      if (alive.length === 1) said.last = true;
+      if (alive.length === 1 && !isLegend) said.last = true;
     }
-    if (!said.last && alive.length === 1 && team.length > 1) {
+    // Rayquaza fights alone, so its "last stand" comes when it's badly hurt instead.
+    const lastStand = isLegend ? alive.length === 1 && alive[0].currentHp / alive[0].maxHp <= 0.35 : alive.length === 1 && team.length > 1;
+    if (!said.last && lastStand) {
       said.last = true;
       const onlyAceLeftUnseen = aceIndex1 >= 0 && alive[0] === team[aceIndex1] && !said.ace;
       if (!onlyAceLeftUnseen) lines.push(['last', leaderLine(gym.leader, 'last')]);
@@ -5004,6 +6225,17 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     if (lines.length > 0) setBattle(prev => lines.reduce((s, [moment, text]) => appendLeaderBeat(s, gym.leader.name, moment, text), prev));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battle]);
+
+  // SYNERGY: the moment a synergy beat becomes the newest line, shake the screen and slam the banner.
+  useEffect(() => {
+    const latest = battle.log[battle.log.length - 1];
+    if (!latest || latest.event.type !== 'synergy' || synergyShownRef.current.has(latest.id)) return;
+    synergyShownRef.current.add(latest.id);
+    setSynergyFx({ ...latest.event, key: latest.id });
+    setShaking(true);
+    try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([50, 40, 80]); } catch (e) { /* no vibration here */ }
+    setTimeout(() => { if (mountedRef.current) setShaking(false); }, 600);
+  }, [battle.log.length]);
 
   // Play the evolution sequence the moment an evolve beat becomes the newest line of the story.
   useEffect(() => {
@@ -5034,10 +6266,11 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     {gym && <ArenaBackdrop leader={gym.leader} />}
     {gym && aceBanner && <AceBanner leader={gym.leader} aceName={aceBanner} onDone={() => setAceBanner(null)} />}
     {evolution && <EvolutionOverlay key={evolution.key} evo={evolution} onDone={() => setEvolution(null)} />}
+    {synergyFx && <SynergyBanner key={synergyFx.key} fx={synergyFx} onDone={() => setSynergyFx(null)} />}
     {/* While battling, the screen is exactly one viewport tall (screen-fit = 100dvh): the header and
         the controls stay put and only the story scrolls between them, so the move buttons are always
         on screen. The result screen goes back to normal page scrolling for the epilogue and stats. */}
-    <div className={showWinner ? 'min-screen' : 'screen-fit'} style={{
+    <div className={`${showWinner ? 'min-screen' : 'screen-fit'}${shaking ? ' syn-shake' : ''}`} style={{
       ...(showWinner ? {} : { overflow: 'hidden' }),
       padding: '10px 16px', paddingBottom: 'max(12px, env(safe-area-inset-bottom))', boxSizing: 'border-box',
       maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1,
@@ -5055,10 +6288,24 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
         </button>
       </div>
 
-      <div style={{ position: 'relative', flexShrink: 0, display: 'flex', gap: 12, marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${gym ? hexA(opponentColor(gym.leader), 0.5) : COLORS.hairline}` }}>
-        <BattlerPanel battler={battle.log[battle.log.length - 1].snapshotAfter[0]} align="left" aceIndices={aceIndices[0]} />
-        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 20, color: COLORS.ash, alignSelf: 'center' }}>VS</div>
-        <BattlerPanel battler={battle.log[battle.log.length - 1].snapshotAfter[1]} align="right" aceIndices={aceIndices[1]} />
+      <div style={{ position: 'relative', flexShrink: 0, display: 'flex', gap: isDoubles ? 8 : 12, marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${gym ? hexA(opponentColor(gym.leader), 0.5) : COLORS.hairline}` }}>
+        {(() => {
+          const snap = battle.log[battle.log.length - 1].snapshotAfter;
+          const vs = <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: isDoubles ? 16 : 20, color: COLORS.ash, alignSelf: 'center' }}>VS</div>;
+          if (!snap.doubles) {
+            return (<>
+              <BattlerPanel battler={snap[0]} align="left" aceIndices={aceIndices[0]} />
+              {vs}
+              <BattlerPanel battler={snap[1]} align="right" aceIndices={aceIndices[1]} />
+            </>);
+          }
+          const underFire = (side) => (showDefenseChoice && defenderSide === side ? targetedSlots(battle) : []);
+          return (<>
+            <DoublesSidePanel side={snap.sides[0]} align="left" aceIndices={aceIndices[0]} targeted={underFire(0)} solo={battle.solo[0]} />
+            {vs}
+            <DoublesSidePanel side={snap.sides[1]} align="right" aceIndices={aceIndices[1]} targeted={underFire(1)} solo={battle.solo[1]} />
+          </>);
+        })()}
       </div>
 
       <div ref={logBoxRef} data-story="" style={{ position: 'relative', ...(showWinner ? { maxHeight: '40vh' } : { flex: 1, minHeight: 0 }), overflowY: 'auto', WebkitOverflowScrolling: 'touch', display: 'flex', flexDirection: 'column', gap: 9, marginBottom: 10, paddingRight: 4 }}>
@@ -5069,7 +6316,20 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
             return (
               <div key={entry.id} className={isLatest ? 'finish-pop' : undefined} style={{ borderLeft: `3px solid ${lc}`, paddingLeft: 10, opacity: isLatest ? 1 : 0.5 }}>
                 <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: lc, marginBottom: 2 }}>{entry.event.speaker.toUpperCase()}</div>
-                <div style={{ fontFamily: FONT_BODY, fontStyle: 'italic', fontSize: isLatest ? 15 : 13, lineHeight: 1.5, color: COLORS.paper, fontWeight: isLatest ? 500 : 400 }}>“{entry.mechanicalText}”</div>
+                <div style={{ fontFamily: FONT_BODY, fontStyle: 'italic', fontSize: isLatest ? 15 : 13, lineHeight: 1.5, color: COLORS.paper, fontWeight: isLatest ? 500 : 400 }}>{isLegend ? entry.mechanicalText : `“${entry.mechanicalText}”`}</div>
+              </div>
+            );
+          }
+          if (entry.event.type === 'synergy') {
+            const sc = glowColor(TYPE_COLORS[entry.event.moveType] || COLORS.jade);
+            return (
+              <div key={entry.id} className={isLatest ? 'finish-pop' : undefined} style={{ opacity: isLatest ? 1 : 0.55 }}>
+                <div style={{ display: 'inline-block', background: sc, color: COLORS.ink, fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', padding: '3px 10px', borderRadius: 20, marginBottom: 4 }}>
+                  ⚡ SYNERGY · {entry.event.moveType.toUpperCase()} ×{SYNERGY_MULT}
+                </div>
+                <div style={{ fontFamily: FONT_BODY, fontSize: isLatest ? 15 : 13, lineHeight: 1.55, color: sc, fontWeight: isLatest ? 600 : 400 }}>
+                  {renderStoryText(entry.mechanicalText)}
+                </div>
               </div>
             );
           }
@@ -5143,7 +6403,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
             {closingLine && (
               <div style={{ textAlign: 'left', borderLeft: `3px solid ${opponentColor(gym.leader)}`, paddingLeft: 10, marginBottom: 16 }}>
                 <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: opponentColor(gym.leader), marginBottom: 2 }}>{gym.leader.name.toUpperCase()}</div>
-                <div style={{ fontFamily: FONT_BODY, fontStyle: 'italic', fontSize: 15, lineHeight: 1.5, color: COLORS.paper }}>“{closingLine}”</div>
+                <div style={{ fontFamily: FONT_BODY, fontStyle: 'italic', fontSize: 15, lineHeight: 1.5, color: COLORS.paper }}>{isLegend ? closingLine : `“${closingLine}”`}</div>
               </div>
             )}
 
@@ -5198,16 +6458,37 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
       })()}
 
       <div style={{ flexShrink: 0 }}>
-      {showSwitch && (battle.needsSwitch[0] === cpuSide
+      {showSwitch && (switchSide === cpuSide
         ? <CpuThinking text={`${trainers[cpuSide].name.toUpperCase()} IS CHOOSING THE NEXT POKÉMON…`} />
-        : <SwitchPicker trainer={trainers[battle.needsSwitch[0]]} roster={battle.teams[battle.needsSwitch[0]]} onPick={handleSwitch} />
+        : isDoubles
+          ? (() => {
+            const { side, slot } = battle.needsSwitch[0];
+            const down = battle.teams[side][battle.active[side][slot]];
+            return <SwitchPicker trainer={trainers[side]} roster={battle.teams[side]} onPick={handleSwitch} only={benchIndices(battle, side)}
+              title={`${trainers[side].name.toUpperCase()}, WHO REPLACES ${down.name.toUpperCase()}?`} />;
+          })()
+          : <SwitchPicker trainer={trainers[switchSide]} roster={battle.teams[switchSide]} onPick={handleSwitch} />
       )}
 
       {showAttackChoice && attackerSide === cpuSide && (
-        <CpuThinking text={`${trainers[cpuSide].name.toUpperCase()} IS CHOOSING AN ATTACK…`} />
+        <CpuThinking text={`${trainers[cpuSide].name.toUpperCase()} IS CHOOSING ${isDoubles && !battle.solo[cpuSide] ? 'ITS ATTACKS' : 'AN ATTACK'}…`} />
       )}
 
-      {showAttackChoice && attackerSide !== cpuSide && (
+      {isDoubles && showAttackChoice && attackerSide !== cpuSide && (
+        <DoublesAttackPicker battle={battle} trainer={trainers[attackerSide]} pending={turnPicks}
+          onPending={updatePicks} onSubmit={submitDoublesAttack} />
+      )}
+
+      {isDoubles && showDefenseChoice && (
+        <div>
+          <IncomingAttacks battle={battle} />
+          {defenderSide === cpuSide
+            ? <CpuThinking text={`${trainers[cpuSide].name.toUpperCase()} IS READING YOUR ATTACKS…`} />
+            : <DoublesDefensePicker battle={battle} trainer={trainers[defenderSide]} pending={turnPicks} onPending={updatePicks} onSubmit={submitDoublesDefense} />}
+        </div>
+      )}
+
+      {!isDoubles && showAttackChoice && attackerSide !== cpuSide && (
         <div>
           <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, letterSpacing: '0.1em', marginBottom: 6, textAlign: 'center' }}>
             {trainers[attackerSide].name.toUpperCase()}, CHOOSE YOUR ATTACK
@@ -5223,7 +6504,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
         </div>
       )}
 
-      {showDefenseChoice && (
+      {!isDoubles && showDefenseChoice && (
         <div>
           <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.hpLow, letterSpacing: '0.1em', marginBottom: 4, textAlign: 'center' }}>
             {attackerBattler.name.toUpperCase()} IS ATTACKING WITH {battle.pendingAttackMove.toUpperCase()}!
@@ -5260,12 +6541,14 @@ export default function App() {
   const [pickIndex, setPickIndex] = useState(0);
   const [rosters, setRosters] = useState([[], []]);
   const [battleOptions, setBattleOptions] = useState({ audio: false, quick: false });
+  // Two-player drafts can be singles (three each) or 2v2 doubles (four each).
+  const [pvpDoubles, setPvpDoubles] = useState(false);
   // VS Computer: the current challenge ({ leaderId, aceIds }) and who's taking it on.
   const [gym, setGym] = useState(null);
   const [challenger, setChallenger] = useState(null);
   const [region, setRegion] = useState('kanto');
 
-  const startDraft = (names) => {
+  const startDraft = (names, doubles = false) => {
     const styled = names.map((name, i) => {
       const trimmed = name.trim();
       return {
@@ -5276,7 +6559,8 @@ export default function App() {
     });
     setTrainers(styled);
     setPool(getMasterList(15));
-    setPickOrder(getSnakeOrder(2, 3));
+    setPvpDoubles(!!doubles);
+    setPickOrder(getSnakeOrder(2, doubles ? 4 : 3));
     setPickIndex(0);
     setRosters([[], []]);
     setGym(null);
@@ -5303,7 +6587,7 @@ export default function App() {
     ]);
     setGym({ leaderId: opponentId, aceIds: aces, ambushedAt: ambushed ? leaderId : null, bonusPct: rocketBonus && !challenger.isGuest ? ROCKET_BONUS_PCT : 0 });
     setPool(getGymPool(opponent));
-    setPickOrder(getGymPickOrder(aces.length));
+    setPickOrder(getGymPickOrder(aces.length, leaderDraftPicks(opponent)));
     setPickIndex(0);
     setRosters(buildGymStartRosters(opponentId, aces));
     setPhase('drafting');
@@ -5342,7 +6626,9 @@ export default function App() {
   const backToGyms = () => { setPhase('gym-hub'); setGym(null); };
   const leader = useMemo(() => (gym ? withAmbush(getLeader(gym.leaderId), gym.ambushedAt) : null), [gym]);
 
-  const beginBattle = (audio, quick) => {
+  // Two-player drafts may reorder each team first (who leads, or which two open in 2v2).
+  const beginBattle = (audio, quick, ordered = null) => {
+    if (ordered) setRosters(ordered);
     setBattleOptions({ audio, quick });
     setPhase('battle');
   };
@@ -5412,7 +6698,15 @@ export default function App() {
         .evo-reveal { animation: evoRevealKf 3.6s ease-out both; }
         .evo-label { animation: evoLabelKf 3.6s ease-out both; }
         .evo-spark { animation: evoSparkKf 3.6s ease-out both; }
+        @keyframes synShakeKf { 0%, 100% { transform: translate(0, 0); } 10% { transform: translate(-7px, 3px) rotate(-0.6deg); } 20% { transform: translate(6px, -4px) rotate(0.5deg); } 30% { transform: translate(-5px, 4px); } 40% { transform: translate(5px, -2px) rotate(-0.4deg); } 50% { transform: translate(-4px, 2px); } 60% { transform: translate(3px, -2px); } 70% { transform: translate(-2px, 1px); } 80% { transform: translate(2px, -1px); } 90% { transform: translate(-1px, 0); } }
+        .syn-shake { animation: synShakeKf 0.55s linear; }
+        @keyframes synSlamKf { 0% { transform: skewY(-6deg) scale(2.4); opacity: 0; } 16% { transform: skewY(-6deg) scale(0.94); opacity: 1; } 26% { transform: skewY(-6deg) scale(1.05); } 34%, 100% { transform: skewY(-6deg) scale(1); opacity: 1; } }
+        .syn-slam { transform: skewY(-6deg); animation: synSlamKf 1.5s cubic-bezier(.2,.8,.2,1) both; }
+        @keyframes synFadeKf { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
+        .syn-fade { animation: synFadeKf 1.5s linear both; }
         @media (prefers-reduced-motion: reduce) {
+          .syn-shake, .syn-fade { animation: none; }
+          .syn-slam { animation: none; transform: skewY(-6deg); }
           .evo-root, .evo-rays, .evo-orb, .evo-old, .evo-new, .evo-new-pop, .evo-flash, .evo-reveal, .evo-label, .evo-spark { animation: none; }
           .screen, .finish-flash, .finish-pop, .loading-pulse, .sheet-rise, .badge-pop, .arena-layer, .vs-slide-r, .vs-slide-l, .vs-pop { animation: none; }
           .ace-sweep { animation: none; transform: skewY(-7deg); }
@@ -5429,12 +6723,12 @@ export default function App() {
             onReset={gym ? backToGyms : reset} cpuSide={gym ? 1 : null} backLabel={gym ? 'GYMS' : 'NEW DRAFT'} leader={leader} />
         )}
         {phase === 'review' && (
-          <ReviewScreen trainers={trainers} rosters={rosters} onBattle={beginBattle} onReset={gym ? backToGyms : reset} gym={leader} backLabel={gym ? 'GYMS' : 'NEW DRAFT'} />
+          <ReviewScreen trainers={trainers} rosters={rosters} onBattle={beginBattle} onReset={gym ? backToGyms : reset} gym={leader} backLabel={gym ? 'GYMS' : 'NEW DRAFT'} doubles={!gym && pvpDoubles} />
         )}
         {phase === 'battle' && (
           <BattleScreen trainers={trainers} rosters={rosters} audioEnabled={battleOptions.audio} quickBattle={battleOptions.quick && !gym}
             onBack={() => setPhase('review')} onPlayAgain={gym ? backToGyms : reset} onHome={reset}
-            gym={gym ? { leader, challengerIsGuest: trainers[0].isGuest } : null} onGymResult={noteProgress} />
+            gym={gym ? { leader, challengerIsGuest: trainers[0].isGuest } : null} onGymResult={noteProgress} doubles={!gym && pvpDoubles} />
         )}
       </div>
     </div>
