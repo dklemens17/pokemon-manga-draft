@@ -4611,11 +4611,23 @@ function storyLeader(save, enc, chapter) {
     },
   };
 }
-// Your side of a battle: the party in order, anyone fainted at the back.
-function storyRoster(save) {
+// Your side of a battle: the Pokémon you chose to send out first, then the rest of the party in
+// order, anyone fainted at the back.
+function storyRoster(save, leads = []) {
   const mons = storyMonsIn(save, save.party);
   const alive = mons.filter(m => storyHp(m) > 0), down = mons.filter(m => storyHp(m) <= 0);
-  return [...alive, ...down].map(m => ({ ...storyBattlerEntry(m), startHp: storyHp(m) }));
+  const first = leads.map(uid => alive.find(m => m.uid === uid)).filter(Boolean);
+  const rest = alive.filter(m => !first.includes(m));
+  return [...first, ...rest, ...down].map(m => ({ ...storyBattlerEntry(m), startHp: storyHp(m) }));
+}
+// How a party Pokémon matches up with the foe(s) it would face first: its best attack against them,
+// and their best attack against it.
+function storyMatchup(m, foes) {
+  const f = STORY_FORMS[m.form];
+  const { moves } = storyMovesAndBonus(m);
+  const offense = Math.max(1e-9, ...foes.flatMap(foe => moves.attack.map(mv => getEffectiveness(MOVES[mv].type, foe.types))));
+  const defense = Math.max(0, ...foes.flatMap(foe => (foe.moves.attack || []).map(mv => getEffectiveness(MOVES[mv].type, f.types))));
+  return { offense, defense };
 }
 
 // After a battle: HP and mid-battle evolutions carry over, a catch joins the team, and everyone
@@ -8688,7 +8700,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const [ballsLeft, setBallsLeft] = useState(story ? story.balls : 0);
   // Gym/League presentation: the versus splash before the first move, the ace's entrance banner,
   // and which in-battle lines the opponent has already said.
-  const [splashOpen, setSplashOpen] = useState(!!gym);
+  const [splashOpen, setSplashOpen] = useState(!!gym && !(gym.story && gym.story.skipSplash));
   const [aceBanner, setAceBanner] = useState(null);
   const [evolution, setEvolution] = useState(null);
   const evolutionsShownRef = useRef(new Set());
@@ -10489,6 +10501,107 @@ function StoryTraining({ save, onChange, onDone }) {
   );
 }
 
+// ---- "Who will you send out?" ----
+// Before every story battle the trainer picks who goes first (two Pokémon for a Hoenn double battle),
+// seeing what they're up against and how each Pokémon matches up with it.
+function StoryLeadPicker({ save, enc, leader, doubles, canBack, onGo, onBack }) {
+  const party = storyMonsIn(save, save.party);
+  const alive = party.filter(m => storyHp(m) > 0);
+  const need = Math.min(doubles ? 2 : 1, alive.length);
+  const [picked, setPicked] = useState([]);
+  const foes = enc.roster.slice(0, doubles ? 2 : 1);
+  const wild = enc.kind === 'wild';
+  const foeNames = foes.map(f => f.name).join(' & ');
+  const tap = uid => {
+    if (picked.includes(uid)) { setPicked(picked.filter(u => u !== uid)); return; }
+    const next = [...picked, uid].slice(-need);
+    if (next.length === need && need === 1) { onGo(next); return; }
+    setPicked(next);
+  };
+  return (
+    <div className="screen-fit" style={{ maxWidth: 560, margin: '0 auto', padding: '12px 16px', paddingBottom: 'max(12px, env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10, position: 'relative', zIndex: 1 }}>
+      <div style={{ flexShrink: 0 }}>
+        <div data-texture="result" style={{ position: 'relative', overflow: 'hidden', padding: '12px 12px 11px', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA(leader.color || COLORS.jade, 0.3)}`, backgroundClip: 'padding-box' }}>
+          <Screentone fade="to top" reach={70} alpha={0.14} />
+          <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.16em', color: COLORS.paper }}>
+            {wild ? (enc.roster.length > 1 ? 'A WILD PACK APPEARS!' : 'A WILD POKÉMON APPEARS!') : `${leader.name.toUpperCase()} SENDS OUT`}
+          </div>
+          {foes.map((f, i) => (
+            <div key={i} style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 4 }}>
+              <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 30, lineHeight: 1, color: COLORS.paper, textShadow: `2px 2px 0 ${FX_INK}` }}>
+                {f.name.toUpperCase()} <span style={{ fontFamily: FONT_MONO, fontStyle: 'normal', fontWeight: 600, fontSize: 12 }}>LV {f.level}</span>
+              </span>
+              <TypeStamps types={f.types} size={22} />
+            </div>
+          ))}
+          {!wild && enc.roster.length > foes.length && <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.paper, opacity: 0.8, marginTop: 4 }}>+{enc.roster.length - foes.length} MORE WAITING</div>}
+        </div>
+        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 26, color: COLORS.paper, marginTop: 10, lineHeight: 1 }}>
+          {need === 2 ? 'WHICH TWO GO FIRST?' : 'WHO WILL YOU SEND OUT?'}
+        </div>
+        <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash, marginTop: 3 }}>
+          {need === 2 ? 'Tap two Pokémon to lead the double battle together.' : 'Tap a Pokémon to send it into battle.'} Pokémon that battle earn full XP.
+        </div>
+      </div>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {party.map(m => {
+          const f = STORY_FORMS[m.form];
+          const hp = storyHp(m), max = storyMaxHp(m);
+          const down = hp <= 0;
+          const order = picked.indexOf(m.uid);
+          const on = order >= 0;
+          const mu = storyMatchup(m, foes);
+          const c = TYPE_COLORS[f.types[0]];
+          return (
+            <button key={m.uid} onClick={down ? undefined : () => tap(m.uid)} disabled={down} aria-pressed={on}
+              aria-label={`${m.form}, level ${m.level}, ${hp} of ${max} HP${down ? ', fainted' : ''}`} style={{
+                position: 'relative', textAlign: 'left', padding: '9px 10px 8px', borderRadius: 8, cursor: down ? 'default' : 'pointer', color: COLORS.paper,
+                background: on ? `linear-gradient(160deg, ${hexA(c, 0.32)}, ${hexA(c, 0.08)})` : COLORS.panel,
+                border: `2px solid ${on ? glowColor(c) : m.partner ? hexA(BLOOM_COLOR, 0.6) : COLORS.hairline}`, opacity: down ? 0.4 : 1,
+              }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                  {on && need === 2 && <span style={{ width: 22, height: 22, borderRadius: '50%', background: COLORS.paper, color: COLORS.ink, fontFamily: FONT_MONO, fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{order + 1}</span>}
+                  <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 21, lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.partner ? <span style={{ color: BLOOM_COLOR }}>★ </span> : null}{m.form}</span>
+                  <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, flexShrink: 0 }}>LV {m.level}</span>
+                </span>
+                <TypeStamps types={f.types} size={18} />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                <div style={{ flex: 1 }}><HPBar current={hp} max={max} /></div>
+                <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: down ? COLORS.hpLow : COLORS.ash, flexShrink: 0 }}>{down ? 'FAINTED' : `${hp}/${max} HP`}</span>
+              </div>
+              {!down && (mu.offense >= 2 || mu.defense >= 2 || mu.offense <= 0.5 || mu.defense <= 0.5) && (
+                <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 6 }}>
+                  {mu.offense >= 2 && <MatchPill color={COLORS.hpGood} glyph="burst" text={`STRONG VS ${foeNames.toUpperCase()}`} />}
+                  {mu.offense <= 0.5 && <MatchPill color={COLORS.ash} glyph="burst" text="ITS ATTACKS ARE RESISTED" />}
+                  {mu.defense >= 2 && <MatchPill color={COLORS.hpLow} glyph="shield" text="WEAK TO THEIR ATTACKS" />}
+                  {mu.defense <= 0.5 && <MatchPill color="#4F8FC0" glyph="shield" text="RESISTS THEIR ATTACKS" />}
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ flexShrink: 0, display: 'flex', gap: 8 }}>
+        {canBack && <StoryButton kind="ghost" onClick={onBack} style={{ flex: 1 }}>BACK</StoryButton>}
+        {need === 2 && (
+          <StoryButton onClick={() => onGo(picked)} disabled={picked.length < need} style={{ flex: 2, fontSize: picked.length === need && picked.map(u => save.mons[u].form).join('').length > 14 ? 15 : 18 }}>
+            {picked.length < need ? `PICK ${need - picked.length} MORE` : `GO, ${picked.map(u => save.mons[u].form.toUpperCase()).join(' & ')}!`}
+          </StoryButton>
+        )}
+      </div>
+    </div>
+  );
+}
+function MatchPill({ color, glyph, text }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', color, border: `1px solid ${hexA(color, 0.7)}`, background: hexA(color, 0.12), borderRadius: 10, padding: '2px 7px' }}>
+      <Glyph kind={glyph} size={10} color={color} />{text}
+    </span>
+  );
+}
+
 // ---- The story itself: panels, choices, encounters, and everything between ----
 function StoryPlayer({ initialSave, onExit }) {
   const [save, setSave] = useState(() => storyCurrentBeat(initialSave).save);
@@ -10511,8 +10624,9 @@ function StoryPlayer({ initialSave, onExit }) {
     if (storyAlive(save).length === 0) return;
     const enc = storyEncounter(save, b, ch);
     const leader = storyLeader(save, enc, ch);
-    setView({ type: 'battle', key: Date.now(), beat: b, chapter: ch, enc, leader, rosters: [storyRoster(save), enc.roster] });
+    setView({ type: 'lead', beat: b, chapter: ch, enc, leader });
   };
+  const sendOut = leads => setView(v => ({ ...v, type: 'battle', key: Date.now(), rosters: [storyRoster(save, leads), v.enc.roster] }));
   const finishBattle = battle => {
     const { beat: b, chapter: ch, enc } = view;
     if (battle.fled) {
@@ -10552,6 +10666,10 @@ function StoryPlayer({ initialSave, onExit }) {
   };
 
   // ---- Views over the story ----
+  if (view && view.type === 'lead') {
+    return <StoryLeadPicker save={save} enc={view.enc} leader={view.leader} doubles={!!view.leader.doubles}
+      canBack={view.beat.t !== 'explore'} onGo={sendOut} onBack={() => setView(null)} />;
+  }
   if (view && view.type === 'battle') {
     const ch = view.chapter;
     const T = view.enc.trainer;
@@ -10560,8 +10678,8 @@ function StoryPlayer({ initialSave, onExit }) {
       <BattleScreen key={view.key} trainers={[{ name: save.name, isGuest: false, style: BATTLE_STYLES[0] }, { name: view.leader.name, isGuest: false, isCpu: true, style: view.leader.style || BATTLE_STYLES[1] }]}
         rosters={view.rosters} audioEnabled={false} quickBattle={false} onBack={() => {}} onPlayAgain={() => {}} onHome={() => {}}
         gym={{ leader: view.leader, challengerIsGuest: false, story: {
-          kind: view.enc.kind, catchable: view.enc.catchable, canRun: view.enc.canRun, catchBonus: view.enc.catchBonus || 0, balls: save.items.ball,
-          place: ch ? ch.place : '', newBadge, badgesAfter: newBadge ? [...save.badges, T.base] : save.badges,
+          kind: view.enc.kind, catchable: view.enc.catchable, canRun: view.enc.canRun, catchBonus: view.enc.catchBonus || 0, balls: save.items.ball, skipSplash: view.enc.kind === 'wild',
+          place: T ? T.place : ch ? ch.place : '', newBadge, badgesAfter: newBadge ? [...save.badges, T.base] : save.badges,
           onBall: () => setSave(s => ({ ...s, items: { ...s.items, ball: Math.max(0, s.items.ball - 1) } })),
           onDone: finishBattle,
         } }} />
