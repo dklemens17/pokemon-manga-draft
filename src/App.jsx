@@ -3164,10 +3164,11 @@ function HPBar({ current, max }) {
   );
 }
 
-function BattlerPanel({ battler, align, aceIndices = [] }) {
+function BattlerPanel({ battler, align, aceIndices = [], fx = null }) {
   const isAce = aceIndices.includes(battler.activeIndex);
   return (
-    <div style={{ flex: 1, minWidth: 0 }}>
+    <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+      {fx && <HitFx key={fx.key} fx={fx} />}
       <div style={{ display: 'flex', gap: 5, marginBottom: 3, justifyContent: align === 'right' ? 'flex-end' : 'flex-start' }}>
         {battler.types.map(t => <StampBadge key={t} type={t} size={18} />)}
       </div>
@@ -4065,11 +4066,13 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
       <div style={{ minHeight: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column' }}>
         <div className="vs-slide-r" style={{ position: 'relative', padding: '30px 20px 70px', background: `linear-gradient(160deg, ${color}, ${hexA(color, 0.55)})`, clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 84%)' }}>
           <div aria-hidden="true" style={{ position: 'absolute', inset: 0, backgroundImage: p.image, backgroundSize: p.size, opacity: 0.9 }} />
+          <Screentone color={FX_INK} alpha={0.3} fade="to top left" reach={80} />
           <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14 }}>
             <BadgeIcon id={leader.id} size={68} label={leader.badge || leader.name} />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600, letterSpacing: '0.14em', color: fg, opacity: 0.85 }}>{title} · {venue.toUpperCase()}</div>
               <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 44, lineHeight: 0.95, color: fg }}>{leader.name.toUpperCase()}</div>
+              <BrushUnderline width={180} opacity={fg === COLORS.ink ? 0.5 : 0.85} />
             </div>
           </div>
           <div style={{ position: 'relative', marginTop: 18, background: COLORS.paper, color: COLORS.ink, borderRadius: 14, padding: '12px 14px', fontFamily: FONT_BODY, fontSize: 15, fontStyle: 'italic', lineHeight: 1.45, boxShadow: '0 4px 0 rgba(0,0,0,0.25)' }}>
@@ -4086,8 +4089,10 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
         </div>
 
         <div className="vs-slide-l" style={{ flex: 1, padding: '84px 20px 28px', background: `linear-gradient(200deg, ${hexA(COLORS.jade, 0.45)}, ${COLORS.panel} 70%)`, clipPath: 'polygon(0 12%, 100% 0, 100% 100%, 0 100%)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.14em', color: COLORS.jadeBright }}>CHALLENGER · FOR {stake.toUpperCase()}</div>
-          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 44, lineHeight: 0.95, color: COLORS.paper, overflowWrap: 'anywhere' }}>{trainers[0].name.toUpperCase()}</div>
+          <Screentone fade="to bottom right" reach={60} alpha={0.12} z={-1} />
+          <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.14em', color: COLORS.jadeBright }}>CHALLENGER · FOR {stake.toUpperCase()}</div>
+          <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 44, lineHeight: 0.95, color: COLORS.paper, overflowWrap: 'anywhere' }}>{trainers[0].name.toUpperCase()}</div>
+          <BrushUnderline width={180} opacity={0.7} />
           <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', color: COLORS.ash, marginTop: 10 }}>YOUR TEAM</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {rosters[0].map((p, i) => (
@@ -5891,6 +5896,125 @@ function songForBattle(gym) {
   return MUSIC_SONGS[gym.leader.id] ? gym.leader.id : 'gym';
 }
 
+// ===================== MANGA TEXTURE =====================
+// Paper grain over the whole app (a small generated tile), screentone dot shading that fades
+// across a panel like a manga gradient tone, and brush-ink frames and strokes. All original and
+// generated: the grain is a tiling WebP, the frame and stroke are SVG.
+const PAPER_GRAIN = 'data:image/webp;base64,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';
+const BRUSH_FRAME = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><path fill-rule='evenodd' fill='%23F2E8D5' fill-opacity='0.82' d='M2.4 2.6L9.9 2.4L15.3 2.7L20.9 2.5L28.4 3.2L33.5 2L39.9 3.2L47.7 1.4L54.8 3.6L60.4 2.8L65.6 1.3L72.8 1.4L78.4 1.9L84.4 2.4L91.8 3.3L98.4 2.8L104.7 2.9L111 2L118.7 3.7L118.3 9.4L117.1 14.6L117 20.6L118.1 27.8L118.3 34.2L118.6 41.7L116.3 46.5L118.5 53.5L118.7 59.8L116.5 66.7L118.2 72.2L116.5 78.8L118.6 86.2L116.6 91.3L116.5 97.3L118.2 103.9L117.6 111L116.8 118.1L110.2 117.8L103.8 117.3L97.6 116.9L93.1 118.2L85.1 118.4L78.5 117.2L73.6 117.8L65.4 118.7L59.3 116.9L54.3 117.1L46.7 116.5L39.8 117.7L33.8 117.7L27.7 117.4L22.8 117.5L15.5 118.4L8.1 116.7L3.5 118.3L1.9 110.4L3.1 105.8L1.8 99.4L3.4 92.2L2.3 84.6L1.4 80.3L1.9 73.3L1.9 67.2L2.7 59.5L1.7 54.1L1.5 46.6L2.6 41.7L2.8 33.9L3.5 27.3L1.3 21.1L2.4 14.2L1.7 8.6Z M9.4 16L7.8 20.2L10.4 26.7L10.3 30.3L8.7 38.3L9.4 43.8L9.6 48.7L8.3 53.8L9.7 59L7.4 65.6L8.9 70.3L9.6 76L10 84.1L9.4 88.8L9.4 93.8L7.9 98.2L10.1 104.5L8.9 109.5L13.1 109.8L19.7 111.9L26.7 111.2L32.9 109.5L36 109.5L44.5 110.8L48.1 112.1L54.7 111L59.1 110.7L65.5 110.3L70.6 109.9L77.7 112.4L83.7 112.1L87.2 111L94.3 110.4L100.9 110.6L106.3 112.3L110 110.8L110.4 105.9L110.8 100.9L112.3 94.5L110 87.3L110.4 83.2L110.2 75.4L111.4 72.7L111.6 65.7L110.9 59.1L109.5 54.7L109.7 49.5L110.8 44.1L111.8 37.6L111.7 31.3L112.6 27.2L109.7 20.8L111.3 15L111.4 8.6L106.5 9.2L99.4 9.9L95.3 10.2L87.9 9.6L83.6 10.3L77.8 9.7L72.1 10.3L64.3 9.1L59.4 10.6L54.3 9.7L47.1 9.4L43.6 10.5L35.8 10.3L30.5 7.5L26.6 9.3L21.9 9.5L14.2 10.3L9.2 7.8Z'/><path d='M14 4 L44 5' stroke='%23F2E8D5' stroke-opacity='0.5' stroke-width='1.2'/><path d='M60 118 L96 117' stroke='%23F2E8D5' stroke-opacity='0.5' stroke-width='1.2'/><path d='M118 70 L117 100' stroke='%23F2E8D5' stroke-opacity='0.5' stroke-width='1.2'/><path d='M3 40 L4 64' stroke='%23F2E8D5' stroke-opacity='0.5' stroke-width='1.2'/></svg>";
+const BRUSH_STROKE = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 28' preserveAspectRatio='none'><path fill='%23F2E8D5' d='M0 14.1L10 13.5L20 10.6L30 12.1L40 10.2L50 9.7L60 10.2L70 9.5L80 9.1L90 9.5L100 10.6L110 9.8L120 8.8L130 10.2L140 7.7L150 7.3L160 7.8L170 8.6L180 8.2L190 8.5L200 9.8L210 9.2L220 7.3L230 9.6L240 11L250 9.4L260 9.6L270 10.3L280 9.6L290 11.7L300 11.4L310 10.9L320 14.7L330 13.4L340 12.9L350 14.1L360 13.3L370 14L380 14.7L390 13.4L400 13.4L400 13.5L390 15L380 15.2L370 13.9L360 12.9L350 15L340 14.5L330 13.7L320 14.3L310 14.5L300 16.2L290 18.4L280 16.7L270 19.1L260 17.7L250 18.5L240 19.2L230 20.1L220 17.5L210 19.8L200 19L190 17.7L180 19.4L170 19.1L160 18.2L150 18.8L140 18.6L130 20L120 19L110 20.3L100 19.6L90 19.1L80 18L70 17L60 18L50 17.4L40 17.3L30 16.6L20 16.1L10 17.3L0 15.2Z'/><path d='M314 10.0 L376 10.7' stroke='%23F2E8D5' stroke-opacity='0.55' stroke-width='1.6'/><path d='M314 13.0 L386 13.5' stroke='%23F2E8D5' stroke-opacity='0.55' stroke-width='1.2'/><path d='M309 16.0 L388 15.3' stroke='%23F2E8D5' stroke-opacity='0.55' stroke-width='1.1'/><path d='M330 19.0 L377 19.3' stroke='%23F2E8D5' stroke-opacity='0.55' stroke-width='1.2'/></svg>";
+function PaperGrain() {
+  return <div aria-hidden="true" data-texture="paper" style={{ position: 'fixed', inset: 0, zIndex: 90, pointerEvents: 'none', backgroundImage: `url("${PAPER_GRAIN}")`, backgroundSize: '160px 160px' }} />;
+}
+function Screentone({ color = COLORS.paper, alpha = 0.14, dot = 1.1, gap = 5, fade = 'to bottom left', reach = 75, z = undefined }) {
+  const mask = `linear-gradient(${fade}, #000 0%, rgba(0,0,0,0.55) ${Math.round(reach * 0.45)}%, transparent ${reach}%)`;
+  return (
+    <div aria-hidden="true" data-texture="tone" style={{
+      position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: z,
+      backgroundImage: `radial-gradient(circle, ${hexA(color, alpha)} ${dot}px, transparent ${dot + 0.5}px)`, backgroundSize: `${gap}px ${gap}px`,
+      WebkitMaskImage: mask, maskImage: mask,
+    }} />
+  );
+}
+// The newest beat of the story, framed like a manga panel: a brush-ink border and a corner of tone.
+function MangaPanel({ children }) {
+  return (
+    <div data-texture="panel" style={{
+      position: 'relative', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`,
+      background: 'rgba(0,0,0,0.22)', backgroundClip: 'padding-box', padding: '7px 10px',
+    }}>
+      <Screentone fade="to bottom left" reach={70} />
+      <div style={{ position: 'relative' }}>{children}</div>
+    </div>
+  );
+}
+// A speech bubble (paper, an ink outline and a tail up toward the speaker's name), or a square
+// narration box for a speaker with no words (Rayquaza).
+const BUBBLE_PAPER = '#F4EBDD';
+function SpeechBubble({ children, narration = false, size = 15 }) {
+  return (
+    <div style={{
+      position: 'relative', display: 'inline-block', maxWidth: 'calc(100% - 8px)', boxSizing: 'border-box', marginTop: 8,
+      background: BUBBLE_PAPER, color: FX_INK, border: `2px solid ${FX_INK}`, borderRadius: narration ? 2 : 16,
+      boxShadow: `0 0 0 2px ${BUBBLE_PAPER}, 4px 4px 0 2px rgba(0,0,0,0.35)`, padding: narration ? '7px 11px' : '8px 13px',
+      fontFamily: FONT_BODY, fontSize: size, lineHeight: 1.45, fontWeight: 500, fontStyle: narration ? 'italic' : 'normal', textAlign: 'left',
+    }}>
+      {!narration && <span aria-hidden="true" style={{ position: 'absolute', top: -9, left: 18, width: 13, height: 13, background: BUBBLE_PAPER, borderLeft: `2px solid ${FX_INK}`, borderTop: `2px solid ${FX_INK}`, transform: 'rotate(45deg) skew(8deg, 8deg)' }} />}
+      <span style={{ position: 'relative' }}>{children}</span>
+    </div>
+  );
+}
+// A brush stroke under a name.
+function BrushUnderline({ width = '70%', height = 9, opacity = 0.9 }) {
+  return <div aria-hidden="true" style={{ width, height, marginTop: 3, backgroundImage: `url("${BRUSH_STROKE}")`, backgroundSize: '100% 100%', opacity }} />;
+}
+// Focus lines radiating from the middle, for the result screen's big title.
+const FOCUS_LINES = `repeating-conic-gradient(from 0deg at 50% 50%, rgba(242,232,213,0.13) 0deg 1.2deg, transparent 1.2deg 7deg)`;
+
+// ===================== EFFECT FRAMES =====================
+// Hand-drawn impact frames for every hit, played like three manga panels: a white flash, the burst
+// in the shape of the move's type (flame tongues, a splash crown, lightning forks, a leaf swirl,
+// ice shards, a rock-shattering star, psychic ripples, a goo splat, wind arcs, a classic impact
+// star), then the burst breaking up as it fades. Dodges and misses get speed lines instead. The
+// art is original and generated as path data (see FX_FRAMES): `flash` is one frame, every other
+// family two (burst, break-up), and each shape is [path, fill, stroke, width] with colors by key:
+// c the type's color, l a light tint, d a deep shade, w paper, k ink.
+const FX_FRAMES = {"flash":[["M170 96L126 108 153 130 123 124 128 142 106 129 98 150 92 132 66 165 82 116 48 136 72 105 40 103 74 95 46 70 80 82 67 49 93 77 103 37 107 75 140 42 119 79 159 68 129 94Z","c","k",3],["M140 110L115 108 126 137 105 116 102 133 94 114 76 130 84 108 64 106 82 96 69 81 92 90 84 61 102 83 111 70 113 85 135 83 114 99Z","w","",0]],"blaze":[[["M132 113Q118 102 134 93Q150 85 166 91Q181 97 187 92Q194 88 170 106Q147 124 132 113Z","c","k",3],["M117 126Q114 111 129 110Q143 110 144 129Q145 149 149 153Q152 156 136 148Q119 140 117 126Z","c","k",3],["M97 131Q104 118 116 126Q128 135 126 149Q125 162 130 166Q134 170 112 157Q90 144 97 131Z","c","k",3],["M74 120Q89 115 89 131Q89 148 69 151Q48 154 43 159Q39 163 48 144Q58 125 74 120Z","c","k",3],["M68 101Q83 106 74 119Q66 133 51 133Q37 133 31 135Q25 137 39 116Q53 96 68 101Z","c","k",3],["M77 79Q84 93 69 96Q53 100 47 81Q41 62 38 57Q35 51 52 58Q69 65 77 79Z","c","k",3],["M91 67Q91 85 75 77Q59 69 55 53Q51 37 45 33Q39 29 66 39Q92 49 91 67Z","c","k",3],["M113 73Q102 82 94 71Q86 60 91 48Q97 37 100 31Q103 26 113 45Q124 64 113 73Z","c","k",3],["M129 88Q114 88 117 73Q120 58 133 53Q146 48 155 48Q163 48 154 68Q145 88 129 88Z","c","k",3],["M117 111Q110 103 121 100Q131 97 138 109Q145 120 150 118Q156 116 140 118Q125 120 117 111Z","l","",0],["M101 120Q104 109 112 115Q121 121 116 133Q111 145 110 149Q109 154 104 142Q99 130 101 120Z","l","",0],["M85 113Q95 109 96 119Q96 130 84 134Q71 137 74 143Q76 150 76 134Q76 118 85 113Z","l","",0],["M83 97Q90 101 84 108Q78 115 69 107Q60 100 57 100Q54 101 64 97Q75 92 83 97Z","l","",0],["M90 83Q93 93 82 92Q72 90 72 78Q71 65 64 67Q57 69 73 71Q88 73 90 83Z","l","",0],["M107 81Q101 90 96 80Q91 70 100 61Q110 52 107 48Q104 43 109 58Q114 72 107 81Z","l","",0],["M119 94Q108 94 112 85Q116 75 128 77Q141 80 142 74Q143 69 136 82Q129 94 119 94Z","l","",0],["M122 93Q123 100 122 108Q121 115 114 119Q108 123 100 123Q93 123 86 119Q80 115 76 107Q73 100 76 92Q79 85 85 80Q92 75 100 75Q108 75 114 80Q120 85 122 93Z","w","k",2.5]],[["M148 133Q144 124 153 123Q163 122 165 133Q168 144 172 142Q177 141 165 141Q153 141 148 133Z","c","k",2.5],["M96 159Q101 150 107 158Q113 167 104 174Q96 182 94 186Q93 189 92 178Q91 167 96 159Z","c","k",2.5],["M49 125Q57 126 54 134Q52 142 42 138Q32 134 35 143Q37 152 39 138Q40 124 49 125Z","c","k",2.5],["M51 67Q56 76 46 77Q36 78 31 72Q25 66 25 59Q24 52 36 55Q47 58 51 67Z","c","k",2.5],["M104 42Q99 50 93 42Q87 34 90 27Q92 20 92 16Q91 13 100 23Q109 34 104 42Z","c","k",2.5],["M153 74Q143 74 147 65Q151 56 159 54Q167 52 167 47Q168 43 165 59Q163 75 153 74Z","c","k",2.5],["M90 179Q91 180 91 182Q90 183 89 183Q87 182 86 181Q85 180 86 179Q87 177 88 177Q90 178 90 179Z","l","k",1.5],["M25 140Q26 141 25 142Q23 144 22 144Q20 144 20 143Q19 141 20 140Q20 138 22 138Q23 139 25 140Z","l","k",1.5],["M95 37Q96 40 95 42Q94 44 92 44Q89 44 89 42Q88 40 89 38Q90 36 92 36Q95 35 95 37Z","l","k",1.5],["M164 95Q164 96 164 97Q163 99 161 99Q159 99 158 97Q157 96 158 94Q159 92 161 93Q163 93 164 95Z","l","k",1.5],["M45 118Q46 119 45 121Q44 123 42 123Q40 123 39 121Q38 119 39 118Q40 116 42 116Q44 116 45 118Z","l","k",1.5],["M67 41Q68 43 67 45Q66 46 64 46Q62 46 61 45Q60 43 61 42Q62 40 64 40Q66 40 67 41Z","l","k",1.5],["M151 158Q152 160 150 162Q149 163 147 163Q145 163 145 162Q144 160 145 159Q146 157 148 157Q149 157 151 158Z","l","k",1.5],["M163 111Q163 113 163 114Q162 115 160 116Q159 116 158 114Q157 113 158 111Q158 110 160 110Q162 110 163 111Z","l","k",1.5]]],"splash":[[["M158 91Q170 100 156 109Q143 118 146 133Q149 149 133 146Q118 143 109 156Q100 169 91 156Q82 144 67 146Q52 148 54 133Q56 118 44 109Q33 100 44 91Q56 82 54 67Q53 53 67 54Q81 55 91 45Q100 34 109 44Q119 55 132 54Q146 54 146 67Q145 81 158 91Z","c","k",3],["M181 113Q187 118 179 119Q172 121 171 120Q170 119 169 118Q169 117 169 115Q169 114 169 113Q170 111 171 110Q172 109 173 109Q174 108 181 113Z","l","k",2.5],["M150 170Q151 177 145 173Q138 169 138 168Q138 167 139 165Q139 164 140 163Q141 162 143 162Q144 161 145 161Q146 161 148 162Q149 162 150 170Z","l","k",2.5],["M88 184Q81 193 79 183Q76 172 77 171Q79 169 81 169Q82 168 84 168Q86 168 88 169Q90 169 91 171Q93 172 93 174Q94 176 88 184Z","l","k",2.5],["M29 151Q21 153 25 145Q30 138 31 138Q33 138 34 138Q36 139 37 140Q38 141 38 143Q39 144 39 146Q39 147 38 149Q38 150 29 151Z","l","k",2.5],["M12 87Q4 81 14 78Q24 76 25 77Q27 78 27 80Q28 82 28 84Q28 85 27 87Q27 89 25 90Q24 91 22 92Q21 93 12 87Z","l","k",2.5],["M53 36Q52 27 59 32Q66 36 66 38Q66 39 66 41Q65 42 64 43Q63 44 62 45Q60 45 59 45Q57 45 56 45Q54 44 53 36Z","l","k",2.5],["M112 21Q117 14 120 23Q122 32 121 33Q119 34 118 35Q116 36 115 36Q113 36 111 35Q110 34 109 33Q108 32 107 30Q106 29 112 21Z","l","k",2.5],["M173 48Q180 47 176 53Q173 59 171 59Q170 59 169 59Q168 58 167 57Q166 56 165 55Q165 54 165 53Q165 51 165 50Q166 49 173 48Z","l","k",2.5],["M126 93Q129 100 128 108Q126 115 120 120Q114 124 107 127Q100 130 93 127Q85 125 82 119Q78 113 74 106Q70 100 73 93Q75 86 81 81Q87 77 93 76Q100 75 108 74Q115 74 120 80Q124 86 126 93Z","w","",0]],[["M78 8Q80 0 85 7Q90 14 89 15Q89 16 88 17Q86 18 85 19Q84 19 82 19Q81 19 80 19Q78 18 77 17Q76 16 78 8Z","c","k",2],["M75 7Q77 -1 82 6Q87 13 87 14Q86 15 85 17Q84 18 83 18Q81 19 80 19Q78 19 77 18Q75 18 74 17Q73 16 75 7Z","c","k",2],["M30 158Q23 160 26 153Q30 147 31 147Q32 147 34 147Q35 148 36 148Q37 149 37 150Q38 152 38 153Q38 154 38 155Q37 157 30 158Z","c","k",2],["M12 134Q7 134 10 130Q14 127 15 127Q16 127 17 128Q17 128 18 129Q18 130 18 131Q19 132 18 132Q18 133 18 134Q17 135 12 134Z","c","k",2],["M145 52Q153 49 150 57Q147 64 146 65Q144 65 143 65Q141 64 140 63Q139 63 138 61Q137 60 137 59Q137 57 137 56Q138 54 145 52Z","c","k",2],["M149 151Q152 159 144 156Q136 152 136 151Q135 149 136 148Q136 146 137 145Q138 144 139 143Q141 142 142 142Q144 142 145 142Q147 143 149 151Z","c","k",2],["M176 79Q184 81 177 86Q171 91 169 91Q168 90 167 89Q166 88 165 87Q164 86 164 84Q164 83 165 81Q165 80 167 79Q168 78 176 79Z","c","k",2],["M47 50Q45 44 51 46Q58 49 58 50Q58 51 58 52Q58 53 57 54Q56 55 55 56Q54 57 53 57Q52 57 50 57Q49 57 47 50Z","c","k",2],["M24 100Q17 96 24 93Q31 91 32 91Q33 92 34 93Q35 95 35 96Q35 97 35 98Q34 100 34 101Q33 102 32 103Q31 103 24 100Z","c","k",2],["M53 167Q49 170 50 165Q51 160 52 159Q52 159 53 159Q54 159 55 159Q56 160 57 161Q57 161 58 162Q58 163 58 164Q58 165 53 167Z","c","k",2],["M16 55Q12 49 20 49Q28 50 28 51Q29 53 29 54Q29 55 29 57Q28 58 27 59Q26 60 25 61Q24 62 22 62Q21 62 16 55Z","c","k",2],["M58 15Q58 8 63 12Q68 17 68 18Q68 19 67 20Q67 21 66 22Q65 23 63 23Q62 23 61 23Q60 23 59 22Q58 21 58 15Z","c","k",2],["M147 91Q148 100 146 109Q143 118 140 128Q137 137 129 144Q121 150 110 148Q100 147 90 148Q80 148 73 142Q65 135 61 126Q56 118 54 109Q52 100 52 90Q52 80 57 71Q63 63 72 60Q82 57 91 53Q100 49 109 53Q118 57 127 60Q137 63 141 72Q145 81 147 91Z","","l",4]]],"zap":[[["M110 90L124 87 135 79 149 76 167 86 181 89 181 94 168 94 153 86 140 91 127 101 112 107Z","c","k",2.5],["M110 110L104 130 121 140 113 160 122 174 116 191 111 192 114 176 103 161 109 145 88 127 93 112Z","c","k",2.5],["M98 114L95 127 66 123 57 134 47 142 43 158 39 154 42 136 51 125 60 111 81 120 86 102Z","c","k",2.5],["M86 99L73 93 68 73 61 61 55 48 37 45 41 42 61 43 69 54 78 65 81 80 98 86Z","c","k",2.5],["M98 86L108 74 118 63 120 49 117 34 134 26 139 29 125 37 129 54 128 70 121 82 113 94Z","c","k",2.5],["M123 100L115 108 119 119 105 114 98 136 95 112 79 120 89 105 78 99 86 95 78 79 95 88 102 76 104 89 119 82 115 94Z","w","k",2.5],["M54 74L56 80 62 82 56 84 54 91 52 84 45 82 52 80Z","l","",0],["M140 110L141 115 146 116 141 118 140 122 139 118 134 116 139 115Z","l","",0],["M53 52L54 57 59 58 54 60 53 64 51 60 47 58 51 57Z","l","",0],["M122 138L123 143 129 145 123 146 122 152 120 146 115 145 120 143Z","l","",0],["M86 52L88 59 95 61 88 63 86 70 85 63 78 61 85 59Z","l","",0]],[["M145 109L151 128 170 99 181 113 191 124 190 126 180 117 170 104 147 133 143 116Z","l","k",1.8],["M115 144L120 154 104 170 118 180 124 191 122 192 114 181 99 170 114 156 107 145Z","l","k",1.8],["M73 137L75 150 60 153 62 166 44 166 42 165 59 164 56 150 69 147 67 132Z","l","k",1.8],["M55 107L43 113 33 125 19 124 3 108 3 106 18 120 31 120 42 107 54 99Z","l","k",1.8],["M67 68L56 62 46 55 34 50 37 30 38 28 37 47 50 51 60 57 73 63Z","l","k",1.8],["M131 66L131 52 135 42 143 35 164 38 165 40 146 37 139 45 136 56 136 71Z","l","k",1.8],["M82 60L83 63 87 64 83 65 82 69 81 65 78 64 81 63Z","c","",0],["M68 97L69 101 72 102 69 103 68 107 67 103 63 102 67 101Z","c","",0],["M165 157L166 161 170 162 166 164 165 168 163 164 159 162 163 161Z","c","",0],["M36 134L37 140 43 141 37 143 36 148 34 143 29 141 34 140Z","c","",0],["M103 153L104 157 108 159 104 160 103 164 102 160 98 159 102 157Z","c","",0],["M72 111L73 114 76 115 73 116 72 120 71 116 67 115 71 114Z","c","",0],["M140 22L142 26 146 27 142 28 140 33 139 28 135 27 139 26Z","c","",0]]],"leaf":[[["M148 84Q145 106 164 116Q167 94 148 84Z","c","k",2.5],["M148 84L164 116","","d",1.6],["M151 121Q133 136 142 157Q160 142 151 121Z","c","k",2.5],["M151 121L142 157","","d",1.6],["M125 147Q102 148 95 169Q118 169 125 147Z","c","k",2.5],["M125 147L95 169","","d",1.6],["M95 136Q80 124 64 134Q79 147 95 136Z","c","k",2.5],["M95 136L64 134","","d",1.6],["M52 134Q48 113 27 111Q31 131 52 134Z","c","k",2.5],["M52 134L27 111","","d",1.6],["M42 92Q50 77 39 65Q31 80 42 92Z","c","k",2.5],["M42 92L39 65","","d",1.6],["M66 67Q83 60 82 43Q65 49 66 67Z","c","k",2.5],["M66 67L82 43","","d",1.6],["M94 51Q113 58 125 42Q106 35 94 51Z","c","k",2.5],["M94 51L125 42","","d",1.6],["M118 68Q127 84 144 80Q135 65 118 68Z","c","k",2.5],["M118 68L144 80","","d",1.6],["M132 99L108 105 112 117 102 109 95 131 94 108 70 112 85 101 74 87 90 89 94 67 103 90 113 83 108 96Z","l","k",2]],[["M169 117Q158 126 164 139Q174 130 169 117Z","l","k",2],["M169 117L164 139","","d",1.2],["M128 157Q114 154 107 167Q121 169 128 157Z","l","k",2],["M128 157L107 167","","d",1.2],["M67 164Q61 152 48 155Q54 166 67 164Z","l","k",2],["M67 164L48 155","","d",1.2],["M17 115Q22 102 12 93Q7 106 17 115Z","l","k",2],["M17 115L12 93","","d",1.2],["M45 54Q58 51 59 37Q46 41 45 54Z","l","k",2],["M45 54L59 37","","d",1.2],["M105 19Q114 26 124 19Q114 12 105 19Z","l","k",2],["M105 19L124 19","","d",1.2],["M173 50Q173 61 184 64Q184 53 173 50Z","l","k",2],["M173 50L184 64","","d",1.2]]],"frost":[[["M116 98L156 98 179 105 155 108 116 104Z","l","k",2.5],["M120 101L168 104","","w",1.5],["M113 109L135 129 146 146 129 135 109 113Z","l","k",2.5],["M114 114L140 139","","w",1.5],["M104 115L110 152 108 175 101 153 99 116Z","l","k",2.5],["M102 120L106 164","","w",1.5],["M91 113L65 142 45 155 58 135 87 109Z","l","k",2.5],["M86 114L53 148","","w",1.5],["M84 103L46 106 22 102 45 96 84 98Z","l","k",2.5],["M80 101L33 102","","w",1.5],["M86 92L56 67 42 47 63 59 90 87Z","l","k",2.5],["M85 87L50 54","","w",1.5],["M98 84L98 52 103 31 107 52 104 84Z","l","k",2.5],["M101 80L103 41","","w",1.5],["M109 87L134 60 154 47 141 66 113 91Z","l","k",2.5],["M114 86L146 54","","w",1.5],["M124 99L108 105 111 122 99 110 89 123 91 105 78 101 92 95 89 78 100 90 113 77 109 96Z","w","k",2]],[["M46 30L57 36 50 44Z","l","k",2],["M69 38L77 42 78 50 69 45Z","l","k",2],["M111 39L114 44 115 51 107 50 106 42Z","l","k",2],["M178 92L167 101 156 96 155 88 164 87Z","l","k",2],["M95 27L105 38 94 40Z","l","k",2],["M60 172L58 161 67 157 74 167Z","l","k",2],["M61 181L58 170 64 161 72 169 72 173Z","l","k",2],["M161 124L146 122 152 111Z","l","k",2],["M140 158L135 157 132 153 137 150 139 153Z","l","k",2],["M78 66L80 71 85 72 80 74 78 78 77 74 72 72 77 71Z","w","",0],["M48 39L50 44 55 46 50 47 48 53 47 47 41 46 47 44Z","w","",0],["M118 63L119 67 123 68 119 70 118 74 117 70 113 68 117 67Z","w","",0],["M152 60L153 66 159 68 153 69 152 75 150 69 144 68 150 66Z","w","",0],["M29 115L30 121 36 122 30 124 29 129 27 124 22 122 27 121Z","w","",0]]],"heavy":[[["M173 98L131 110 168 144 128 128 140 173 107 132 87 198 87 133 31 176 68 120 33 114 64 98 30 84 61 77 38 36 85 65 91 31 103 65 137 25 126 68 166 57 142 90Z","d","k",3.5],["M152 114L121 116 124 140 103 118 93 158 91 120 62 141 79 108 53 99 78 93 60 69 87 77 87 45 101 76 131 43 115 87 152 77 121 97Z","c","k",2.5],["M118 99L111 104 114 115 103 112 96 123 92 110 73 111 91 100 73 88 96 93 95 81 102 90 113 84 108 95Z","w","",0],["M193 126L175 127 176 113Z","c","k",2.5],["M129 198L118 194 118 184 125 179 130 186Z","c","k",2.5],["M35 162L41 153 51 158Z","c","k",2.5],["M-4 78L16 71 17 79 12 84Z","c","k",2.5],["M75 10L84 24 68 27Z","c","k",2.5],["M173 30L168 38 163 44 154 37 159 32Z","c","k",2.5]],[["M144 0L142 16 131 13Z","c","k",2.5],["M184 116L175 120 169 118 172 112 178 109Z","c","k",2.5],["M-7 112L8 107 9 119Z","c","k",2.5],["M119 1L126 16 111 13Z","c","k",2.5],["M93 20L102 31 91 31Z","c","k",2.5],["M2 118L6 109 12 110 13 118 5 119Z","c","k",2.5],["M100 187L95 178 96 171 104 172 106 180Z","c","k",2.5],["M156 42L156 50 151 53 146 50 151 44Z","c","k",2.5],["M121 40Q121 45 121 49Q120 53 116 54Q112 55 108 53Q105 52 102 48Q99 45 101 41Q104 36 108 35Q112 33 117 34Q121 35 121 40Z","l","",0],["M71 60Q73 65 71 70Q69 75 64 78Q59 80 55 78Q50 75 48 70Q46 65 48 61Q50 56 55 52Q59 49 65 52Q70 55 71 60Z","l","",0],["M107 164Q110 168 109 174Q108 180 102 182Q96 184 92 180Q88 176 87 172Q85 168 86 164Q87 159 91 158Q96 158 100 159Q104 160 107 164Z","l","",0],["M121 38Q124 41 121 44Q118 47 115 49Q113 52 109 50Q105 48 105 45Q105 41 105 37Q105 33 109 32Q113 30 115 33Q118 36 121 38Z","l","",0],["M61 100Q65 104 62 110Q60 116 54 116Q48 116 44 115Q39 114 37 109Q34 104 37 100Q39 95 44 94Q48 93 53 94Q57 95 61 100Z","l","",0]]],"mystic":[[["M175 87Q181 100 175 112Q168 125 166 139Q163 153 151 160Q139 167 126 170Q113 173 99 178Q86 182 74 173Q63 165 52 157Q41 150 32 139Q22 128 25 114Q27 100 26 86Q24 72 32 61Q39 49 51 43Q64 37 75 28Q86 18 99 21Q113 24 125 30Q137 35 151 41Q164 46 167 61Q169 75 175 87Z","","c",6],["M155 90Q154 100 155 110Q156 120 148 127Q141 134 134 141Q128 149 119 153Q110 158 101 155Q91 151 81 151Q71 151 64 144Q57 136 54 127Q50 118 45 109Q40 100 45 91Q49 81 54 73Q58 65 64 57Q70 48 81 48Q91 48 100 46Q110 44 119 47Q129 50 135 58Q140 67 148 73Q155 80 155 90Z","","l",4.5],["M133 94Q134 100 134 106Q135 113 132 118Q128 124 122 126Q117 129 112 134Q107 138 100 136Q94 135 88 132Q83 130 77 127Q71 125 69 118Q68 112 66 106Q64 100 64 94Q65 87 70 83Q74 78 78 73Q81 67 87 66Q94 64 100 65Q106 67 113 67Q119 67 123 72Q127 78 130 83Q133 88 133 94Z","","c",3.5],["M118 94Q119 100 118 106Q117 113 112 115Q106 118 100 119Q94 120 89 115Q85 111 83 105Q81 100 82 94Q83 87 88 85Q94 82 100 81Q106 81 111 84Q116 88 118 94Z","w","k",2.5],["M158 116L160 123 167 125 160 126 158 133 156 126 150 125 156 123Z","l","k",1.5],["M106 142L109 149 117 152 109 154 106 162 104 154 96 152 104 149Z","l","k",1.5],["M62 122L63 127 69 129 63 130 62 136 60 130 55 129 60 127Z","l","k",1.5],["M59 75L60 81 66 83 60 84 59 90 57 84 51 83 57 81Z","l","k",1.5],["M92 29L95 37 103 39 95 42 92 50 90 42 82 39 90 37Z","l","k",1.5],["M148 57L149 62 154 64 149 65 148 70 146 65 141 64 146 62Z","l","k",1.5]],[["M183 86Q188 100 186 115Q184 131 175 143Q166 155 156 167Q146 179 130 181Q115 182 99 187Q84 192 71 182Q59 172 44 166Q29 160 25 144Q22 128 15 114Q8 100 14 86Q21 71 26 56Q31 42 44 33Q57 25 71 19Q85 13 100 13Q115 12 129 19Q143 26 156 34Q170 41 174 56Q179 71 183 86Z","","l",3],["M162 89Q166 100 164 111Q163 123 156 132Q149 141 142 150Q134 159 123 161Q111 162 99 165Q88 169 78 161Q69 154 58 149Q46 145 44 133Q41 121 36 111Q31 100 36 89Q40 78 44 67Q48 56 58 50Q67 44 78 39Q89 35 100 35Q112 34 122 39Q132 44 142 50Q153 56 156 67Q159 79 162 89Z","","l",3],["M146 93L147 96 150 97 147 98 146 102 145 98 142 97 145 96Z","c","",0],["M51 141L52 146 58 148 52 149 51 154 50 149 44 148 50 146Z","c","",0],["M82 46L83 51 88 52 83 54 82 58 80 54 76 52 80 51Z","c","",0],["M157 53L158 58 163 59 158 60 157 65 156 60 151 59 156 58Z","c","",0],["M136 107L137 114 143 115 137 117 136 123 134 117 128 115 134 114Z","c","",0],["M121 149L123 155 129 157 123 158 121 164 119 158 113 157 119 155Z","c","",0],["M91 27L93 33 99 35 93 36 91 42 89 36 84 35 89 33Z","c","",0],["M70 130L72 136 78 137 72 139 70 145 69 139 63 137 69 136Z","c","",0]]],"toxic":[[["M163 89Q180 100 160 110Q140 119 143 138Q145 157 128 153Q111 149 97 161Q83 172 76 156Q68 140 51 136Q34 132 43 116Q52 100 39 82Q27 65 46 61Q66 57 74 41Q83 25 96 41Q110 57 133 44Q156 30 152 54Q147 77 163 89Z","c","k",3],["M141 87Q146 100 136 109Q126 119 117 121Q108 124 96 135Q85 147 80 133Q74 119 73 109Q72 100 68 87Q64 74 78 74Q92 75 100 75Q108 74 122 74Q136 74 141 87Z","d","",0],["M173 141Q174 145 173 148Q172 151 169 153Q165 154 162 153Q159 151 158 148Q156 145 157 141Q158 138 162 137Q165 136 169 137Q172 138 173 141Z","l","k",2],["M85 167Q86 170 85 172Q84 174 82 175Q79 176 77 175Q75 174 74 172Q73 170 74 168Q75 166 77 165Q79 164 82 165Q84 165 85 167Z","l","k",2],["M39 99Q40 102 39 105Q38 109 34 110Q31 111 27 110Q24 109 23 105Q22 102 23 98Q24 95 27 93Q31 91 34 94Q37 96 39 99Z","l","k",2],["M82 28Q83 31 82 34Q81 36 78 38Q75 40 72 39Q69 37 68 34Q68 31 69 28Q69 25 72 23Q75 22 78 24Q81 25 82 28Z","l","k",2],["M155 60Q156 63 155 66Q154 69 151 70Q148 71 145 70Q142 69 141 66Q141 63 142 60Q142 57 145 55Q148 54 151 55Q154 57 155 60Z","l","k",2],["M91 84Q92 86 91 88Q90 90 88 91Q86 93 84 91Q82 90 81 88Q81 86 81 84Q82 82 84 81Q86 80 88 81Q90 82 91 84Z","w","",0]],[["M77 153Q78 156 77 158Q76 160 74 161Q72 161 70 161Q67 160 67 158Q66 156 67 153Q67 151 70 150Q72 149 74 150Q76 151 77 153Z","c","k",2],["M81 62Q82 65 81 69Q80 72 77 73Q74 74 71 73Q67 72 66 69Q65 65 67 63Q69 60 71 59Q74 57 77 58Q80 59 81 62Z","l","k",2],["M136 17Q136 19 136 21Q135 22 133 23Q132 24 130 23Q128 22 128 21Q127 19 127 17Q128 15 130 14Q132 13 133 14Q135 15 136 17Z","c","k",2],["M146 141Q148 145 146 148Q144 152 140 153Q137 154 133 153Q129 152 127 148Q125 145 128 141Q130 138 133 136Q137 134 141 135Q145 137 146 141Z","l","k",2],["M66 28Q66 32 65 35Q64 38 61 39Q58 40 55 39Q52 37 51 34Q49 32 51 29Q53 26 55 25Q58 24 62 24Q65 25 66 28Z","c","k",2],["M155 36Q156 38 155 40Q154 43 152 43Q150 44 148 44Q146 43 145 40Q145 38 145 36Q146 34 148 33Q150 32 152 33Q154 34 155 36Z","c","k",2],["M151 94Q153 98 151 102Q149 106 145 107Q141 109 138 107Q134 106 132 102Q130 98 132 95Q135 91 138 89Q141 87 145 89Q149 90 151 94Z","l","k",2],["M138 137Q138 139 138 141Q137 143 135 143Q133 144 131 143Q129 143 128 141Q128 139 128 137Q129 135 131 135Q133 134 135 135Q137 135 138 137Z","l","k",2],["M95 18Q96 20 95 22Q94 24 92 25Q89 25 87 25Q85 24 84 22Q83 20 84 17Q85 15 87 14Q89 13 91 14Q93 15 95 18Z","c","k",2]]],"gust":[[["M179 121Q181 116 177 126Q173 136 167 146Q162 155 153 161Q144 167 135 173Q126 179 116 181Q105 183 94 182Q83 181 74 176Q64 172 55 166Q45 161 42 158Q38 154 48 158Q58 163 68 164Q78 166 87 165Q96 165 104 164Q113 163 121 161Q129 158 138 155Q146 152 154 147Q163 141 170 134Q178 126 179 121Z","c","k",2.5],["M48 152Q51 155 45 147Q39 140 33 132Q28 124 26 114Q24 104 27 95Q30 85 31 75Q33 66 39 58Q45 50 52 44Q60 38 69 34Q78 30 82 29Q86 27 78 33Q70 39 64 46Q59 53 55 60Q51 67 48 74Q45 81 43 89Q41 96 40 104Q39 112 39 121Q39 130 42 139Q44 149 48 152Z","l","k",2.5],["M80 22Q75 23 86 22Q96 20 107 21Q117 21 127 25Q137 28 145 35Q153 42 161 49Q168 56 173 66Q178 75 180 86Q182 96 180 107Q179 117 177 122Q176 126 174 116Q173 105 170 96Q167 87 162 80Q158 72 153 65Q148 59 142 53Q136 47 129 41Q122 36 114 31Q105 27 95 24Q85 21 80 22Z","c","k",2.5],["M115 147Q118 145 111 147Q105 148 99 148Q92 148 86 148Q79 147 74 143Q69 138 64 134Q60 129 56 124Q52 118 52 112Q51 105 51 99Q50 92 51 89Q52 86 53 93Q55 99 57 105Q60 110 63 115Q66 119 69 123Q73 126 76 130Q80 133 84 137Q89 140 94 143Q99 145 106 147Q112 148 115 147Z","l","k",2.5],["M60 77Q59 80 63 75Q66 70 70 66Q74 62 80 59Q85 56 91 55Q97 55 103 55Q109 56 115 57Q120 59 125 63Q130 67 134 71Q138 75 140 77Q141 79 136 76Q131 72 126 70Q121 68 116 67Q111 66 107 66Q102 65 97 65Q93 65 88 65Q83 66 77 67Q72 69 67 72Q61 75 60 77Z","c","k",2.5],["M131 102L192 107 131 103Z","w","",0],["M126 115L176 146 126 116Z","w","",0],["M113 129L133 177 112 129Z","w","",0],["M88 130L66 183 87 130Z","w","",0],["M78 118L28 159 78 118Z","w","",0],["M70 103L16 108 70 102Z","w","",0],["M76 80L31 41 76 79Z","w","",0],["M91 75L69 10 92 74Z","w","",0],["M107 73L124 13 108 74Z","w","",0],["M125 80L175 42 126 81Z","w","",0]],[["M153 175Q157 172 150 178Q143 184 134 186Q125 189 116 191Q107 192 98 191Q88 189 79 188Q70 187 62 183Q54 179 46 174Q39 168 33 161Q27 155 23 150Q20 146 27 152Q34 158 42 163Q49 167 57 170Q64 174 72 176Q80 178 88 180Q96 182 104 183Q113 183 121 183Q130 182 139 180Q148 178 153 175Z","l","k",2],["M12 107Q12 112 12 104Q12 95 13 86Q15 78 19 70Q23 62 27 54Q31 46 36 39Q41 32 49 28Q57 24 65 21Q74 19 82 17Q90 15 96 14Q101 12 92 15Q84 17 76 21Q69 25 63 30Q56 35 50 40Q44 45 39 51Q34 57 29 64Q25 70 21 78Q17 85 15 93Q12 102 12 107Z","l","k",2],["M131 15Q126 14 133 18Q141 23 148 27Q156 32 162 38Q168 45 174 51Q179 58 184 66Q189 74 189 83Q190 93 189 101Q189 110 187 119Q185 128 183 133Q182 138 183 129Q184 120 183 112Q183 103 181 95Q180 87 177 79Q175 72 172 64Q168 57 164 50Q160 43 155 36Q149 29 142 23Q136 17 131 15Z","l","k",2]]],"smack":[[["M192 99L142 113 184 141 136 126 161 180 120 135 129 197 99 136 68 202 79 141 58 159 72 122 29 139 59 113 -2 101 55 90 14 58 68 75 40 11 82 56 80 22 99 64 123 17 120 63 170 25 128 73 182 67 142 94Z","w","k",3.5],["M157 108L118 111 136 134 109 125 108 146 97 119 76 138 83 116 46 128 75 104 49 93 81 90 62 51 87 74 92 50 107 75 129 39 115 85 146 81 119 97Z","c","k",2.5],["M163 93L189 91 163 95Z","l","",0],["M158 121L196 137 157 122Z","l","",0],["M147 147L161 163 146 148Z","l","",0],["M120 163L126 185 119 163Z","l","",0],["M97 167L95 188 95 167Z","l","",0],["M71 156L57 182 70 156Z","l","",0],["M58 153L44 169 57 152Z","l","",0],["M41 129L14 142 40 128Z","l","",0],["M36 106L15 107 35 104Z","l","",0],["M39 74L12 62 39 73Z","l","",0],["M63 55L47 35 64 54Z","l","",0],["M77 48L65 19 78 48Z","l","",0],["M100 43L102 9 102 43Z","l","",0],["M130 44L148 15 132 45Z","l","",0],["M136 56L154 35 137 57Z","l","",0],["M163 76L180 71 164 78Z","l","",0]],[["M198 100L167 116 184 141 146 149 146 186 114 166 102 197 79 163 51 187 54 141 22 143 40 115 4 106 37 78 25 53 58 55 48 13 79 39 93 5 114 47 148 22 149 53 166 58 161 82Z","","l",3],["M165 95L202 93 165 96Z","l","",0],["M166 136L179 144 166 137Z","l","",0],["M139 157L156 183 138 158Z","l","",0],["M94 168L91 195 93 168Z","l","",0],["M71 164L57 191 70 163Z","l","",0],["M32 135L20 141 32 134Z","l","",0],["M33 101L12 101 33 100Z","l","",0],["M40 64L23 52 41 63Z","l","",0],["M72 37L66 21 73 36Z","l","",0],["M105 37L109 2 106 37Z","l","",0],["M134 34L139 25 135 34Z","l","",0],["M154 67L187 49 155 68Z","l","",0]]],"whiff":[[["M20 70L180 67 180 73Z","w","",0],["M20 92L180 89 180 95Z","w","",0],["M20 114L180 111 180 117Z","w","",0],["M20 136L180 133 180 139Z","w","",0]],[["M60 80L196 78 196 82Z","l","",0],["M60 104L196 102 196 106Z","l","",0],["M60 128L196 126 196 130Z","l","",0]]]};
+const FX_WORDS = { blaze: 'FWOOM', splash: 'SPLSSH', zap: 'ZZAK', leaf: 'SHRRK', frost: 'KRISH', heavy: 'KRAK', mystic: 'WMMM', toxic: 'SPLUT', gust: 'VWOOSH', smack: 'WHAM' };
+const FX_INK = '#16110C';
+const FX_PAPER = '#FFF6E6';
+function mixHex(a, b, t) {
+  const p = h => { const x = h.replace('#', ''); const n = parseInt(x.length === 3 ? x.split('').map(c => c + c).join('') : x, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const [A, B] = [p(a), p(b)];
+  return `#${A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+}
+function fxPalette(type, dull = false) {
+  const c = dull ? '#8A8580' : (TYPE_COLORS[type] || '#A8A77A');
+  return { c, l: mixHex(c, '#FFFFFF', 0.55), d: mixHex(c, '#000000', 0.45), w: FX_PAPER, k: FX_INK };
+}
+function FxFrame({ shapes, pal, className }) {
+  return (
+    <svg viewBox="0 0 200 200" className={className} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }}>
+      {shapes.map(([d, f, st, w], i) => (
+        <path key={i} d={d} fill={f ? pal[f] : 'none'} stroke={st ? pal[st] : 'none'} strokeWidth={w} strokeLinejoin="round" strokeLinecap="round" />
+      ))}
+    </svg>
+  );
+}
+// One hit's effect, centered on the card that was hit, which gives a short jolt (a dodge slides
+// instead). fx: { type, crit, eff, whiff }. Size scales with how hard it landed.
+function HitFx({ fx, size = 118 }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current && ref.current.parentElement;
+    if (!el) return undefined;
+    const cls = fx.whiff ? 'dodge-slide' : 'hit-jolt';
+    el.classList.remove('hit-jolt', 'dodge-slide'); void el.offsetWidth; el.classList.add(cls);
+    const t = setTimeout(() => el.classList.remove(cls), 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const fizzle = !fx.whiff && fx.eff === 0;
+  const family = SFX_FAMILY[fx.type] || 'smack';
+  const pal = fxPalette(fx.type, fx.whiff || fizzle);
+  const scale = fx.whiff ? 1 : fizzle ? 0.6 : fx.crit ? 1.3 : fx.eff > 1 ? 1.15 : fx.eff < 1 ? 0.8 : 1;
+  const px = Math.round(size * scale);
+  const frames = fx.whiff ? FX_FRAMES.whiff : fizzle ? [FX_FRAMES.flash] : [FX_FRAMES.flash, ...FX_FRAMES[family]];
+  const word = fx.whiff ? 'WHIFF' : fizzle ? '…' : `${FX_WORDS[family]}${fx.crit || fx.eff > 1 ? '!' : ''}`;
+  return (
+    <div ref={ref} aria-hidden="true" data-hitfx={fx.whiff ? 'whiff' : family} style={{ position: 'absolute', left: '50%', top: '50%', width: px, height: px, marginLeft: -px / 2, marginTop: -px / 2, zIndex: 6, pointerEvents: 'none' }}>
+      {frames.map((f, i) => <FxFrame key={i} shapes={f} pal={pal} className={`fx-f${i + 1}${fx.whiff ? ' fx-whiff' : ''}`} />)}
+      <div className="fx-word" style={{
+        position: 'absolute', left: -40, right: -40, top: '26%', textAlign: 'center', whiteSpace: 'nowrap',
+        fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: fx.crit ? 26 : 20, lineHeight: 1,
+        color: fx.crit ? '#F5C542' : fx.whiff || fizzle ? COLORS.paper : pal.l, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `2px 2px 0 ${FX_INK}`,
+      }}>
+        {word}{fx.crit && <span style={{ display: 'block', fontSize: 11, fontStyle: 'normal', letterSpacing: '0.18em', marginTop: 2 }}>CRITICAL</span>}
+      </div>
+    </div>
+  );
+}
+
 // ===================== BIG MOMENTS: CUT-INS, CALLOUTS, BOSS BAR, LEGENDS, BADGE STAMP =====================
 // A New Move's cut-in: a manga strip with speed lines slams across the screen with the Pokémon's
 // name and the move in its type color, then sweeps away. It never blocks a tap.
@@ -5950,7 +6074,7 @@ function CalloutStamp({ fx, onDone }) {
 
 // Rayquaza's HP as a long boss bar across the top of the battle. Lost HP lingers as a pale chunk
 // for a moment before draining, and the bar shudders when Rayquaza takes a hit.
-function BossBar({ name, current, max, color, jolt }) {
+function BossBar({ name, current, max, color, jolt, fx = null }) {
   const pct = max > 0 ? Math.max(0, Math.min(1, current / max)) * 100 : 0;
   const [ghost, setGhost] = useState(pct);
   useEffect(() => {
@@ -5967,7 +6091,8 @@ function BossBar({ name, current, max, color, jolt }) {
   }, [jolt]);
   const hpColor = pct > 50 ? COLORS.hpGood : pct > 20 ? COLORS.hpMid : COLORS.hpLow;
   return (
-    <div ref={ref} style={{ width: '100%' }}>
+    <div ref={ref} style={{ width: '100%', position: 'relative' }}>
+      {fx && <HitFx key={fx.key} fx={fx} size={104} />}
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
         <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 20, lineHeight: 1, letterSpacing: '0.04em', color: COLORS.paper }}>
           <span style={{ color: '#D9B54A' }}>★ </span>{name.toUpperCase()}
@@ -6126,7 +6251,7 @@ function BadgeStamp({ leader, badges, onDone }) {
 // ===================== DOUBLES BATTLE UI =====================
 // The header in a doubles battle: each side's Pokémon on the field (two, or one for a solo side),
 // with HP. Slots under attack this exchange glow red.
-function DoublesSlotCard({ b, align, ace, targeted }) {
+function DoublesSlotCard({ b, align, ace, targeted, fx = null }) {
   const right = align === 'right';
   if (!b) {
     return (
@@ -6137,7 +6262,7 @@ function DoublesSlotCard({ b, align, ace, targeted }) {
   }
   return (
     <div style={{
-      boxSizing: 'border-box', padding: '4px 7px 5px', borderRadius: 4, opacity: b.fainted ? 0.45 : 1,
+      position: 'relative', boxSizing: 'border-box', padding: '4px 7px 5px', borderRadius: 4, opacity: b.fainted ? 0.45 : 1,
       border: `1px solid ${targeted ? COLORS.hpLow : COLORS.hairline}`, background: targeted ? hexA(COLORS.hpLow, 0.16) : 'rgba(255,255,255,0.03)',
       transition: 'border-color 0.2s ease, background 0.2s ease',
     }}>
@@ -6151,14 +6276,15 @@ function DoublesSlotCard({ b, align, ace, targeted }) {
         <div style={{ flex: 1, minWidth: 0 }}><HPBar current={b.currentHp} max={b.maxHp} /></div>
         <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, flexShrink: 0 }}>{b.fainted ? 'DOWN' : `${b.currentHp}/${b.maxHp}`}</div>
       </div>
+      {fx && <HitFx key={fx.key} fx={fx} size={96} />}
     </div>
   );
 }
-function DoublesSidePanel({ side, align, aceIndices = [], targeted = [], solo = false }) {
+function DoublesSidePanel({ side, align, aceIndices = [], targeted = [], solo = false, fxFor = () => null }) {
   return (
     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
       {side.slots.map((b, slot) => (
-        <DoublesSlotCard key={slot} b={b} align={align} ace={!!b && aceIndices.includes(b.index)} targeted={targeted.includes(slot)} />
+        <DoublesSlotCard key={slot} b={b} align={align} ace={!!b && aceIndices.includes(b.index)} targeted={targeted.includes(slot)} fx={b ? fxFor(b.name) : null} />
       ))}
       {solo && <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', color: COLORS.hpMid, textAlign: align }}>ATTACKS TWICE A TURN</div>}
       <TeamPips snapshot={{ team: side.team, activeIndices: side.slots.filter(Boolean).map(b => b.index) }} align={align} aceIndices={aceIndices} />
@@ -6409,6 +6535,12 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   // Big moments: a New Move's cut-in, DOUBLE KO / COMEBACK callouts, Groudon's and Kyogre's
   // arrivals, Rayquaza's boss bar shudder, and the badge stamp after a new gym badge.
   const [cutIn, setCutIn] = useState(null);
+  // The hit effects on the header's cards for the newest beat: { key, hits: [{ side, name, type, crit, eff, whiff }] }.
+  const [hitFx, setHitFx] = useState(null);
+  const fxFor = (side, name) => {
+    const h = hitFx && hitFx.hits.find(x => x.side === side && x.name === name);
+    return h ? { ...h, key: `${hitFx.key}-${side}-${name}` } : null;
+  };
   const [callout, setCallout] = useState(null);
   const [arrival, setArrival] = useState(null);
   const [bossJolt, setBossJolt] = useState(0);
@@ -6737,6 +6869,13 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
         }
       }
       if (!latest) continue;
+      // Effect frames on whoever was hit (or dodged).
+      const struck = hits.filter(h => MOVES[h.move]).map(h => ({ side: h.side === 0 ? 1 : 0, name: h.defender, type: MOVES[h.move].type, crit: !!h.crit, eff: h.effectiveness, whiff: !!(h.dodged || h.missed) }));
+      if (struck.length) {
+        const showFx = () => { if (mountedRef.current) setHitFx({ key: entry.id, hits: struck }); };
+        if (e.learnedFinishing || e.type === 'synergy') setTimeout(showFx, 260); else showFx();
+        setTimeout(() => { if (mountedRef.current) setHitFx(cur => (cur && cur.key === entry.id ? null : cur)); }, 1100);
+      }
       if (e.learnedFinishing && e.type !== 'synergy' && MOVES[e.learnedFinishing]) {
         setCutIn({ key: entry.id, name: e.attacker, move: e.learnedFinishing, type: MOVES[e.learnedFinishing].type });
         BattleMusic.sfx('finisher');
@@ -6871,9 +7010,9 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           const vs = <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: isDoubles ? 16 : 20, color: COLORS.ash, alignSelf: 'center' }}>VS</div>;
           if (!snap.doubles) {
             return (<>
-              <BattlerPanel battler={snap[0]} align="left" aceIndices={aceIndices[0]} />
+              <BattlerPanel battler={snap[0]} align="left" aceIndices={aceIndices[0]} fx={fxFor(0, snap[0].name)} />
               {vs}
-              <BattlerPanel battler={snap[1]} align="right" aceIndices={aceIndices[1]} />
+              <BattlerPanel battler={snap[1]} align="right" aceIndices={aceIndices[1]} fx={fxFor(1, snap[1].name)} />
             </>);
           }
           const underFire = (side) => (showDefenseChoice && defenderSide === side ? targetedSlots(battle) : []);
@@ -6882,10 +7021,10 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
             const ray = battle.teams[1][0];
             return (
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <BossBar name={ray.name} current={legendSlot ? legendSlot.currentHp : 0} max={ray.maxHp} color={opponentColor(gym.leader)} jolt={bossJolt} />
+                <BossBar name={ray.name} current={legendSlot ? legendSlot.currentHp : 0} max={ray.maxHp} color={opponentColor(gym.leader)} jolt={bossJolt} fx={fxFor(1, ray.name)} />
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
                   {snap.sides[0].slots.map((b, slot) => (
-                    <DoublesSlotCard key={slot} b={b} align="left" ace={!!b && aceIndices[0].includes(b.index)} targeted={underFire(0).includes(slot)} />
+                    <DoublesSlotCard key={slot} b={b} align="left" ace={!!b && aceIndices[0].includes(b.index)} targeted={underFire(0).includes(slot)} fx={b ? fxFor(0, b.name) : null} />
                   ))}
                 </div>
                 <TeamPips snapshot={{ team: snap.sides[0].team, activeIndices: snap.sides[0].slots.filter(Boolean).map(b => b.index) }} align="left" aceIndices={aceIndices[0]} />
@@ -6893,9 +7032,9 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
             );
           }
           return (<>
-            <DoublesSidePanel side={snap.sides[0]} align="left" aceIndices={aceIndices[0]} targeted={underFire(0)} solo={battle.solo[0]} />
+            <DoublesSidePanel side={snap.sides[0]} align="left" aceIndices={aceIndices[0]} targeted={underFire(0)} solo={battle.solo[0]} fxFor={name => fxFor(0, name)} />
             {vs}
-            <DoublesSidePanel side={snap.sides[1]} align="right" aceIndices={aceIndices[1]} targeted={underFire(1)} solo={battle.solo[1]} />
+            <DoublesSidePanel side={snap.sides[1]} align="right" aceIndices={aceIndices[1]} targeted={underFire(1)} solo={battle.solo[1]} fxFor={name => fxFor(1, name)} />
           </>);
         })()}
       </div>
@@ -6906,22 +7045,27 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           if (entry.event.type === 'leader_line') {
             const lc = gym ? opponentColor(gym.leader) : COLORS.jadeBright;
             return (
-              <div key={entry.id} className={isLatest ? 'finish-pop' : undefined} style={{ borderLeft: `3px solid ${lc}`, paddingLeft: 10, opacity: isLatest ? 1 : 0.5 }}>
-                <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: lc, marginBottom: 2 }}>{entry.event.speaker.toUpperCase()}</div>
-                <div style={{ fontFamily: FONT_BODY, fontStyle: 'italic', fontSize: isLatest ? 15 : 13, lineHeight: 1.5, color: COLORS.paper, fontWeight: isLatest ? 500 : 400 }}>{isLegend ? entry.mechanicalText : `“${entry.mechanicalText}”`}</div>
+              <div key={entry.id} className={isLatest ? 'finish-pop' : undefined} style={{ opacity: isLatest ? 1 : 0.5, paddingLeft: 2 }}>
+                <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: glowColor(lc) }}>{entry.event.speaker.toUpperCase()}</div>
+                <SpeechBubble narration={isLegend} size={isLatest ? 15 : 13}>{entry.mechanicalText}</SpeechBubble>
               </div>
             );
           }
           if (entry.event.type === 'synergy') {
             const sc = glowColor(TYPE_COLORS[entry.event.moveType] || COLORS.jade);
-            return (
-              <div key={entry.id} className={isLatest ? 'finish-pop' : undefined} style={{ opacity: isLatest ? 1 : 0.55 }}>
+            const body = (
+              <>
                 <div style={{ display: 'inline-block', background: sc, color: COLORS.ink, fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', padding: '3px 10px', borderRadius: 20, marginBottom: 4 }}>
                   ⚡ SYNERGY · {entry.event.moveType.toUpperCase()} ×{SYNERGY_MULT}
                 </div>
                 <div style={{ fontFamily: FONT_BODY, fontSize: isLatest ? 15 : 13, lineHeight: 1.55, color: sc, fontWeight: isLatest ? 600 : 400 }}>
                   {renderStoryText(entry.mechanicalText)}
                 </div>
+              </>
+            );
+            return (
+              <div key={entry.id} className={isLatest ? 'finish-pop' : undefined} style={{ opacity: isLatest ? 1 : 0.55 }}>
+                {isLatest ? <MangaPanel>{body}</MangaPanel> : body}
               </div>
             );
           }
@@ -6929,8 +7073,11 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           const stillWaitingForIntro = isStart && entry.aiText === null;
           const justLearnedFinishing = !!entry.event.learnedFinishing;
           const special = ['evolve', 'transform'].includes(entry.event.type) || justLearnedFinishing;
+          const framed = isLatest && !stillWaitingForIntro;
+          const Wrap = framed ? MangaPanel : React.Fragment;
           return (
             <div key={entry.id}>
+              <Wrap>
               {isLatest && justLearnedFinishing && (
                 <div style={{
                   display: 'inline-block', background: COLORS.jade, color: COLORS.paper,
@@ -6959,6 +7106,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
                   {renderStoryText(entry.aiText || entry.mechanicalText)}
                 </div>
               )}
+              </Wrap>
             </div>
           );
         })}
@@ -6983,14 +7131,21 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
         const statsByTeam = buildStatsTable(battle.teams, trainers, mvp);
         return (
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 26, color: COLORS.jadeBright, marginBottom: 16 }}>
-              {battle.winner === 'draw' ? "IT'S A DRAW!" : `${trainers[battle.winner].name.toUpperCase()} WINS!`}
+            <div data-texture="result" style={{
+              position: 'relative', overflow: 'hidden', marginBottom: 16, padding: '18px 10px 16px',
+              borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`,
+              background: `${FOCUS_LINES}, ${hexA(gym && battle.winner === 1 ? opponentColor(gym.leader) : COLORS.jade, 0.28)}`, backgroundClip: 'padding-box',
+            }}>
+              <Screentone fade="to top" reach={80} alpha={0.16} />
+              <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 34, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}`, overflowWrap: 'anywhere' }}>
+                {battle.winner === 'draw' ? "IT'S A DRAW!" : `${trainers[battle.winner].name.toUpperCase()} WINS!`}
+              </div>
             </div>
 
             {closingLine && (
-              <div style={{ textAlign: 'left', borderLeft: `3px solid ${opponentColor(gym.leader)}`, paddingLeft: 10, marginBottom: 16 }}>
-                <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: opponentColor(gym.leader), marginBottom: 2 }}>{gym.leader.name.toUpperCase()}</div>
-                <div style={{ fontFamily: FONT_BODY, fontStyle: 'italic', fontSize: 15, lineHeight: 1.5, color: COLORS.paper }}>{isLegend ? closingLine : `“${closingLine}”`}</div>
+              <div style={{ textAlign: 'left', marginBottom: 18 }}>
+                <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: glowColor(opponentColor(gym.leader)) }}>{gym.leader.name.toUpperCase()}</div>
+                <SpeechBubble narration={isLegend}>{closingLine}</SpeechBubble>
               </div>
             )}
 
@@ -7291,6 +7446,23 @@ export default function App() {
         .syn-slam { transform: skewY(-6deg); animation: synSlamKf 1.5s cubic-bezier(.2,.8,.2,1) both; }
         @keyframes synFadeKf { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
         .syn-fade { animation: synFadeKf 1.5s linear both; }
+        .fx-f1, .fx-f2, .fx-f3 { opacity: 0; }
+        .fx-f1 { animation: fxF1Kf 0.52s linear both; }
+        .fx-f2 { animation: fxF2Kf 0.52s linear both; }
+        .fx-f3 { animation: fxF3Kf 0.52s linear both; }
+        @keyframes fxF1Kf { 0%, 18% { opacity: 1; transform: scale(0.8); } 19%, 100% { opacity: 0; } }
+        @keyframes fxF2Kf { 0%, 18% { opacity: 0; } 19% { opacity: 1; transform: scale(0.95); } 46% { opacity: 1; transform: scale(1.04); } 47%, 100% { opacity: 0; } }
+        @keyframes fxF3Kf { 0%, 46% { opacity: 0; } 47% { opacity: 1; transform: scale(1.02); } 100% { opacity: 0; transform: scale(1.18); } }
+        .fx-whiff.fx-f1 { animation: fxW1Kf 0.46s linear both; }
+        .fx-whiff.fx-f2 { animation: fxW2Kf 0.46s linear both; }
+        @keyframes fxW1Kf { 0% { opacity: 1; transform: translateX(-30%); } 45% { opacity: 1; transform: translateX(0); } 46%, 100% { opacity: 0; } }
+        @keyframes fxW2Kf { 0%, 45% { opacity: 0; } 46% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(25%); } }
+        .fx-word { opacity: 0; animation: fxWordKf 0.85s ease-out both; }
+        @keyframes fxWordKf { 0% { opacity: 0; transform: rotate(-10deg) scale(0.4); } 18% { opacity: 1; transform: rotate(-10deg) scale(1.18); } 30%, 70% { opacity: 1; transform: rotate(-10deg) scale(1); } 100% { opacity: 0; transform: rotate(-10deg) translateY(-8px); } }
+        .hit-jolt { animation: hitJoltKf 0.32s linear; }
+        @keyframes hitJoltKf { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-5px, 2px); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(2px, 0); } }
+        .dodge-slide { animation: dodgeSlideKf 0.4s cubic-bezier(.2,.8,.3,1); }
+        @keyframes dodgeSlideKf { 0%, 100% { transform: translateX(0); opacity: 1; } 30% { transform: translateX(14px); opacity: 0.55; } }
         .jolt-shake { animation: joltShakeKf 0.36s linear; }
         @keyframes joltShakeKf { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-4px, 3px); } 35% { transform: translate(4px, -2px); } 55% { transform: translate(-3px, 1px); } 75% { transform: translate(2px, -1px); } }
         .quake-shake { animation: quakeShakeKf 1.1s ease-in-out; }
@@ -7340,6 +7512,10 @@ export default function App() {
         .stamp-title { animation: finishPopKf 0.45s ease-out; }
         .stamp-backdrop { animation: fadeIn 0.25s ease; }
         @media (prefers-reduced-motion: reduce) {
+          .fx-f1, .fx-f3, .fx-whiff.fx-f1 { display: none; }
+          .fx-f2, .fx-whiff.fx-f2 { animation: aceFadeKf 0.6s linear both; transform: none; }
+          .fx-word { animation: aceFadeKf 0.85s linear both; transform: rotate(-10deg); }
+          .hit-jolt, .dodge-slide { animation: none; }
           .jolt-shake, .quake-shake, .cutin-lines, .edge-pulse, .heartbeat, .arena-surge, .boss-jolt, .flood-crest, .flood-bubbles, .stamp-title, .stamp-backdrop, .case-thump { animation: none; }
           .cutin-band { animation: aceFadeKf 1.4s linear both; transform: skewY(-4deg); }
           .cutin-text { animation: none; transform: skewX(-8deg); }
@@ -7354,6 +7530,7 @@ export default function App() {
           .ace-fade { animation: none; }
         }
       `}</style>
+      <PaperGrain />
       <div className="screen" key={phase}>
         {phase === 'title' && <TitleScreen onStart={() => setPhase('setup')} onStartCpu={() => setPhase('vs-setup')} />}
         {phase === 'setup' && <SetupScreen onStart={startDraft} onBack={() => setPhase('title')} />}

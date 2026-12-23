@@ -123,6 +123,14 @@ The Conference runs like the Kanto League: fully evolved drafts, a full six from
 
 None of these block a tap except the badge stamp, which you can tap through.
 
+**Manga look.**
+
+- **Effect frames**: every hit plays a hand-drawn impact on the card that was hit, in three quick frames like manga panels: a white flash, a burst shaped by the move's type (flame tongues, a splash crown, lightning forks, a leaf swirl, ice shards, a rock-shattering star, psychic ripples, a goo splat, wind arcs, or a classic impact star), then the burst breaking up. Each comes with a sound word (FWOOM, ZZAK, KRAK and so on), bigger and in gold with CRITICAL on a critical hit, smaller when it's not very effective, and the card jolts. Dodges and misses get speed lines and a WHIFF while the card slides aside.
+- **Paper and ink**: a fine paper grain over the whole game, screentone dot shading on the versus splash and story panels, brush-ink frames, and brush strokes under the names on the versus splash.
+- **Story panels**: the newest line of the story sits in a brush-framed panel, opponents speak in paper speech bubbles (Rayquaza gets a square narration box), and the result screen announces the winner over focus lines.
+
+All the art is original and generated: the effect frames and brush shapes are SVG, and the paper grain is a small tiling image, all kept inside `src/App.jsx`.
+
 **Battle music.** Every battle has original chiptune music, synthesized in the browser with no audio files: a rival theme for two-player battles, a theme for each of the 24 gyms styled after its type (a stomping rock riff for Brock, a waltz for Erika, a menacing boss theme for Giovanni, a buzzing swarm for Bugsy, a haunting fog for Morty, a soaring dragon anthem for Clair, surf rock for Brawly, a call-and-answer theme for the twins Tate & Liza, and so on), a League theme for the Elite Four, Gary and Professor Oak, a Silver Conference anthem, a heavy march for Teams Magma and Aqua, a thundering finale for Rayquaza, and a sneaky villain march for Team Rocket. Each result gets its own victory, defeat or draw jingle. Turn it on or off on the team screen or with the ♫ button during a battle; the choice is remembered on that device. Music gets quieter while narration reads aloud. On iPhone, the silent switch mutes it.
 
 ## Run it locally
