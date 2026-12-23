@@ -111,6 +111,18 @@ The Conference runs like the Kanto League: fully evolved drafts, a full six from
 
 **Battle presentation.** Every gym, League, villain and Team Rocket battle opens with a manga-style versus splash: the opponent's badge, title and taunt facing your team. Each arena has its own animated backdrop in the opponent's color (stone cracks for Brock, waves for Misty, a honeycomb for Bugsy, drifting fog for Morty, falling snow for Pryce, rising embers for Team Magma, deep water for Team Aqua, and so on). Opponents speak up when their ace takes the field, which also gets an entrance banner, when they're down to their last Pokémon, and when the battle ends. In every battle, two-player included, a row of pips under each Pokémon shows who's still standing, and an evolution stops the action for a short scene: the old name glows in its type color, flickers into the new form under a burst of light, and the new types are revealed along with the stat boost, or a late bloomer's Attack jump (tap to skip). Animations switch off on phones set to reduce motion.
 
+**Big moments.**
+
+- **New Move cut-in**: when a Pokémon discovers a New Move, a manga strip with speed lines slams across the screen with its name and the move in the type's color.
+- **Last Pokémon**: when the opponent is down to their last Pokémon, the music speeds up, the arena's backdrop grows stronger and the screen's border pulses in their color. When you're down to your last one, the screen's edges pulse red like a heartbeat.
+- **Streaks**: DOUBLE KO! (then TRIPLE KO! and UNSTOPPABLE!) when one of your Pokémon knocks out two or more in a row, and COMEBACK! when you win after being down to your last Pokémon while the opponent still had two or more.
+- **Badge stamp**: a new gym badge spins in, flies down into its slot in the region's badge case and stamps in with a sparkle burst (tap to skip).
+- **Rayquaza**: the Sky Pillar is a storm, with driving rain and lightning. Rayquaza's HP is a long boss bar across the top that shudders when hit, with lost HP lingering for a moment before it drains, and the screen jolts on each of its two attacks.
+- **Groudon and Kyogre**: Groudon's arrival heats the screen up with rising embers; Kyogre's floods it with water. A trace of each stays at the edge of the screen while it's on the field. When it's your own Groudon or Kyogre, the arrival comes with THE LAND BURNS! or THE SEAS RISE!
+- **Sound effects**: every hit has a synthesized sound for its type, plus effects for critical hits, dodges, knockouts, Synergy, New Moves, evolutions, the badge stamp and the legendaries' arrivals. They're on the same switch as the music.
+
+None of these block a tap except the badge stamp, which you can tap through.
+
 **Battle music.** Every battle has original chiptune music, synthesized in the browser with no audio files: a rival theme for two-player battles, a theme for each of the 24 gyms styled after its type (a stomping rock riff for Brock, a waltz for Erika, a menacing boss theme for Giovanni, a buzzing swarm for Bugsy, a haunting fog for Morty, a soaring dragon anthem for Clair, surf rock for Brawly, a call-and-answer theme for the twins Tate & Liza, and so on), a League theme for the Elite Four, Gary and Professor Oak, a Silver Conference anthem, a heavy march for Teams Magma and Aqua, a thundering finale for Rayquaza, and a sneaky villain march for Team Rocket. Each result gets its own victory, defeat or draw jingle. Turn it on or off on the team screen or with the ♫ button during a battle; the choice is remembered on that device. Music gets quieter while narration reads aloud. On iPhone, the silent switch mutes it.
 
 ## Run it locally

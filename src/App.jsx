@@ -2081,7 +2081,7 @@ function chooseDoublesDefense(state, defenses) {
       const learnedNote = (x) => { const v = x.learned; x.learned = null; return v; };
       if (r && r.isDodge && Math.random() < getDodgeChance(attacker, target)) {
         target.battleRecord.dodgesSucceeded += 1;
-        pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, move: a.move, dodged: true });
+        pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, move: a.move, dodged: true, learnedFinishing: learnedNote(a) });
         if (deferReturns) { if (!r.queued) { r.queued = true; returns.push({ r, victim: attacker, kind: 'dodge_punish' }); } }
         else {
           const punish = rollMove(target, attacker, r.move);
@@ -4006,24 +4006,35 @@ const ARENA_THEMES = {
   'tate-liza': { pattern: 'ripples', base: '#1E1A26' }, juan: { pattern: 'waves', base: '#0F1C26', strength: 0.2 },
   tabitha: { pattern: 'embers', base: '#26120F', strength: 0.26 }, maxie: { pattern: 'embers', base: '#2A0F0B', strength: 0.36 },
   shelly: { pattern: 'waves', base: '#0F1626', strength: 0.18 }, archie: { pattern: 'waves', base: '#0B1530', strength: 0.26 },
-  rayquaza: { pattern: 'rays', base: '#0F2418', strength: 0.1 }, 'rocket-hoenn': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
+  rayquaza: { pattern: 'rays', base: '#0B1713', strength: 0.1, storm: true }, 'rocket-hoenn': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
 };
-function arenaLayers(leader) {
+function arenaLayers(leader, boost = 1) {
   const theme = ARENA_THEMES[leader.id] || { pattern: 'grid' };
   const color = opponentColor(leader);
-  const p = ARENA_PATTERNS[theme.pattern](hexA(color, theme.strength || 0.12));
+  const p = ARENA_PATTERNS[theme.pattern](hexA(color, Math.min(0.6, (theme.strength || 0.12) * boost)));
   return { theme, color, p };
 }
 
 // The arena backdrop behind a gym or League battle: fixed to the screen, purely decorative.
-function ArenaBackdrop({ leader }) {
-  const { theme, color, p } = arenaLayers(leader);
+// `intense` (the opponent's last Pokémon) doubles the pattern and adds a pulsing glow; a storm
+// arena (Rayquaza) adds driving rain and lightning.
+const RAIN_TILE = svgTile(60, 60, `<g stroke='rgba(200,230,255,0.17)' stroke-width='1.2' stroke-linecap='round'><path d='M12 2 L7 18'/><path d='M42 24 L37 40'/><path d='M24 40 L19 56'/><path d='M54 4 L49 20'/></g>`);
+function ArenaBackdrop({ leader, intense = false }) {
+  const { theme, color, p } = arenaLayers(leader, intense ? 2 : 1);
   return (
-    <div aria-hidden="true" data-arena="backdrop" style={{
+    <div aria-hidden="true" data-arena="backdrop" data-intense={intense ? '' : undefined} style={{
       position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none',
-      background: `linear-gradient(180deg, ${hexA(color, 0.2)} 0%, ${hexA(color, 0.05)} 38%, transparent 70%), ${theme.base || COLORS.ink}`,
+      background: `linear-gradient(180deg, ${hexA(color, intense ? 0.32 : 0.2)} 0%, ${hexA(color, intense ? 0.1 : 0.05)} 38%, transparent 70%), ${theme.base || COLORS.ink}`,
     }}>
       <div className="arena-layer" style={{ position: 'absolute', inset: 0, backgroundImage: p.image, backgroundSize: p.size, animation: p.anim }} />
+      {intense && <div className="arena-surge" style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse 95% 60% at 50% 0%, ${hexA(color, 0.3)}, transparent 72%)` }} />}
+      {theme.storm && (<>
+        <div className="arena-layer" style={{ position: 'absolute', inset: 0, backgroundImage: RAIN_TILE, backgroundSize: '60px 60px', animation: 'arenaRainKf 0.5s linear infinite' }} />
+        <div className="storm-flash" style={{ position: 'absolute', inset: 0, background: 'rgba(225,240,255,0.5)' }} />
+        <svg className="storm-flash" viewBox="0 0 100 220" style={{ position: 'absolute', right: '10%', top: 0, width: 64, height: 150 }}>
+          <path d="M62 0 L34 92 L56 92 L22 220 L80 100 L56 100 L84 0 Z" fill="rgba(240,248,255,0.92)" />
+        </svg>
+      </>)}
     </div>
   );
 }
@@ -5677,6 +5688,69 @@ function musicKit(ctx) {
   return { noise, pulse500: pulseWave(ctx, 0.5), pulse250: pulseWave(ctx, 0.25), pulse125: pulseWave(ctx, 0.125) };
 }
 
+// ===================== SOUND EFFECTS =====================
+// Short synthesized effects for battle moments, on the same switch as the music. Every sound is
+// built from oscillators and the shared noise buffer: no audio files.
+function sfxNoise(c, out, kit, t, { dur, freq, q = 1, type = 'bandpass', gain = 0.5, sweepTo = null, attack = 0.004 }) {
+  const src = c.createBufferSource(); src.buffer = kit.noise; src.loop = true;
+  const f = c.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(freq, t);
+  if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(out);
+  src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+}
+function sfxTone(c, out, t, { wave = 'square', from, to = from, dur, gain = 0.25, attack = 0.005 }) {
+  const o = c.createOscillator(); o.type = wave;
+  o.frequency.setValueAtTime(from, t);
+  if (to !== from) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
+}
+// Each move type's hit has its own family of sound.
+const SFX_FAMILY = {
+  Fire: 'blaze', Water: 'splash', Electric: 'zap', Grass: 'leaf', Bug: 'leaf', Ice: 'frost',
+  Rock: 'heavy', Ground: 'heavy', Steel: 'heavy', Fighting: 'heavy', Psychic: 'mystic', Fairy: 'mystic', Ghost: 'mystic',
+  Poison: 'toxic', Dark: 'toxic', Flying: 'gust', Dragon: 'gust', Normal: 'smack',
+};
+const SFX_HITS = {
+  blaze: (c, o, k, t, v) => { sfxNoise(c, o, k, t, { dur: 0.34, freq: 2600, type: 'lowpass', sweepTo: 380, gain: 0.55 * v }); sfxTone(c, o, t, { wave: 'sawtooth', from: 220, to: 70, dur: 0.22, gain: 0.12 * v }); },
+  splash: (c, o, k, t, v) => { sfxNoise(c, o, k, t, { dur: 0.3, freq: 1500, q: 2, sweepTo: 320, gain: 0.5 * v }); sfxTone(c, o, t, { wave: 'sine', from: 620, to: 170, dur: 0.2, gain: 0.25 * v }); },
+  zap: (c, o, k, t, v) => { sfxTone(c, o, t, { from: 1800, to: 220, dur: 0.13, gain: 0.16 * v }); sfxTone(c, o, t + 0.05, { from: 2600, to: 300, dur: 0.12, gain: 0.12 * v }); sfxNoise(c, o, k, t, { dur: 0.1, freq: 3200, type: 'highpass', gain: 0.35 * v }); },
+  leaf: (c, o, k, t, v) => { sfxNoise(c, o, k, t, { dur: 0.12, freq: 3000, type: 'highpass', gain: 0.4 * v }); sfxTone(c, o, t, { wave: 'triangle', from: 950, to: 560, dur: 0.1, gain: 0.22 * v }); },
+  frost: (c, o, k, t, v) => { sfxTone(c, o, t, { wave: 'triangle', from: 2100, to: 1500, dur: 0.18, gain: 0.2 * v }); sfxTone(c, o, t + 0.04, { wave: 'triangle', from: 2800, to: 2200, dur: 0.16, gain: 0.14 * v }); sfxNoise(c, o, k, t, { dur: 0.12, freq: 5000, type: 'highpass', gain: 0.25 * v }); },
+  heavy: (c, o, k, t, v) => { sfxTone(c, o, t, { wave: 'sine', from: 150, to: 38, dur: 0.24, gain: 0.7 * v }); sfxNoise(c, o, k, t, { dur: 0.16, freq: 650, type: 'lowpass', gain: 0.55 * v }); },
+  mystic: (c, o, k, t, v) => { sfxTone(c, o, t, { wave: 'sine', from: 940, to: 380, dur: 0.28, gain: 0.22 * v, attack: 0.02 }); sfxTone(c, o, t, { wave: 'sine', from: 1410, to: 570, dur: 0.26, gain: 0.14 * v, attack: 0.02 }); },
+  toxic: (c, o, k, t, v) => { sfxNoise(c, o, k, t, { dur: 0.2, freq: 520, q: 1.6, gain: 0.95 * v }); sfxTone(c, o, t, { from: 300, to: 110, dur: 0.18, gain: 0.2 * v }); },
+  gust: (c, o, k, t, v) => { sfxNoise(c, o, k, t, { dur: 0.24, freq: 700, q: 1.5, sweepTo: 2600, gain: 0.45 * v }); sfxTone(c, o, t, { wave: 'sine', from: 170, to: 60, dur: 0.16, gain: 0.35 * v }); },
+  smack: (c, o, k, t, v) => { sfxTone(c, o, t, { wave: 'sine', from: 190, to: 60, dur: 0.14, gain: 0.55 * v }); sfxNoise(c, o, k, t, { dur: 0.1, freq: 1300, gain: 0.45 * v }); },
+};
+const SFX = {
+  // opt: { type, crit, eff }
+  hit: (c, o, k, t, opt) => {
+    const v = opt.eff > 1 ? 1.25 : opt.eff < 1 ? 0.7 : 1;
+    (SFX_HITS[SFX_FAMILY[opt.type]] || SFX_HITS.smack)(c, o, k, t, v);
+    if (opt.crit) { sfxTone(c, o, t + 0.06, { from: 1320, dur: 0.06, gain: 0.12 }); sfxTone(c, o, t + 0.12, { from: 1980, dur: 0.12, gain: 0.12 }); }
+  },
+  dodge: (c, o, k, t) => sfxNoise(c, o, k, t, { dur: 0.2, freq: 700, type: 'highpass', sweepTo: 4200, gain: 0.28 }),
+  ko: (c, o, k, t) => { sfxTone(c, o, t, { wave: 'triangle', from: 720, to: 70, dur: 0.6, gain: 0.32 }); sfxNoise(c, o, k, t + 0.08, { dur: 0.45, freq: 420, type: 'lowpass', gain: 0.4 }); },
+  synergy: (c, o, k, t) => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => sfxTone(c, o, t + i * 0.025, { from: f, dur: 0.5, gain: 0.08, attack: 0.01 }));
+    sfxNoise(c, o, k, t, { dur: 0.4, freq: 5000, type: 'highpass', gain: 0.22 });
+  },
+  finisher: (c, o, k, t) => { sfxTone(c, o, t, { from: 220, to: 1760, dur: 0.32, gain: 0.24 }); sfxNoise(c, o, k, t, { dur: 0.35, freq: 600, sweepTo: 6000, type: 'bandpass', gain: 0.55 }); },
+  evolve: (c, o, k, t) => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => sfxTone(c, o, t + i * 0.075, { wave: 'triangle', from: f, dur: 0.22, gain: 0.3 })),
+  stamp: (c, o, k, t) => {
+    sfxTone(c, o, t, { wave: 'sine', from: 130, to: 40, dur: 0.28, gain: 0.8 }); sfxNoise(c, o, k, t, { dur: 0.16, freq: 900, type: 'lowpass', gain: 0.5 });
+    [1567.98, 2093, 2637].forEach((f, i) => sfxTone(c, o, t + 0.12 + i * 0.07, { wave: 'triangle', from: f, dur: 0.45, gain: 0.13 }));
+  },
+  quake: (c, o, k, t) => { sfxNoise(c, o, k, t, { dur: 1.4, freq: 180, type: 'lowpass', gain: 0.75, attack: 0.25 }); sfxTone(c, o, t, { wave: 'sine', from: 62, to: 34, dur: 1.3, gain: 0.5, attack: 0.2 }); },
+  surge: (c, o, k, t) => { sfxNoise(c, o, k, t, { dur: 1.6, freq: 260, q: 0.8, sweepTo: 1400, gain: 0.55, attack: 0.6 }); sfxTone(c, o, t + 0.2, { wave: 'sine', from: 90, to: 55, dur: 1.2, gain: 0.3, attack: 0.3 }); },
+  thunder: (c, o, k, t) => sfxNoise(c, o, k, t, { dur: 1.1, freq: 900, type: 'lowpass', sweepTo: 120, gain: 0.45, attack: 0.01 }),
+};
+
 const BattleMusic = (() => {
   const VOLUME = 0.5;
   const PREF_KEY = 'the-draft-music';
@@ -5703,7 +5777,7 @@ const BattleMusic = (() => {
   }
   function tick() {
     if (!loop) return;
-    const stepDur = 60 / loop.song.bpm / 4;
+    const stepDur = 60 / loop.song.bpm / 4 / loop.rate;
     while (loop.t0 + loop.step * stepDur < ctx.currentTime + 0.2) {
       const t = loop.t0 + loop.step * stepDur;
       if (t >= ctx.currentTime - 0.02) for (const e of loop.song.at[loop.step % loop.song.steps]) musicVoice(ctx, loop.bus, kit, e, t, stepDur);
@@ -5741,7 +5815,7 @@ const BattleMusic = (() => {
       if (c.state === 'suspended') c.resume();
       compiled[id] = compiled[id] || compileSong(MUSIC_SONGS[id]);
       const bus = c.createGain(); bus.gain.value = ducked ? 0.3 : 1; bus.connect(master);
-      loop = { id, song: compiled[id], t0: c.currentTime + 0.1, step: 0, bus, timer: null };
+      loop = { id, song: compiled[id], t0: c.currentTime + 0.1, step: 0, bus, timer: null, rate: 1 };
       tick();
     },
     stop(fade = 0.4) {
@@ -5760,6 +5834,25 @@ const BattleMusic = (() => {
       const bus = c.createGain(); bus.gain.value = 1; bus.connect(master);
       j.ev.forEach(e => musicVoice(c, bus, kit, e, t0 + e.step * stepDur, stepDur));
       setTimeout(() => { try { bus.disconnect(); } catch (e) { /* gone */ } }, (j.steps * stepDur + 2) * 1000);
+    },
+    // Speed the current loop up or down (1 = as written) without a skip: the next step keeps its
+    // place and the steps after it follow at the new tempo.
+    setTempo(rate) {
+      if (!loop || !ctx || loop.rate === rate) return;
+      const stepOld = 60 / loop.song.bpm / 4 / loop.rate;
+      const nextAt = loop.t0 + loop.step * stepOld;
+      loop.rate = rate;
+      loop.t0 = nextAt - loop.step * (60 / loop.song.bpm / 4 / rate);
+    },
+    // A one-shot effect (see SFX), only while music is on.
+    sfx(name, opt = {}) {
+      if (!enabled || !SFX[name]) return;
+      const c = ensure();
+      if (!c) return;
+      if (c.state === 'suspended') c.resume();
+      const out = c.createGain(); out.gain.value = 0.75; out.connect(master);
+      try { SFX[name](c, out, kit, c.currentTime + 0.01, opt); } catch (e) { /* a sound is never worth an error */ }
+      setTimeout(() => { try { out.disconnect(); } catch (e) { /* gone */ } }, 2500);
     },
     // Narration reads over the music: lower it while a line is spoken.
     duck(on) {
@@ -5796,6 +5889,238 @@ function songForBattle(gym) {
   if (kind === 'legend') return 'rayquaza';
   if (kind !== 'gym') return regionOf(gym.leader).id === 'johto' ? 'silver' : 'league';
   return MUSIC_SONGS[gym.leader.id] ? gym.leader.id : 'gym';
+}
+
+// ===================== BIG MOMENTS: CUT-INS, CALLOUTS, BOSS BAR, LEGENDS, BADGE STAMP =====================
+// A New Move's cut-in: a manga strip with speed lines slams across the screen with the Pokémon's
+// name and the move in its type color, then sweeps away. It never blocks a tap.
+function FinisherCutIn({ fx, onDone }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 1400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const color = TYPE_COLORS[fx.type] || COLORS.jade;
+  const fg = readableOn(color);
+  const lines = svgTile(240, 64, `<g stroke='rgba(255,255,255,0.32)' stroke-linecap='round'><path d='M0 6 H90' stroke-width='2'/><path d='M120 15 H230' stroke-width='1.5'/><path d='M30 27 H110' stroke-width='2.5'/><path d='M150 38 H210' stroke-width='1.5'/><path d='M10 48 H140' stroke-width='2'/><path d='M170 58 H236' stroke-width='2.5'/></g>`);
+  return (
+    <div role="status" aria-label={`New move! ${fx.name} unleashes ${fx.move}`} style={{ position: 'fixed', inset: 0, zIndex: 55, pointerEvents: 'none', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+      <div className="cutin-band" style={{
+        position: 'relative', width: '100%', padding: '16px 0 14px', overflow: 'hidden',
+        background: `linear-gradient(90deg, ${hexA(color, 0.55)} 0%, ${color} 22%, ${color} 78%, ${hexA(color, 0.55)} 100%)`,
+        borderTop: `3px solid ${COLORS.paper}`, borderBottom: `3px solid ${COLORS.paper}`, boxShadow: `0 0 44px ${hexA(color, 0.65)}, 0 0 0 999px ${hexA(COLORS.ink, 0.35)}`,
+      }}>
+        <div aria-hidden="true" className="cutin-lines" style={{ position: 'absolute', inset: 0, backgroundImage: lines, backgroundSize: '240px 64px' }} />
+        <div className="cutin-text" style={{ position: 'relative', textAlign: 'center', transform: 'skewX(-8deg)' }}>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.3em', color: fg }}>★ NEW MOVE ★</div>
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 46, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `2px ${COLORS.ink}`, textShadow: `4px 4px 0 ${COLORS.ink}`, overflowWrap: 'anywhere', padding: '0 12px' }}>
+            {fx.name.toUpperCase()}
+          </div>
+          <div style={{ display: 'inline-block', marginTop: 6, background: COLORS.ink, color: glowColor(color), fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 22, letterSpacing: '0.04em', padding: '2px 14px' }}>
+            {fx.move.toUpperCase()}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// A big skewed callout stamped over the battle: DOUBLE KO!, COMEBACK! It never blocks a tap.
+function CalloutStamp({ fx, onDone }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 1600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div role="status" aria-label={`${fx.text} ${fx.sub || ''}`} style={{ position: 'fixed', inset: 0, zIndex: 56, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="callout-stamp" style={{ textAlign: 'center', transform: 'rotate(-7deg)' }}>
+        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 64, lineHeight: 0.95, color: fx.color, WebkitTextStroke: `2px ${COLORS.ink}`, textShadow: `5px 5px 0 ${COLORS.ink}, 0 0 28px ${hexA(fx.color, 0.65)}` }}>
+          {fx.text}
+        </div>
+        {fx.sub && (
+          <div style={{ display: 'inline-block', marginTop: 10, fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', color: COLORS.ink, background: fx.color, padding: '3px 10px', borderRadius: 3 }}>
+            {fx.sub}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Rayquaza's HP as a long boss bar across the top of the battle. Lost HP lingers as a pale chunk
+// for a moment before draining, and the bar shudders when Rayquaza takes a hit.
+function BossBar({ name, current, max, color, jolt }) {
+  const pct = max > 0 ? Math.max(0, Math.min(1, current / max)) * 100 : 0;
+  const [ghost, setGhost] = useState(pct);
+  useEffect(() => {
+    if (pct >= ghost) { setGhost(pct); return undefined; }
+    const t = setTimeout(() => setGhost(pct), 450);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pct]);
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !jolt) return;
+    el.classList.remove('boss-jolt'); void el.offsetWidth; el.classList.add('boss-jolt');
+  }, [jolt]);
+  const hpColor = pct > 50 ? COLORS.hpGood : pct > 20 ? COLORS.hpMid : COLORS.hpLow;
+  return (
+    <div ref={ref} style={{ width: '100%' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 20, lineHeight: 1, letterSpacing: '0.04em', color: COLORS.paper }}>
+          <span style={{ color: '#D9B54A' }}>★ </span>{name.toUpperCase()}
+        </div>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.08em', color: COLORS.ash, whiteSpace: 'nowrap' }}>
+          {current <= 0 ? 'DOWN' : `${current}/${max} HP`} · ATTACKS TWICE A TURN
+        </div>
+      </div>
+      <div role="meter" aria-label={`${name} HP`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.max(0, current)} style={{
+        position: 'relative', height: 12, borderRadius: 2, overflow: 'hidden', background: hexA(COLORS.paper, 0.06), border: `1px solid ${hexA(color, 0.85)}`,
+      }}>
+        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${ghost}%`, background: hexA('#F4E2C8', 0.85), transition: 'width 0.6s ease-in' }} />
+        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, background: `linear-gradient(180deg, ${hpColor}, ${hexA(hpColor, 0.72)})`, transition: 'width 0.25s ease-out' }} />
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, backgroundImage: `repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), ${hexA(COLORS.ink, 0.6)} calc(10% - 1px) 10%)` }} />
+      </div>
+    </div>
+  );
+}
+
+// Groudon's arrival heats the screen up; Kyogre's floods it with water. Plays once per Pokémon (with
+// a callout when it's the challenger's own), then LegendTint keeps a trace while it's on the field.
+const EMBERS_TILE = (fill) => svgTile(90, 90, `<g fill='${fill}'><circle cx='12' cy='80' r='2.6'/><circle cx='48' cy='46' r='2'/><circle cx='78' cy='14' r='3'/><circle cx='30' cy='12' r='1.6'/><circle cx='66' cy='70' r='1.9'/></g>`);
+const CREST_TILE = svgTile(80, 16, `<path d='M0 16 V9 Q20 -1 40 8 T80 8 V16 Z' fill='rgba(80,160,236,0.75)'/><path d='M0 9 Q20 -1 40 8 T80 8' fill='none' stroke='rgba(232,246,255,0.85)' stroke-width='2'/>`);
+function LegendArrival({ fx, onDone }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 2500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const heat = fx.kind === 'heat';
+  return (
+    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 52, pointerEvents: 'none', overflow: 'hidden' }}>
+      {heat ? (<>
+        <div className="heat-rise" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(255,118,40,0.8) 0%, rgba(232,96,58,0.45) 38%, rgba(232,96,58,0) 85%)' }} />
+        <div className="heat-embers" style={{ position: 'absolute', inset: 0, backgroundImage: EMBERS_TILE('rgba(255,214,150,0.9)'), backgroundSize: '90px 90px' }} />
+      </>) : (
+        <div className="flood-water" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '100%', background: 'linear-gradient(180deg, rgba(80,160,236,0.75), rgba(22,64,140,0.92))' }}>
+          <div className="flood-crest" style={{ position: 'absolute', left: 0, right: 0, top: -15, height: 16, backgroundImage: CREST_TILE, backgroundSize: '80px 16px' }} />
+          <div className="flood-bubbles" style={{ position: 'absolute', inset: 0, backgroundImage: svgTile(70, 70, `<g fill='none' stroke='rgba(225,244,255,0.55)' stroke-width='1.5'><circle cx='14' cy='60' r='4'/><circle cx='46' cy='30' r='2.5'/><circle cx='58' cy='62' r='3'/><circle cx='26' cy='18' r='2'/></g>`), backgroundSize: '70px 70px' }} />
+        </div>
+      )}
+      {fx.callout && (
+        <div className="legend-callout" style={{ position: 'absolute', left: 0, right: 0, top: '58%', textAlign: 'center', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 40, color: heat ? '#FFD08A' : '#DDF0FF', WebkitTextStroke: `2px ${COLORS.ink}`, textShadow: `4px 4px 0 ${COLORS.ink}` }}>
+          {fx.callout}
+        </div>
+      )}
+    </div>
+  );
+}
+function LegendTint({ heat, flood }) {
+  return (<>
+    {heat && (
+      <div aria-hidden="true" data-legend="heat" style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', background: 'linear-gradient(0deg, rgba(232,96,58,0.24), rgba(232,96,58,0) 50%)' }}>
+        <div className="arena-layer" style={{ position: 'absolute', inset: 0, backgroundImage: EMBERS_TILE('rgba(255,170,100,0.32)'), backgroundSize: '90px 90px', animation: 'legendRiseKf 5s linear infinite' }} />
+      </div>
+    )}
+    {flood && (
+      <div aria-hidden="true" data-legend="flood" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, height: '12%', zIndex: 0, pointerEvents: 'none', background: 'linear-gradient(180deg, rgba(70,150,230,0.2), rgba(22,64,140,0.4))' }}>
+        <div className="arena-layer" style={{ position: 'absolute', left: 0, right: 0, top: -15, height: 16, opacity: 0.6, backgroundImage: CREST_TILE, backgroundSize: '80px 16px', animation: 'legendWavesKf 4s linear infinite' }} />
+      </div>
+    )}
+  </>);
+}
+
+// The badge stamp after a new gym badge: the badge spins in big, flies down into its slot in the
+// region's badge case and stamps in with a sparkle burst. Tap anywhere to skip.
+function SparkleBurst({ color }) {
+  return (
+    <div aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '50%', width: 0, height: 0, pointerEvents: 'none' }}>
+      {Array.from({ length: 12 }, (_, i) => (
+        <span key={i} className="spark-ray" style={{ '--r': `${i * 30}deg`, position: 'absolute', left: 0, top: -1.5, width: i % 2 ? 14 : 22, height: 3, borderRadius: 2, background: color, transformOrigin: '0 50%' }} />
+      ))}
+      <span className="spark-ring" style={{ position: 'absolute', left: -20, top: -20, width: 40, height: 40, boxSizing: 'border-box', borderRadius: '50%', border: `2px solid ${color}` }} />
+    </div>
+  );
+}
+function BadgeStamp({ leader, badges, onDone }) {
+  const region = regionOf(leader);
+  const art = BADGE_ART[leader.id] || {};
+  const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [phase, setPhase] = useState(reduce ? 'landed' : 'spin');
+  const [fly, setFly] = useState(null);
+  const bigRef = useRef(null);
+  const slotRef = useRef(null);
+  useEffect(() => {
+    if (reduce) {
+      BattleMusic.sfx('stamp');
+      const t = setTimeout(onDone, 3000);
+      return () => clearTimeout(t);
+    }
+    const timers = [
+      setTimeout(() => {
+        const a = bigRef.current && bigRef.current.getBoundingClientRect();
+        const b = slotRef.current && slotRef.current.getBoundingClientRect();
+        if (a && b) setFly({ dx: b.left + b.width / 2 - (a.left + a.width / 2), dy: b.top + b.height / 2 - (a.top + a.height / 2), s: b.width / a.width });
+        setPhase('fly');
+      }, 1150),
+      setTimeout(() => {
+        setPhase('landed');
+        BattleMusic.sfx('stamp');
+        try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) { /* no vibration here */ }
+      }, 1620),
+      setTimeout(onDone, 4400),
+    ];
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const has = (g) => (g.id === leader.id ? phase === 'landed' : badges.includes(g.id));
+  const owned = region.gyms.filter(has).length;
+  return (
+    <div role="dialog" aria-label={`${leader.badge} earned. Tap to continue.`} onClick={onDone} className="stamp-backdrop" style={{
+      position: 'fixed', inset: 0, zIndex: 70, background: hexA(COLORS.ink, 0.93), display: 'flex', flexDirection: 'column',
+      alignItems: 'center', justifyContent: 'center', gap: 26, cursor: 'pointer', padding: 20,
+    }}>
+      <div style={{ height: 150, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {phase !== 'landed' ? (
+          <div ref={bigRef} className={phase === 'spin' ? 'badge-spin-in' : undefined} style={{
+            lineHeight: 0, filter: `drop-shadow(0 0 22px ${hexA(art.mid || '#D9B54A', 0.75)})`,
+            transform: phase === 'fly' && fly ? `translate(${fly.dx}px, ${fly.dy}px) scale(${fly.s})` : 'none',
+            transition: 'transform 0.45s cubic-bezier(.6,0,.85,.25)',
+          }}>
+            <BadgeIcon id={leader.id} size={140} label={leader.badge} />
+          </div>
+        ) : (
+          <div className="stamp-title" style={{ textAlign: 'center' }}>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 42, lineHeight: 1, color: COLORS.paper, textShadow: `3px 3px 0 ${art.dark || COLORS.jade}` }}>
+              {leader.badge.toUpperCase()}!
+            </div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 11, letterSpacing: '0.14em', color: art.light || COLORS.jadeBright, marginTop: 8 }}>
+              {owned}/8 {region.name.toUpperCase()} BADGES
+            </div>
+          </div>
+        )}
+      </div>
+      <div className={phase === 'landed' && !reduce ? 'case-thump' : undefined} style={{ background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 6, padding: '10px 12px 12px' }}>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: COLORS.ash, marginBottom: 8, textAlign: 'center' }}>{region.name.toUpperCase()} BADGE CASE</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 34px)', gap: 6 }}>
+          {region.gyms.map(g => {
+            const isNew = g.id === leader.id;
+            return (
+              <div key={g.id} ref={isNew ? slotRef : undefined} style={{ position: 'relative', width: 34, height: 34 }}>
+                <div className={isNew && phase === 'landed' && !reduce ? 'stamp-land' : undefined} style={{ lineHeight: 0 }}>
+                  <BadgeIcon id={g.id} earned={has(g)} size={34} label={g.badge} />
+                </div>
+                {isNew && phase === 'landed' && !reduce && <SparkleBurst color={art.light || '#FFE9A8'} />}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: COLORS.ash, opacity: phase === 'landed' ? 1 : 0, transition: 'opacity 0.3s' }}>TAP TO CONTINUE</div>
+    </div>
+  );
 }
 
 // ===================== DOUBLES BATTLE UI =====================
@@ -6080,8 +6405,27 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const updatePicks = (patch) => setPicks({ ...turnPicks, ...patch, key: turnKey });
   // The SYNERGY alert: a banner, plus a short screen shake.
   const [synergyFx, setSynergyFx] = useState(null);
-  const [shaking, setShaking] = useState(false);
   const synergyShownRef = useRef(new Set());
+  // Big moments: a New Move's cut-in, DOUBLE KO / COMEBACK callouts, Groudon's and Kyogre's
+  // arrivals, Rayquaza's boss bar shudder, and the badge stamp after a new gym badge.
+  const [cutIn, setCutIn] = useState(null);
+  const [callout, setCallout] = useState(null);
+  const [arrival, setArrival] = useState(null);
+  const [bossJolt, setBossJolt] = useState(0);
+  const [stampDone, setStampDone] = useState(false);
+  const fxSeenRef = useRef(0);
+  const koRef = useRef({ lastHit: {}, streak: {} });
+  const legendsSeenRef = useRef(new Set());
+  const comebackRef = useRef(null);
+  // Screen shakes go straight onto the battle's DOM node, so one can restart mid-shake.
+  const contentRef = useRef(null);
+  const SHAKES = ['syn-shake', 'jolt-shake', 'quake-shake'];
+  const shake = (cls, ms) => {
+    const el = contentRef.current;
+    if (!el) return;
+    el.classList.remove(...SHAKES); void el.offsetWidth; el.classList.add(cls);
+    setTimeout(() => { if (el) el.classList.remove(cls); }, ms);
+  };
   const songId = songForBattle(gym);
   const [musicOn, setMusicOn] = useState(BattleMusic.isEnabled());
   useEffect(() => BattleMusic.onChange(setMusicOn), []);
@@ -6355,9 +6699,8 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     if (!latest || latest.event.type !== 'synergy' || synergyShownRef.current.has(latest.id)) return;
     synergyShownRef.current.add(latest.id);
     setSynergyFx({ ...latest.event, key: latest.id });
-    setShaking(true);
+    shake('syn-shake', 600);
     try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([50, 40, 80]); } catch (e) { /* no vibration here */ }
-    setTimeout(() => { if (mountedRef.current) setShaking(false); }, 600);
   }, [battle.log.length]);
 
   // Play the evolution sequence the moment an evolve beat becomes the newest line of the story.
@@ -6367,6 +6710,110 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     evolutionsShownRef.current.add(latest.id);
     setEvolution({ ...latest.event, key: latest.id });
   }, [battle.log.length]);
+
+  // Every new line of the story: its sound, a New Move's cut-in, Rayquaza's jolts, and the KO
+  // bookkeeping behind DOUBLE KO (who landed the last hit on each Pokémon, and each Pokémon's run of
+  // knockouts since it last went down).
+  useEffect(() => {
+    if (splashOpen) return;
+    const log = battle.log;
+    const from = fxSeenRef.current;
+    fxSeenRef.current = log.length;
+    for (let i = from; i < log.length; i++) {
+      const entry = log[i], e = entry.event, latest = i === log.length - 1;
+      const hits = e.type === 'synergy' ? (e.hits || []).map(h => ({ ...h, side: e.side }))
+        : ['attack', 'counter', 'dodge_punish'].includes(e.type) ? [e] : [];
+      for (const h of hits) if (!h.dodged && !h.missed) koRef.current.lastHit[`${h.side === 0 ? 1 : 0}:${h.defender}`] = `${h.side}:${h.attacker}`;
+      if (e.type === 'faint') {
+        const key = `${e.side}:${e.name}`;
+        const killer = koRef.current.lastHit[key];
+        delete koRef.current.streak[key];
+        if (killer) {
+          const n = (koRef.current.streak[killer] || 0) + 1;
+          koRef.current.streak[killer] = n;
+          if (gym && killer.startsWith('0:') && n >= 2) {
+            setCallout({ key: `ko-${entry.id}`, text: n === 2 ? 'DOUBLE KO!' : n === 3 ? 'TRIPLE KO!' : 'UNSTOPPABLE!', sub: `${killer.slice(2).toUpperCase()} · ${n} IN A ROW`, color: '#F5C542' });
+          }
+        }
+      }
+      if (!latest) continue;
+      if (e.learnedFinishing && e.type !== 'synergy' && MOVES[e.learnedFinishing]) {
+        setCutIn({ key: entry.id, name: e.attacker, move: e.learnedFinishing, type: MOVES[e.learnedFinishing].type });
+        BattleMusic.sfx('finisher');
+      }
+      if (['attack', 'counter', 'dodge_punish'].includes(e.type)) {
+        const landed = !e.dodged && !e.missed;
+        if (!landed) BattleMusic.sfx('dodge');
+        else if (MOVES[e.move]) {
+          const opt = { type: MOVES[e.move].type, crit: e.crit, eff: e.effectiveness };
+          if (e.learnedFinishing) setTimeout(() => BattleMusic.sfx('hit', opt), 280); else BattleMusic.sfx('hit', opt);
+        }
+        if (isLegend && landed && e.side === 1) shake('jolt-shake', 380);
+        if (isLegend && landed && e.side === 0) setBossJolt(n => n + 1);
+      } else if (e.type === 'synergy') {
+        BattleMusic.sfx('synergy');
+        const h = (e.hits || []).find(x => !x.dodged && !x.missed);
+        if (h && MOVES[h.move]) setTimeout(() => BattleMusic.sfx('hit', { type: MOVES[h.move].type, crit: e.hits.some(x => x.crit), eff: h.effectiveness }), 220);
+        if (isLegend && h && e.side === 0) setBossJolt(n => n + 1);
+      } else if (e.type === 'faint') BattleMusic.sfx('ko');
+      else if (e.type === 'evolve') BattleMusic.sfx('evolve');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [battle.log.length, splashOpen]);
+
+  // Groudon and Kyogre: the first time each steps onto the field (either side), heat or flood.
+  useEffect(() => {
+    if (!gym || splashOpen) return;
+    const snap = battle.log[battle.log.length - 1].snapshotAfter;
+    if (!snap.doubles) return;
+    for (const side of [0, 1]) {
+      for (const b of snap.sides[side].slots) {
+        const kind = b && !b.fainted ? (b.name === 'Groudon' ? 'heat' : b.name === 'Kyogre' ? 'flood' : null) : null;
+        const seen = `${side}:${b && b.name}`;
+        if (!kind || legendsSeenRef.current.has(seen)) continue;
+        legendsSeenRef.current.add(seen);
+        setArrival({ key: seen, kind, callout: side === 0 ? (kind === 'heat' ? 'THE LAND BURNS!' : 'THE SEAS RISE!') : null });
+        BattleMusic.sfx(kind === 'heat' ? 'quake' : 'surge');
+        shake('quake-shake', 1100);
+        return;
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [battle.log.length, splashOpen]);
+
+  // Last Pokémon. When the opponent is down to one (Rayquaza: below 35% HP), the music speeds up,
+  // the arena intensifies and the screen's border pulses in their color. When the challenger is
+  // down to one, the screen's edges pulse red like a heartbeat.
+  const snapNow = battle.log[battle.log.length - 1].snapshotAfter;
+  const teamNow = (side) => (snapNow.doubles ? snapNow.sides[side].team : snapNow[side].team);
+  const aliveNow = (side) => teamNow(side).filter(m => !m.fainted).length;
+  const legendSlot = isLegend && snapNow.doubles ? snapNow.sides[1].slots[0] : null;
+  const legendPct = legendSlot ? legendSlot.currentHp / legendSlot.maxHp : 0;
+  const fxLive = !!gym && !splashOpen && !showWinner;
+  const leaderLast = fxLive && (isLegend ? !!legendSlot && legendPct <= 0.35 : aliveNow(1) === 1 && teamNow(1).length > 1);
+  const myLast = fxLive && aliveNow(0) === 1 && teamNow(0).length > 1;
+  useEffect(() => { BattleMusic.setTempo(leaderLast ? 1.12 : 1); }, [leaderLast, musicOn]);
+  useEffect(() => {
+    if (myLast && !comebackRef.current) comebackRef.current = { oppAlive: aliveNow(1), legendPct };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myLast]);
+  // COMEBACK: a win after being down to the last Pokémon while the opponent still had two or more
+  // (Rayquaza: over half its HP).
+  useEffect(() => {
+    if (!showWinner || !gym || battle.winner !== 0 || !comebackRef.current) return;
+    const c = comebackRef.current;
+    if (c.oppAlive >= 2 || (isLegend && c.legendPct > 0.5)) {
+      const last = battle.teams[0].find(m => !m.fainted);
+      setCallout({ key: 'comeback', text: 'COMEBACK!', sub: last ? `${last.name.toUpperCase()} WON IT ALONE` : null, color: COLORS.jadeBright });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showWinner]);
+  const heldOnField = (name) => (snapNow.doubles
+    ? snapNow.sides.some(sd => sd.slots.some(b => b && !b.fainted && b.name === name))
+    : [0, 1].some(sd => snapNow[sd].name === name && snapNow[sd].currentHp > 0));
+  const heatOn = !!gym && !showWinner && heldOnField('Groudon');
+  const floodOn = !!gym && !showWinner && heldOnField('Kyogre');
+  const newBadge = !!gym && opponentKind(gym.leader) === 'gym' && showWinner && !!gymResult && gymResult.won && gymResult.newBadge === true && Array.isArray(gymResult.badges);
 
   const closingLine = gym && battle.winner !== null
     ? leaderLine(gym.leader, battle.winner === 1 ? 'win' : battle.winner === 0 ? (gym.challengerIsGuest && opponentKind(gym.leader) === 'gym' ? 'loseGuest' : 'lose') : 'draw')
@@ -6386,14 +6833,21 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   // element inside, hiding the move buttons while still letting taps through.
   return (
     <>
-    {gym && <ArenaBackdrop leader={gym.leader} />}
+    {gym && <ArenaBackdrop leader={gym.leader} intense={leaderLast} />}
+    {gym && <LegendTint heat={heatOn} flood={floodOn} />}
+    {leaderLast && <div aria-hidden="true" className="edge-pulse" style={{ position: 'fixed', inset: 0, zIndex: 2, pointerEvents: 'none', boxShadow: `inset 0 0 0 2px ${hexA(opponentColor(gym.leader), 0.9)}, inset 0 0 34px ${hexA(opponentColor(gym.leader), 0.55)}` }} />}
+    {myLast && <div aria-hidden="true" className="heartbeat" style={{ position: 'fixed', inset: 0, zIndex: 2, pointerEvents: 'none', background: `radial-gradient(ellipse 75% 70% at 50% 50%, transparent 58%, ${hexA('#D8403A', 0.5)} 100%)` }} />}
+    {arrival && <LegendArrival key={arrival.key} fx={arrival} onDone={() => setArrival(null)} />}
     {gym && aceBanner && <AceBanner leader={gym.leader} aceName={aceBanner} onDone={() => setAceBanner(null)} />}
+    {cutIn && <FinisherCutIn key={cutIn.key} fx={cutIn} onDone={() => setCutIn(null)} />}
+    {callout && <CalloutStamp key={callout.key} fx={callout} onDone={() => setCallout(null)} />}
+    {newBadge && !stampDone && !callout && <BadgeStamp leader={gym.leader} badges={gymResult.badges} onDone={() => setStampDone(true)} />}
     {evolution && <EvolutionOverlay key={evolution.key} evo={evolution} onDone={() => setEvolution(null)} />}
     {synergyFx && <SynergyBanner key={synergyFx.key} fx={synergyFx} onDone={() => setSynergyFx(null)} />}
     {/* While battling, the screen is exactly one viewport tall (screen-fit = 100dvh): the header and
         the controls stay put and only the story scrolls between them, so the move buttons are always
         on screen. The result screen goes back to normal page scrolling for the epilogue and stats. */}
-    <div className={`${showWinner ? 'min-screen' : 'screen-fit'}${shaking ? ' syn-shake' : ''}`} style={{
+    <div ref={contentRef} className={showWinner ? 'min-screen' : 'screen-fit'} style={{
       ...(showWinner ? {} : { overflow: 'hidden' }),
       padding: '10px 16px', paddingBottom: 'max(12px, env(safe-area-inset-bottom))', boxSizing: 'border-box',
       maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1,
@@ -6423,6 +6877,21 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
             </>);
           }
           const underFire = (side) => (showDefenseChoice && defenderSide === side ? targetedSlots(battle) : []);
+          if (isLegend) {
+            // Rayquaza gets a boss bar across the top; the challenger's pair sits side by side below.
+            const ray = battle.teams[1][0];
+            return (
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <BossBar name={ray.name} current={legendSlot ? legendSlot.currentHp : 0} max={ray.maxHp} color={opponentColor(gym.leader)} jolt={bossJolt} />
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
+                  {snap.sides[0].slots.map((b, slot) => (
+                    <DoublesSlotCard key={slot} b={b} align="left" ace={!!b && aceIndices[0].includes(b.index)} targeted={underFire(0).includes(slot)} />
+                  ))}
+                </div>
+                <TeamPips snapshot={{ team: snap.sides[0].team, activeIndices: snap.sides[0].slots.filter(Boolean).map(b => b.index) }} align="left" aceIndices={aceIndices[0]} />
+              </div>
+            );
+          }
           return (<>
             <DoublesSidePanel side={snap.sides[0]} align="left" aceIndices={aceIndices[0]} targeted={underFire(0)} solo={battle.solo[0]} />
             {vs}
@@ -6461,11 +6930,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           const justLearnedFinishing = !!entry.event.learnedFinishing;
           const special = ['evolve', 'transform'].includes(entry.event.type) || justLearnedFinishing;
           return (
-            <div
-              key={entry.id}
-              className={isLatest && justLearnedFinishing ? 'finish-flash' : undefined}
-              style={{ borderRadius: 4, padding: isLatest && justLearnedFinishing ? '8px 10px' : 0 }}
-            >
+            <div key={entry.id}>
               {isLatest && justLearnedFinishing && (
                 <div style={{
                   display: 'inline-block', background: COLORS.jade, color: COLORS.paper,
@@ -6483,7 +6948,6 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
                 </div>
               ) : (
                 <div
-                  className={isLatest && justLearnedFinishing ? 'finish-pop' : undefined}
                   style={{
                     fontFamily: FONT_BODY, fontSize: isLatest ? 15 : 13, lineHeight: 1.55,
                     color: special ? COLORS.jadeBright : COLORS.paper,
@@ -6827,7 +7291,61 @@ export default function App() {
         .syn-slam { transform: skewY(-6deg); animation: synSlamKf 1.5s cubic-bezier(.2,.8,.2,1) both; }
         @keyframes synFadeKf { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
         .syn-fade { animation: synFadeKf 1.5s linear both; }
+        .jolt-shake { animation: joltShakeKf 0.36s linear; }
+        @keyframes joltShakeKf { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-4px, 3px); } 35% { transform: translate(4px, -2px); } 55% { transform: translate(-3px, 1px); } 75% { transform: translate(2px, -1px); } }
+        .quake-shake { animation: quakeShakeKf 1.1s ease-in-out; }
+        @keyframes quakeShakeKf { 0%, 100% { transform: translate(0, 0); } 10% { transform: translate(-3px, 2px); } 20% { transform: translate(3px, -2px); } 30% { transform: translate(-4px, 1px); } 40% { transform: translate(4px, -1px); } 50% { transform: translate(-3px, 2px); } 60% { transform: translate(3px, -1px); } 70% { transform: translate(-2px, 1px); } 85% { transform: translate(1px, 0); } }
+        @keyframes cutinBandKf { 0% { transform: translateX(105%) skewY(-4deg); } 13% { transform: translateX(0) skewY(-4deg); } 84% { transform: translateX(-2%) skewY(-4deg); } 100% { transform: translateX(-108%) skewY(-4deg); } }
+        .cutin-band { transform: skewY(-4deg); animation: cutinBandKf 1.4s cubic-bezier(.3,.9,.4,1) both; }
+        @keyframes cutinLinesKf { to { background-position: -240px 0; } }
+        .cutin-lines { animation: cutinLinesKf 0.3s linear infinite; }
+        @keyframes cutinTextKf { 0%, 10% { transform: skewX(-8deg) scale(1.35); opacity: 0; } 24% { transform: skewX(-8deg) scale(0.97); opacity: 1; } 32%, 100% { transform: skewX(-8deg) scale(1); opacity: 1; } }
+        .cutin-text { animation: cutinTextKf 1.4s ease-out both; }
+        @keyframes calloutKf { 0% { transform: rotate(-7deg) scale(2.6); opacity: 0; } 14% { transform: rotate(-7deg) scale(0.92); opacity: 1; } 22% { transform: rotate(-7deg) scale(1.05); } 30%, 82% { transform: rotate(-7deg) scale(1); opacity: 1; } 100% { transform: rotate(-7deg) scale(1.03); opacity: 0; } }
+        .callout-stamp { animation: calloutKf 1.6s cubic-bezier(.2,.8,.3,1) both; }
+        @keyframes edgePulseKf { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+        .edge-pulse { animation: edgePulseKf 1.6s ease-in-out infinite; }
+        @keyframes heartbeatKf { 0% { opacity: 0.2; } 9% { opacity: 0.95; } 18% { opacity: 0.35; } 27% { opacity: 1; } 45%, 100% { opacity: 0.2; } }
+        .heartbeat { animation: heartbeatKf 1.1s ease-out infinite; }
+        .arena-surge { animation: arenaPulse 1.6s ease-in-out infinite; }
+        @keyframes arenaRainKf { to { background-position: 0 60px; } }
+        @keyframes stormFlashKf { 0%, 57%, 100% { opacity: 0; } 58% { opacity: 1; } 59.5% { opacity: 0.1; } 61% { opacity: 0.8; } 63.5% { opacity: 0; } }
+        .storm-flash { opacity: 0; animation: stormFlashKf 6.5s linear infinite; }
+        @keyframes bossJoltKf { 0%, 100% { transform: translateX(0); filter: none; } 20% { transform: translateX(-4px); filter: brightness(1.8); } 45% { transform: translateX(3px); } 70% { transform: translateX(-2px); } }
+        .boss-jolt { animation: bossJoltKf 0.4s ease-out; }
+        @keyframes heatRiseKf { 0% { transform: scaleY(0); opacity: 0; } 28% { transform: scaleY(1); opacity: 1; } 72% { opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+        .heat-rise { transform-origin: 50% 100%; animation: heatRiseKf 2.5s ease-out both; }
+        @keyframes heatEmbersKf { 0% { background-position: 0 0; opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { background-position: 0 -360px; opacity: 0; } }
+        .heat-embers { animation: heatEmbersKf 2.5s linear both; }
+        @keyframes floodKf { 0% { transform: translateY(100%); } 34% { transform: translateY(40%); } 58% { transform: translateY(44%); } 88% { transform: translateY(88%); opacity: 1; } 100% { transform: translateY(90%); opacity: 0; } }
+        .flood-water { animation: floodKf 2.5s cubic-bezier(.3,.7,.4,1) both; }
+        @keyframes floodCrestKf { to { background-position: 80px 0; } }
+        .flood-crest { animation: floodCrestKf 0.9s linear infinite; }
+        @keyframes floodBubblesKf { to { background-position: 0 -140px; } }
+        .flood-bubbles { animation: floodBubblesKf 1.6s linear infinite; }
+        @keyframes legendCalloutKf { 0% { transform: scale(1.6); opacity: 0; } 20% { transform: scale(0.96); opacity: 1; } 30%, 78% { transform: scale(1); opacity: 1; } 100% { opacity: 0; } }
+        .legend-callout { animation: legendCalloutKf 2.5s ease-out both; }
+        @keyframes legendRiseKf { to { background-position: 0 -90px; } }
+        @keyframes legendWavesKf { to { background-position: 80px 0; } }
+        @keyframes badgeSpinInKf { 0% { transform: scale(3) rotate(-540deg); opacity: 0; } 60% { transform: scale(0.92) rotate(8deg); opacity: 1; } 80% { transform: scale(1.05) rotate(-3deg); } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+        .badge-spin-in { animation: badgeSpinInKf 1s cubic-bezier(.2,.8,.25,1) both; }
+        @keyframes stampLandKf { 0% { transform: scale(1.9); } 40% { transform: scale(0.8); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+        .stamp-land { animation: stampLandKf 0.45s cubic-bezier(.2,.9,.3,1.3); }
+        @keyframes caseThumpKf { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(5px); } }
+        .case-thump { animation: caseThumpKf 0.35s ease-out; }
+        @keyframes sparkRayKf { from { transform: rotate(var(--r)) translateX(10px) scaleX(0.3); opacity: 1; } to { transform: rotate(var(--r)) translateX(36px) scaleX(1); opacity: 0; } }
+        .spark-ray { opacity: 0; animation: sparkRayKf 0.7s ease-out both; }
+        @keyframes sparkRingKf { from { transform: scale(0.4); opacity: 1; } to { transform: scale(2.3); opacity: 0; } }
+        .spark-ring { opacity: 0; animation: sparkRingKf 0.6s ease-out both; }
+        .stamp-title { animation: finishPopKf 0.45s ease-out; }
+        .stamp-backdrop { animation: fadeIn 0.25s ease; }
         @media (prefers-reduced-motion: reduce) {
+          .jolt-shake, .quake-shake, .cutin-lines, .edge-pulse, .heartbeat, .arena-surge, .boss-jolt, .flood-crest, .flood-bubbles, .stamp-title, .stamp-backdrop, .case-thump { animation: none; }
+          .cutin-band { animation: aceFadeKf 1.4s linear both; transform: skewY(-4deg); }
+          .cutin-text { animation: none; transform: skewX(-8deg); }
+          .callout-stamp { animation: aceFadeKf 1.6s linear both; transform: rotate(-7deg); }
+          .storm-flash { animation: none; opacity: 0; }
+          .heat-rise, .heat-embers, .flood-water, .legend-callout { animation: aceFadeKf 2.5s linear both; transform: none; }
           .syn-shake, .syn-fade { animation: none; }
           .syn-slam { animation: none; transform: skewY(-6deg); }
           .evo-root, .evo-rays, .evo-orb, .evo-old, .evo-new, .evo-new-pop, .evo-flash, .evo-reveal, .evo-label, .evo-spark { animation: none; }
