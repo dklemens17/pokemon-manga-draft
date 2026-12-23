@@ -998,7 +998,7 @@ const LEADER_LINES = {
               lose: `Looks like Team Rocket's flying off agaaain!`, win: `Double trouble pays off! Team Rocket wins!` },
 };
 function leaderLine(leader, moment, vars = {}) {
-  const lines = LEADER_LINES[leader.id] || {};
+  const lines = leader.lines || LEADER_LINES[leader.id] || {};
   let text = lines[moment];
   if (moment === 'loseGuest') text = `Well battled! Come back with a trainer name and the ${leader.badge} is yours.`;
   if (moment === 'draw') text = lines.draw || `A draw? Then we settle this next time.`;
@@ -1230,23 +1230,135 @@ function makeBattler(p) {
     maxHp: p.stats.hp, currentHp: p.stats.hp,
     fainted: false, hasEvolved: false, everActive: false,
     battleRecord: { damageDealt: 0, damageTaken: 0, hitsLanded: 0, critsLanded: 0, dodgesSucceeded: 0, koScored: 0, finishingMovesUsed: 0 },
+    // Story mode only: the build's perks, its per-battle state, level scaling and identity.
+    ...(p.perks ? { perks: p.perks, perkState: freshPerkState() } : {}),
+    ...(p.dmgScale ? { dmgScale: p.dmgScale } : {}),
+    ...(p.storyUid ? { storyUid: p.storyUid } : {}),
+    ...(p.level ? { level: p.level } : {}),
+    ...(typeof p.startHp === 'number' ? { currentHp: Math.max(0, Math.min(p.stats.hp, p.startHp)), fainted: p.startHp <= 0 } : {}),
   };
 }
 
-function rollMove(attacker, defender, moveName, powerMult = 1) {
+// kind is 'attack', 'counter' or 'punish' (a dodge's strike back), for perks that care.
+function rollMove(attacker, defender, moveName, powerMult = 1, kind = 'attack') {
   const move = MOVES[moveName];
   if (Math.random() < 0.05) return { move: moveName, missed: true, damage: 0, effectiveness: 1, crit: false };
   const eff = getEffectiveness(move.type, defender.types);
-  const crit = Math.random() < 1 / 16;
+  const crit = Math.random() < 1 / 16 + perkOf(attacker, 'critChance') / 100;
   const variance = 0.85 + Math.random() * 0.15;
-  let dmg = Math.round((move.power * powerMult * attacker.stats.atk / defender.stats.def / 3) * eff * variance * (crit ? 1.5 : 1));
+  const perkMult = (attacker.perks || defender.perks) ? perkDamageMult(attacker, defender, move, kind, eff) : 1;
+  const critMult = crit ? 1.5 + perkOf(attacker, 'critDmg') / 100 : 1;
+  let dmg = Math.round((move.power * powerMult * effStat(attacker, 'atk') / effStat(defender, 'def') / 3) * eff * variance * critMult * perkMult * (attacker.dmgScale || 1));
   dmg = eff === 0 ? 0 : Math.max(dmg, 1);
   return { move: moveName, missed: false, damage: dmg, effectiveness: eff, crit };
 }
 
+// ===================== PERKS (story mode builds) =====================
+// A story Pokémon carries `perks`, the sum of the skill-tree nodes it has learned (aggregatePerks),
+// a per-battle `perkState`, and `dmgScale` for its level. Draft, gym and League Pokémon carry none
+// of these, so every hook below leaves them exactly as before and the tuned modes are untouched.
+function perkOf(b, key, dflt = 0) { return (b && b.perks && b.perks[key]) || dflt; }
+function freshPerkState() { return { hits: 0, exch: 0, endureUsed: false, windUsed: false, ramp: 0, vengeance: 0, lastStand: false }; }
+// A stat as it stands this moment: permanent boosts, an opening burst for the first exchanges, and
+// the last-one-standing surge.
+function effStat(b, k) {
+  const base = b.stats[k];
+  const p = b.perks;
+  if (!p) return base;
+  const ps = b.perkState || {};
+  let pct = 0;   // permanent % boosts (perks.stat) are already baked into a story battler's stats
+  if (p.opener && ps.exch < p.opener.n) pct += p.opener[k] || 0;
+  if (ps.lastStand && p.lastStand) pct += p.lastStand;
+  return base * (1 + pct / 100);
+}
+// How much a hit is boosted by the attacker's perks (up) and softened by the defender's (down), in %.
+function perkDamageMult(attacker, defender, move, kind, eff) {
+  let up = 0, down = 0;
+  const p = attacker.perks, ps = attacker.perkState || {};
+  if (p) {
+    up += p.allDmg || 0;
+    if (p.typeDmg) up += p.typeDmg[move.type] || 0;
+    if (eff > 1) up += p.seDmg || 0;
+    for (const g of p.lowHp || []) if (attacker.currentHp / attacker.maxHp < g.below / 100 && (!g.type || g.type === move.type)) up += g.pct;
+    if (p.firstHit && !ps.hits) up += p.firstHit;
+    if (kind === 'counter') up += p.counterDmg || 0;
+    if (kind === 'punish') up += p.punishDmg || 0;
+    if (p.ramp) up += Math.min(ps.ramp || 0, p.ramp.max);
+    up += ps.vengeance || 0;
+    if (ps.lastStand) up += p.lastStandDmg || 0;
+  }
+  const q = defender.perks;
+  if (q) {
+    down += q.dmgTaken || 0;
+    if (q.typeResist) down += q.typeResist[move.type] || 0;
+    if (eff > 1) down += q.seResist || 0;
+  }
+  return Math.max(0.3, (1 + up / 100) * (1 - Math.min(60, down) / 100));
+}
+// Before a landed hit takes HP: Endure leaves the target at 1 HP once per battle.
+function perkBeforeHit(source, target, roll, queue) {
+  if (roll.missed || !target.perks || !target.perks.endure) return;
+  const ps = target.perkState;
+  if (!ps.endureUsed && roll.damage >= target.currentHp && target.currentHp > 1) {
+    ps.endureUsed = true;
+    roll.damage = target.currentHp - 1;
+    queue.push({ type: 'perk', perk: 'endure', side: target.side, name: target.name });
+  }
+}
+// After a landed hit: drain heals the attacker, thorns hurt it, momentum builds, first hit is spent.
+function perkAfterHit(source, target, roll) {
+  if (roll.missed) return;
+  const p = source.perks;
+  if (p) {
+    const ps = source.perkState;
+    ps.hits += 1;
+    if (p.ramp) ps.ramp = Math.min(p.ramp.max, ps.ramp + p.ramp.pct);
+    if (p.drain && roll.damage > 0 && source.currentHp > 0) source.currentHp = Math.min(source.maxHp, source.currentHp + Math.max(1, Math.round(roll.damage * p.drain / 100)));
+  }
+  const q = target.perks;
+  if (q && q.thorns && roll.damage > 0 && source.currentHp > 0) source.currentHp = Math.max(0, source.currentHp - Math.max(1, Math.round(roll.damage * q.thorns / 100)));
+}
+// When a Pokémon faints, its teammates with Vengeance get fired up (up to three times).
+function perkOnFaint(team, fallen, queue) {
+  for (const m of team) {
+    if (m === fallen || m.fainted || !m.perks || !m.perks.vengeance) continue;
+    const before = m.perkState.vengeance;
+    m.perkState.vengeance = Math.min(m.perks.vengeance * 3, before + m.perks.vengeance);
+    if (m.perkState.vengeance > before) queue.push({ type: 'perk', perk: 'vengeance', side: m.side, name: m.name, fallen: fallen.name });
+  }
+}
+// Start of an exchange: who is the last one standing on each side.
+function perkStartExchange(teams) {
+  for (const team of teams) {
+    const alive = team.filter(m => !m.fainted).length;
+    for (const m of team) if (m.perkState) m.perkState.lastStand = alive === 1 && team.length > 1;
+  }
+}
+// End of an exchange, for the Pokémon that were in it: Second Wind, and the exchange count that
+// opening bursts run on.
+function perkEndExchange(battlers, queue) {
+  for (const b of battlers) {
+    if (!b || !b.perks) continue;
+    b.perkState.exch += 1;
+    const w = b.perks.secondWind;
+    if (w && !b.perkState.windUsed && b.currentHp > 0 && b.currentHp / b.maxHp < w.below / 100) {
+      b.perkState.windUsed = true;
+      const heal = Math.max(1, Math.round(b.maxHp * w.heal / 100));
+      b.currentHp = Math.min(b.maxHp, b.currentHp + heal);
+      queue.push({ type: 'perk', perk: 'secondWind', side: b.side, name: b.name, amount: heal });
+    }
+  }
+}
+const PERK_TEMPLATES = {
+  endure: ['{name} digs in and refuses to fall, hanging on with 1 HP!', '{name} should be down, but it stays on its feet by sheer will!'],
+  secondWind: ['{name} catches a second wind and recovers {amount} HP!', 'Something sparks in {name}: a second wind restores {amount} HP!'],
+  vengeance: ['Seeing {fallen} fall lights a fire in {name}!', '{name} grits its teeth for {fallen}. Its attacks hit harder now!'],
+};
+
 const DODGE_DAMPENING = 0.6;
 function getDodgeChance(attacker, defender) {
-  return DODGE_DAMPENING * (defender.stats.spd / (attacker.stats.spd + defender.stats.spd));
+  const base = DODGE_DAMPENING * (effStat(defender, 'spd') / (effStat(attacker, 'spd') + effStat(defender, 'spd')));
+  return defender.perks ? Math.min(0.85, base * (1 + perkOf(defender, 'dodge') / 100)) : base;
 }
 
 function dodgeChanceColor(pct) {
@@ -1260,7 +1372,7 @@ function maybeEvolve(target) {
   // makes a second evolution reachable (Larvitar -> Pupitar -> Tyranitar), since after the first
   // evolution this carries the next stage's evolvesTo forward. A 1-evolution Pokemon's evolved form
   // has no evolvesTo of its own, so it still correctly caps at a single evolution.
-  if (!target.evolvesTo || target.currentHp <= 0) return null;
+  if (!target.evolvesTo || target.currentHp <= 0 || perkOf(target, 'noEvolve')) return null;
   const hpPct = target.currentHp / target.maxHp;
   if (hpPct > 0.3 || Math.random() >= 0.5) return null;
   const evo = target.evolvesTo;
@@ -1285,7 +1397,7 @@ function maybeEvolve(target) {
 // bonus, not a quiet unlock for later. Returns which move actually gets used this turn.
 function resolveActingMove(actor, chosenMove) {
   const available = actor.finishingPool.filter(m => !actor.learnedFinishing.includes(m));
-  if (available.length > 0 && Math.random() < 0.30) {
+  if (available.length > 0 && Math.random() < 0.30 + perkOf(actor, 'newMove') / 100) {
     const newMove = available[Math.floor(Math.random() * available.length)];
     actor.learnedFinishing = [...actor.learnedFinishing, newMove];
     return { move: newMove, learnedFinishing: newMove };
@@ -1603,6 +1715,10 @@ function narrate(event) {
     }
     case 'switch':
       return fillTemplate(pickVaried('switch', SWITCH_TEMPLATES), { name: event.name });
+    case 'catch':
+      return fillTemplate(pickVaried(event.ok ? 'catch_ok' : 'catch_fail', CATCH_TEMPLATES[event.ok ? 'ok' : 'fail']), { name: event.name, shakes: event.shakes >= 2 ? 'twice' : 'once' });
+    case 'perk':
+      return fillTemplate(pickVaried(`perk_${event.perk}`, PERK_TEMPLATES[event.perk] || ['{name} shows its training!']), { name: event.name, amount: event.amount, fallen: event.fallen });
     case 'synergy': {
       const intro = fillTemplate(event.defending ? pickVaried('synergy_def', SYNERGY_DEFENSE_TEMPLATES) : pickVaried('synergy', SYNERGY_TEMPLATES),
         { a: event.names[0], b: event.names[1], type: event.moveType });
@@ -1618,7 +1734,7 @@ function makeSnapshot(teams, active) {
     const b = teams[side][active[side]];
     return {
       name: b.name, types: [...b.types], currentHp: b.currentHp, maxHp: b.maxHp, hasEvolved: b.hasEvolved,
-      activeIndex: active[side], team: teams[side].map(m => ({ fainted: m.fainted })),
+      activeIndex: active[side], team: teams[side].map(m => ({ fainted: m.fainted })), ...(b.level ? { level: b.level } : {}),
     };
   });
 }
@@ -1643,7 +1759,7 @@ function resolveTransform(state) {
 }
 
 function chooseDefense(state, defenseMoveName) {
-  const teams = state.teams.map(t => t.map(m => ({ ...m, stats: { ...m.stats }, learnedFinishing: [...m.learnedFinishing], movesByRole: { attack: [...m.movesByRole.attack], counter: [...m.movesByRole.counter], dodge: [...m.movesByRole.dodge] }, finishingPool: [...m.finishingPool], battleRecord: { ...m.battleRecord } })));
+  const teams = cloneTeams(state.teams);
   const active = state.active;
   const attackerSide = state.initiator;
   const defenderSide = attackerSide === 0 ? 1 : 0;
@@ -1654,21 +1770,27 @@ function chooseDefense(state, defenseMoveName) {
 
   const beats = [];
   let beatId = state.beatCounter;
+  // Perk moments (Endure, Second Wind...) wait in perkQ and are told right after the beat that caused them.
+  const perkQ = [];
   const pushBeat = (event) => {
     beats.push({ id: beatId, event, mechanicalText: narrate(event), aiText: null, snapshotAfter: makeSnapshot(teams, active) });
     beatId += 1;
+    if (event.type !== 'perk' && perkQ.length) perkQ.splice(0).forEach(pushBeat);
   };
+  perkStartExchange(teams);
 
   // Attributes a landed hit to its source for the end-of-battle stats table: damage dealt/taken,
   // hits landed, crits, and KO credit all get recorded here in one place.
   const applyDamage = (source, target, roll) => {
     if (roll.missed) return;
+    perkBeforeHit(source, target, roll, perkQ);
     target.currentHp = Math.max(0, target.currentHp - roll.damage);
     source.battleRecord.damageDealt += roll.damage;
     source.battleRecord.hitsLanded += 1;
     target.battleRecord.damageTaken += roll.damage;
     if (roll.crit) source.battleRecord.critsLanded += 1;
     if (target.currentHp <= 0) source.battleRecord.koScored += 1;
+    perkAfterHit(source, target, roll);
   };
 
   if (isDodge) {
@@ -1678,13 +1800,14 @@ function chooseDefense(state, defenseMoveName) {
       defender.battleRecord.dodgesSucceeded += 1;
       pushBeat({ type: 'attack', side: attackerSide, attacker: attacker.name, defender: defender.name, move: attackMoveName, dodged: true });
       const { move: punishMove, learnedFinishing } = resolveActingMove(defender, defenseMoveName);
-      const punishRoll = rollMove(defender, attacker, punishMove);
+      const punishRoll = rollMove(defender, attacker, punishMove, 1, 'punish');
       applyDamage(defender, attacker, punishRoll);
       if (learnedFinishing) defender.battleRecord.finishingMovesUsed += 1;
       pushBeat({ type: 'dodge_punish', side: defenderSide, attacker: defender.name, defender: attacker.name, learnedFinishing, ...punishRoll });
     } else {
       const { move: actualAttackMove, learnedFinishing } = resolveActingMove(attacker, attackMoveName);
       const attackRoll = rollMove(attacker, defender, actualAttackMove);
+      if (perkOf(defender, 'afterimage') && !attackRoll.missed) attackRoll.damage = Math.max(1, Math.round(attackRoll.damage * (1 - perkOf(defender, 'afterimage') / 100)));
       applyDamage(attacker, defender, attackRoll);
       if (learnedFinishing) attacker.battleRecord.finishingMovesUsed += 1;
       pushBeat({ type: 'attack', side: attackerSide, attacker: attacker.name, defender: defender.name, dodgeFailed: true, learnedFinishing, ...attackRoll });
@@ -1697,14 +1820,16 @@ function chooseDefense(state, defenseMoveName) {
     pushBeat({ type: 'attack', side: attackerSide, attacker: attacker.name, defender: defender.name, learnedFinishing: attackerLearned, ...attackRoll });
 
     const { move: actualCounterMove, learnedFinishing: defenderLearned } = resolveActingMove(defender, defenseMoveName);
-    const counterRoll = rollMove(defender, attacker, actualCounterMove);
+    const counterRoll = rollMove(defender, attacker, actualCounterMove, 1, 'counter');
     applyDamage(defender, attacker, counterRoll);
     if (defenderLearned) defender.battleRecord.finishingMovesUsed += 1;
     pushBeat({ type: 'counter', side: defenderSide, attacker: defender.name, defender: attacker.name, learnedFinishing: defenderLearned, ...counterRoll });
   }
 
-  if (defender.currentHp <= 0) { defender.fainted = true; pushBeat({ type: 'faint', side: defenderSide, name: defender.name }); }
-  if (attacker.currentHp <= 0) { attacker.fainted = true; pushBeat({ type: 'faint', side: attackerSide, name: attacker.name }); }
+  perkEndExchange([attacker, defender], perkQ);
+  if (defender.currentHp <= 0) { defender.fainted = true; pushBeat({ type: 'faint', side: defenderSide, name: defender.name }); perkOnFaint(teams[defenderSide], defender, perkQ); }
+  if (attacker.currentHp <= 0) { attacker.fainted = true; pushBeat({ type: 'faint', side: attackerSide, name: attacker.name }); perkOnFaint(teams[attackerSide], attacker, perkQ); }
+  if (perkQ.length) perkQ.splice(0).forEach(pushBeat);
 
   if (defender.currentHp > 0) { const evo = maybeEvolve(defender); if (evo) pushBeat({ type: 'evolve', side: defenderSide, ...evo }); }
   if (attacker.currentHp > 0) { const evo = maybeEvolve(attacker); if (evo) pushBeat({ type: 'evolve', side: attackerSide, ...evo }); }
@@ -1757,6 +1882,7 @@ function revealNextBeat(state) {
 function initBattle(roster0, roster1, trainerNames, gym) {
   resetVarietyTracking();
   const teams = [roster0.map(makeBattler), roster1.map(makeBattler)];
+  teams.forEach((t, side) => t.forEach(b => { b.side = side; }));
   teams[0][0].everActive = true;
   teams[1][0].everActive = true;
   const active = [0, 0];
@@ -1899,7 +2025,7 @@ function cpuTakeTurn(state, side, skill) {
 const SYNERGY_MULT = 1.5;
 
 function cloneTeams(teams) {
-  return teams.map(t => t.map(m => ({ ...m, stats: { ...m.stats }, learnedFinishing: [...m.learnedFinishing], movesByRole: { attack: [...m.movesByRole.attack], counter: [...m.movesByRole.counter], dodge: [...m.movesByRole.dodge] }, finishingPool: [...m.finishingPool], battleRecord: { ...m.battleRecord } })));
+  return teams.map(t => t.map(m => ({ ...m, stats: { ...m.stats }, learnedFinishing: [...m.learnedFinishing], movesByRole: { attack: [...m.movesByRole.attack], counter: [...m.movesByRole.counter], dodge: [...m.movesByRole.dodge] }, finishingPool: [...m.finishingPool], battleRecord: { ...m.battleRecord }, ...(m.perkState ? { perkState: { ...m.perkState } } : {}) })));
 }
 function doublesSlotCount(state, side) { return state.solo[side] ? 1 : 2; }
 // The battler in a side's slot, or null if that slot is empty (fainted with no one left to send in).
@@ -1942,6 +2068,7 @@ function initDoubles(roster0, roster1, trainerNames, gym, opts = {}) {
   resetVarietyTracking();
   const solo = opts.solo || [false, false];
   const teams = [roster0.map(makeBattler), roster1.map(makeBattler)];
+  teams.forEach((t, side) => t.forEach(b => { b.side = side; }));
   const active = [0, 1].map(side => {
     const n = solo[side] ? 1 : 2;
     return Array.from({ length: n }, (_, i) => (i < teams[side].length ? i : null));
@@ -1983,21 +2110,26 @@ function chooseDoublesDefense(state, defenses) {
   const at = (side, slot) => { const idx = active[side][slot]; return idx === null || idx === undefined ? null : teams[side][idx]; };
   const beats = [];
   let beatId = state.beatCounter;
+  const perkQ = [];
   const pushBeat = (event) => {
     beats.push({ id: beatId, event, mechanicalText: narrate(event), aiText: null, snapshotAfter: makeDoublesSnapshot(teams, active) });
     beatId += 1;
+    if (event.type !== 'perk' && perkQ.length) perkQ.splice(0).forEach(pushBeat);
   };
+  perkStartExchange(teams);
   const applyDamage = (source, target, roll) => {
     if (roll.missed) return;
+    perkBeforeHit(source, target, roll, perkQ);
     target.currentHp = Math.max(0, target.currentHp - roll.damage);
     source.battleRecord.damageDealt += roll.damage;
     source.battleRecord.hitsLanded += 1;
     target.battleRecord.damageTaken += roll.damage;
     if (roll.crit) source.battleRecord.critsLanded += 1;
     if (target.currentHp <= 0) source.battleRecord.koScored += 1;
+    perkAfterHit(source, target, roll);
   };
   const faintCheck = (side, b) => {
-    if (b.currentHp <= 0 && !b.fainted) { b.fainted = true; pushBeat({ type: 'faint', side, name: b.name }); }
+    if (b.currentHp <= 0 && !b.fainted) { b.fainted = true; pushBeat({ type: 'faint', side, name: b.name }); perkOnFaint(teams[side], b, perkQ); }
   };
 
   // Transform resolves first and deals no damage.
@@ -2053,7 +2185,7 @@ function chooseDoublesDefense(state, defenses) {
       const target = at(D, a.target);
       const note = { attacker: a.attacker.name, defender: target.name, move: a.move, learnedFinishing: a.learned };
       if (evaded[a.target]) return { ...note, dodged: true };
-      const roll = rollMove(a.attacker, target, a.move, SYNERGY_MULT);
+      const roll = rollMove(a.attacker, target, a.move, SYNERGY_MULT + perkOf(a.attacker, 'synergy') / 100);
       applyDamage(a.attacker, target, roll);
       return { ...note, ...roll, move: a.move };
     });
@@ -2084,19 +2216,20 @@ function chooseDoublesDefense(state, defenses) {
         pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, move: a.move, dodged: true, learnedFinishing: learnedNote(a) });
         if (deferReturns) { if (!r.queued) { r.queued = true; returns.push({ r, victim: attacker, kind: 'dodge_punish' }); } }
         else {
-          const punish = rollMove(target, attacker, r.move);
+          const punish = rollMove(target, attacker, r.move, 1, 'punish');
           applyDamage(target, attacker, punish);
           pushBeat({ type: 'dodge_punish', side: D, attacker: target.name, defender: attacker.name, learnedFinishing: r.announced ? null : r.learned, ...punish });
           r.announced = true;
         }
       } else {
         const roll = rollMove(attacker, target, a.move);
+        if (r && r.isDodge && perkOf(target, 'afterimage') && !roll.missed) roll.damage = Math.max(1, Math.round(roll.damage * (1 - perkOf(target, 'afterimage') / 100)));
         applyDamage(attacker, target, roll);
         pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, learnedFinishing: learnedNote(a), dodgeFailed: !!(r && r.isDodge), ...roll });
         if (r && !r.isDodge) {
           if (deferReturns) { if (!r.queued) { r.queued = true; returns.push({ r, victim: attacker, kind: 'counter' }); } }
           else {
-            const counter = rollMove(target, attacker, r.move);
+            const counter = rollMove(target, attacker, r.move, 1, 'counter');
             applyDamage(target, attacker, counter);
             pushBeat({ type: 'counter', side: D, attacker: target.name, defender: attacker.name, learnedFinishing: r.announced ? null : r.learned, ...counter });
             r.announced = true;
@@ -2111,18 +2244,19 @@ function chooseDoublesDefense(state, defenses) {
   // otherwise one at a time.
   if (returns.length === 2 && sameType(returns[0].r.move, returns[1].r.move)) {
     const hits = returns.map(x => {
-      const roll = rollMove(x.r.defender, x.victim, x.r.move, SYNERGY_MULT);
+      const roll = rollMove(x.r.defender, x.victim, x.r.move, SYNERGY_MULT + perkOf(x.r.defender, 'synergy') / 100, x.kind === 'counter' ? 'counter' : 'punish');
       applyDamage(x.r.defender, x.victim, roll);
       return { attacker: x.r.defender.name, defender: x.victim.name, learnedFinishing: x.r.learned, ...roll, move: x.r.move };
     });
     pushBeat({ type: 'synergy', side: D, names: returns.map(x => x.r.defender.name), moveType: typeOf(returns[0].r.move), moves: returns.map(x => x.r.move), hits, defending: true });
   } else {
     for (const x of returns) {
-      const roll = rollMove(x.r.defender, x.victim, x.r.move);
+      const roll = rollMove(x.r.defender, x.victim, x.r.move, 1, x.kind === 'counter' ? 'counter' : 'punish');
       applyDamage(x.r.defender, x.victim, roll);
       pushBeat({ type: x.kind, side: D, attacker: x.r.defender.name, defender: x.victim.name, learnedFinishing: x.r.learned, ...roll });
     }
   }
+  perkEndExchange([...active[A].map((_, sl) => at(A, sl)), ...active[D].map((_, sl) => at(D, sl))], perkQ);
   // Knockouts are called once everything has landed (separate attacks call them as they go).
   for (const slot of active[D].keys()) { const b = at(D, slot); if (b) faintCheck(D, b); }
   for (const slot of active[A].keys()) { const b = at(A, slot); if (b) faintCheck(A, b); }
@@ -2316,6 +2450,7 @@ function pickBestVoice(voices) {
 // The opening narration line for a VS Computer battle (shown before the AI intro arrives, and as
 // its fallback).
 function opponentStartLine(o, challenger) {
+  if (o.startLine) return o.startLine.replace(/\{name\}/g, challenger);
   const johto = regionOf(o).id === 'johto';
   switch (opponentKind(o)) {
     case 'elite': return `Elite Four ${o.name} awaits ${challenger} at the Indigo Plateau. Only the strongest trainers go any further!`;
@@ -2598,6 +2733,1325 @@ const ELO_STARTING_GRADE = 1000;
 function computeEloUpdate(gradeSelf, gradeOpponent, score) {
   const expected = 1 / (1 + Math.pow(10, (gradeOpponent - gradeSelf) / 400));
   return Math.round(gradeSelf + ELO_K_FACTOR * (score - expected));
+}
+
+// ===================== STORY MODE: SKILL TREES =====================
+// Every story Pokémon earns Ability Points (AP) as it levels and spends them in its branches:
+//   - a TYPE branch for each of its types (Charizard gains a Flying branch when it evolves),
+//   - a STYLE slot where the trainer picks one of four fighting styles (Striker, Guardian, Speedster,
+//     Tactician); single-type Pokémon that aren't partners get two style slots,
+//   - and, for a trainer's partner, a SIGNATURE branch of its own.
+// A branch has six tiers. Each tier offers two options and only one can be learned, so every tier is
+// a real either/or. Tier six is the peak: two alternative "gets" that cost the most and open last.
+// A full branch costs 23 AP, so by the League a Pokémon can peak one branch, or spread wider.
+const TIER_COST = [1, 2, 3, 4, 5, 8];
+const TIER_LEVEL = [1, 8, 14, 20, 27, 34];
+
+// A node: a name, the perks it grants, and optionally a move ('A:' attack, 'C:' counter, 'D:' dodge).
+function nd(name, perk = {}, move = null) {
+  const m = move ? { role: { A: 'attack', C: 'counter', D: 'dodge' }[move[0]], name: move.slice(2) } : null;
+  return { name, perk, move: m };
+}
+
+// ---- Type branches: one skeleton, filled in per type ----
+// m1/m2/ult are attack moves, c1 a counter, d1 a dodge-strike. The named perks give each type its feel.
+const TYPE_TREE_DATA = {
+  Normal:   { m1: 'Headbutt', c1: 'Double Hit', m2: 'Body Slam', d1: 'Extreme Speed', ult: 'Giga Impact',
+    t2: nd('Adaptable', { allDmg: 6 }), t4a: nd('Hustle', { stat: { atk: 12 } }), t4b: nd('Resilient', { dmgTaken: 10 }),
+    t5: nd('Simple Strength', { stat: { hp: 6, atk: 6, def: 6, spd: 6 } }), cap: nd('Normal Prodigy', { allDmg: 15, stat: { hp: 6, atk: 6, def: 6, spd: 6 } }) },
+  Fire:     { m1: 'Flame Wheel', c1: 'Fire Fang', m2: 'Flamethrower', d1: 'Blaze Kick', ult: 'Fire Blast',
+    t2: nd('Kindling', { firstHit: 25 }), t4a: nd('Blaze', { lowHp: [{ below: 34, pct: 35, type: 'Fire' }] }), t4b: nd('Flame Body', { thorns: 12 }),
+    t5: nd('Heat Haze', { dodge: 12 }), cap: nd('Inferno Soul', { typeDmg: { Fire: 25 }, ramp: { pct: 6, max: 24 } }) },
+  Water:    { m1: 'Water Pulse', c1: 'Brine', m2: 'Surf', d1: 'Liquidation', ult: 'Hydro Pump',
+    t2: nd('Flow', { dodge: 10 }), t4a: nd('Torrent', { lowHp: [{ below: 34, pct: 35, type: 'Water' }] }), t4b: nd('Water Veil', { typeResist: { Fire: 25, Ice: 20, Steel: 20 } }),
+    t5: nd('Rain Dance', { opener: { spd: 25, atk: 10, n: 3 } }), cap: nd('Tidal Force', { typeDmg: { Water: 20 }, secondWind: { below: 35, heal: 25 } }) },
+  Electric: { m1: 'Electro Ball', c1: 'Thunder Fang', m2: 'Thunderbolt', d1: 'Wild Charge', ult: 'Thunder',
+    t2: nd('Static', { thorns: 10 }), t4a: nd('Overcharge', { critChance: 8, critDmg: 30 }), t4b: nd('Motor Drive', { stat: { spd: 12 } }),
+    t5: nd('Lightning Rod', { typeResist: { Electric: 40 }, dodge: 8 }), cap: nd('Storm Heart', { typeDmg: { Electric: 20 }, opener: { spd: 30, atk: 15, n: 2 } }) },
+  Grass:    { m1: 'Magical Leaf', c1: 'Giga Drain', m2: 'Leaf Blade', d1: 'Seed Bomb', ult: 'Leaf Storm',
+    t2: nd('Photosynthesis', { secondWind: { below: 40, heal: 25 } }), t4a: nd('Overgrow', { lowHp: [{ below: 34, pct: 35, type: 'Grass' }] }), t4b: nd('Leech Seed', { drain: 18 }),
+    t5: nd('Thick Roots', { stat: { hp: 10 }, typeResist: { Water: 20, Ground: 20, Electric: 20 } }), cap: nd('Forest Guardian', { typeDmg: { Grass: 20 }, drain: 12 }) },
+  Ice:      { m1: 'Ice Fang', c1: 'Avalanche', m2: 'Ice Beam', d1: 'Icicle Crash', ult: 'Blizzard',
+    t2: nd('Ice Body', { dmgTaken: 8 }), t4a: nd('Frostbite', { critChance: 10 }), t4b: nd('Snow Cloak', { dodge: 15 }),
+    t5: nd('Permafrost', { stat: { def: 12 } }), cap: nd('Absolute Zero', { typeDmg: { Ice: 25 }, critDmg: 30 }) },
+  Fighting: { m1: 'Drain Punch', c1: 'Brick Break', m2: 'Cross Chop', d1: 'Sacred Sword', ult: 'Superpower',
+    t2: nd('Guts', { lowHp: [{ below: 50, pct: 20 }] }), t4a: nd('Iron Fist', { counterDmg: 30 }), t4b: nd('Steadfast', { vengeance: 12 }),
+    t5: nd('Discipline', { stat: { atk: 10, def: 5 } }), cap: nd('Grandmaster', { typeDmg: { Fighting: 20 }, counterDmg: 25, punishDmg: 25 }) },
+  Poison:   { m1: 'Poison Jab', c1: 'Venoshock', m2: 'Sludge Bomb', d1: 'Cross Poison', ult: 'Sludge Wave',
+    t2: nd('Poison Point', { thorns: 12 }), t4a: nd('Toxic Build-Up', { ramp: { pct: 6, max: 30 } }), t4b: nd('Siphon', { drain: 15 }),
+    t5: nd('Stench', { dodge: 10, dmgTaken: 6 }), cap: nd('Venom Lord', { typeDmg: { Poison: 20 }, ramp: { pct: 6, max: 30 } }) },
+  Ground:   { m1: 'Dig', c1: 'Stomping Tantrum', m2: 'Earth Power', d1: 'Scorching Sands', ult: 'Earthquake',
+    t2: nd('Sand Veil', { dodge: 10 }), t4a: nd('Sand Force', { typeDmg: { Ground: 15, Rock: 15 } }), t4b: nd('Bedrock', { stat: { def: 12 } }),
+    t5: nd('Tremor', { firstHit: 30 }), cap: nd('Tectonic', { typeDmg: { Ground: 20 }, seDmg: 20 }) },
+  Flying:   { m1: 'Aerial Ace', c1: 'Dual Wingbeat', m2: 'Air Slash', d1: 'Fly', ult: 'Brave Bird',
+    t2: nd('Tailwind', { stat: { spd: 8 } }), t4a: nd('Dive Bomb', { firstHit: 35 }), t4b: nd('Big Pecks', { dodge: 15 }),
+    t5: nd('Gale Wings', { opener: { spd: 30, n: 2 }, punishDmg: 15 }), cap: nd('Sky Sovereign', { typeDmg: { Flying: 20 }, dodge: 15 }) },
+  Psychic:  { m1: 'Psybeam', c1: 'Psycho Cut', m2: 'Psychic', d1: 'Psyshock', ult: 'Future Sight',
+    t2: nd('Foresight', { counterDmg: 15 }), t4a: nd('Mind Over Matter', { critChance: 10 }), t4b: nd('Synchronize', { thorns: 12 }),
+    t5: nd('Telepathy', { dodge: 15 }), cap: nd('Psionic Storm', { typeDmg: { Psychic: 20 }, seDmg: 25 }) },
+  Bug:      { m1: 'Signal Beam', c1: 'U-turn', m2: 'Bug Buzz', d1: 'X-Scissor', ult: 'Megahorn',
+    t2: nd('Swarm', { lowHp: [{ below: 34, pct: 30, type: 'Bug' }] }), t4a: nd('Compound Eyes', { critChance: 10 }), t4b: nd('Shed Skin', { secondWind: { below: 40, heal: 30 } }),
+    t5: nd('Hive Mind', { synergy: 30, vengeance: 8 }), cap: nd('Metamorph', { stat: { atk: 10, spd: 10 }, typeDmg: { Bug: 20 } }) },
+  Rock:     { m1: 'Ancient Power', c1: 'Rock Blast', m2: 'Rock Slide', d1: 'Power Gem', ult: 'Stone Edge',
+    t2: nd('Sturdy', { endure: true }), t4a: nd('Rock Head', { typeDmg: { Rock: 15 }, dmgTaken: 5 }), t4b: nd('Solid Rock', { seResist: 25 }),
+    t5: nd('Stone Wall', { stat: { def: 12, hp: 6 } }), cap: nd('Mountain Heart', { typeDmg: { Rock: 20 }, dmgTaken: 12 }) },
+  Ghost:    { m1: 'Shadow Claw', c1: 'Shadow Punch', m2: 'Shadow Ball', d1: 'Phantom Force', ult: 'Poltergeist',
+    t2: nd('Phantom', { afterimage: 30 }), t4a: nd('Cursed Body', { thorns: 14 }), t4b: nd('Fade', { dodge: 15 }),
+    t5: nd('Haunt', { firstHit: 35 }), cap: nd('Nightmare King', { typeDmg: { Ghost: 20 }, drain: 15 }) },
+  Dragon:   { m1: 'Dragon Tail', c1: 'Breaking Swipe', m2: 'Dragon Claw', d1: 'Dragon Pulse', ult: 'Outrage',
+    t2: nd('Dragon Scales', { seResist: 15 }), t4a: nd("Dragon's Rage", { lowHp: [{ below: 50, pct: 25 }] }), t4b: nd('Multiscale', { dmgTaken: 12 }),
+    t5: nd('Dragon Dance', { opener: { atk: 20, spd: 20, n: 2 } }), cap: nd('Dragon Ascendant', { typeDmg: { Dragon: 20 }, stat: { atk: 8, def: 8, spd: 8 } }) },
+  Dark:     { m1: 'Bite', c1: 'Sucker Punch', m2: 'Dark Pulse', d1: 'Throat Chop', ult: 'Darkest Lariat',
+    t2: nd('Ambush', { firstHit: 30 }), t4a: nd('Moxie', { ramp: { pct: 8, max: 24 } }), t4b: nd('Shadow Cloak', { dodge: 12, afterimage: 15 }),
+    t5: nd('Unnerve', { punishDmg: 25 }), cap: nd('Night Terror', { typeDmg: { Dark: 20 }, critChance: 10, critDmg: 25 }) },
+  Steel:    { m1: 'Smart Strike', c1: 'Gyro Ball', m2: 'Flash Cannon', d1: 'Iron Tail', ult: 'Meteor Mash',
+    t2: nd('Plating', { dmgTaken: 8 }), t4a: nd('Heavy Metal', { stat: { def: 12 } }), t4b: nd('Tough Claws', { counterDmg: 25 }),
+    t5: nd('Iron Barbs', { thorns: 15 }), cap: nd('Living Fortress', { typeDmg: { Steel: 20 }, seResist: 25 }) },
+  Fairy:    { m1: 'Draining Kiss', c1: 'Disarming Voice', m2: 'Dazzling Gleam', d1: 'Play Rough', ult: 'Moonblast',
+    t2: nd('Cute Charm', { thorns: 8, dodge: 5 }), t4a: nd('Pixilate', { allDmg: 10 }), t4b: nd('Wish', { secondWind: { below: 45, heal: 30 } }),
+    t5: nd('Misty Veil', { seResist: 20, dmgTaken: 5 }), cap: nd('Moonlit Heart', { typeDmg: { Fairy: 25 }, drain: 12 }) },
+};
+
+function typeBranch(type) {
+  const d = TYPE_TREE_DATA[type];
+  const ultBonus = type === 'Fairy' || type === 'Grass' ? 18 : 10;
+  return {
+    id: `type:${type}`, kind: 'type', type, name: `${type} Path`, color: TYPE_COLORS[type],
+    tiers: [
+      [nd(`Learn ${d.m1}`, {}, `A:${d.m1}`), nd(`${type} Focus`, { typeDmg: { [type]: 12 } })],
+      [nd(`Learn ${d.c1}`, { counterDmg: 10 }, `C:${d.c1}`), d.t2],
+      [nd(`Learn ${d.m2}`, {}, `A:${d.m2}`), nd(`${type} Mastery`, { typeDmg: { [type]: 15 }, critChance: 4 })],
+      [d.t4a, d.t4b],
+      [nd(`Learn ${d.d1}`, { punishDmg: 15 }, `D:${d.d1}`), d.t5],
+      [nd(`${d.ult}`, { typeDmg: { [type]: ultBonus } }, `A:${d.ult}`), d.cap],
+    ],
+  };
+}
+
+// ---- Fighting styles: any Pokémon can take any style ----
+const STYLE_BRANCHES = {
+  striker: { id: 'style:striker', kind: 'style', name: 'Striker', color: '#E0533D', blurb: 'Hit first, hit hardest.',
+    tiers: [
+      [nd('Sharp Claws', { critChance: 5 }), nd('Power Up', { stat: { atk: 6 } })],
+      [nd('Grit', { lowHp: [{ below: 50, pct: 20 }] }), nd('First Strike', { firstHit: 25 })],
+      [nd('Momentum', { ramp: { pct: 5, max: 20 } }), nd('Brute Force', { allDmg: 10 })],
+      [nd('Killer Instinct', { critChance: 5, critDmg: 40 }), nd('Reckless', { allDmg: 18, dmgTaken: -10 })],
+      [nd('Vengeful', { vengeance: 12 }), nd('Overpower', { stat: { atk: 12 } })],
+      [nd('Apex Predator', { allDmg: 15, critChance: 10 }), nd('Last Stand', { lastStand: 25, lastStandDmg: 25, endure: true })],
+    ] },
+  guardian: { id: 'style:guardian', kind: 'style', name: 'Guardian', color: '#4F8FC0', blurb: 'Outlast anything.',
+    tiers: [
+      [nd('Tough Hide', { stat: { def: 8 } }), nd('Big Heart', { stat: { hp: 8 } })],
+      [nd('Hold On', { endure: true }), nd('Brace', { dmgTaken: 8 })],
+      [nd('Second Wind', { secondWind: { below: 35, heal: 25 } }), nd('Spiked Guard', { thorns: 12 })],
+      [nd('Bulwark', { seResist: 25 }), nd('Leech', { drain: 15 })],
+      [nd('Iron Will', { stat: { def: 12, hp: 6 } }), nd('Counterweight', { counterDmg: 30 })],
+      [nd('Fortress', { dmgTaken: 18, stat: { hp: 10 } }), nd('Phoenix Heart', { secondWind: { below: 40, heal: 45 }, drain: 10 })],
+    ] },
+  speedster: { id: 'style:speedster', kind: 'style', name: 'Speedster', color: '#E8C93A', blurb: 'Never be where the hit lands.',
+    tiers: [
+      [nd('Quick Feet', { stat: { spd: 8 } }), nd('Evasive', { dodge: 10 })],
+      [nd('Afterimage', { afterimage: 30 }), nd('Hit & Run', { punishDmg: 25 })],
+      [nd('Tailwind Start', { opener: { spd: 25, atk: 10, n: 2 } }), nd('Agility', { stat: { spd: 12 } })],
+      [nd('Blur', { dodge: 15 }), nd('Pressure Point', { critChance: 8, punishDmg: 15 })],
+      [nd('Slipstream', { dodge: 10, afterimage: 20 }), nd('Lightning Reflexes', { counterDmg: 20, punishDmg: 20 })],
+      [nd('Phantom Step', { dodge: 25, punishDmg: 30 }), nd('Sonic Boom', { firstHit: 40, opener: { spd: 40, atk: 20, n: 3 } })],
+    ] },
+  tactician: { id: 'style:tactician', kind: 'style', name: 'Tactician', color: '#9C6BD6', blurb: 'Read the battle, win the battle.',
+    tiers: [
+      [nd('Quick Study', { newMove: 10 }), nd("Trainer's Pet", { xp: 15 })],
+      [nd('Read the Field', { counterDmg: 20 }), nd('Team Player', { synergy: 20 })],
+      [nd('Exploit', { seDmg: 20 }), nd('Battle Plan', { opener: { atk: 15, def: 15, n: 2 } })],
+      [nd('Adaptive Armor', { seResist: 20 }), nd('Momentum Shift', { vengeance: 10 })],
+      [nd('Mastermind', { newMove: 20, critChance: 5 }), nd('Field General', { synergy: 30, allDmg: 5 })],
+      [nd('Checkmate', { seDmg: 35, critDmg: 30 }), nd('Perfect Read', { counterDmg: 40, dodge: 15, punishDmg: 25 })],
+    ] },
+};
+const STYLE_IDS = ['striker', 'guardian', 'speedster', 'tactician'];
+
+// ---- Signature branches: one per partner ----
+// [best-fit style, branch name, blurb, six tiers of [option A, option B]]
+const SIGNATURE_TREES = {
+  Bulbasaur: ['guardian', 'Bulb Garden', 'A stubborn protector that draws strength from the sun.', [
+    [nd('Leech Seed', { drain: 12 }), nd('Stubborn Streak', { stat: { def: 8, hp: 6 } })],
+    [nd('Seed Barrage', {}, 'C:Seed Bomb'), nd('Peacekeeper', { dmgTaken: 8, thorns: 6 })],
+    [nd('Sunny Day', { opener: { atk: 20, n: 3 }, typeDmg: { Grass: 10 } }), nd('Big Brother', { vengeance: 10, synergy: 20 })],
+    [nd('Petal Storm', {}, 'A:Petal Blizzard'), nd('Deep Roots', { secondWind: { below: 40, heal: 30 } })],
+    [nd('Solar Charge', { typeDmg: { Grass: 15 }, critChance: 6 }), nd('Garden Guardian', { seResist: 20, stat: { def: 8 } })],
+    [nd('Solar Beam', { typeDmg: { Grass: 20 }, firstHit: 30 }, 'A:Solar Beam'), nd('Full Bloom', { stat: { hp: 12, atk: 12, def: 12, spd: 12 } })],
+  ]],
+  Charmander: ['striker', 'Tail Flame', 'Its tail flame burns brighter the harder the battle gets.', [
+    [nd('Tail Flame', { lowHp: [{ below: 50, pct: 20, type: 'Fire' }] }), nd('Scrappy', { firstHit: 20 })],
+    [nd('Dragon Breath', {}, 'C:Dragon Breath'), nd('Smokescreen', { dodge: 12 })],
+    [nd('Heavy Landing', { punishDmg: 10 }, 'D:Heat Crash'), nd('Unruly Power', { allDmg: 12, dmgTaken: -8 })],
+    [nd('Blaze', { lowHp: [{ below: 34, pct: 35, type: 'Fire' }] }), nd('Sky Brawler', { stat: { spd: 10 }, typeDmg: { Flying: 15 } })],
+    [nd('Flare Rush', {}, 'A:Flare Blitz'), nd('Raging Spirit', { ramp: { pct: 6, max: 30 } })],
+    [nd('Blast Burn', { typeDmg: { Fire: 15 } }, 'A:Blast Burn'), nd("Champion's Flame", { critChance: 10, critDmg: 40, lowHp: [{ below: 50, pct: 15 }] })],
+  ]],
+  Squirtle: ['guardian', 'Squirtle Squad', 'Shades on, shell up, squad ready.', [
+    [nd('Withdraw', { dmgTaken: 8 }), nd('Squad Leader', { synergy: 20, firstHit: 15 })],
+    [nd('Rapid Spin Guard', { counterDmg: 20 }), nd('Bubble Barrage', {}, 'A:Bubble Beam')],
+    [nd('Shell Shock', { thorns: 12 }), nd('Cool Shades', { dodge: 12, critChance: 5 })],
+    [nd('Skull Bash', {}, 'A:Skull Bash'), nd('Torrent', { lowHp: [{ below: 34, pct: 35, type: 'Water' }] })],
+    [nd('Iron Defense', { stat: { def: 12, hp: 6 } }), nd('Shell Armor', { typeResist: { Grass: 25, Electric: 25 } })],
+    [nd('Hydro Cannon', { typeDmg: { Water: 15 } }, 'A:Hydro Cannon'), nd('Fortress Shell', { dmgTaken: 15, counterDmg: 30 })],
+  ]],
+  Chikorita: ['guardian', 'Leaf Ribbon', 'Affectionate, loyal, and much tougher than it looks.', [
+    [nd('Sweet Scent', { drain: 10 }), nd('Leaf Guard', { seResist: 15 })],
+    [nd('Big Hug', { counterDmg: 15 }, 'C:Body Slam'), nd('Aromatherapy', { secondWind: { below: 40, heal: 25 } })],
+    [nd('Leaf Tornado', {}, 'A:Leaf Tornado'), nd('Devotion', { vengeance: 10, synergy: 15 })],
+    [nd('Reflect', { dmgTaken: 12 }), nd('Overgrow', { lowHp: [{ below: 34, pct: 35, type: 'Grass' }] })],
+    [nd('Body Slam Rush', { counterDmg: 25, punishDmg: 15 }), nd('Ancient Power', { stat: { hp: 5, atk: 5, def: 5, spd: 5 } }, 'D:Ancient Power')],
+    [nd('Petal Dance', { typeDmg: { Grass: 15 } }, 'A:Petal Dance'), nd('Heart of the Meadow', { secondWind: { below: 50, heal: 40 }, drain: 12 })],
+  ]],
+  Cyndaquil: ['speedster', 'Back Flames', 'Shy at first, until the flames on its back roar to life.', [
+    [nd('Smokescreen', { dodge: 12 }), nd('Spark Up', { firstHit: 25, typeDmg: { Fire: 5 } })],
+    [nd('Flame Charge', { opener: { spd: 15, n: 2 } }, 'C:Flame Charge'), nd('Shy Spark', { lowHp: [{ below: 60, pct: 15, type: 'Fire' }] })],
+    [nd('Flame Wheel', {}, 'A:Flame Wheel'), nd('Quick Draw', { counterDmg: 15, punishDmg: 15 })],
+    [nd('Lava Plume', { thorns: 8 }, 'D:Lava Plume'), nd('Blaze', { lowHp: [{ below: 34, pct: 35, type: 'Fire' }] })],
+    [nd('Burning Back', { ramp: { pct: 7, max: 28 } }), nd('Heat Shimmer', { afterimage: 30, dodge: 8 })],
+    [nd('Eruption', { firstHit: 40 }, 'A:Eruption'), nd('Volcanic Spirit', { typeDmg: { Fire: 25 }, secondWind: { below: 35, heal: 25 } })],
+  ]],
+  Totodile: ['striker', 'Happy Jaws', 'Dances into battle and bites anything that moves.', [
+    [nd('Scary Face', { dodge: 8, firstHit: 15 }), nd('Happy Dance', { stat: { spd: 8 }, newMove: 10 })],
+    [nd('Crunch Time', {}, 'C:Crunch'), nd('Jaw Lock', { drain: 10 })],
+    [nd('Aqua Tail', {}, 'A:Aqua Tail'), nd('Sheer Force', { allDmg: 12 })],
+    [nd('Torrent', { lowHp: [{ below: 34, pct: 35, type: 'Water' }] }), nd('Dance Fever', { ramp: { pct: 6, max: 24 } })],
+    [nd('Ice Fang Snap', { seDmg: 15 }, 'D:Ice Fang'), nd('Thick Hide', { dmgTaken: 10, stat: { hp: 6 } })],
+    [nd('Wave Crash', { typeDmg: { Water: 10 } }, 'A:Wave Crash'), nd('Jaws of the Deep', { critChance: 10, critDmg: 35, drain: 8 })],
+  ]],
+  Treecko: ['speedster', 'Twig Blade', 'Cool under pressure, with a twig between its teeth.', [
+    [nd('Cool Head', { critChance: 6 }), nd('Agile Climber', { dodge: 12 })],
+    [nd('Quick Attack', { counterDmg: 10 }, 'C:Quick Attack'), nd('Unbreakable Focus', { seResist: 15, endure: true })],
+    [nd('Leaf Blade', {}, 'A:Leaf Blade'), nd('Pursuit Hunter', { punishDmg: 25, critChance: 5 })],
+    [nd('Overgrow', { lowHp: [{ below: 34, pct: 35, type: 'Grass' }] }), nd('Blur Step', { dodge: 15, afterimage: 20 })],
+    [nd('Dragon Edge', { punishDmg: 10 }, 'D:Dragon Claw'), nd('Forest Training', { stat: { atk: 8, spd: 8 } })],
+    [nd('Leaf Storm', { critChance: 8 }, 'A:Leaf Storm'), nd('Forest Ace', { opener: { atk: 30, spd: 30, n: 2 }, firstHit: 30 })],
+  ]],
+  Torchic: ['striker', 'Fighting Spirit', 'A blazing heart that never stops kicking.', [
+    [nd('Focus Energy', { critChance: 8 }), nd('Speed Boost', { stat: { spd: 10 } })],
+    [nd('Double Kick', { counterDmg: 10 }, 'C:Double Kick'), nd('Fiery Will', { lowHp: [{ below: 50, pct: 20 }] })],
+    [nd('Blaze Kick', {}, 'A:Blaze Kick'), nd('Bulk Up', { stat: { atk: 8, def: 8 } })],
+    [nd('Blaze', { lowHp: [{ below: 34, pct: 35, type: 'Fire' }] }), nd('Sky Uppercut', { punishDmg: 15 }, 'A:Sky Uppercut')],
+    [nd('Combo Fighter', { ramp: { pct: 7, max: 28 } }), nd('Iron Will', { endure: true, seResist: 10 })],
+    [nd('Inferno Kick', { typeDmg: { Fire: 10, Fighting: 10 } }, 'A:High Jump Kick'), nd('Blazing Speed', { opener: { spd: 35, atk: 25, n: 3 }, critChance: 8 })],
+  ]],
+  Mudkip: ['guardian', 'Fin Radar', 'The fin on its head senses trouble before it arrives.', [
+    [nd('Fin Radar', { dodge: 12 }), nd('Mud Shot', { counterDmg: 10 }, 'C:Mud Shot')],
+    [nd('Sturdy Body', { stat: { hp: 10 } }), nd('Water Pulse', {}, 'A:Water Pulse')],
+    [nd('Damp Shield', { typeResist: { Fire: 25, Electric: 30 } }), nd('Muddy Surge', { punishDmg: 10, typeDmg: { Ground: 10 } })],
+    [nd('Torrent', { lowHp: [{ below: 34, pct: 35, type: 'Water' }] }), nd('Swamp Stance', { dmgTaken: 12 })],
+    [nd('Mud Bomb Volley', { seDmg: 20 }), nd('Brine Tough', { secondWind: { below: 40, heal: 30 } })],
+    [nd('Hammer Arm', { allDmg: 10 }, 'A:Hammer Arm'), nd('Tidal Bulwark', { dmgTaken: 15, thorns: 12, stat: { hp: 8 } })],
+  ]],
+  Pikachu: ['speedster', 'Stormchaser', 'Small, stubborn, and charged with lightning.', [
+    [nd('Quick Attack Ace', { firstHit: 20, punishDmg: 10 }), nd('Cheek Pouch', { secondWind: { below: 35, heal: 20 } })],
+    [nd('Grit', { lowHp: [{ below: 50, pct: 25 }] }), nd('Iron Tail', { punishDmg: 10 }, 'D:Iron Tail')],
+    [nd('Agility', { stat: { spd: 12 }, dodge: 6 }), nd('Static', { thorns: 12 })],
+    [nd('Electro Ball', { typeDmg: { Electric: 10 } }, 'A:Electro Ball'), nd('Small but Mighty', { endure: true, lowHp: [{ below: 25, pct: 25 }] })],
+    [nd('Volt Charge', { opener: { atk: 25, spd: 25, n: 2 } }), nd('Counter Shield', { counterDmg: 25, afterimage: 25 })],
+    [nd('Volt Tackle', { allDmg: 10 }, 'A:Volt Tackle'), nd('Thunder Armor', { critChance: 10, dmgTaken: 10, typeDmg: { Electric: 15 } })],
+  ]],
+  Eevee: ['tactician', 'Evolution Path', 'Endless potential, and every path is open.', [
+    [nd('Adaptability', { allDmg: 8 }), nd('Run Away', { dodge: 12 })],
+    [nd('Take Down', {}, 'C:Take Down'), nd('Helping Hand', { synergy: 25, vengeance: 6 })],
+    [nd('Shadow Ball', {}, 'A:Shadow Ball'), nd('Anticipation', { seResist: 20 })],
+    [nd('Double-Edge', {}, 'A:Double Edge'), nd('Versatile', { stat: { hp: 6, atk: 6, def: 6, spd: 6 } })],
+    [nd('Wish', { secondWind: { below: 45, heal: 30 } }), nd('Trump Card', { critChance: 8, critDmg: 30 })],
+    [nd('Last Resort', { typeDmg: { Normal: 15 } }, 'A:Last Resort'), nd('Evolution Mastery', { stat: { hp: 10, atk: 10, def: 10, spd: 10 }, allDmg: 10 })],
+  ]],
+  Growlithe: ['striker', 'Loyal Guard', 'A brave police partner that never leaves your side.', [
+    [nd('Intimidate', { dmgTaken: 8 }), nd('Scent Tracker', { critChance: 6 })],
+    [nd('Playful Pounce', {}, 'C:Play Rough'), nd('Loyal', { vengeance: 12 })],
+    [nd('Flame Wheel', {}, 'A:Flame Wheel'), nd('Guard Dog', { thorns: 10, stat: { def: 8 } })],
+    [nd('Flash Fire', { typeResist: { Fire: 50 }, typeDmg: { Fire: 10 } }), nd('Justified', { counterDmg: 25 })],
+    [nd('Wild Charge', { punishDmg: 10 }, 'D:Wild Charge'), nd('Protector', { seResist: 20, stat: { hp: 6 } })],
+    [nd('Extreme Speed', { firstHit: 40, opener: { spd: 20, n: 2 } }, 'A:Extreme Speed'), nd('Legendary Hound', { stat: { atk: 10, spd: 10 }, typeDmg: { Fire: 20 } })],
+  ]],
+  Vulpix: ['tactician', 'Six Tails', 'Graceful flames and bewitching illusions.', [
+    [nd('Will-O-Wisp', { thorns: 10 }), nd('Confuse Ray', { dodge: 12 })],
+    [nd('Extrasensory', {}, 'C:Extrasensory'), nd('Flash Fire', { typeResist: { Fire: 40 } })],
+    [nd('Fire Spin Snare', { ramp: { pct: 6, max: 24 } }), nd('Hypnotic Tails', { afterimage: 25 })],
+    [nd('Mystical Fire', {}, 'A:Mystical Fire'), nd('Grudge', { vengeance: 12 })],
+    [nd('Nasty Plot', { opener: { atk: 30, n: 2 } }), nd('Fox Fire Veil', { seResist: 20, dmgTaken: 5 })],
+    [nd('Fiery Dance', { typeDmg: { Fire: 15 }, critChance: 6 }, 'A:Fiery Dance'), nd('Nine Tails', { drain: 12, dodge: 15, typeDmg: { Fire: 10 } })],
+  ]],
+  Abra: ['tactician', "Mind's Eye", 'It sees the attack coming before it is thrown.', [
+    [nd('Teleport', { dodge: 15 }), nd('Focus', { critChance: 6 })],
+    [nd('Reflect', { dmgTaken: 8 }), nd('Psycho Cut', {}, 'C:Psycho Cut')],
+    [nd('Calm Mind', { opener: { atk: 20, def: 15, n: 3 } }), nd('Magic Guard', { seResist: 15, endure: true })],
+    [nd('Psyshock', {}, 'A:Psyshock'), nd('Synchronize', { thorns: 12 })],
+    [nd('Recover', { secondWind: { below: 40, heal: 35 } }), nd('Mind Reader', { counterDmg: 20, punishDmg: 20 })],
+    [nd('Future Sight', { typeDmg: { Psychic: 15 } }, 'A:Future Sight'), nd('Spoon Mastery', { critChance: 12, critDmg: 40 })],
+  ]],
+  Gastly: ['speedster', 'Phantom Prankster', 'A joker in the dark, and a terror when it stops joking.', [
+    [nd('Prankster', { firstHit: 25 }), nd('Levitate', { typeResist: { Ground: 50 } })],
+    [nd('Shadow Punch', {}, 'C:Shadow Punch'), nd('Curse', { thorns: 12 })],
+    [nd('Sludge Bomb', {}, 'A:Sludge Bomb'), nd('Fade Out', { afterimage: 30, dodge: 6 })],
+    [nd('Hypnosis', { dodge: 15 }), nd('Destiny Bond', { thorns: 15 })],
+    [nd('Mean Look', { counterDmg: 20, punishDmg: 20 }), nd('Cursed Body', { drain: 12 })],
+    [nd('Dream Eater', { drain: 15 }, 'A:Dream Eater'), nd("Gengar's Grin", { critChance: 10, firstHit: 40, dodge: 10 })],
+  ]],
+  Dratini: ['striker', "Dragon's Legend", 'The legend of the Safari Zone, growing into a gentle giant.', [
+    [nd('Shed Skin', { secondWind: { below: 40, heal: 20 } }), nd('Dragon Dance', { opener: { atk: 15, spd: 15, n: 2 } })],
+    [nd('Twister', {}, 'C:Twister'), nd('Marvel Scale', { dmgTaken: 8, stat: { hp: 6 } })],
+    [nd('Thunder Wave', { thorns: 10, dodge: 6 }), nd('Safari Legend', { xp: 20, newMove: 10 })],
+    [nd('Extreme Speed', {}, 'A:Extreme Speed'), nd('Multiscale', { dmgTaken: 12 })],
+    [nd('Hurricane Wings', { punishDmg: 10 }, 'D:Hurricane'), nd('Inner Focus', { seResist: 20, endure: true })],
+    [nd('Draco Meteor', { typeDmg: { Dragon: 15 } }, 'A:Draco Meteor'), nd('Gentle Giant', { stat: { hp: 10, atk: 10, def: 10, spd: 10 }, drain: 8 })],
+  ]],
+  Larvitar: ['guardian', 'Mountain Heart', 'Born deep in the mountain, it eats its way to the top.', [
+    [nd('Sand Stream', { dodge: 10, thorns: 5 }), nd('Rock Head', { stat: { def: 8 } })],
+    [nd('Crunch', {}, 'C:Crunch'), nd('Guts', { lowHp: [{ below: 50, pct: 20 }] })],
+    [nd('Rock Slide', {}, 'A:Rock Slide'), nd('Tantrum', { ramp: { pct: 6, max: 30 } })],
+    [nd('Unnerve', { firstHit: 25, critChance: 6 }), nd('Sandstorm Shield', { seResist: 20, dmgTaken: 6 })],
+    [nd('Dark Pulse', { punishDmg: 10 }, 'D:Dark Pulse'), nd('Bedrock', { stat: { hp: 8, def: 10 } })],
+    [nd('Rock Wrecker', { allDmg: 10 }, 'A:Rock Wrecker'), nd("Tyrant's Roar", { stat: { atk: 12, def: 12 }, thorns: 10 })],
+  ]],
+  Gible: ['striker', 'Land Shark', 'It bites everything, and one day it will fly.', [
+    [nd('Bite Everything', { drain: 10 }), nd('Rough Skin', { thorns: 12 })],
+    [nd('Sand Veil', { dodge: 12 }), nd('Dig', { counterDmg: 10 }, 'C:Dig')],
+    [nd('Dragon Claw', {}, 'A:Dragon Claw'), nd('Sand Force', { typeDmg: { Ground: 12, Rock: 12 } })],
+    [nd('Draco Practice', { critChance: 10, critDmg: 25 }), nd('Rough Hide', { dmgTaken: 10 })],
+    [nd('Dragon Rush', { punishDmg: 10 }, 'D:Dragon Rush'), nd('Speed Climb', { stat: { spd: 12 }, opener: { spd: 20, n: 2 } })],
+    [nd('Draco Meteor', { typeDmg: { Dragon: 15 } }, 'A:Draco Meteor'), nd('Land Shark', { critChance: 10, ramp: { pct: 8, max: 32 }, stat: { atk: 8 } })],
+  ]],
+  Ralts: ['tactician', 'Feeling Horn', 'It feels its trainer’s heart, and fights to protect it.', [
+    [nd('Empathy', { vengeance: 10 }), nd('Teleport', { dodge: 12 })],
+    [nd('Draining Kiss', { drain: 6 }, 'A:Draining Kiss'), nd('Trace', { newMove: 15, seResist: 10 })],
+    [nd('Calm Mind', { opener: { atk: 20, def: 15, n: 3 } }), nd('Magical Leaf', { counterDmg: 15 }, 'C:Magical Leaf')],
+    [nd('Moonblast', {}, 'A:Moonblast'), nd("Protector's Vow", { endure: true, dmgTaken: 8 })],
+    [nd('Psychic', { punishDmg: 10 }, 'D:Psychic'), nd('Healing Wish', { secondWind: { below: 45, heal: 35 } })],
+    [nd('Moonlit Blade', { allDmg: 12, critChance: 8 }, 'A:Sacred Sword'), nd("Guardian's Embrace", { stat: { hp: 12, def: 12 }, drain: 12, thorns: 8 })],
+  ]],
+  Riolu: ['speedster', 'Aura Sense', 'It reads the aura of everything around it.', [
+    [nd('Aura Sense', { dodge: 10, critChance: 5 }), nd('Inner Focus', { seResist: 15 })],
+    [nd('Drain Punch', {}, 'C:Drain Punch'), nd('Steadfast', { lowHp: [{ below: 50, pct: 20 }] })],
+    [nd('Bone Rush', {}, 'A:Bone Rush'), nd('Justified', { counterDmg: 20 })],
+    [nd('Steel Aura', {}, 'A:Flash Cannon'), nd('Bulk Up', { stat: { atk: 10, def: 8 } })],
+    [nd('Swords Dance', { opener: { atk: 30, n: 2 } }), nd('Aura Shield', { dmgTaken: 10, afterimage: 20 })],
+    [nd('Aura Sphere', { typeDmg: { Fighting: 15 }, critChance: 6 }, 'A:Focus Blast'), nd('Aura Mastery', { critChance: 10, counterDmg: 25, punishDmg: 25, dodge: 10 })],
+  ]],
+  Magikarp: ['striker', 'Splash to Glory', 'Laughed at by everyone. Not for long.', [
+    [nd('Splash', { dodge: 15 }), nd('Flail', { lowHp: [{ below: 34, pct: 40 }] })],
+    [nd('Determination', { endure: true }), nd('Bounce Back', { secondWind: { below: 35, heal: 25 } })],
+    [nd('Swift Swim', { stat: { spd: 12 } }), nd('Rattled', { vengeance: 12 })],
+    [nd('Dragon Dance', { opener: { atk: 25, spd: 25, n: 2 } }), nd('Intimidate', { dmgTaken: 10 })],
+    [nd('Moxie', { ramp: { pct: 8, max: 32 } }), nd('Crunch', { punishDmg: 15 }, 'D:Crunch')],
+    [nd('Hyper Beam', { allDmg: 10 }, 'A:Hyper Beam'), nd('Rage of the Sea', { lowHp: [{ below: 50, pct: 25 }], critChance: 10, typeDmg: { Water: 10, Flying: 10 } })],
+  ]],
+};
+
+function signatureBranch(partnerSpecies) {
+  const s = SIGNATURE_TREES[partnerSpecies];
+  if (!s) return null;
+  return { id: `sig:${partnerSpecies}`, kind: 'sig', name: s[1], blurb: s[2], color: BLOOM_COLOR, tiers: s[3] };
+}
+function branchById(id) {
+  const [kind, key] = id.split(':');
+  if (kind === 'type') return TYPE_TREE_DATA[key] ? typeBranch(key) : null;
+  if (kind === 'style') return STYLE_BRANCHES[key] || null;
+  if (kind === 'sig') return signatureBranch(key);
+  return null;
+}
+// Give every node a stable id: "<branch>/<tier><a|b>".
+function nodeId(branchId, tier, opt) { return `${branchId}/${tier}${opt ? 'b' : 'a'}`; }
+function nodeById(id) {
+  const [branchId, pos] = id.split('/');
+  const b = branchById(branchId);
+  if (!b) return null;
+  const tier = +pos[0], opt = pos[1] === 'b' ? 1 : 0;
+  return b.tiers[tier] ? { ...b.tiers[tier][opt], id, branchId, tier, opt } : null;
+}
+
+// ---- Perks: merging nodes, and describing them in plain words ----
+function aggregatePerks(nodes) {
+  const out = {};
+  const addObj = (key, obj) => { out[key] = out[key] || {}; for (const [k, v] of Object.entries(obj)) out[key][k] = (out[key][k] || 0) + v; };
+  for (const n of nodes) {
+    for (const [k, v] of Object.entries(n.perk || {})) {
+      if (k === 'typeDmg' || k === 'typeResist' || k === 'stat') addObj(k, v);
+      else if (k === 'lowHp') out.lowHp = [...(out.lowHp || []), ...v];
+      else if (k === 'endure' || k === 'noEvolve') out[k] = true;
+      else if (k === 'secondWind') out.secondWind = !out.secondWind ? { ...v } : { below: Math.max(out.secondWind.below, v.below), heal: out.secondWind.heal + Math.round(v.heal / 2) };
+      else if (k === 'opener') out.opener = out.opener
+        ? { atk: (out.opener.atk || 0) + (v.atk || 0), def: (out.opener.def || 0) + (v.def || 0), spd: (out.opener.spd || 0) + (v.spd || 0), n: Math.max(out.opener.n, v.n) }
+        : { atk: 0, def: 0, spd: 0, ...v };
+      else if (k === 'ramp') out.ramp = out.ramp ? { pct: out.ramp.pct + v.pct, max: out.ramp.max + v.max } : { ...v };
+      else out[k] = (out[k] || 0) + v;
+    }
+  }
+  return out;
+}
+const STAT_LABEL = { hp: 'HP', atk: 'ATK', def: 'DEF', spd: 'SPD' };
+function describePerk(p) {
+  const out = [];
+  const pct = v => `${v > 0 ? '+' : ''}${v}%`;
+  for (const [k, v] of Object.entries(p || {})) {
+    switch (k) {
+      case 'allDmg': out.push(`${pct(v)} damage`); break;
+      case 'typeDmg': for (const [t, n] of Object.entries(v)) out.push(`${pct(n)} ${t} damage`); break;
+      case 'seDmg': out.push(`${pct(v)} on super-effective hits`); break;
+      case 'lowHp': for (const g of v) out.push(`${pct(g.pct)} ${g.type ? `${g.type} ` : ''}damage below ${g.below}% HP`); break;
+      case 'firstHit': out.push(`First hit of the battle ${pct(v)}`); break;
+      case 'critChance': out.push(`${pct(v)} crit chance`); break;
+      case 'critDmg': out.push(`Crits ${pct(v)} harder`); break;
+      case 'counterDmg': out.push(`Counters ${pct(v)}`); break;
+      case 'punishDmg': out.push(`Strikes after a dodge ${pct(v)}`); break;
+      case 'dodge': out.push(`${pct(v)} dodge chance`); break;
+      case 'afterimage': out.push(`Failed dodges take ${v}% less`); break;
+      case 'dmgTaken': out.push(v >= 0 ? `Takes ${v}% less damage` : `Takes ${-v}% MORE damage`); break;
+      case 'seResist': out.push(`Takes ${v}% less from super-effective hits`); break;
+      case 'typeResist': out.push(`Takes less from ${Object.entries(v).map(([t, n]) => `${t} (${n}%)`).join(', ')}`); break;
+      case 'endure': out.push('Once per battle, survives a knockout blow with 1 HP'); break;
+      case 'secondWind': out.push(`Once below ${v.below}% HP, heals ${v.heal}% of max HP`); break;
+      case 'lastStand': out.push(`${pct(v)} all stats when it's the last one standing`); break;
+      case 'lastStandDmg': out.push(`${pct(v)} damage when it's the last one standing`); break;
+      case 'stat': for (const [s, n] of Object.entries(v)) out.push(`${pct(n)} ${STAT_LABEL[s]}`); break;
+      case 'opener': out.push(`First ${v.n} exchanges: ${['atk', 'def', 'spd'].filter(s => v[s]).map(s => `${pct(v[s])} ${STAT_LABEL[s]}`).join(', ')}`); break;
+      case 'ramp': out.push(`${pct(v.pct)} damage per hit it lands (up to ${pct(v.max)})`); break;
+      case 'vengeance': out.push(`${pct(v)} damage each time a teammate faints`); break;
+      case 'drain': out.push(`Heals ${v}% of the damage it deals`); break;
+      case 'thorns': out.push(`Attackers take ${v}% of their damage back`); break;
+      case 'synergy': out.push(`Synergy strikes ${pct(v)} in double battles`); break;
+      case 'newMove': out.push(`${pct(v)} chance to unleash a new move`); break;
+      case 'xp': out.push(`${pct(v)} XP`); break;
+      default: break;
+    }
+  }
+  return out;
+}
+function describeNode(n) {
+  const lines = [];
+  if (n.move) {
+    const mv = MOVES[n.move.name];
+    const roleWord = { attack: 'an attack', counter: 'a counter', dodge: 'a dodge-strike' }[n.move.role];
+    lines.push(`Learns ${n.move.name} (${mv.type} ${mv.power}) as ${roleWord}`);
+  }
+  return [...lines, ...describePerk(n.perk)];
+}
+
+// ===================== STORY MODE: SPECIES, LEVELS AND BUILDS =====================
+// Story-only Pokémon: the wild Pokémon of the routes in the show, the Gym Leaders' partners, and
+// Gastly (a partner choice). They never enter the draft pool; a trainer's story partner can.
+const STORY_SPECIES = [
+  mon('Pidgey', ['Normal','Flying'], 40,45,40,56, ['Gust','Quick Attack'],['Wing Attack','Tackle'],['Aerial Ace','Twister'], ['Hurricane'], {name:'Pidgeotto', types:['Normal','Flying'], stats:[63,60,55,71], evolvesTo:{name:'Pidgeot', types:['Normal','Flying'], stats:[83,80,75,101]}}),
+  mon('Spearow', ['Normal','Flying'], 40,60,30,70, ['Peck','Fury Attack'],['Pluck','Quick Attack'],['Drill Peck','Aerial Ace'], ['Brave Bird'], {name:'Fearow', types:['Normal','Flying'], stats:[65,90,65,100]}),
+  mon('Caterpie', ['Bug'], 45,30,35,45, ['Bug Bite','Tackle'],['Struggle Bug','Tackle'],['Silver Wind','Signal Beam'], ['Bug Buzz','Psybeam'], {name:'Metapod', types:['Bug'], stats:[50,20,55,30], evolvesTo:{name:'Butterfree', types:['Bug','Flying'], stats:[60,85,55,70]}}),
+  mon('Weedle', ['Bug','Poison'], 40,35,30,50, ['Poison Sting','Bug Bite'],['Fury Attack','Pin Missile'],['Poison Jab','Fell Stinger'], ['X-Scissor','Gunk Shot'], {name:'Kakuna', types:['Bug','Poison'], stats:[45,25,50,35], evolvesTo:{name:'Beedrill', types:['Bug','Poison'], stats:[65,90,40,75]}}),
+  mon('Zubat', ['Poison','Flying'], 40,45,35,55, ['Bite','Wing Attack'],['Astonish','Poison Fang'],['Air Cutter','Leech Life'], ['Cross Poison','Air Slash'], {name:'Golbat', types:['Poison','Flying'], stats:[75,80,70,90], evolvesTo:{name:'Crobat', types:['Poison','Flying'], stats:[85,90,80,130]}}),
+  mon('Paras', ['Bug','Grass'], 35,70,55,25, ['Scratch','Absorb'],['Fury Cutter','Mega Drain'],['X-Scissor','Seed Bomb'], ['Leech Life','Giga Drain'], {name:'Parasect', types:['Bug','Grass'], stats:[60,95,80,30]}),
+  mon('Diglett', ['Ground'], 20,55,30,95, ['Mud Slap','Scratch'],['Dig','Sucker Punch'],['Bulldoze','Mud Bomb'], ['Earthquake'], {name:'Dugtrio', types:['Ground'], stats:[40,100,55,120]}),
+  mon('Venonat', ['Bug','Poison'], 60,55,50,45, ['Confusion','Bug Bite'],['Poison Fang','Struggle Bug'],['Psybeam','Signal Beam'], ['Bug Buzz','Sludge Bomb'], {name:'Venomoth', types:['Bug','Poison'], stats:[70,90,60,90]}),
+  mon('Ponyta', ['Fire'], 50,85,55,90, ['Ember','Stomp'],['Flame Charge','Tackle'],['Flame Wheel','Take Down'], ['Flare Blitz'], {name:'Rapidash', types:['Fire'], stats:[65,100,70,105]}),
+  mon('Tauros', ['Normal'], 75,100,95,110, ['Horn Attack','Headbutt'],['Take Down','Zen Headbutt'],['Body Slam','Stomping Tantrum'], ['Giga Impact'], null),
+  mon('Exeggcute', ['Grass','Psychic'], 60,40,80,40, ['Bullet Seed','Confusion'],['Mega Drain','Psybeam'],['Seed Bomb','Extrasensory'], ['Solar Beam','Psychic'], {name:'Exeggutor', types:['Grass','Psychic'], stats:[95,120,85,55]}),
+  mon('Kangaskhan', ['Normal'], 105,95,80,90, ['Mega Punch','Bite'],['Double Hit','Crunch'],['Body Slam','Drain Punch'], ['Giga Impact','Hammer Arm'], null),
+  mon('Nidoran', ['Poison'], 46,57,40,50, ['Poison Sting','Horn Attack'],['Double Kick','Peck'],['Poison Jab','Bulldoze'], ['Earth Power','Megahorn'], {name:'Nidorino', types:['Poison'], stats:[61,72,57,65], evolvesTo:{name:'Nidoking', types:['Poison','Ground'], stats:[81,102,77,85]}}),
+  mon('Onix', ['Rock','Ground'], 35,45,160,70, ['Rock Throw','Rock Tomb'],['Slam','Smack Down'],['Dig','Rock Slide'], ['Stone Edge','Iron Tail'], {name:'Steelix', types:['Steel','Ground'], stats:[75,85,200,30]}),
+  mon('Staryu', ['Water'], 30,45,55,85, ['Water Gun','Swift'],['Rapid Spin','Psywave'],['Bubble Beam','Power Gem'], ['Hydro Pump','Psychic'], {name:'Starmie', types:['Water','Psychic'], stats:[60,90,85,115]}),
+  mon('Gastly', ['Ghost','Poison'], 30,65,30,80, ['Lick','Hex'],['Shadow Sneak','Astonish'],['Shadow Ball','Sludge'], ['Dream Eater','Sludge Bomb'], {name:'Haunter', types:['Ghost','Poison'], stats:[45,90,45,95], evolvesTo:{name:'Gengar', types:['Ghost','Poison'], stats:[60,120,60,110]}}),
+  mon('Horsea', ['Water'], 30,40,70,60, ['Bubble','Twister'],['Water Gun','Dragon Breath'],['Bubble Beam','Dragon Pulse'], ['Hydro Pump'], {name:'Seadra', types:['Water'], stats:[55,75,95,85]}),
+  mon('Scyther', ['Bug','Flying'], 70,110,80,105, ['Fury Cutter','Wing Attack'],['Quick Attack','Slash'],['X-Scissor','Air Slash'], ['Night Slash','Brave Bird'], null),
+  mon('Tentacool', ['Water','Poison'], 40,45,35,70, ['Poison Sting','Water Pulse'],['Acid','Bubble Beam'],['Sludge','Surf'], ['Hydro Pump','Sludge Wave'], {name:'Tentacruel', types:['Water','Poison'], stats:[80,75,65,100]}),
+  mon('Magmar', ['Fire'], 65,95,57,93, ['Ember','Fire Punch'],['Smog','Flame Burst'],['Flamethrower','Lava Plume'], ['Fire Blast'], null),
+  mon('Grimer', ['Poison'], 80,80,50,25, ['Sludge','Pound'],['Poison Fang','Mud Slap'],['Sludge Bomb','Gunk Shot'], ['Sludge Wave'], {name:'Muk', types:['Poison'], stats:[105,105,75,50]}),
+];
+resolveLateBloomers(STORY_SPECIES);
+
+// Every form a story Pokémon can take: its line, its own base stats and types, and what comes next.
+const STORY_FORMS = (() => {
+  const map = {};
+  const add = (base, name, types, stats, evo, stage) => {
+    if (!map[name]) map[name] = { line: base.name, base, name, types, stats, evo, next: evo ? (evo.branch || [evo]) : [], stage };
+    for (const pick of (evo ? (evo.branch || [evo]) : [])) add(base, pick.name, pick.types, evolvedStats(stats, evo, pick), pick.evolvesTo || null, stage + 1);
+  };
+  for (const p of [...POKEMON_DB, ...STORY_SPECIES]) add(p, p.name, p.types, p.stats, p.evolvesTo, 0);
+  return map;
+})();
+
+// The partners a story can start with: the familiar starters and a few the show made famous.
+const STORY_PARTNERS = [
+  ['Pikachu', 'Stubborn and electric. It may never want a Poké Ball.'],
+  ['Bulbasaur', 'A calm protector with a bulb full of sunshine.'],
+  ['Charmander', 'Its tail flame shows its fighting spirit.'],
+  ['Squirtle', 'Cool shades, hard shell, big heart.'],
+  ['Chikorita', 'Affectionate and far tougher than it looks.'],
+  ['Cyndaquil', 'Shy, until the fire on its back ignites.'],
+  ['Totodile', 'Dances, chomps, and never stops smiling.'],
+  ['Treecko', 'A cool customer with a twig and a plan.'],
+  ['Torchic', 'Small, warm, and full of kicks.'],
+  ['Mudkip', 'Its fin can sense a storm coming.'],
+  ['Eevee', 'Every evolution is a door. Which one will you open?'],
+  ['Growlithe', 'A loyal police partner with a brave bark.'],
+  ['Vulpix', 'Graceful fox flames and bewitching tricks.'],
+  ['Abra', 'Sleeps eighteen hours a day. The other six are terrifying.'],
+  ['Gastly', 'A joker made of gas, and a ghost of a chance.'],
+  ['Dratini', 'The legend of the Safari Zone, in your hands.'],
+  ['Larvitar', 'Born underground, it eats its way to a mountain.'],
+  ['Gible', 'It bites everything. One day it will fly.'],
+  ['Ralts', 'It feels what its trainer feels.'],
+  ['Riolu', 'It sees the aura in everything.'],
+  ['Magikarp', 'Everyone laughs. Everyone will stop laughing.'],
+];
+
+// When each line evolves in story mode, by stage. Anything not listed: two-stage lines at 25,
+// three-stage lines at 18 and 34.
+const STORY_EVO_LEVELS = {
+  Bulbasaur: [16, 36], Charmander: [16, 36], Squirtle: [16, 36], Chikorita: [16, 36], Cyndaquil: [16, 36], Totodile: [16, 36],
+  Treecko: [16, 36], Torchic: [16, 36], Mudkip: [16, 36], Turtwig: [18, 32], Chimchar: [14, 36], Piplup: [16, 36],
+  Caterpie: [7, 10], Weedle: [7, 10], Pidgey: [18, 36], Spearow: [20], Rattata: [20], Zubat: [22, 38], Abra: [16, 36],
+  Gastly: [25, 40], Dratini: [30, 55], Larvitar: [30, 55], Gible: [24, 48], Riolu: [24], Ralts: [20, 30], Magikarp: [20],
+  Eevee: [20], Pikachu: [22], Growlithe: [30], Vulpix: [28], Onix: [40], Nidoran: [16, 36], Venonat: [31], Paras: [24],
+  Diglett: [26], Ponyta: [32], Exeggcute: [30], Staryu: [28], Horsea: [32], Tentacool: [30], Grimer: [38], Machop: [28, 40],
+  Geodude: [25, 40], Oddish: [21, 36], Bellsprout: [21, 36], Meowth: [28], Psyduck: [33], Mankey: [28, 45], Krabby: [28],
+  Voltorb: [30], Cubone: [28], Koffing: [35], Rhyhorn: [42], Goldeen: [33], Shellder: [30], Drowzee: [26], Magnemite: [30, 45],
+  Clefairy: [32], Jigglypuff: [30], Doduo: [31], Ekans: [22], Sandshrew: [22], Munchlax: [30], Togepi: [20, 36],
+};
+function storyEvoLevel(form) {
+  const f = STORY_FORMS[form];
+  if (!f || !f.next.length) return null;
+  const set = STORY_EVO_LEVELS[f.line];
+  if (set) return set[f.stage] || null;
+  const depth = (() => { let d = 1, e = f.base.evolvesTo; while (e) { d += 1; e = (e.branch ? e.branch[0] : e).evolvesTo; } return d; })();
+  return depth === 2 ? 25 : [18, 34][f.stage] || null;
+}
+
+// ---- Levels, stats and points ----
+// A level's scale on base stats: 0.5x at level 5, 1x at level 50. Damage scales the same way, so a
+// fight between equals takes as many hits at level 8 as at level 48.
+const STORY_MAX_LEVEL = 100;
+function levelScale(level) { return 0.45 + 0.55 * level / 50; }
+function xpToNext(level) { return Math.round(4 * Math.pow(level, 1.5) + 12); }
+function storyPointsTotal(level) { return 2 * Math.max(0, level - 4); }
+function storyApTotal(m) { return Math.max(0, m.level - 4) + (m.bond || 0); }
+// Each stat point buys one unit (two HP). Units in one stat cost more past 16 and again past 32.
+function unitCost(unitsAlready) { return unitsAlready < 16 ? 1 : unitsAlready < 32 ? 2 : 3; }
+function pointsSpentOn(units) { let s = 0; for (let i = 0; i < units; i++) s += unitCost(i); return s; }
+function storyPointsSpent(m) { return ['hp', 'atk', 'def', 'spd'].reduce((a, k) => a + pointsSpentOn((m.alloc || {})[k] || 0), 0); }
+function storyPointsLeft(m) { return storyPointsTotal(m.level) - storyPointsSpent(m); }
+function storyApSpent(m) { return (m.nodes || []).reduce((a, id) => { const n = nodeById(id); return a + (n ? TIER_COST[n.tier] : 0); }, 0); }
+function storyApLeft(m) { return storyApTotal(m) - storyApSpent(m); }
+
+// The branches a story Pokémon can spend in: its types (plus any type branch it has invested in
+// before evolving away from that type), its style slots, and its signature branch if it's the partner.
+function storyStyleSlots(m) {
+  const f = STORY_FORMS[m.form];
+  const want = !m.partner && f.types.length === 1 ? 2 : 1;
+  return Math.max(want, (m.styles || []).filter(Boolean).length);
+}
+function storyBranchIds(m) {
+  const f = STORY_FORMS[m.form];
+  const invested = (m.nodes || []).map(id => id.split('/')[0]);
+  const types = [...new Set([...f.types, ...invested.filter(b => b.startsWith('type:')).map(b => b.slice(5))])];
+  const ids = types.map(t => `type:${t}`);
+  for (let i = 0; i < storyStyleSlots(m); i++) ids.push((m.styles || [])[i] ? `style:${m.styles[i]}` : `slot:${i}`);
+  if (m.partner && SIGNATURE_TREES[m.line]) ids.push(`sig:${m.line}`);
+  return ids;
+}
+function storyNodes(m) { return (m.nodes || []).map(nodeById).filter(Boolean); }
+// Can this Pokémon learn option `opt` in tier `tier` of a branch? Returns a reason when it can't.
+function storyCanLearn(m, branchId, tier, opt) {
+  const id = nodeId(branchId, tier, opt), other = nodeId(branchId, tier, 1 - opt);
+  const nodes = m.nodes || [];
+  if (nodes.includes(id)) return { ok: false, reason: 'Learned' };
+  if (nodes.includes(other)) return { ok: false, reason: 'Other path chosen' };
+  if (tier > 0 && !nodes.includes(nodeId(branchId, tier - 1, 0)) && !nodes.includes(nodeId(branchId, tier - 1, 1))) return { ok: false, reason: `Needs tier ${tier}` };
+  if (m.level < TIER_LEVEL[tier]) return { ok: false, reason: `Lv ${TIER_LEVEL[tier]}` };
+  if (storyApLeft(m) < TIER_COST[tier]) return { ok: false, reason: `${TIER_COST[tier]} AP` };
+  return { ok: true };
+}
+
+// Moves: the line's own moves plus everything learned in its branches (newest strongest first), up
+// to four attacks, three counters and three dodge-strikes. A move it already knows turns into +10%
+// damage of that type instead.
+const STORY_MOVE_CAP = { attack: 4, counter: 3, dodge: 3 };
+function storyMovesAndBonus(m) {
+  const base = STORY_FORMS[m.form].base.moves;
+  const learned = { attack: [], counter: [], dodge: [] };
+  const typeBonus = {};
+  for (const n of storyNodes(m)) {
+    if (!n.move) continue;
+    const { role, name } = n.move;
+    if (base[role].includes(name) || learned[role].includes(name)) {
+      const t = MOVES[name].type;
+      typeBonus[t] = (typeBonus[t] || 0) + 10;
+    } else learned[role].push(name);
+  }
+  const moves = {};
+  for (const role of ['attack', 'counter', 'dodge']) {
+    const cap = STORY_MOVE_CAP[role];
+    const keepLearned = [...learned[role]].sort((a, b) => MOVES[b].power - MOVES[a].power).slice(0, cap);
+    const keepBase = [...base[role]].sort((a, b) => MOVES[b].power - MOVES[a].power).slice(0, Math.max(0, cap - keepLearned.length));
+    moves[role] = [...base[role].filter(x => keepBase.includes(x)), ...keepLearned];
+  }
+  return { moves, typeBonus };
+}
+function storyPerks(m) {
+  const perks = aggregatePerks(storyNodes(m));
+  const { typeBonus } = storyMovesAndBonus(m);
+  for (const [t, v] of Object.entries(typeBonus)) { perks.typeDmg = perks.typeDmg || {}; perks.typeDmg[t] = (perks.typeDmg[t] || 0) + v; }
+  return perks;
+}
+// A story Pokémon's stats right now: (base + points) x level scale x its % boosts. A partner that
+// hasn't evolved yet never drops below 45 HP, ATK or DEF: Abra and Magikarp have a trainer who
+// believes in them, so they can hold their own until they bloom.
+const PARTNER_FLOOR = 45;
+function storyStats(m, perks = storyPerks(m)) {
+  const f = STORY_FORMS[m.form];
+  const scale = levelScale(m.level);
+  const floor = m.partner && f.stage === 0;
+  const out = {};
+  for (const k of ['hp', 'atk', 'def', 'spd']) {
+    const units = (m.alloc || {})[k] || 0;
+    const pct = ((perks.stat && perks.stat[k]) || 0) + (m.stay ? 10 : 0);
+    const base = floor && k !== 'spd' ? Math.max(PARTNER_FLOOR, f.stats[k]) : f.stats[k];
+    out[k] = Math.max(1, Math.round((base + units * (k === 'hp' ? 2 : 1)) * scale * (1 + pct / 100)));
+  }
+  return out;
+}
+function storyCanEvolve(m) {
+  const lv = storyEvoLevel(m.form);
+  return lv !== null && m.level >= lv && !m.stay;
+}
+
+// The roster entry a story Pokémon brings to a battle. It can evolve mid-battle if it's ready, unless
+// the trainer told it to wait (or it's the next stage's branching choice, which waits for the scene).
+function storyBattlerEntry(m) {
+  const f = STORY_FORMS[m.form];
+  const perks = storyPerks(m);
+  const stats = storyStats(m, perks);
+  const { moves } = storyMovesAndBonus(m);
+  const evolve = storyCanEvolve(m) && !m.hold && f.next.length === 1 ? { ...f.next[0], evolvesTo: null } : null;
+  return {
+    name: m.form, types: [...f.types], stats, moves, finishing: [...f.base.finishing], evolvesTo: evolve,
+    perks, dmgScale: levelScale(m.level), storyUid: m.uid, level: m.level, startHp: m.hp === null || m.hp === undefined ? stats.hp : m.hp,
+  };
+}
+
+// An opponent's Pokémon at a level. Trainers' Pokémon carry the points a trainer would have spent
+// (spread evenly), wild ones fewer. `perks` and `bonus` let leaders' partners hit above their level.
+function storyFoeEntry(form, level, opts = {}) {
+  const f = STORY_FORMS[form];
+  if (!f) throw new Error(`Unknown story Pokémon: ${form}`);
+  const share = opts.share !== undefined ? opts.share : 0.8;
+  const units = Math.floor(storyPointsTotal(level) * share / 4);
+  const alloc = { hp: units, atk: units, def: units, spd: units };
+  const fake = { form, level, alloc, nodes: [] };
+  const stats = storyStats(fake, {});
+  if (opts.bonus) for (const k of Object.keys(stats)) stats[k] = Math.round(stats[k] * (1 + opts.bonus / 100));
+  return {
+    name: form, types: [...f.types], stats, moves: { ...f.base.moves }, finishing: [...f.base.finishing],
+    evolvesTo: opts.canEvolve && f.next.length === 1 ? { ...f.next[0], evolvesTo: null } : null,
+    perks: opts.perks || {}, dmgScale: levelScale(level), level,
+    ...(opts.ace ? { aceOf: opts.ace } : {}),
+  };
+}
+
+// A fresh story Pokémon (the partner, a catch, or a gift).
+function newStoryMon(form, level, extra = {}) {
+  const f = STORY_FORMS[form];
+  return {
+    uid: `m${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`,
+    line: f.line, form, level, xp: 0, alloc: { hp: 0, atk: 0, def: 0, spd: 0 }, nodes: [], styles: [],
+    hp: null, bond: 0, hold: false, stay: false, partner: false, ...extra,
+  };
+}
+// Spend every unspent point the way the Pokémon's own stats lean (for the AUTO button).
+function storyAutoAllocate(m) {
+  const f = STORY_FORMS[m.form];
+  const alloc = { ...m.alloc };
+  const w = { hp: f.stats.hp / 2, atk: f.stats.atk, def: f.stats.def, spd: f.stats.spd };
+  let left = storyPointsTotal(m.level) - ['hp', 'atk', 'def', 'spd'].reduce((a, k) => a + pointsSpentOn(alloc[k] || 0), 0);
+  let guard = 0;
+  while (left > 0 && guard++ < 500) {
+    const k = ['hp', 'atk', 'def', 'spd'].sort((a, b) => (alloc[a] + 1) / w[a] - (alloc[b] + 1) / w[b])[0];
+    const c = unitCost(alloc[k]);
+    if (c > left) break;
+    alloc[k] += 1; left -= c;
+  }
+  return { ...m, alloc };
+}
+
+// ---- Catching ----
+function storyCatchRate(form) {
+  const f = STORY_FORMS[form];
+  const bst = f.stats.hp + f.stats.atk + f.stats.def + f.stats.spd;
+  const rate = bst < 200 ? 0.6 : bst < 260 ? 0.48 : bst < 320 ? 0.36 : bst < 380 ? 0.26 : 0.16;
+  return f.stage > 0 ? rate * 0.75 : rate;
+}
+function storyCatchChance(form, hpPct, bonusPct = 0) {
+  return Math.max(0.03, Math.min(0.95, storyCatchRate(form) * (1.3 - hpPct) * 1.25 * (1 + bonusPct / 100)));
+}
+// Throwing a ball takes the attacker's turn (singles only). A catch ends the battle at once.
+function throwBall(state, chance) {
+  const teams = cloneTeams(state.teams);
+  const target = teams[1][state.active[1]];
+  const ok = Math.random() < chance;
+  const shakes = ok ? 3 : Math.min(2, Math.floor(Math.random() * 3 * (chance + 0.3)));
+  const event = { type: 'catch', side: 0, name: target.name, ok, shakes };
+  const beat = { id: state.beatCounter, event, mechanicalText: narrate(event), aiText: null, snapshotAfter: makeSnapshot(teams, state.active) };
+  return {
+    ...state, teams, log: [...state.log, beat], beatCounter: state.beatCounter + 1, pendingAttackMove: null,
+    initiator: ok ? state.initiator : 1, winner: ok ? 0 : state.winner, caught: ok ? state.active[1] : null,
+  };
+}
+const CATCH_TEMPLATES = {
+  ok: ['The Poké Ball wobbles once... twice... three times... CLICK! {name} was caught!', 'One shake, two shakes, three... and the ball goes still. Gotcha! {name} is yours!'],
+  fail: ['The ball shakes {shakes}, then bursts open! {name} breaks free!', 'Argh! {name} pops right back out of the Poké Ball!', 'So close! {name} breaks out after {shakes}!'],
+};
+
+// ---- XP ----
+// Experience from one battle: the foes' levels times a factor for the kind of battle, a catch-up
+// boost for Pokémon behind the chapter's pace, full shares for those who fought and 60% for the bench.
+const STORY_XP_KIND = { wild: 7, trainer: 10, rocket: 11, gym: 15, rival: 14 };
+function storyBattleXp(foes, kind) {
+  return Math.round(foes.reduce((a, f) => a + f.level, 0) * (STORY_XP_KIND[kind] || 8));
+}
+function storyGainXp(m, amount, pace) {
+  // Behind the chapter's pace: up to 2.5x XP. Ahead of it: less, down to a quarter.
+  const gap = pace - m.level;
+  const boost = gap >= 0 ? Math.min(2.5, 1 + 0.18 * gap) : Math.max(0.25, 1 + 0.15 * gap);
+  const xpPct = (storyPerks(m).xp || 0);
+  let xp = m.xp + Math.round(amount * boost * (1 + xpPct / 100));
+  let level = m.level;
+  while (level < STORY_MAX_LEVEL && xp >= xpToNext(level)) { xp -= xpToNext(level); level += 1; }
+  return { ...m, xp, level };
+}
+
+// ===================== STORY MODE: KANTO =====================
+// The story is a list of chapters, each a list of beats read in order: manga panels, choices,
+// wild encounters, trainer and gym battles, gifts, and Pokémon Centers (heal + checkpoint). It
+// follows the route, gym order and recurring characters of the show's first season, told in
+// original words. {name} is the trainer, {partner} their partner's current form.
+const STORY_CAST = {
+  oak: { name: 'Professor Oak', color: '#C9A15E' }, gary: { name: 'Gary', color: '#8E7BE0' },
+  misty: { name: 'Misty', color: '#4C93C7' }, brock: { name: 'Brock', color: '#AE9257' },
+  jessie: { name: 'Jessie', color: '#C2405A' }, james: { name: 'James', color: '#6C7BD6' }, meowth: { name: 'Meowth', color: '#D9B54A' },
+  jenny: { name: 'Officer Jenny', color: '#4F8FC0' }, joy: { name: 'Nurse Joy', color: '#E89CC6' },
+  samurai: { name: 'Samurai', color: '#9CB02A' }, flint: { name: 'Flint', color: '#8B7355' }, seymour: { name: 'Seymour', color: '#9FB2E8' },
+  melanie: { name: 'Melanie', color: '#5FA65A' }, salesman: { name: 'Salesman', color: '#E0A040' },
+  surge: { name: 'Lt. Surge', color: '#E8C93A' }, sabrina: { name: 'Sabrina', color: '#E86B98' }, erika: { name: 'Erika', color: '#5FA65A' },
+  koga: { name: 'Koga', color: '#9857A8' }, blaine: { name: 'Blaine', color: '#E2703E' }, giovanni: { name: 'Giovanni', color: '#C9A15E' },
+  warden: { name: 'Safari Warden', color: '#7FB069' }, jeanette: { name: 'Jeanette', color: '#9CB02A' }, ritchie: { name: 'Ritchie', color: '#E2703E' },
+};
+
+// Beat builders.
+const sP = (text, opts = {}) => ({ t: 'panel', text, ...opts });
+const sS = (who, text, opts = {}) => ({ t: 'panel', who, text, ...opts });
+const sC = (prompt, options, opts = {}) => ({ t: 'choice', prompt, options, ...opts });
+const sW = (form, level, opts = {}) => ({ t: 'wild', form, level, ...opts });
+const sX = (label, opts = {}) => ({ t: 'explore', label, ...opts });
+const sB = (id, opts = {}) => ({ t: 'battle', id, ...opts });
+const sH = (place, opts = {}) => ({ t: 'center', place, ...opts });
+const sGift = (form, level, text, opts = {}) => ({ t: 'gift', form, level, text, ...opts });
+const sItem = (item, n, text, opts = {}) => ({ t: 'item', item, n, text, ...opts });
+const sBond = (n, text, opts = {}) => ({ t: 'bond', n, text, ...opts });
+const notPartner = line => s => s.partnerLine !== line;
+const isPartner = line => s => s.partnerLine === line;
+
+// Gary's partner is always the one that has the edge on yours.
+const RIVAL_COUNTER = {
+  Fire: ['Squirtle', 'Wartortle', 'Blastoise'], Rock: ['Squirtle', 'Wartortle', 'Blastoise'],
+  Water: ['Bulbasaur', 'Ivysaur', 'Venusaur'], Ground: ['Bulbasaur', 'Ivysaur', 'Venusaur'],
+  Grass: ['Growlithe', 'Growlithe', 'Arcanine'], Bug: ['Growlithe', 'Growlithe', 'Arcanine'],
+  Electric: ['Nidoran', 'Nidorino', 'Nidoking'], Normal: ['Machop', 'Machoke', 'Machamp'],
+  Ghost: ['Eevee', 'Eevee', 'Umbreon'], Psychic: ['Eevee', 'Eevee', 'Umbreon'],
+  Dragon: ['Shellder', 'Shellder', 'Cloyster'], Fighting: ['Abra', 'Kadabra', 'Alakazam'],
+};
+function rivalPartnerForms(partnerLine) {
+  return RIVAL_COUNTER[STORY_FORMS[partnerLine].types[0]] || RIVAL_COUNTER.Normal;
+}
+
+// Every trainer, Team Rocket and Gym battle in Kanto. `team` lists [form, level]; the partner
+// (`ace`, an index) is the Pokémon their name is paired with on the versus splash.
+const KANTO_TRAINERS = {
+  gary1: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Pallet Town', skill: 0.2,
+    taunt: "Took you long enough, {name}! Let's see if you even know which end of a Poké Ball to throw.",
+    team: () => [['Pidgey', 4]], lines: { last: 'Huh? Already?', win: "Smell ya later, {name}!", lose: "Beginner's luck. Enjoy it while it lasts!" } },
+  rocket1: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-kanto', place: 'Viridian City', skill: 0.15, bonus: -24,
+    taunt: "This Pokémon Center's Pokémon are coming with us, twerp!", team: () => [['Ekans', 5], ['Koffing', 6]],
+    lines: { last: "Meowth, do something!", win: 'Ha! Team Rocket wins at last!', lose: "We're blasting off agaaain!" } },
+  samurai: { name: 'Samurai', kind: 'trainer', color: STORY_CAST.samurai.color, place: 'Viridian Forest', skill: 0.3, bonus: 21, aceBonus: 21, ace: 1,
+    taunt: 'A trainer from Pallet Town. At last, a worthy opponent. Draw your Poké Ball!', team: () => [['Kakuna', 9], ['Metapod', 10]],
+    lines: { ace: 'Metapod, harden your resolve!', win: 'Your training is not yet complete.', lose: 'I have much to learn. Go, and grow strong.' } },
+  brock: { name: 'Brock', kind: 'gym', base: 'brock', place: 'Pewter Gym', skill: 0.45, bonus: -4, aceBonus: 2, ace: 1,
+    taunt: "I'm Brock, Leader of the Pewter Gym. My rock-hard willpower shows in my Pokémon, and my partner is the toughest of all.",
+    team: () => [['Geodude', 11], ['Onix', 13]], acePerks: { endure: true, dmgTaken: 8 },
+    lines: { ace: 'Onix! Show them a wall they can never climb!', last: 'Onix, stand firm!', win: 'Rock-solid. Train harder and come back.', lose: 'You found the crack in my defense. The Boulder Badge is yours.' } },
+  rocket2: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-kanto', place: 'Mt. Moon', skill: 0.2, bonus: 4,
+    taunt: 'That Moon Stone is going straight to the Boss, and so are those Clefairy!', team: () => [['Ekans', 14], ['Koffing', 14], ['Meowth', 14]],
+    lines: { last: "It's all up to you, Meowth!", win: 'The Moon Stone is ours!', lose: "Team Rocket's blasting off agaaain!" } },
+  misty: { name: 'Misty', kind: 'gym', base: 'misty', place: 'Cerulean Gym', skill: 0.5, bonus: 4, aceBonus: 10,
+    taunt: "My policy is an all-out offensive with Water Pokémon! Today I'm not your travel buddy. I'm the Cerulean Gym Leader.",
+    ace: 3, team: () => [['Staryu', 16], ['Goldeen', 16], ['Horsea', 16], ['Starmie', 19]], acePerks: { dodge: 12, typeDmg: { Water: 10 } },
+    lines: { ace: 'Starmie, it\'s showtime!', last: "Starmie, don't let me down!", win: "Hmph! Come back when you're ready for the deep end.", lose: 'Fine. The Cascade Badge is yours. But you still owe me a bike!' } },
+  surge: { name: 'Lt. Surge', kind: 'gym', base: 'surge', place: 'Vermilion Gym', skill: 0.5, bonus: 27, aceBonus: 35, ace: 3,
+    taunt: "A baby trainer with a baby Pokémon! My Raichu is going to shock you all the way back to Pallet Town!",
+    team: () => [['Voltorb', 20], ['Magnemite', 21], ['Pikachu', 21], ['Raichu', 24]], acePerks: { critChance: 6, typeDmg: { Electric: 12 } },
+    lines: { ace: 'Raichu! Maximum voltage!', last: "Raichu, you're my lightning bolt!", win: 'Ha! Electrifying! Go home, baby.', lose: "Ha! You've got guts, kid. Take the Thunder Badge." } },
+  gary2: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Pokémon Tower', skill: 0.5, bonus: 20, aceBonus: 24, ace: 3,
+    taunt: "Well, well. {name}. I've got six badges' worth of training on my team. How many have you got?",
+    team: s => {
+      const forms = rivalPartnerForms(s.partnerLine);
+      const crew = [['Pidgeotto', 25], ['Krabby', 25], ['Raticate', 25], ['Nidorino', 25]].filter(([f]) => STORY_FORMS[f].line !== STORY_FORMS[forms[1]].line).slice(0, 3);
+      return [...crew, [forms[1], 28]];
+    },
+    lines: { ace: "Time to show you who's boss!", last: "Don't get cocky, {name}!", win: "Smell ya later, loser!", lose: "Tch. Whatever. I'll see you at the League." } },
+  sabrina: { name: 'Sabrina', kind: 'gym', base: 'sabrina', place: 'Saffron Gym', skill: 0.6, bonus: 22, aceBonus: 30, ace: 3,
+    taunt: 'I saw you coming before you ever left Pallet Town. I also saw how this ends.',
+    team: () => [['Abra', 25], ['Jynx', 26], ['Hypno', 27], ['Kadabra', 29]], acePerks: { dodge: 15, seDmg: 15 },
+    lines: { ace: 'Kadabra. Show them the future.', last: 'Kadabra, focus.', win: 'Exactly as I foresaw.', lose: '...The Marsh Badge. Take it. And thank you.' } },
+  rocket3: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-kanto', place: 'Celadon City', skill: 0.25, bonus: 27,
+    taunt: "The secret perfume formula is ours! And you're just in time to watch us leave with it!", team: () => [['Arbok', 30], ['Weezing', 30], ['Meowth', 30]],
+    lines: { last: "Meowth, scratch 'em!", win: 'Victory smells sweet!', lose: 'Looks like Team Rocket\'s blasting off agaaain!' } },
+  erika: { name: 'Erika', kind: 'gym', base: 'erika', place: 'Celadon Gym', skill: 0.55, bonus: 33, aceBonus: 41, ace: 3,
+    taunt: 'You saved my Gloom from the fire. Now let me thank you properly, with a battle.',
+    team: () => [['Weepinbell', 30], ['Exeggcute', 30], ['Parasect', 30], ['Gloom', 33]], acePerks: { drain: 15, secondWind: { below: 40, heal: 25 } },
+    lines: { ace: 'Gloom, dear, it\'s your turn.', last: 'Gloom, bloom for me.', win: 'Such a lovely battle. Do come again.', lose: 'The Rainbow Badge is yours. Please, take this tea as well.' } },
+  koga: { name: 'Koga', kind: 'gym', base: 'koga', place: 'Fuchsia Gym', skill: 0.6, bonus: 23, aceBonus: 31, ace: 3,
+    taunt: "Ha! A child wanders into the ninja's house. My poison will teach you patience.",
+    team: () => [['Golbat', 31], ['Weezing', 31], ['Muk', 31], ['Venomoth', 34]], acePerks: { thorns: 12, ramp: { pct: 6, max: 24 } },
+    lines: { ace: 'Venomoth! Strike from the shadows!', last: 'Venomoth, end this.', win: 'Patience, child. Return when you have it.', lose: 'Hmph. Your instincts are sharp. The Soul Badge is yours.' } },
+  blaine: { name: 'Blaine', kind: 'gym', base: 'blaine', place: 'Cinnabar Gym', skill: 0.65, bonus: 27, aceBonus: 35, ace: 3,
+    taunt: 'Fire burns away everything weak! Show me your answer, not in words, but in battle!',
+    team: () => [['Ninetales', 36], ['Rapidash', 36], ['Arcanine', 36], ['Magmar', 39]], acePerks: { typeDmg: { Fire: 15 }, lowHp: [{ below: 34, pct: 30 }] },
+    lines: { ace: 'Magmar! Turn up the heat!', last: 'Magmar, erupt!', win: 'Wrong answer! Cool off and try again.', lose: 'Your fire burns hot, kid! The Volcano Badge is yours.' } },
+  rocket4: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-kanto', place: 'Viridian Gym', skill: 0.3, bonus: 39,
+    taunt: "The Boss is busy, twerp. You'll have to get through us first!", team: () => [['Arbok', 39], ['Weezing', 39], ['Victreebel', 39], ['Meowth', 39]],
+    lines: { last: 'Meowth! Fury Swipes, now!', win: 'The Boss will promote us for this!', lose: "We're blasting off agaaain!" } },
+  giovanni: { name: 'Giovanni', kind: 'gym', base: 'giovanni', place: 'Viridian Gym', skill: 0.7, bonus: 15, aceBonus: 23, ace: 4,
+    taunt: "So you're the child who keeps embarrassing my agents. Let me show you real power.",
+    team: () => [['Rhyhorn', 39], ['Dugtrio', 39], ['Nidoking', 39], ['Kangaskhan', 39], ['Persian', 42]], acePerks: { critChance: 8, firstHit: 25, dodge: 10 },
+    lines: { ace: 'Persian. Finish this.', last: 'Persian, do not fail me.', win: 'As expected. Go home, child.', lose: '...Take the Earth Badge. We will meet again.' } },
+  jeanette: { name: 'Jeanette', kind: 'trainer', color: STORY_CAST.jeanette.color, place: 'Indigo Plateau', skill: 0.6, bonus: 63, aceBonus: 71, ace: 3,
+    taunt: 'My Bellsprout beat every trainer at my school. Yours will be no different.',
+    team: () => [['Beedrill', 42], ['Scyther', 42], ['Weepinbell', 42], ['Bellsprout', 45]], acePerks: { dodge: 15, counterDmg: 20 },
+    lines: { ace: 'Bellsprout, wrap them up!', last: 'Bellsprout, you can do it!', win: 'Just like at school.', lose: 'You and your Pokémon really trust each other.' } },
+  ritchie: { name: 'Ritchie', kind: 'trainer', color: STORY_CAST.ritchie.color, place: 'Indigo Plateau', skill: 0.65, bonus: 47, aceBonus: 55, ace: 4,
+    taunt: "I'm Ritchie, and this is Sparky! Let's make it a battle we'll both remember!",
+    team: () => [['Butterfree', 43], ['Charmeleon', 43], ['Pidgeotto', 43], ['Rhyhorn', 43], ['Pikachu', 46]], acePerks: { stat: { spd: 10 }, typeDmg: { Electric: 12 } },
+    lines: { ace: 'Sparky, I choose you!', last: 'Come on, Sparky!', win: 'Great battle! See you in the next round... oh, wait.', lose: "That was amazing! Go win the whole thing, okay?" } },
+  gary3: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Indigo League Final', skill: 0.75, bonus: 13, aceBonus: 19, ace: 4,
+    taunt: "The final, {name}. Just like I always said. You versus me, and I'm going to win.",
+    team: s => {
+      const forms = rivalPartnerForms(s.partnerLine);
+      const crew = [['Pidgeot', 43], ['Nidoking', 43], ['Arcanine', 43], ['Kingler', 43], ['Golem', 43]].filter(([f]) => STORY_FORMS[f].line !== STORY_FORMS[forms[2]].line).slice(0, 4);
+      return [...crew, [forms[2], 46]];
+    }, acePerks: { critChance: 8, lowHp: [{ below: 50, pct: 20 }], dmgTaken: 8 },
+    lines: { ace: 'This is it. Everything I have!', last: "No way. Not to you. Not today!", win: "Told you, {name}. I'm the best there is.", lose: '...Okay. You win, {name}. Smell ya later. Champ.' } },
+};
+
+const KANTO_CHAPTERS = [
+  { id: 'pallet', title: 'Pallet Town', place: 'Route 1', pace: 6, color: '#5FA65A',
+    wild: [['Pidgey', 2, 4, 3], ['Rattata', 2, 4, 3], ['Spearow', 3, 5, 2]],
+    beats: [
+      sP('Pallet Town. The morning you have waited ten years for.'),
+      sP('You were supposed to be at Professor Oak\'s lab at eight. The clock says nine-fifteen.'),
+      sS('oak', "Ah, {name}! The other new trainers left an hour ago. But one Poké Ball is still on the table, and I have a feeling it was waiting for you."),
+      sP('The ball clicks open. {partner} blinks up at you... and decides you will do.'),
+      sP('It takes one look at the Poké Ball and turns its back on it. Fine. It can walk beside you.', { cond: isPartner('Pikachu') }),
+      sS('gary', "Hey, {name}! Overslept, huh? I've already caught two Pokémon while you were snoring."),
+      sC('Gary wants a battle, right here outside the lab.', [
+        { label: 'Bring it on!', reply: 'You square up. {partner} squares up too.' },
+        { label: 'Not today', reply: 'Gary shrugs. "Scared? Figures. Smell ya later!"', skip: 1 },
+      ]),
+      sB('gary1'),
+      sS('oak', 'Take these five Poké Balls. Remember: weaken a wild Pokémon first. A healthy one will break right out.'),
+      sItem('ball', 5, 'You got 5 Poké Balls!'),
+      sH('Pallet Town', { label: "Professor Oak's lab" }),
+      sP('Route 1. The tall grass sways. Something in it is very interested in {partner}.'),
+      sW('Rattata', 3, { text: 'A wild Rattata leaps out, teeth first!' }),
+      sX('Explore Route 1'),
+      sP('A pebble you kicked bounces off the wrong bird. A Spearow shrieks, and the sky fills with wings.'),
+      sW('Spearow', 4, { text: 'The Spearow flock dives!', team: [['Spearow', 4], ['Spearow', 5]] }),
+      sP('Rain hammers the road. {partner} stands between you and the flock, soaked, shaking, and refusing to move.'),
+      sP('You stand beside it. Together you face the storm, and the flock breaks and scatters into the clouds.'),
+      sBond(1, '{partner} trusts you a little more.'),
+      sP('Through a gap in the clouds, a rainbow-winged bird sails over the mountains. You will never forget it.'),
+      sP('You also borrowed a bike from a girl fishing by the river. Borrowed. It is... a little scorched now.'),
+    ] },
+  { id: 'viridian', title: 'Viridian City', place: 'Viridian Forest', pace: 9, color: '#7FB069',
+    wild: [['Caterpie', 3, 6, 3], ['Weedle', 3, 6, 3], ['Metapod', 6, 8, 1], ['Kakuna', 6, 8, 1], ['Pidgey', 4, 6, 2], ['Pikachu', 5, 7, 1]],
+    beats: [
+      sS('jenny', "Hold it! You can't ride into Viridian City with a hurt Pokémon on... is that bike on fire?"),
+      sP('The Pokémon Center. Nurse Joy whisks {partner} away while you drip on the carpet.'),
+      sH('Viridian City'),
+      sS('misty', "THERE you are! That was MY bike! I'm following you until you pay me back. Every. Last. Cent."),
+      sP('The skylight shatters. Two figures in white drop in on ropes, and a talking Meowth lands on its feet.'),
+      sS('jessie', 'Team Rocket is here to collect every Pokémon in this Center, twerps!'),
+      sS('meowth', "Dat's right! Hand 'em over!"),
+      sB('rocket1'),
+      sP('Team Rocket goes flying through the roof. A tiny twinkle in the sky, and they are gone.'),
+      sP('Viridian Forest. The trees close in, and every branch seems to wriggle.'),
+      sS('misty', 'Bugs. Why did it have to be BUGS?'),
+      sW('Caterpie', 4, { text: 'A Caterpie peeks out of a leaf. Misty screams. It looks very hurt by that.' }),
+      sX('Explore Viridian Forest'),
+      sP('A boy in samurai armor steps out from behind a tree, back straight as a sword.'),
+      sB('samurai'),
+      sP('A low buzzing. Then a louder one. Then a whole swarm of Beedrill pours out of the trees!'),
+      sW('Beedrill', 8, { text: 'The swarm leader blocks the path!', noCatch: false }),
+      sP('Past the edge of the forest, Pewter City rises out of the rocks.'),
+    ] },
+  { id: 'pewter', title: 'Pewter City', place: 'Route 3', pace: 12, color: '#AE9257',
+    wild: [['Geodude', 7, 10, 3], ['Sandshrew', 7, 10, 2], ['Spearow', 7, 9, 2], ['Jigglypuff', 8, 10, 1], ['Mankey', 8, 10, 1]],
+    beats: [
+      sP('Pewter City: gray as stone, and proud of it.'),
+      sH('Pewter City'),
+      sP('A man in a floppy hat sells "rare stones" outside the gym. He seems to know a lot about its Leader.'),
+      sS('flint', "Brock's strong. But a trainer with heart can always find a way around a wall of rock."),
+      sC('Flint offers to help you train.', [
+        { label: 'Charge up at the old hydro plant', reply: "Sparks fly, and {partner} comes out buzzing with energy.", bond: 1 },
+        { label: 'Run drills on the rocky trail', reply: 'Your whole team scrambles over the boulders until sunset.', xp: 60 },
+      ]),
+      sX('Train on Route 3'),
+      sP('The Pewter Gym. Dark inside, until the floodlights slam on over a field of boulders.'),
+      sB('brock'),
+      sS('brock', "Truth is, I've always wanted to be a Pokémon Breeder. Mind if I travel with you?"),
+      sP('Brock joins your journey. Dinner just got a lot better.'),
+    ] },
+  { id: 'mtmoon', title: 'Mt. Moon', place: 'Mt. Moon', pace: 15, color: '#9FB2E8',
+    wild: [['Zubat', 10, 13, 4], ['Geodude', 10, 13, 2], ['Paras', 10, 13, 2], ['Clefairy', 11, 13, 1], ['Sandshrew', 10, 12, 1]],
+    beats: [
+      sP("Mt. Moon. Somebody has been smashing the cave's lights, and the Zubat are furious about it."),
+      sS('seymour', 'Please, help me! Thieves are after the Moon Stone. Without it, the Clefairy will have nowhere to dance!'),
+      sX('Explore Mt. Moon'),
+      sP('Deep inside, a giant stone glows pale and silver. A ring of Clefairy circles it, hand in hand.'),
+      sS('jessie', 'That Moon Stone belongs to the Boss now. And so do those pink puffballs!'),
+      sB('rocket2'),
+      sC('The Clefairy offer you a chip of their Moon Stone.', [
+        { label: 'Leave it with them', reply: '{partner} watches the Clefairy dance under the moon until it falls asleep on your lap.', bond: 1 },
+        { label: 'Thank them and take it', reply: 'As you leave, one Clefairy hops after you, clutching the chip. It wants to come along!', gift: ['Clefairy', 13] },
+      ]),
+      sP('You come out the far side of the mountain under a sky full of stars.'),
+    ] },
+  { id: 'cerulean', title: 'Cerulean City', place: 'Cerulean Cape', pace: 18, color: '#4C93C7',
+    wild: [['Oddish', 13, 16, 2], ['Bellsprout', 13, 16, 2], ['Goldeen', 13, 16, 2], ['Psyduck', 14, 16, 2], ['Krabby', 13, 16, 2], ['Horsea', 13, 16, 1]],
+    beats: [
+      sP('Cerulean City. Misty goes very quiet as the gym\'s blue dome comes into view.'),
+      sH('Cerulean City'),
+      sP('Inside, three sisters in sparkling costumes rehearse a water ballet. They wave at Misty like she is still twelve.'),
+      sS('misty', "...This is my home. My sisters run the gym now. But today, the battle is mine."),
+      sX('Explore Cerulean Cape'),
+      sP('Misty walks to the far end of the pool. She is not your travel buddy now. She is a Gym Leader.'),
+      sB('misty'),
+    ] },
+  { id: 'runaways', title: 'The Road South', place: 'Route 5', pace: 20, color: '#5FA65A',
+    wild: [['Oddish', 15, 18, 2], ['Bellsprout', 15, 18, 2], ['Meowth', 15, 18, 2], ['Mankey', 15, 18, 2], ['Ekans', 15, 18, 2], ['Drowzee', 16, 18, 1]],
+    beats: [
+      sP('South of Cerulean, the road splits into three quiet trails. Each one has a story waiting at the end.'),
+      sP('In a hidden village, hurt Pokémon are cared for by a girl and one very stubborn Bulbasaur.', { cond: notPartner('Bulbasaur') }),
+      sS('melanie', "Bulbasaur protects this village. If you want it to come with you, it'll want to test you first.", { cond: notPartner('Bulbasaur') }),
+      sC('Bulbasaur plants itself in the path, vines ready.', [
+        { label: 'Accept its challenge', reply: 'Bulbasaur nods once. It respects that.' },
+        { label: 'Leave the village in peace', reply: 'Bulbasaur watches you go. {partner} bows to it on the way out.', bond: 1, skip: 1 },
+      ], { cond: notPartner('Bulbasaur') }),
+      sW('Bulbasaur', 15, { text: 'Bulbasaur wants to see what you are made of!', join: true, cond: notPartner('Bulbasaur') }),
+      sP('Under a rock in the pouring rain, a Charmander waits for a trainer who is never coming back.', { cond: notPartner('Charmander') }),
+      sC("Its tail flame is getting smaller. Rain hisses on it.", [
+        { label: 'Carry it to the Pokémon Center', reply: 'You run all the way. By morning its flame is roaring, and it will not leave your side.', gift: ['Charmander', 15] },
+        { label: 'Leave it for its trainer', reply: 'Misty glares at you the whole way down the road.' },
+      ], { cond: notPartner('Charmander') }),
+      sP('Water guns from every bush! A gang of Squirtle in sunglasses has you surrounded. The Squirtle Squad!', { cond: notPartner('Squirtle') }),
+      sW('Squirtle', 16, { text: 'The Squirtle Squad attacks!', team: [['Squirtle', 15], ['Squirtle', 16]], noCatch: true, cond: notPartner('Squirtle') }),
+      sC("Smoke! The squad's leader is trapped by a fire, and its friends are panicking.", [
+        { label: 'Help put out the fire', reply: 'The leader puts its sunglasses on you. It is coming with you now.', gift: ['Squirtle', 15] },
+        { label: 'Let the squad handle it', reply: 'The squad puts out the fire together, then sprays you for good measure.', xp: 120 },
+      ], { cond: notPartner('Squirtle') }),
+      sX('Explore Route 5'),
+      sP('The sea breeze smells like salt and adventure. Vermilion City is just ahead.'),
+    ] },
+  { id: 'vermilion', title: 'Vermilion City', place: "Diglett's Cave", pace: 22, color: '#E8C93A',
+    wild: [['Diglett', 17, 20, 3], ['Voltorb', 17, 20, 2], ['Magnemite', 17, 20, 2], ['Krabby', 17, 20, 1], ['Tentacool', 17, 20, 2], ['Pikachu', 18, 20, 1]],
+    beats: [
+      sP('Vermilion City. Every Pokémon resting at the Pokémon Center was hurt by the same gym.'),
+      sH('Vermilion City'),
+      sS('joy', "Lt. Surge's Raichu is ruthless. People say evolving is what makes a Pokémon that strong."),
+      sS('joy', 'Have you thought about using a Thunder Stone on your Pikachu?', { cond: isPartner('Pikachu') }),
+      sC('The Thunder Stone crackles in your open hand.', [
+        { label: 'Let Pikachu decide', reply: 'Pikachu pushes the stone away. It wants to win as itself. You have never been prouder.', stay: true, bond: 1 },
+        { label: 'Keep the stone for later', reply: 'You tuck the stone away. Pikachu can evolve whenever it is ready.' },
+      ], { cond: isPartner('Pikachu') }),
+      sP('Down at the docks, a man in a very loud suit sells "golden" Magikarp out of a bucket.'),
+      sC('"Only two Poké Balls! It lays golden eggs! Trust me!"', [
+        { label: 'Buy the Magikarp', reply: 'Magikarp flops into your arms. It is not golden. It does not care.', cost: ['ball', 2], gift: ['Magikarp', 15], cond: notPartner('Magikarp') },
+        { label: 'Buy the Magikarp', reply: 'The salesman sees your Magikarp and quietly walks away.', cond: isPartner('Magikarp'), bond: 1 },
+        { label: 'No thanks', reply: 'Somewhere behind you, a man with lavender hair buys it instead.' },
+      ]),
+      sX("Explore Diglett's Cave"),
+      sB('surge'),
+    ] },
+  { id: 'saffron', title: 'Lavender & Saffron', place: 'Pokémon Tower', pace: 26, color: '#6F5C96',
+    wild: [['Gastly', 20, 24, 4], ['Cubone', 20, 24, 2], ['Drowzee', 20, 24, 2], ['Abra', 20, 23, 1], ['Haunter', 23, 25, 1]],
+    beats: [
+      sP('Saffron City\'s gym belongs to Sabrina, a psychic who turns challengers into dolls. Literally.'),
+      sS('brock', 'They say you need a Ghost-type to stand a chance against her. And the ghosts are in Lavender Town.'),
+      sP('Lavender Town. The old Pokémon Tower creaks in the wind. Something giggles on the top floor.'),
+      sH('Lavender Town'),
+      sX('Explore Pokémon Tower'),
+      sS('gary', "Well, well. {name}. Still lagging behind? Come on, let's see what you've got."),
+      sB('gary2'),
+      sP('On the top floor, a Haunter tells you a joke. A bad one. It laughs at its own punchline, then decides to follow you.', { cond: notPartner('Gastly') }),
+      sGift('Haunter', 25, 'Haunter joined your team!', { cond: notPartner('Gastly') }),
+      sP('On the top floor, {partner} meets an old Haunter. They play tricks on each other until dawn.', { cond: isPartner('Gastly') }),
+      sBond(2, '{partner} learned a few new tricks.', { cond: isPartner('Gastly') }),
+      sH('Saffron City'),
+      sS('sabrina', 'I saw you coming before you ever left Pallet Town.'),
+      sB('sabrina'),
+      sP('Then Haunter starts its routine. Sabrina tries to keep a straight face. She fails. She laughs for the first time in years.', { cond: notPartner('Gastly') }),
+    ] },
+  { id: 'celadon', title: 'Celadon City', place: 'Route 7', pace: 29, color: '#5FA65A',
+    wild: [['Oddish', 24, 27, 2], ['Gloom', 26, 28, 1], ['Bellsprout', 24, 27, 2], ['Weepinbell', 26, 28, 1], ['Meowth', 24, 27, 2], ['Grimer', 24, 27, 2]],
+    beats: [
+      sP('Celadon City smells like perfume. Celadon City smells like a LOT of perfume.'),
+      sS('misty', "Ooh, a perfume shop! ...What do you mean it smells terrible? Your loss."),
+      sP('A sign on the gym door: NO ONE WHO HATES PERFUME. You may have said that a little too loudly.'),
+      sC('How do you get in?', [
+        { label: 'Sneak in disguised', reply: 'Misty lends you a wig and a ribbon. It is a very convincing disguise. Nobody asks questions.' },
+        { label: 'Knock politely and apologize', reply: 'Erika herself opens the door. "Manners! How refreshing. Do come in."', bond: 1 },
+      ]),
+      sH('Celadon City'),
+      sX('Explore Route 7'),
+      sP('Smoke! Team Rocket has set the perfume factory on fire to steal the secret formula!'),
+      sB('rocket3'),
+      sP("You carry Erika's Gloom out of the smoke. Its stinky perfume wakes everyone up. Literally saved by the smell."),
+      sH('Celadon City'),
+      sS('erika', 'You saved my Gloom from the fire. Rest up. Then, a proper thank-you: a Gym battle.'),
+      sB('erika'),
+      sItem('tea', 1, 'Erika gave you a Reset Tea! A Pokémon that drinks it can forget everything it learned and start its training over.'),
+    ] },
+  { id: 'fuchsia', title: 'Fuchsia City', place: 'Safari Zone', pace: 32, color: '#9857A8',
+    wild: [['Tauros', 27, 30, 2], ['Rhyhorn', 27, 30, 2], ['Exeggcute', 27, 30, 2], ['Kangaskhan', 28, 30, 1], ['Nidoran', 27, 30, 2], ['Doduo', 27, 30, 2], ['Venonat', 27, 30, 2], ['Scyther', 28, 30, 1], ['Paras', 27, 30, 1]],
+    beats: [
+      sP('Fuchsia City. The Safari Zone is right outside town, and it is packed with Pokémon you have never seen.'),
+      sS('warden', 'Pokémon in the Safari Zone are a little easier to catch. Just a little. Good luck!'),
+      sX('Explore the Safari Zone', { catchBonus: 25 }),
+      sS('warden', 'They say a Dratini lives in the dragon pond. Nobody has seen it in years.', { cond: notPartner('Dratini') }),
+      sC('Wait by the dragon pond until dusk?', [
+        { label: 'Wait', reply: 'The water ripples. Something long and blue rises into the last light.' },
+        { label: 'Move on', reply: 'You leave the legend in peace. {partner} looks back once.', bond: 1, skip: 1 },
+      ], { cond: notPartner('Dratini') }),
+      sW('Dratini', 29, { text: 'The legendary Dratini of the Safari Zone!', cond: notPartner('Dratini') }),
+      sP('Your {partner} stares into the dragon pond. Something deep in the water calls back to it.', { cond: isPartner('Dratini') }),
+      sBond(2, '{partner} feels the call of its kin.', { cond: isPartner('Dratini') }),
+      sH('Fuchsia City'),
+      sP('The Fuchsia Gym looks empty. Then the walls start to move. Ninja!'),
+      sB('koga'),
+    ] },
+  { id: 'cinnabar', title: 'Cinnabar Island', place: 'Cinnabar Volcano', pace: 35, color: '#E2703E',
+    wild: [['Growlithe', 30, 33, 2], ['Ponyta', 30, 33, 2], ['Vulpix', 30, 33, 2], ['Magmar', 32, 34, 1], ['Koffing', 30, 33, 2], ['Tentacool', 30, 33, 1], ['Grimer', 30, 33, 1]],
+    beats: [
+      sP('Cinnabar Island. The gym is locked tight, and a strange old man at the Pokémon Center keeps asking riddles.'),
+      sH('Cinnabar Island'),
+      sC('"Riddle me this! I burn on the tip of a tail, and if I ever go out, so does my owner. What Pokémon am I?"', [
+        { label: 'Charmander', reply: '"Correct!" The old man cackles.', bond: 1 },
+        { label: 'Ponyta', reply: '"Wrong! Its whole mane is fire, not just a tail!"' },
+        { label: 'Vulpix', reply: '"Wrong! Lovely tails, but none of them is lit!"' },
+      ]),
+      sC('"Riddle two! What gets wetter and wetter the more it dries?"', [
+        { label: 'A Water Gun', reply: '"Wrong! Think smaller. Fluffier."' },
+        { label: 'A towel', reply: '"Correct! Hah! You might just be worthy!"', bond: 1 },
+        { label: 'A Squirtle', reply: '"A Squirtle?! No!"' },
+      ]),
+      sP('The old man rips off his disguise. It is Blaine, the Gym Leader, and his gym is inside the volcano!'),
+      sX('Explore Cinnabar Volcano'),
+      sB('blaine'),
+    ] },
+  { id: 'earth', title: 'Viridian Gym', place: 'Route 22', pace: 38, color: '#C9A15E',
+    wild: [['Nidorino', 33, 36, 2], ['Rhyhorn', 33, 36, 2], ['Machoke', 34, 36, 1], ['Graveler', 34, 36, 1], ['Sandslash', 33, 36, 2], ['Fearow', 33, 36, 2]],
+    beats: [
+      sP('One badge left. The Viridian Gym, the one that was locked on the very first day of your journey.'),
+      sP('Its doors are open now. Painted on the floor inside is a giant red R.'),
+      sS('misty', 'Wait. The Leader of the Viridian Gym is the BOSS of Team Rocket?!'),
+      sH('Viridian City'),
+      sX('Explore Route 22'),
+      sS('jessie', 'Not so fast, twerp! The Boss is busy, and you are not getting past us!'),
+      sB('rocket4'),
+      sP('Team Rocket goes sailing over Viridian Forest. The gym goes quiet. Somewhere inside, a cat purrs.'),
+      sH('Viridian City'),
+      sS('giovanni', 'Welcome to the Viridian Gym. I have been expecting you for some time.'),
+      sB('giovanni'),
+    ] },
+  { id: 'indigo', title: 'Indigo League', place: 'Victory Road', pace: 42, color: '#D9B54A',
+    wild: [['Machoke', 36, 40, 2], ['Graveler', 36, 40, 2], ['Golbat', 36, 40, 2], ['Onix', 36, 40, 1], ['Marowak', 36, 40, 1], ['Primeape', 36, 40, 1]],
+    beats: [
+      sP('Eight badges. The Indigo Plateau. A runner carries the League flame into the stadium, and the crowd roars.'),
+      sH('Indigo Plateau'),
+      sX('Train on Victory Road'),
+      sP('Round one. Your opponent walks out with a smile and a Bellsprout.'),
+      sB('jeanette'),
+      sH('Indigo Plateau'),
+      sP('The next round. A boy with a cap a lot like yours waves from across the field.'),
+      sB('ritchie'),
+      sH('Indigo Plateau'),
+      sS('gary', "Of course it's you. The final. Me versus you, {name}. Just like I always said."),
+      sB('gary3'),
+      sP('The crowd is on its feet. Gary stares at his last empty Poké Ball for a long time. Then he smiles.'),
+      sP('You stand in the middle of the stadium with {partner} beside you. Kanto is behind you now.'),
+      sP('Somewhere over the mountains, a rainbow-winged bird circles once, then flies west, toward Johto.'),
+    ] },
+];
+const STORY_REGIONS = { kanto: { id: 'kanto', name: 'Kanto', chapters: KANTO_CHAPTERS, trainers: KANTO_TRAINERS, start: 5 } };
+
+// ===================== STORY MODE: RUNNING A STORY =====================
+// Saves live under "story:<name>", one per trainer name, so any number of stories can run side by
+// side. Everything here is plain data in, plain data out; the story screens and the balance
+// simulations share it.
+function storyCleanName(name) { return (name || '').trim().replace(/\s+/g, ' ').slice(0, 16); }
+function storyKey(name) { return `story:${storyCleanName(name).toLowerCase().replace(/[\s/\\'"]+/g, '-')}`; }
+let sessionStories = {};
+async function listStorySaves() {
+  const out = {};
+  try {
+    const res = await window.storage.list('story:');
+    const keys = ((res && res.keys) || []).map(k => (typeof k === 'string' ? k : k && k.key)).filter(Boolean);
+    const got = await Promise.all(keys.map(k => window.storage.get(k).catch(() => null)));
+    got.forEach(r => { if (r && r.value) { try { const s = JSON.parse(r.value); if (s && s.name) out[storyKey(s.name)] = s; } catch (e) { /* skip a broken save */ } } });
+  } catch (e) { /* storage unavailable: session saves only */ }
+  for (const [k, s] of Object.entries(sessionStories)) if (!out[k] || (out[k].updated || 0) < (s.updated || 0)) out[k] = s;
+  return Object.values(out).filter(s => !s.deleted).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+}
+async function loadStory(name) {
+  const key = storyKey(name);
+  try {
+    const r = await window.storage.get(key);
+    if (r && r.value) { const s = JSON.parse(r.value); if (s && !s.deleted) return s; }
+  } catch (e) { /* fall through */ }
+  return sessionStories[key] && !sessionStories[key].deleted ? sessionStories[key] : null;
+}
+async function saveStory(save) {
+  const s = { ...save, updated: Date.now() };
+  sessionStories[storyKey(s.name)] = s;
+  try { await window.storage.set(storyKey(s.name), JSON.stringify(s)); return true; } catch (e) { return false; }
+}
+async function deleteStory(name) {
+  const key = storyKey(name);
+  sessionStories[key] = { name, deleted: true, updated: Date.now() };
+  try {
+    if (window.storage.delete) await window.storage.delete(key);
+    else await window.storage.set(key, JSON.stringify({ name, deleted: true }));
+  } catch (e) { /* the session marker still hides it */ }
+}
+
+function newStorySave(name, partnerForm) {
+  const p = newStoryMon(partnerForm, STORY_REGIONS.kanto.start, { partner: true });
+  return {
+    v: 1, name: storyCleanName(name), region: 'kanto', chapter: 0, beat: 0,
+    checkpoint: { chapter: 0, beat: 0, place: 'Pallet Town' },
+    partnerUid: p.uid, partnerLine: p.line, party: [p.uid], box: [], mons: { [p.uid]: p },
+    items: { ball: 0, potion: 2, tea: 0 }, badges: [], flags: {}, done: {},
+    stats: { battles: 0, wins: 0, caught: 0, blackouts: 0 }, created: Date.now(), updated: Date.now(),
+  };
+}
+const storyRegionOf = save => STORY_REGIONS[save.region];
+const storyChapter = save => storyRegionOf(save).chapters[save.chapter] || null;
+function storyPartner(save) { return save.mons[save.partnerUid]; }
+function storyFill(save, text) {
+  const p = storyPartner(save);
+  return (text || '').replace(/\{name\}/g, save.name).replace(/\{partner\}/g, p ? p.form : 'your partner');
+}
+// The beat the story is on, skipping any whose condition doesn't hold for this trainer.
+function storyCurrentBeat(save) {
+  let s = save;
+  for (let guard = 0; guard < 400; guard++) {
+    const ch = storyChapter(s);
+    if (!ch) return { save: s, beat: null, chapter: null };
+    const beat = ch.beats[s.beat];
+    if (!beat) { s = { ...s, chapter: s.chapter + 1, beat: 0 }; continue; }
+    if (beat.cond && !beat.cond(s)) { s = { ...s, beat: s.beat + 1 }; continue; }
+    // After a blackout the story replays from the last Pokémon Center, but choices, gifts, items and
+    // battles already won stay done (a choice keeps the path it took).
+    const done = (s.once || {})[`${s.chapter}:${s.beat}`];
+    if (done) { s = { ...s, beat: s.beat + 1 + (done.skip || 0) }; continue; }
+    return { save: s, beat, chapter: ch };
+  }
+  return { save: s, beat: null, chapter: null };
+}
+function storyAdvance(save, skip = 0, once = false) {
+  const marked = once ? { ...save, once: { ...(save.once || {}), [`${save.chapter}:${save.beat}`]: { skip } } } : save;
+  const s = { ...marked, beat: save.beat + 1 + skip };
+  const ch = storyChapter(s);
+  if (ch && s.beat >= ch.beats.length) {
+    const next = { ...s, chapter: s.chapter + 1, beat: 0 };
+    if (!storyChapter(next)) return { ...next, done: { ...(s.done || {}), [s.region]: true } };
+    return next;
+  }
+  return s;
+}
+function storyMonsIn(save, list) { return list.map(uid => save.mons[uid]).filter(Boolean); }
+function storyUpdateMon(save, uid, fn) { return { ...save, mons: { ...save.mons, [uid]: fn(save.mons[uid]) } }; }
+function storyMaxHp(m) { return storyStats(m).hp; }
+function storyHp(m) { const max = storyMaxHp(m); return m.hp === null || m.hp === undefined ? max : Math.min(max, m.hp); }
+function storyHealAll(save) {
+  const mons = {};
+  for (const [uid, m] of Object.entries(save.mons)) mons[uid] = { ...m, hp: null };
+  return { ...save, mons };
+}
+function storyAlive(save) { return storyMonsIn(save, save.party).filter(m => storyHp(m) > 0); }
+function storyAddMon(save, m) {
+  const toParty = save.party.length < 6;
+  return { ...save, mons: { ...save.mons, [m.uid]: m }, party: toParty ? [...save.party, m.uid] : save.party, box: toParty ? save.box : [...save.box, m.uid] };
+}
+function storyGift(save, form, level) {
+  const lv = Math.max(level, 1);
+  return storyAddMon(save, newStoryMon(form, lv));
+}
+
+// Who you're up against at a battle beat (or a random wild Pokémon when exploring).
+function storyPickWild(table) {
+  const total = table.reduce((a, w) => a + w[3], 0);
+  let r = Math.random() * total;
+  for (const w of table) { r -= w[3]; if (r <= 0) return [w[0], w[1] + Math.floor(Math.random() * (w[2] - w[1] + 1))]; }
+  const w = table[0];
+  return [w[0], w[1]];
+}
+function storyEncounter(save, beat, chapter) {
+  const region = storyRegionOf(save);
+  if (beat.t === 'battle') {
+    const T = region.trainers[beat.id];
+    const team = T.team(save);
+    const aceIdx = T.ace === undefined ? team.length - 1 : T.ace;
+    const roster = team.map(([f, l], i) => storyFoeEntry(f, l, i === aceIdx && T.ace !== undefined
+      ? { bonus: T.aceBonus || 0, perks: T.acePerks || {}, ace: T.base || `story-${beat.id}` }
+      : { bonus: T.bonus || 0 }));
+    return { kind: T.kind, trainerId: beat.id, trainer: T, roster, catchable: false, canRun: false };
+  }
+  const team = beat.t === 'explore' || !beat.form ? [storyPickWild(beat.wild || chapter.wild)] : (beat.team || [[beat.form, beat.level]]);
+  const roster = team.map(([f, l]) => storyFoeEntry(f, l, { share: 0.4 }));
+  return { kind: 'wild', roster, catchable: !beat.noCatch && !beat.join, canRun: beat.t === 'explore', join: !!beat.join, catchBonus: beat.catchBonus || 0 };
+}
+// The opponent as the battle screen sees it: an original-style card for a trainer, a Gym Leader's own
+// colors, badge and arena for a gym, Team Rocket's for Team Rocket.
+function storyLeader(save, enc, chapter) {
+  const songs = { rival: 'rival', trainer: 'league', wild: 'gym' };
+  if (enc.kind === 'wild') {
+    const f = enc.roster[0];
+    const flock = enc.roster.length > 1;
+    return {
+      id: 'story-wild', story: true, kind: 'story', name: flock ? `Wild ${f.name} flock` : `Wild ${f.name}`, color: TYPE_COLORS[f.types[0]],
+      skill: 0, region: 'kanto', song: songs.wild, taunt: flock ? `A whole flock of ${f.name} closes in!` : `A wild ${f.name} blocks the way!`,
+      startLine: `A wild ${f.name} appears! {name} gets ready to battle.`,
+      splash: { title: flock ? 'WILD POKÉMON' : 'WILD POKÉMON', venue: chapter ? chapter.place : '', duo: null, stake: `Lv ${f.level}` }, lines: {},
+    };
+  }
+  const T = enc.trainer;
+  const base = T.base ? getLeader(T.base) : null;
+  const team = T.team(save);
+  const ace = team[T.ace === undefined ? team.length - 1 : T.ace];
+  const lines = {};
+  for (const [k, v] of Object.entries(T.lines || {})) lines[k] = storyFill(save, v);
+  return {
+    ...(base || {}), id: T.base || T.arena || `story-${enc.trainerId}`, story: true, kind: base ? opponentKind(base) : 'story',
+    name: T.name, color: T.color || (base && opponentColor(base)) || COLORS.jade, skill: T.skill, region: 'kanto',
+    song: base ? undefined : songs[T.kind], taunt: storyFill(save, T.taunt), lines,
+    startLine: `${T.name} ${T.kind === 'rocket' ? 'strikes' : 'challenges {name}'} at ${T.place}!`,
+    splash: {
+      title: { gym: 'GYM LEADER', rival: 'YOUR RIVAL', rocket: 'TEAM ROCKET', trainer: 'TRAINER' }[T.kind], venue: T.place,
+      stake: T.kind === 'gym' ? `the ${base.badge}` : T.kind === 'rocket' ? 'your Pokémon' : 'bragging rights',
+      duo: T.kind === 'rocket' ? null : ace[0],
+    },
+  };
+}
+// Your side of a battle: the party in order, anyone fainted at the back.
+function storyRoster(save) {
+  const mons = storyMonsIn(save, save.party);
+  const alive = mons.filter(m => storyHp(m) > 0), down = mons.filter(m => storyHp(m) <= 0);
+  return [...alive, ...down].map(m => ({ ...storyBattlerEntry(m), startHp: storyHp(m) }));
+}
+
+// After a battle: HP and mid-battle evolutions carry over, a catch joins the team, and everyone
+// earns XP (the ones who fought in full, the bench 60%). A Gym win adds the badge and a bond AP.
+function storyApplyBattle(save, battle, enc, pace) {
+  let s = { ...save, stats: { ...save.stats, battles: save.stats.battles + 1 } };
+  const report = { won: battle.winner === 0, caught: null, levels: [], evolved: [], bond: 0, badge: null };
+  for (const b of battle.teams[0]) {
+    if (!b.storyUid || !s.mons[b.storyUid]) continue;
+    s = storyUpdateMon(s, b.storyUid, m => {
+      const next = { ...m, hp: b.fainted ? 0 : b.currentHp };
+      if (b.hasEvolved && b.name !== m.form && STORY_FORMS[b.name]) { report.evolved.push({ uid: m.uid, from: m.form, to: b.name }); next.form = b.name; }
+      return next;
+    });
+  }
+  if (battle.caught !== null && battle.caught !== undefined) {
+    const foe = battle.teams[1][battle.caught];
+    const m = { ...newStoryMon(foe.name, foe.level), hp: foe.currentHp };
+    s = storyAddMon(s, m);
+    s = { ...s, stats: { ...s.stats, caught: s.stats.caught + 1 } };
+    report.caught = { uid: m.uid, form: m.form, level: m.level, boxed: !s.party.includes(m.uid) };
+  }
+  if (battle.winner === 0 || report.caught) {
+    s = { ...s, stats: { ...s.stats, wins: s.stats.wins + (battle.winner === 0 ? 1 : 0) } };
+    const xpKind = enc.kind === 'gym' ? 'gym' : enc.kind;
+    const total = storyBattleXp(enc.roster, xpKind) * (report.caught ? 0.7 : 1);
+    for (const uid of s.party) {
+      if (report.caught && uid === report.caught.uid) continue;
+      const fought = battle.teams[0].find(b => b.storyUid === uid);
+      const share = fought && fought.everActive ? (fought.fainted ? 0.6 : 1) : 0.6;
+      const before = s.mons[uid];
+      let after = storyGainXp(before, total * share, pace);
+      if (after.level > before.level && after.hp !== null && after.hp !== undefined && after.hp > 0) after = { ...after, hp: after.hp + storyMaxHp(after) - storyMaxHp(before) };
+      s = storyUpdateMon(s, uid, () => after);
+      report.levels.push({ uid, form: after.form, from: before.level, to: after.level, xp: Math.round(total * share) });
+    }
+    if (enc.kind === 'gym' && enc.trainer && enc.trainer.base && !s.badges.includes(enc.trainer.base)) {
+      s = { ...s, badges: [...s.badges, enc.trainer.base] };
+      s = storyUpdateMon(s, s.partnerUid, m => ({ ...m, bond: (m.bond || 0) + 1 }));
+      report.badge = enc.trainer.base; report.bond = 1;
+    }
+  }
+  return { save: s, report };
+}
+function storyBlackout(save) {
+  const cp = save.checkpoint;
+  return { ...storyHealAll(save), chapter: cp.chapter, beat: cp.beat, stats: { ...save.stats, blackouts: save.stats.blackouts + 1 } };
+}
+function storyPendingEvolutions(save) {
+  return save.party.map(uid => save.mons[uid]).filter(m => m && storyCanEvolve(m) && !m.hold);
+}
+function storyEvolve(save, uid, toForm) {
+  return storyUpdateMon(save, uid, m => ({ ...m, form: toForm, hp: null, hold: false }));
+}
+// A choice's effects: items, bond AP, XP for the whole party, gifts and the Pikachu "stay as you are".
+function storyApplyChoice(save, opt, pace) {
+  let s = save;
+  if (opt.cost) s = { ...s, items: { ...s.items, [opt.cost[0]]: Math.max(0, (s.items[opt.cost[0]] || 0) - opt.cost[1]) } };
+  if (opt.bond) s = storyUpdateMon(s, s.partnerUid, m => ({ ...m, bond: (m.bond || 0) + opt.bond }));
+  if (opt.stay) s = storyUpdateMon(s, s.partnerUid, m => ({ ...m, stay: true }));
+  if (opt.xp) for (const uid of s.party) s = storyUpdateMon(s, uid, m => storyGainXp(m, opt.xp, pace));
+  if (opt.gift) s = storyGift(s, opt.gift[0], opt.gift[1]);
+  if (opt.flag) s = { ...s, flags: { ...s.flags, [opt.flag]: true } };
+  return s;
+}
+// A story partner in a VS Computer or two-player draft: when a trainer's name matches a story,
+// there's a chance their partner shows up in the pool. Only that trainer can draft it. It uses its
+// form's normal draft stats, plus its story perks and moves, and a small, capped bonus from the
+// stat points it was trained with.
+const STORY_PARTNER_DRAFT_CHANCE = 0.2;
+function storyDraftPartner(save, ownerIdx) {
+  const m = save.mons[save.partnerUid];
+  const f = STORY_FORMS[m.form];
+  const perks = storyPerks(m);
+  const { moves } = storyMovesAndBonus(m);
+  const stats = {};
+  for (const k of ['hp', 'atk', 'def', 'spd']) {
+    const units = (m.alloc || {})[k] || 0;
+    stats[k] = Math.round(f.stats[k] * (1 + Math.min(0.15, units / 100)) * (1 + ((perks.stat && perks.stat[k]) || 0) / 100) * (m.stay ? 1.1 : 1));
+  }
+  return {
+    name: m.form, types: [...f.types], stats, moves, finishing: [...f.base.finishing],
+    evolvesTo: !m.stay && f.next.length === 1 ? f.next[0] : null, perks,
+    partnerOf: ownerIdx, partnerOwner: save.name, partnerLevel: m.level, partnerSkills: storyNodes(m).map(n => n.name),
+  };
+}
+function withStoryPartner(pool, entry) {
+  if (pool.some(p => p.partnerOf !== undefined)) return pool;
+  const same = pool.findIndex(p => p.name === entry.name);
+  const open = pool.map((p, i) => i).filter(i => !pool[i].aceOf && !pool[i].signatureOf);
+  const at = same >= 0 ? same : open[Math.floor(Math.random() * open.length)];
+  return pool.map((p, i) => (i === at ? entry : p));
+}
+function storyResetTraining(save, uid) {
+  return storyUpdateMon({ ...save, items: { ...save.items, tea: save.items.tea - 1 } }, uid, m => ({ ...m, nodes: [], styles: [], alloc: { hp: 0, atk: 0, def: 0, spd: 0 } }));
 }
 
 function trainerKey(name) {
@@ -2916,6 +4370,7 @@ function PoolCard({ pokemon, selected, dimmed, accent, onClick }) {
   const [c1, c2] = typeColorPair(pokemon);
   const twice = evolutionCount(pokemon) >= 2;
   const bloomer = lateBloom(pokemon) !== null;
+  const partner = pokemon.partnerOf !== undefined;
   return (
     <div
       onClick={onClick}
@@ -2930,12 +4385,13 @@ function PoolCard({ pokemon, selected, dimmed, accent, onClick }) {
         display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 3,
         backgroundColor: COLORS.panel,
         backgroundImage: `linear-gradient(155deg, ${hexA(c1, 0.3)}, ${hexA(c2, 0.1)} 55%, transparent 92%)`,
-        border: `1px solid ${selected ? accent : COLORS.hairline}`,
-        boxShadow: selected ? `inset 0 0 0 1px ${accent}` : 'none',
+        border: `1px solid ${selected ? accent : partner ? BLOOM_COLOR : COLORS.hairline}`,
+        boxShadow: selected ? `inset 0 0 0 1px ${accent}` : partner ? `inset 0 0 0 1px ${hexA(BLOOM_COLOR, 0.6)}` : 'none',
         opacity: dimmed ? 0.5 : 1, transition: 'opacity 0.15s ease, border-color 0.15s ease',
       }}
     >
       <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: `linear-gradient(${c1} 50%, ${c2} 50%)` }} />
+      {partner && <div style={{ fontFamily: FONT_MONO, fontSize: 7.5, fontWeight: 700, letterSpacing: '0.04em', color: BLOOM_COLOR, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1 }}>★ {pokemon.partnerOwner.toUpperCase()} · LV {pokemon.partnerLevel}</div>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
         <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, color: COLORS.paper, lineHeight: 1 }}>
           {pokemon.name}
@@ -3087,6 +4543,11 @@ function ScoutingSheet({ pokemon, accent, pickerName, opponentName, opponentRost
       {pokemon.evolvedFrom && (
         <div style={{ marginTop: 6, fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright }}>&#10022; FULLY EVOLVED FROM {pokemon.evolvedFrom.toUpperCase()}</div>
       )}
+      {pokemon.partnerOf !== undefined && (
+        <div style={{ marginTop: 6, fontFamily: FONT_MONO, fontSize: 10, color: BLOOM_COLOR, lineHeight: 1.5 }}>
+          ★ {pokemon.partnerOwner.toUpperCase()}'S STORY PARTNER · LV {pokemon.partnerLevel}{pokemon.partnerSkills.length ? ` · ${pokemon.partnerSkills.join(', ').toUpperCase()}` : ' · NO SKILLS YET'}
+        </div>
+      )}
       {stages.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 6px', marginTop: 6, fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright }}>
           <span>&#10022; EVOLVES MID-BATTLE</span>
@@ -3176,7 +4637,7 @@ function BattlerPanel({ battler, align, aceIndices = [], fx = null }) {
         {isAce && <span title="Ace" style={{ color: '#D9B54A' }}>★ </span>}{battler.name}{battler.hasEvolved && <span style={{ color: COLORS.jadeBright }}> &#10022;</span>}
       </div>
       <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, margin: '2px 0 4px', textAlign: align }}>
-        {battler.currentHp}/{battler.maxHp} HP
+        {battler.level ? `LV ${battler.level} · ` : ''}{battler.currentHp}/{battler.maxHp} HP
       </div>
       <HPBar current={battler.currentHp} max={battler.maxHp} />
       <TeamPips snapshot={battler} align={align} aceIndices={aceIndices} />
@@ -3198,7 +4659,7 @@ function SwitchPicker({ trainer, roster, onPick, title = null, only = null }) {
             color: COLORS.paper, fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 15, cursor: 'pointer', textAlign: 'left',
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           }}>
-            <span>{m.name}</span>
+            <span>{m.name}{m.level ? <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}> LV {m.level}</span> : null}</span>
             <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}>{m.currentHp}/{m.maxHp} HP</span>
           </button>
         ))}
@@ -4040,6 +5501,30 @@ function ArenaBackdrop({ leader, intense = false }) {
   );
 }
 
+// A plain ink ball glyph for the THROW BALL button and the bag.
+function PokeBallIcon({ size = 18, dim = false }) {
+  const c = dim ? COLORS.ash : FX_INK;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <circle cx="12" cy="12" r="10" fill="none" stroke={c} strokeWidth="2.4" />
+      <path d="M2.5 12 H8.6 M15.4 12 H21.5" stroke={c} strokeWidth="2.4" />
+      <circle cx="12" cy="12" r="3.2" fill="none" stroke={c} strokeWidth="2.4" />
+    </svg>
+  );
+}
+
+// "& ONIX": the trainer's partner, stamped under their name on a story battle's versus splash.
+function DuoPartner({ name, fg }) {
+  const f = STORY_FORMS[name];
+  const c = f ? TYPE_COLORS[f.types[0]] : COLORS.paper;
+  return (
+    <div className="vs-pop" style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
+      <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 30, lineHeight: 1, color: fg }}>&amp;</span>
+      <span style={{ display: 'inline-block', transform: 'skewX(-8deg)', fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 38, lineHeight: 1, color: COLORS.paper, background: FX_INK, padding: '2px 10px 4px', boxShadow: `4px 4px 0 ${c}`, letterSpacing: '0.01em' }}>{name.toUpperCase()}</span>
+    </div>
+  );
+}
+
 // A manga-style split panel before a gym or League battle: the opponent above in their color with
 // their badge and taunt, the challenger below, and a big VS between them.
 function VersusSplash({ leader, trainers, rosters, onBegin }) {
@@ -4049,13 +5534,15 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
   const kind = opponentKind(leader);
   const johto = regionOf(leader).id === 'johto';
   const doubles = isDoublesOpponent(leader);
-  const title = { gym: leader.id === 'tate-liza' ? 'GYM LEADERS' : 'GYM LEADER', elite: 'ELITE FOUR', champion: 'CHAMPION', professor: 'POKÉMON PROFESSOR', rocket: 'AMBUSH!',
+  // Story battles bring their own splash text, and pair the trainer with their partner ("BROCK & ONIX").
+  const sp = leader.splash || null;
+  const title = sp ? sp.title : { gym: leader.id === 'tate-liza' ? 'GYM LEADERS' : 'GYM LEADER', elite: 'ELITE FOUR', champion: 'CHAMPION', professor: 'POKÉMON PROFESSOR', rocket: 'AMBUSH!',
     admin: leader.title && leader.title.toUpperCase(), boss: leader.title && leader.title.toUpperCase(), legend: 'LEGENDARY' }[kind]
     || (kind === 'conference' ? leader.round.toUpperCase() : '');
-  const venue = kind === 'gym' ? `${leader.city} Gym` : kind === 'professor' ? (johto ? 'Bell Tower' : 'Pallet Town')
+  const venue = sp ? sp.venue : kind === 'gym' ? `${leader.city} Gym` : kind === 'professor' ? (johto ? 'Bell Tower' : 'Pallet Town')
     : kind === 'conference' ? 'Silver Conference' : kind === 'rocket' ? (leader.ambushAt ? `Road to ${leader.ambushAt.city}` : 'Out of nowhere')
     : leader.place || 'Indigo Plateau';
-  const stake = kind === 'gym' ? `the ${leader.badge}` : kind === 'elite' ? 'the road to the Champion' : kind === 'champion' ? 'the Championship'
+  const stake = sp ? sp.stake : kind === 'gym' ? `the ${leader.badge}` : kind === 'elite' ? 'the road to the Champion' : kind === 'champion' ? 'the Championship'
     : kind === 'conference' ? (leader.round === 'Final' ? 'the Silver Conference title' : `the ${leader.round.toLowerCase()}`)
     : kind === 'rocket' ? 'your Pokémon' : kind === 'admin' ? `the trail to ${leader.team === 'magma' ? 'Maxie' : 'Archie'}`
     : kind === 'boss' ? GYM_ACES[leader.id].name : kind === 'legend' ? 'the sky' : 'the final battle';
@@ -4071,7 +5558,8 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
             <BadgeIcon id={leader.id} size={68} label={leader.badge || leader.name} />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600, letterSpacing: '0.14em', color: fg, opacity: 0.85 }}>{title} · {venue.toUpperCase()}</div>
-              <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 44, lineHeight: 0.95, color: fg }}>{leader.name.toUpperCase()}</div>
+              <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 44, lineHeight: 0.95, color: fg, overflowWrap: 'anywhere' }}>{leader.name.toUpperCase()}</div>
+              {sp && sp.duo && <DuoPartner name={sp.duo} fg={fg} />}
               <BrushUnderline width={180} opacity={fg === COLORS.ink ? 0.5 : 0.85} />
             </div>
           </div>
@@ -4080,7 +5568,7 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
             “{leader.taunt}”
           </div>
           <div style={{ position: 'relative', marginTop: 12, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', color: fg, opacity: 0.85 }}>
-            {leader.solo ? `ALONE · TWO ATTACKS A TURN` : `LEADS WITH ${leads}`}{doubles ? ' · DOUBLE BATTLE' : ''}
+            {leader.solo ? `ALONE · TWO ATTACKS A TURN` : sp && !sp.duo && rosters[1].length === 1 ? `${leads} · LV ${rosters[1][0].level}` : `LEADS WITH ${leads}`}{doubles ? ' · DOUBLE BATTLE' : ''}
           </div>
         </div>
 
@@ -4096,12 +5584,12 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
           <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', color: COLORS.ash, marginTop: 10 }}>YOUR TEAM</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {rosters[0].map((p, i) => (
-              <span key={p.name} style={{
+              <span key={`${p.name}${i}`} style={{
                 fontFamily: FONT_MONO, fontSize: 11, padding: '4px 10px', borderRadius: 20,
                 color: COLORS.paper, background: i < myLeads ? hexA(COLORS.jade, 0.55) : 'rgba(255,255,255,0.04)',
                 border: `1px solid ${p.earnedAce ? '#D9B54A' : i < myLeads ? COLORS.jadeBright : COLORS.hairline}`,
               }}>
-                {p.earnedAce ? '★ ' : ''}{p.name}{i < myLeads ? ' · LEAD' : ''}
+                {p.earnedAce ? '★ ' : ''}{p.name}{p.level ? ` ${p.level}` : ''}{i < myLeads ? ' · LEAD' : ''}
               </span>
             ))}
           </div>
@@ -4135,7 +5623,7 @@ function AceBanner({ leader, aceName, onDone }) {
         <div style={{ position: 'relative', transform: 'skewY(7deg)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
           <BadgeIcon id={leader.id} size={58} label={leader.badge || leader.name} />
           <div>
-            <div style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 600, letterSpacing: '0.2em', color: fg }}>{leader.solo ? 'THE LEGENDARY POKÉMON' : `${leader.name.toUpperCase()}'S ACE`}</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 600, letterSpacing: '0.2em', color: fg }}>{leader.solo ? 'THE LEGENDARY POKÉMON' : `${leader.name.toUpperCase()}'S ${leader.story ? 'PARTNER' : 'ACE'}`}</div>
             <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 46, lineHeight: 1, color: fg }}>{aceName.toUpperCase()}</div>
           </div>
         </div>
@@ -4194,9 +5682,10 @@ function EvolutionOverlay({ evo, onDone }) {
   }, []);
   const c1 = glowColor(TYPE_COLORS[(evo.fromTypes || [])[0]] || COLORS.jadeBright);
   const c2 = glowColor(TYPE_COLORS[(evo.toTypes || [])[0]] || COLORS.jadeBright);
+  const longest = Math.max(evo.from.length, evo.to.length);
   const nameStyle = {
     position: 'absolute', left: 0, right: 0, top: 0, fontFamily: FONT_DISPLAY, fontWeight: 900,
-    fontSize: 50, lineHeight: 1.05, letterSpacing: '0.02em', overflowWrap: 'anywhere',
+    fontSize: longest > 9 ? 40 : 50, lineHeight: 1.05, letterSpacing: '0.02em', overflowWrap: 'anywhere',
   };
   const sparks = [[-120, -70, 0], [118, -86, 0.08], [-96, 64, 0.16], [104, 58, 0.04], [0, -118, 0.12], [-150, 6, 0.2], [150, -6, 0.1]];
   return (
@@ -4345,7 +5834,7 @@ function Leaderboard({ data, onRefresh }) {
 }
 
 // ===================== SCREENS =====================
-function TitleScreen({ onStart, onStartCpu }) {
+function TitleScreen({ onStart, onStartCpu, onStartStory }) {
   const [leaderboard, setLeaderboard] = useState(null);
 
   const loadLeaderboard = () => {
@@ -4393,6 +5882,16 @@ function TitleScreen({ onStart, onStartCpu }) {
         >
           <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>VS COMPUTER</span>
           <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.jadeBright, letterSpacing: '0.12em' }}>GYM CHALLENGE · KANTO, JOHTO &amp; HOENN</span>
+        </button>
+        <button
+          onClick={onStartStory}
+          style={{
+            background: COLORS.panel, color: COLORS.paper, border: `1px solid ${BLOOM_COLOR}`, borderRadius: 4,
+            padding: '12px 24px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
+          }}
+        >
+          <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>STORY MODE</span>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: BLOOM_COLOR, letterSpacing: '0.12em' }}>YOUR PARTNER · YOUR JOURNEY · KANTO</span>
         </button>
       </div>
 
@@ -4907,8 +6406,8 @@ function DraftScreen({ trainers, pool, rosters, pickOrder, pickIndex, onPick, on
               pokemon={p}
               accent={accent}
               selected={selected?.name === p.name}
-              dimmed={showSheet && selected.name !== p.name}
-              onClick={() => { if (!cpuTurn) setSelected(prev => (prev?.name === p.name ? null : p)); }}
+              dimmed={(showSheet && selected.name !== p.name) || (p.partnerOf !== undefined && p.partnerOf !== currentIdx)}
+              onClick={() => { if (!cpuTurn && (p.partnerOf === undefined || p.partnerOf === currentIdx)) setSelected(prev => (prev?.name === p.name ? null : p)); }}
             />
           ))}
         </div>
@@ -5888,6 +7387,7 @@ const BattleMusic = (() => {
 // finale; Hoenn's villain teams share one theme and Rayquaza has its own.
 function songForBattle(gym) {
   if (!gym) return 'rival';
+  if (gym.leader.song) return gym.leader.song;
   const kind = opponentKind(gym.leader);
   if (kind === 'rocket') return 'rocket';
   if (kind === 'admin' || kind === 'boss') return 'teams';
@@ -6511,6 +8011,9 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const isDoubles = gym ? isDoublesOpponent(gym.leader) : doubles;
   const isLegend = !!gym && opponentKind(gym.leader) === 'legend';
   const cpuSkill = gym ? gym.leader.skill : 0;
+  // Story mode: no AI calls or scoreboard, a Poké Ball and RUN for wild battles, CONTINUE at the end.
+  const story = (gym && gym.story) || null;
+  const [ballsLeft, setBallsLeft] = useState(story ? story.balls : 0);
   // Gym/League presentation: the versus splash before the first move, the ace's entrance banner,
   // and which in-battle lines the opponent has already said.
   const [splashOpen, setSplashOpen] = useState(!!gym);
@@ -6522,7 +8025,10 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const aceIndices = [rosters[0].map((p, i) => (p.earnedAce ? i : -1)).filter(i => i >= 0), aceIndex1 >= 0 ? [aceIndex1] : []];
   const [battle, setBattle] = useState(() => (isDoubles
     ? initDoubles(rosters[0], rosters[1], [trainers[0].name, trainers[1].name], gym ? gym.leader : null, { solo: [false, !!(gym && gym.leader.solo)] })
-    : initBattle(rosters[0], rosters[1], [trainers[0].name, trainers[1].name], gym ? gym.leader : null)));
+    : (() => {
+      const b = initBattle(rosters[0], rosters[1], [trainers[0].name, trainers[1].name], gym ? gym.leader : null);
+      return story ? { ...b, log: b.log.map((x, i) => (i === 0 ? { ...x, aiText: '' } : x)) } : b;
+    })()));
   // Doubles: the choices made so far this turn (moves and targets, or responses), tied to the turn
   // they were made in so they clear themselves when the turn moves on.
   const turnKey = `${battle.beatCounter}:${battle.plan ? 'def' : 'atk'}`;
@@ -6653,6 +8159,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const [epilogueText, setEpilogueText] = useState(null);
   useEffect(() => {
     if (battle.winner === null) return;
+    if (story) { setEpilogueText(''); return; }
     const mvpForPrompt = computeMVP(battle.teams, trainers);
     fetchEpilogue(trainers, battle.winner, mvpForPrompt, battle.teams, undefined, undefined, gym).then(text => {
       if (!mountedRef.current) return;
@@ -6674,6 +8181,11 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const [gymResult, setGymResult] = useState(null);
   useEffect(() => {
     if (battle.winner === null) return;
+    if (story) {
+      setRecordingStatus({ ok: true, skipped: true });
+      if (battle.winner === 0 && story.newBadge) setGymResult({ won: true, newBadge: true, badges: story.badgesAfter });
+      return;
+    }
     if (gym) {
       // VS Computer never touches W-L-D or the ELO grade. A named challenger's win earns the badge;
       // the app is told right away so the gym menu shows it even before the save finishes.
@@ -6740,6 +8252,22 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   }, [showWinner]);
 
   const handleAttack = (moveName) => setBattle(prev => chooseAttack(prev, moveName));
+  // Story wild battles: throwing a Poké Ball takes your attack turn. A catch ends the battle.
+  const throwStoryBall = () => {
+    if (!story || ballsLeft <= 0) return;
+    setBallsLeft(n => n - 1);
+    if (story.onBall) story.onBall();
+    BattleMusic.sfx('dodge');
+    setBattle(prev => {
+      const foe = prev.teams[1][prev.active[1]];
+      const next = throwBall(prev, storyCatchChance(foe.name, foe.currentHp / foe.maxHp, story.catchBonus || 0));
+      if (next.caught !== null && next.caught !== undefined) {
+        setCallout({ key: 'catch', text: 'GOTCHA!', sub: `${foe.name.toUpperCase()} WAS CAUGHT`, color: '#F5C542' });
+        BattleMusic.sfx('stamp');
+      }
+      return next;
+    });
+  };
   const handleDefense = (moveName) => setBattle(prev => chooseDefense(prev, moveName));
   const handleSwitch = (idx) => setBattle(prev => (prev.format === 'doubles'
     ? applyDoublesSwitch(prev, prev.needsSwitch[0].side, prev.needsSwitch[0].slot, idx)
@@ -6819,7 +8347,8 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     if (!said.last && lastStand) {
       said.last = true;
       const onlyAceLeftUnseen = aceIndex1 >= 0 && alive[0] === team[aceIndex1] && !said.ace;
-      if (!onlyAceLeftUnseen) lines.push(['last', leaderLine(gym.leader, 'last')]);
+      const lastText = onlyAceLeftUnseen ? '' : leaderLine(gym.leader, 'last');
+      if (lastText) lines.push(['last', lastText]);
     }
     if (lines.length > 0) setBattle(prev => lines.reduce((s, [moment, text]) => appendLeaderBeat(s, gym.leader.name, moment, text), prev));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -6896,6 +8425,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
         if (isLegend && h && e.side === 0) setBossJolt(n => n + 1);
       } else if (e.type === 'faint') BattleMusic.sfx('ko');
       else if (e.type === 'evolve') BattleMusic.sfx('evolve');
+      else if (e.type === 'perk') BattleMusic.sfx('synergy');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battle.log.length, splashOpen]);
@@ -6954,7 +8484,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const floodOn = !!gym && !showWinner && heldOnField('Kyogre');
   const newBadge = !!gym && opponentKind(gym.leader) === 'gym' && showWinner && !!gymResult && gymResult.won && gymResult.newBadge === true && Array.isArray(gymResult.badges);
 
-  const closingLine = gym && battle.winner !== null
+  const closingLine = gym && battle.winner !== null && gym.leader.id !== 'story-wild'
     ? leaderLine(gym.leader, battle.winner === 1 ? 'win' : battle.winner === 0 ? (gym.challengerIsGuest && opponentKind(gym.leader) === 'gym' ? 'loseGuest' : 'lose') : 'draw')
     : null;
 
@@ -6992,9 +8522,13 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
       maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1,
     }}>
       <div style={{ position: 'relative', flexShrink: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+        {story ? (
+          <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', color: COLORS.ash, padding: '4px 0' }}>{story.place ? story.place.toUpperCase() : ''}</div>
+        ) : (
         <button onClick={onBack} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: '4px 0' }}>
           &larr; TEAMS
         </button>
+        )}
         <button
           onClick={() => BattleMusic.setEnabled(!musicOn, showWinner ? null : songId)}
           aria-pressed={musicOn}
@@ -7048,6 +8582,23 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               <div key={entry.id} className={isLatest ? 'finish-pop' : undefined} style={{ opacity: isLatest ? 1 : 0.5, paddingLeft: 2 }}>
                 <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: glowColor(lc) }}>{entry.event.speaker.toUpperCase()}</div>
                 <SpeechBubble narration={isLegend} size={isLatest ? 15 : 13}>{entry.mechanicalText}</SpeechBubble>
+              </div>
+            );
+          }
+          if (entry.event.type === 'perk' || entry.event.type === 'catch') {
+            const ok = entry.event.type === 'perk' || entry.event.ok;
+            const pc = entry.event.type === 'perk' ? BLOOM_COLOR : ok ? '#F5C542' : COLORS.ash;
+            const tag = entry.event.type === 'perk' ? `✦ ${{ endure: 'ENDURE', secondWind: 'SECOND WIND', vengeance: 'VENGEANCE' }[entry.event.perk] || 'TRAINING'}`
+              : ok ? '◓ CAUGHT!' : '◓ BROKE FREE';
+            const body = (
+              <>
+                <div style={{ display: 'inline-block', background: pc, color: COLORS.ink, fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', padding: '3px 10px', borderRadius: 20, marginBottom: 6 }}>{tag}</div>
+                <div style={{ fontFamily: FONT_BODY, fontSize: isLatest ? 15 : 13, lineHeight: 1.55, color: COLORS.paper, fontWeight: isLatest ? 600 : 400 }}>{renderStoryText(entry.mechanicalText)}</div>
+              </>
+            );
+            return (
+              <div key={entry.id} className={isLatest ? 'finish-pop' : undefined} style={{ opacity: isLatest ? 1 : 0.55 }}>
+                {isLatest ? <MangaPanel>{body}</MangaPanel> : body}
               </div>
             );
           }
@@ -7138,8 +8689,14 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
             }}>
               <Screentone fade="to top" reach={80} alpha={0.16} />
               <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 34, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}`, overflowWrap: 'anywhere' }}>
-                {battle.winner === 'draw' ? "IT'S A DRAW!" : `${trainers[battle.winner].name.toUpperCase()} WINS!`}
+                {battle.caught !== null && battle.caught !== undefined ? 'GOTCHA!' : battle.winner === 'draw' ? "IT'S A DRAW!"
+                  : story && story.kind === 'wild' && battle.winner === 1 ? 'YOUR TEAM IS DOWN!' : `${trainers[battle.winner].name.toUpperCase()} WINS!`}
               </div>
+              {battle.caught !== null && battle.caught !== undefined && (
+                <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 11, letterSpacing: '0.12em', color: COLORS.paper, marginTop: 8 }}>
+                  {battle.teams[1][battle.caught].name.toUpperCase()} WAS CAUGHT!
+                </div>
+              )}
             </div>
 
             {closingLine && (
@@ -7149,9 +8706,9 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               </div>
             )}
 
-            {gym && <GymResultPanel gym={gym} result={gymResult} />}
+            {gym && !story && <GymResultPanel gym={gym} result={gymResult} />}
 
-            {epilogueText === null ? (
+            {story ? null : epilogueText === null ? (
               <div className="loading-pulse" style={{ fontFamily: FONT_MONO, fontSize: 12, color: COLORS.ash, letterSpacing: '0.12em', marginBottom: 24 }}>
                 EPILOGUE LOADING
               </div>
@@ -7177,11 +8734,17 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
             <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: COLORS.jadeBright, letterSpacing: '0.12em', marginBottom: 14, textAlign: 'left' }}>
               ★ MVP — {mvp.name} ({mvp.trainerName}'s team)
             </div>
+            {!story && (
             <div style={{ textAlign: 'left', marginBottom: 24 }}>
               <BattleStatsTable statsByTeam={statsByTeam} />
             </div>
+            )}
 
-            {gym ? (
+            {story ? (
+              <button onClick={() => story.onDone(battle)} style={{ width: '100%', background: COLORS.jade, color: COLORS.paper, border: 'none', borderRadius: 4, padding: '14px 28px', fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 20, letterSpacing: '0.05em', cursor: 'pointer' }}>
+                CONTINUE &rarr;
+              </button>
+            ) : gym ? (
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
                 <button onClick={onHome} style={{ background: 'none', color: COLORS.ash, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '12px 20px', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
                   HOME
@@ -7243,6 +8806,30 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               <MoveButton key={m} move={m} finishing onClick={() => handleAttack(m)} />
             ))}
           </div>
+          {story && (story.catchable || story.canRun) && (() => {
+            const foe = battle.teams[1][battle.active[1]];
+            const chance = storyCatchChance(foe.name, foe.currentHp / foe.maxHp, story.catchBonus || 0);
+            const canThrow = story.catchable && ballsLeft > 0;
+            return (
+              <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                {story.catchable && (
+                  <button onClick={canThrow ? throwStoryBall : undefined} disabled={!canThrow} style={{
+                    flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '9px 8px', borderRadius: 4, cursor: canThrow ? 'pointer' : 'default',
+                    background: canThrow ? '#E8E0D0' : 'transparent', color: canThrow ? FX_INK : COLORS.ash, border: `2px solid ${canThrow ? FX_INK : COLORS.hairline}`,
+                    fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, letterSpacing: '0.04em',
+                  }}>
+                    <PokeBallIcon size={18} dim={!canThrow} />
+                    {ballsLeft > 0 ? <>THROW BALL <span style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600 }}>×{ballsLeft} · {Math.round(chance * 100)}%</span></> : 'NO POKÉ BALLS'}
+                  </button>
+                )}
+                {story.canRun && (
+                  <button onClick={() => story.onDone({ ...battle, fled: true })} style={{ padding: '9px 16px', borderRadius: 4, cursor: 'pointer', background: 'none', color: COLORS.paper, border: `1px solid ${COLORS.hairline}`, fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, letterSpacing: '0.04em' }}>
+                    RUN
+                  </button>
+                )}
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -7275,6 +8862,799 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
 }
 
 // ===================== APP =====================
+// ===================== STORY MODE: SCREENS =====================
+const STORY_ITEM_NAMES = { ball: 'Poké Ball', potion: 'Potion', tea: 'Reset Tea' };
+function StoryButton({ children, onClick, kind = 'primary', disabled = false, style = {} }) {
+  const look = {
+    primary: { background: COLORS.jade, color: COLORS.paper, border: 'none' },
+    ghost: { background: 'none', color: COLORS.paper, border: `1px solid ${COLORS.hairline}` },
+    gold: { background: BLOOM_COLOR, color: COLORS.ink, border: 'none' },
+    danger: { background: 'none', color: COLORS.hpLow, border: `1px solid ${COLORS.hpLow}` },
+  }[kind];
+  return (
+    <button onClick={disabled ? undefined : onClick} disabled={disabled} style={{
+      ...look, borderRadius: 4, padding: '12px 16px', fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 17, letterSpacing: '0.04em',
+      cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.45 : 1, ...style,
+    }}>{children}</button>
+  );
+}
+function TypeStamps({ types, size = 18 }) {
+  return <div style={{ display: 'flex', gap: 4 }}>{types.map(t => <StampBadge key={t} type={t} size={size} />)}</div>;
+}
+function StoryXpBar({ m }) {
+  const need = xpToNext(m.level);
+  return (
+    <div style={{ height: 3, background: 'rgba(255,255,255,0.08)', borderRadius: 2, overflow: 'hidden' }}>
+      <div style={{ width: `${Math.min(100, (100 * m.xp) / need)}%`, height: '100%', background: '#6FA8DC' }} />
+    </div>
+  );
+}
+function StoryLabel({ children, color = COLORS.ash, style = {} }) {
+  return <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.14em', color, ...style }}>{children}</div>;
+}
+// A dot that says this Pokémon has points or AP waiting.
+function TrainDot({ m }) {
+  const pts = storyPointsLeft(m), ap = storyApLeft(m);
+  if (pts <= 0 && ap <= 0) return null;
+  return <span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, color: COLORS.ink, background: BLOOM_COLOR, borderRadius: 10, padding: '1px 6px', whiteSpace: 'nowrap' }}>{pts > 0 ? `${pts} PT${pts === 1 ? '' : 'S'}` : ''}{pts > 0 && ap > 0 ? ' · ' : ''}{ap > 0 ? `${ap} AP` : ''}</span>;
+}
+
+// ---- Lobby: every story on this device, one per trainer name ----
+function StoryLobby({ onOpen, onNew, onHome }) {
+  const [saves, setSaves] = useState(null);
+  const [name, setName] = useState('');
+  const [clash, setClash] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const refresh = () => { listStorySaves().then(setSaves).catch(() => setSaves([])); };
+  useEffect(refresh, []);
+  const start = () => {
+    const clean = storyCleanName(name);
+    if (!clean) return;
+    const existing = (saves || []).find(s => storyKey(s.name) === storyKey(clean));
+    if (existing) { setClash(existing); return; }
+    onNew(clean);
+  };
+  return (
+    <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '18px 16px 28px', boxSizing: 'border-box' }}>
+      <button onClick={onHome} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: '4px 0' }}>&larr; HOME</button>
+      <div data-texture="result" style={{ position: 'relative', overflow: 'hidden', margin: '10px 0 18px', padding: '18px 14px', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA('#B8304A', 0.25)}`, backgroundClip: 'padding-box' }}>
+        <Screentone fade="to top" reach={80} alpha={0.16} />
+        <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 40, lineHeight: 0.95, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}` }}>STORY MODE</div>
+        <div style={{ position: 'relative', fontFamily: FONT_BODY, fontSize: 14, color: COLORS.paper, marginTop: 8, lineHeight: 1.45 }}>Pick a partner, catch a team, and follow the road from Pallet Town to the Indigo League. Every trainer name keeps its own story.</div>
+      </div>
+
+      <StoryLabel color={COLORS.jadeBright}>NEW STORY</StoryLabel>
+      <div style={{ display: 'flex', gap: 8, margin: '8px 0 6px' }}>
+        <input value={name} onChange={e => { setName(e.target.value); setClash(null); }} onKeyDown={e => { if (e.key === 'Enter') start(); }} maxLength={16} placeholder="Your trainer name"
+          aria-label="Trainer name" style={{ flex: 1, minWidth: 0, background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '12px', color: COLORS.paper, fontFamily: FONT_BODY, fontSize: 16 }} />
+        <StoryButton onClick={start} disabled={!storyCleanName(name)}>START</StoryButton>
+      </div>
+      {clash && (
+        <div style={{ background: COLORS.panel, border: `1px solid ${BLOOM_COLOR}`, borderRadius: 6, padding: 12, marginBottom: 8 }}>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 14, color: COLORS.paper, marginBottom: 10 }}>{clash.name} already has a story going. Pick it back up?</div>
+          <StoryButton onClick={() => onOpen(clash)} style={{ width: '100%' }}>CONTINUE {clash.name.toUpperCase()}'S STORY</StoryButton>
+        </div>
+      )}
+
+      <StoryLabel style={{ margin: '18px 0 8px' }}>YOUR STORIES</StoryLabel>
+      {saves === null && <div className="loading-pulse" style={{ fontFamily: FONT_MONO, fontSize: 11, color: COLORS.ash }}>LOADING…</div>}
+      {saves && saves.length === 0 && <div style={{ fontFamily: FONT_BODY, fontSize: 14, color: COLORS.ash }}>No stories yet. Enter a name to begin one.</div>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {(saves || []).map(s => {
+          const p = s.mons[s.partnerUid];
+          const ch = STORY_REGIONS[s.region].chapters[s.chapter];
+          const done = s.done && s.done[s.region];
+          return (
+            <div key={s.name} style={{ background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 6, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button onClick={() => onOpen(s)} style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', padding: 0, color: COLORS.paper }}>
+                <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 22, lineHeight: 1 }}>{s.name}</div>
+                <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, marginTop: 4, letterSpacing: '0.06em' }}>
+                  {p ? `${p.form.toUpperCase()} LV ${p.level}` : ''} · {done ? 'KANTO COMPLETE ★' : `CH ${s.chapter + 1} ${ch ? ch.title.toUpperCase() : ''}`}
+                </div>
+                <div style={{ display: 'flex', gap: 3, marginTop: 6 }}>
+                  {GYM_LEADERS.map(l => <BadgeIcon key={l.id} id={l.id} size={16} earned={(s.badges || []).includes(l.id)} label={l.badge} />)}
+                </div>
+              </button>
+              {confirmDelete === s.name ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <StoryButton kind="danger" style={{ padding: '6px 10px', fontSize: 13 }} onClick={() => { deleteStory(s.name).then(refresh); setConfirmDelete(null); }}>DELETE</StoryButton>
+                  <StoryButton kind="ghost" style={{ padding: '6px 10px', fontSize: 13 }} onClick={() => setConfirmDelete(null)}>KEEP</StoryButton>
+                </div>
+              ) : (
+                <button aria-label={`Delete ${s.name}'s story`} onClick={() => setConfirmDelete(s.name)} style={{ background: 'none', border: 'none', color: COLORS.ash, fontSize: 18, cursor: 'pointer', padding: 6 }}>&times;</button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ---- Partner pick ----
+function PartnerPick({ name, onPick, onBack }) {
+  const [sel, setSel] = useState(null);
+  const chosen = sel && STORY_FORMS[sel];
+  const sig = sel && SIGNATURE_TREES[sel];
+  const line = sel ? (() => { const out = [sel]; let e = STORY_FORMS[sel]; while (e && e.next.length) { out.push(e.next.map(n => n.name).join(' / ')); e = e.next.length === 1 ? STORY_FORMS[e.next[0].name] : null; } return out; })() : [];
+  return (
+    <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '18px 16px 120px', boxSizing: 'border-box' }}>
+      <button onClick={onBack} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: '4px 0' }}>&larr; STORIES</button>
+      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 34, lineHeight: 1, color: COLORS.paper, marginTop: 8 }}>CHOOSE YOUR PARTNER</div>
+      <div style={{ fontFamily: FONT_BODY, fontSize: 14, color: COLORS.ash, margin: '6px 0 14px' }}>{name}, who will walk beside you? Your partner gets a signature skill branch no one else has.</div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        {STORY_PARTNERS.map(([form, blurb]) => {
+          const f = STORY_FORMS[form];
+          const on = sel === form;
+          const c = TYPE_COLORS[f.types[0]];
+          return (
+            <button key={form} onClick={() => setSel(form)} aria-pressed={on} style={{
+              textAlign: 'left', cursor: 'pointer', padding: '10px 10px 9px', borderRadius: 6, color: COLORS.paper,
+              background: on ? hexA(c, 0.28) : COLORS.panel, border: `2px solid ${on ? glowColor(c) : COLORS.hairline}`,
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+                <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 19, lineHeight: 1 }}>{form}</span>
+                <TypeStamps types={f.types} size={16} />
+              </div>
+              <div style={{ fontFamily: FONT_BODY, fontSize: 11.5, lineHeight: 1.35, color: on ? COLORS.paper : COLORS.ash, marginTop: 5 }}>{blurb}</div>
+            </button>
+          );
+        })}
+      </div>
+      {sel && (
+        <div className="sheet-rise" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, background: COLORS.ink, borderTop: `2px solid ${glowColor(TYPE_COLORS[chosen.types[0]])}`, padding: '12px 16px max(14px, env(safe-area-inset-bottom))' }}>
+          <div style={{ maxWidth: 560, margin: '0 auto' }}>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, letterSpacing: '0.08em' }}>{line.join(' → ').toUpperCase()}</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: BLOOM_COLOR, letterSpacing: '0.08em', margin: '4px 0 10px' }}>SIGNATURE · {sig[1].toUpperCase()} · PEAK: {sig[3][5].map(n => n.name.toUpperCase()).join(' OR ')}</div>
+            <StoryButton onClick={() => onPick(sel)} style={{ width: '100%', fontSize: 20 }}>BEGIN WITH {sel.toUpperCase()}</StoryButton>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---- One manga panel of the story ----
+function StoryPanelView({ panel, latest }) {
+  const cast = panel.who ? STORY_CAST[panel.who] : null;
+  if (panel.kind === 'title') {
+    return (
+      <div className={latest ? 'finish-pop' : undefined} data-texture="result" style={{ position: 'relative', overflow: 'hidden', padding: '20px 12px', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA(panel.color, 0.32)}`, backgroundClip: 'padding-box', textAlign: 'center' }}>
+        <Screentone fade="to top" reach={80} alpha={0.16} />
+        <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 11, letterSpacing: '0.3em', color: COLORS.paper }}>{panel.sub}</div>
+        <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 40, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}`, marginTop: 6 }}>{panel.text}</div>
+      </div>
+    );
+  }
+  if (cast) {
+    return (
+      <div className={latest ? 'finish-pop' : undefined} style={{ opacity: latest ? 1 : 0.62, paddingLeft: 2 }}>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.14em', color: glowColor(cast.color) }}>{cast.name.toUpperCase()}</div>
+        <SpeechBubble size={latest ? 15.5 : 13.5}>{panel.text}</SpeechBubble>
+      </div>
+    );
+  }
+  const body = <div style={{ fontFamily: FONT_BODY, fontSize: latest ? 15.5 : 13.5, lineHeight: 1.55, color: COLORS.paper, fontStyle: panel.kind === 'reply' ? 'italic' : 'normal' }}>{panel.text}</div>;
+  return (
+    <div className={latest ? 'finish-pop' : undefined} style={{ opacity: latest ? 1 : 0.62 }}>
+      {latest ? <MangaPanel>{body}</MangaPanel> : <div style={{ padding: '2px 4px' }}>{body}</div>}
+    </div>
+  );
+}
+
+// ---- The party strip along the bottom of the story ----
+function StoryPartyStrip({ save, onOpen }) {
+  return (
+    <button onClick={onOpen} aria-label="Open your team" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4, width: '100%', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
+      {Array.from({ length: 6 }, (_, i) => {
+        const m = save.mons[save.party[i]];
+        if (!m) return <div key={i} style={{ height: 38, border: `1px dashed ${COLORS.hairline}`, borderRadius: 4 }} />;
+        const hp = storyHp(m), max = storyMaxHp(m);
+        const ready = storyPointsLeft(m) > 0 || storyApLeft(m) > 0;
+        return (
+          <div key={i} style={{ position: 'relative', height: 38, background: COLORS.panel, border: `1px solid ${m.partner ? hexA(BLOOM_COLOR, 0.7) : COLORS.hairline}`, borderRadius: 4, padding: '3px 4px', textAlign: 'left', overflow: 'hidden' }}>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 11.5, color: hp > 0 ? COLORS.paper : COLORS.ash, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.form}</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 8.5, color: COLORS.ash }}>LV {m.level}</div>
+            <div style={{ position: 'absolute', left: 4, right: 4, bottom: 3 }}><HPBar current={hp} max={max} /></div>
+            {ready && <span aria-hidden="true" style={{ position: 'absolute', top: 3, right: 3, width: 7, height: 7, borderRadius: '50%', background: BLOOM_COLOR }} />}
+          </div>
+        );
+      })}
+    </button>
+  );
+}
+
+// ---- After a battle: XP, levels, a catch, a badge ----
+function StoryResults({ save, report, blackout, place, onDone, onTeam }) {
+  const leader = report && report.badge ? getLeader(report.badge) : null;
+  const ups = report ? report.levels.filter(l => l.to > l.from) : [];
+  const ready = save.party.map(u => save.mons[u]).filter(m => m && (storyPointsLeft(m) > 0 || storyApLeft(m) > 0));
+  return (
+    <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '22px 16px 28px', boxSizing: 'border-box' }}>
+      <div data-texture="result" style={{ position: 'relative', overflow: 'hidden', marginBottom: 16, padding: '18px 10px', textAlign: 'center', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA(blackout ? COLORS.hpLow : COLORS.jade, 0.28)}`, backgroundClip: 'padding-box' }}>
+        <Screentone fade="to top" reach={80} alpha={0.16} />
+        <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 34, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}` }}>
+          {blackout ? 'BLACKED OUT…' : report.caught ? 'GOTCHA!' : report.joined ? 'NEW FRIEND!' : 'VICTORY!'}
+        </div>
+      </div>
+      {blackout && <MangaPanel><div style={{ fontFamily: FONT_BODY, fontSize: 15, lineHeight: 1.55 }}>{save.name} rushes the team back to the Pokémon Center in {place}. Everyone is healed and ready to try again. Your XP and training are safe.</div></MangaPanel>}
+      {leader && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: COLORS.panel, border: `1px solid ${glowColor(opponentColor(leader))}`, borderRadius: 6, padding: 12, marginBottom: 10 }}>
+          <BadgeIcon id={leader.id} size={46} label={leader.badge} />
+          <div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 22, color: COLORS.paper }}>{leader.badge.toUpperCase()}</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: BLOOM_COLOR, letterSpacing: '0.08em' }}>{storyPartner(save).form.toUpperCase()} +1 BOND AP</div>
+          </div>
+        </div>
+      )}
+      {report && (report.caught || report.joined) && (
+        <MangaPanel><div style={{ fontFamily: FONT_BODY, fontSize: 15, lineHeight: 1.5 }}>
+          {(report.caught || report.joined).form} (Lv {(report.caught || report.joined).level}) {(report.caught || report.joined).boxed ? 'was sent to your PC box. Swap it in from your team screen.' : 'joined your team!'}
+        </div></MangaPanel>
+      )}
+      {report && report.levels.length > 0 && (
+        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {report.levels.map(l => {
+            const m = save.mons[l.uid];
+            const up = l.to > l.from;
+            return (
+              <div key={l.uid} style={{ background: up ? hexA(COLORS.jade, 0.18) : COLORS.panel, border: `1px solid ${up ? COLORS.jadeBright : COLORS.hairline}`, borderRadius: 4, padding: '7px 10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 16, color: COLORS.paper }}>{m.form}</span>
+                  <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: up ? COLORS.jadeBright : COLORS.ash }}>+{l.xp} XP{up ? ` · LV ${l.from} → ${l.to}` : ` · LV ${l.to}`}</span>
+                </div>
+                {up && <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: BLOOM_COLOR, marginTop: 3 }}>+{2 * (l.to - l.from)} STAT POINTS · +{l.to - l.from} AP</div>}
+                <div style={{ marginTop: 5 }}><StoryXpBar m={m} /></div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {!blackout && ups.length === 0 && report && report.levels.length === 0 && !report.caught && !report.joined && (
+        <div style={{ fontFamily: FONT_BODY, fontSize: 14, color: COLORS.ash }}>You got away safely.</div>
+      )}
+      <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+        {ready.length > 0 && <StoryButton kind="gold" onClick={onTeam} style={{ flex: 1 }}>TRAIN ({ready.length})</StoryButton>}
+        <StoryButton onClick={onDone} style={{ flex: 2 }}>CONTINUE &rarr;</StoryButton>
+      </div>
+    </div>
+  );
+}
+
+// ---- "What? X is evolving!" ----
+function StoryEvolvePrompt({ mon, onEvolve, onHold }) {
+  const f = STORY_FORMS[mon.form];
+  return (
+    <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '40px 16px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+      <MangaPanel>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 11, letterSpacing: '0.2em', color: BLOOM_COLOR }}>✦ WHAT? ✦</div>
+        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 32, lineHeight: 1.05, color: COLORS.paper, marginTop: 6 }}>{mon.form.toUpperCase()} IS EVOLVING!</div>
+        <div style={{ fontFamily: FONT_BODY, fontSize: 14, color: COLORS.paper, marginTop: 8, lineHeight: 1.5 }}>
+          {f.next.length > 1 ? 'It could become one of several Pokémon. Which path will it take?' : `It's ready to become ${f.next[0].name}. You can let it evolve now, or wait and evolve it later from your team screen.`}
+        </div>
+      </MangaPanel>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
+        {f.next.map(n => (
+          <button key={n.name} onClick={() => onEvolve(n.name)} style={{ textAlign: 'left', cursor: 'pointer', background: hexA(TYPE_COLORS[n.types[0]], 0.22), border: `2px solid ${glowColor(TYPE_COLORS[n.types[0]])}`, borderRadius: 6, padding: '10px 12px', color: COLORS.paper }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 20 }}>EVOLVE INTO {n.name.toUpperCase()}</span>
+              <TypeStamps types={n.types} size={18} />
+            </div>
+            {n.note && <div style={{ fontFamily: FONT_BODY, fontSize: 12, fontStyle: 'italic', color: COLORS.ash, marginTop: 4 }}>{n.note}</div>}
+          </button>
+        ))}
+        <StoryButton kind="ghost" onClick={onHold}>NOT YET</StoryButton>
+      </div>
+    </div>
+  );
+}
+
+// ---- Team: the party, the PC box, potions ----
+function StoryTeam({ save, onChange, onClose, startUid = null }) {
+  const [focus, setFocus] = useState(startUid);
+  if (focus && save.mons[focus]) return <StoryMonBuild save={save} uid={focus} onChange={onChange} onBack={() => setFocus(null)} />;
+  const move = (uid, dir) => {
+    const party = [...save.party];
+    const i = party.indexOf(uid), j = i + dir;
+    if (j < 0 || j >= party.length) return;
+    [party[i], party[j]] = [party[j], party[i]];
+    onChange({ ...save, party });
+  };
+  const toBox = uid => { if (save.party.length > 1) onChange({ ...save, party: save.party.filter(u => u !== uid), box: [...save.box, uid] }); };
+  const toParty = uid => { if (save.party.length < 6) onChange({ ...save, box: save.box.filter(u => u !== uid), party: [...save.party, uid] }); };
+  const potion = uid => {
+    if (save.items.potion <= 0) return;
+    const m = save.mons[uid];
+    const max = storyMaxHp(m), hp = storyHp(m);
+    if (hp >= max) return;
+    onChange(storyUpdateMon({ ...save, items: { ...save.items, potion: save.items.potion - 1 } }, uid, x => ({ ...x, hp: Math.min(max, hp + Math.ceil(max / 2)) })));
+  };
+  const card = (m, inParty, idx) => {
+    const hp = storyHp(m), max = storyMaxHp(m);
+    return (
+      <div key={m.uid} style={{ background: COLORS.panel, border: `1px solid ${m.partner ? hexA(BLOOM_COLOR, 0.7) : COLORS.hairline}`, borderRadius: 6, padding: '9px 10px' }}>
+        <button onClick={() => setFocus(m.uid)} style={{ display: 'block', width: '100%', background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: COLORS.paper }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 19, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.partner ? <span style={{ color: BLOOM_COLOR }}>★ </span> : null}{m.form}</span>
+            <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><TrainDot m={m} /><TypeStamps types={STORY_FORMS[m.form].types} size={16} /></span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, margin: '3px 0 4px' }}>
+            <span>LV {m.level}{inParty && idx === 0 ? ' · LEAD' : ''}{storyCanEvolve(m) ? ' · CAN EVOLVE' : ''}</span><span>{hp}/{max} HP</span>
+          </div>
+          <HPBar current={hp} max={max} />
+          <div style={{ marginTop: 3 }}><StoryXpBar m={m} /></div>
+        </button>
+        <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+          {inParty && <MiniBtn onClick={() => move(m.uid, -1)} disabled={idx === 0}>▲ UP</MiniBtn>}
+          {inParty && <MiniBtn onClick={() => move(m.uid, 1)} disabled={idx === save.party.length - 1}>▼ DOWN</MiniBtn>}
+          <MiniBtn onClick={() => potion(m.uid)} disabled={save.items.potion <= 0 || hp >= max}>POTION</MiniBtn>
+          {inParty ? <MiniBtn onClick={() => toBox(m.uid)} disabled={save.party.length <= 1}>TO BOX</MiniBtn> : <MiniBtn onClick={() => toParty(m.uid)} disabled={save.party.length >= 6}>TO PARTY</MiniBtn>}
+          <MiniBtn onClick={() => setFocus(m.uid)} gold>TRAIN ▸</MiniBtn>
+        </div>
+      </div>
+    );
+  };
+  return (
+    <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '14px 16px 28px', boxSizing: 'border-box' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 30, color: COLORS.paper }}>TEAM</div>
+        <StoryButton kind="ghost" onClick={onClose} style={{ padding: '8px 14px', fontSize: 15 }}>BACK TO STORY</StoryButton>
+      </div>
+      <div style={{ display: 'flex', gap: 12, fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, letterSpacing: '0.06em', margin: '4px 0 12px', flexWrap: 'wrap' }}>
+        {Object.entries(STORY_ITEM_NAMES).map(([k, n]) => <span key={k}>{n.toUpperCase()} ×{save.items[k] || 0}</span>)}
+      </div>
+      <StoryLabel color={COLORS.jadeBright} style={{ marginBottom: 6 }}>PARTY · {save.party.length}/6 · THE LEAD BATTLES FIRST</StoryLabel>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{save.party.map((u, i) => card(save.mons[u], true, i))}</div>
+      {save.box.length > 0 && (<>
+        <StoryLabel style={{ margin: '18px 0 6px' }}>PC BOX · {save.box.length}</StoryLabel>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{save.box.map(u => card(save.mons[u], false))}</div>
+      </>)}
+    </div>
+  );
+}
+function MiniBtn({ children, onClick, disabled = false, gold = false }) {
+  return (
+    <button onClick={disabled ? undefined : onClick} disabled={disabled} style={{
+      background: gold ? BLOOM_COLOR : 'none', color: gold ? COLORS.ink : COLORS.paper, border: `1px solid ${gold ? BLOOM_COLOR : COLORS.hairline}`, borderRadius: 3,
+      padding: '5px 9px', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.35 : 1,
+    }}>{children}</button>
+  );
+}
+
+// ---- One Pokémon's training: stat points, moves, and the skill branches ----
+function StoryMonBuild({ save, uid, onChange, onBack }) {
+  const m = save.mons[uid];
+  const [tab, setTab] = useState(storyApLeft(m) > 0 && storyPointsLeft(m) <= 0 ? 'skills' : 'stats');
+  const [staged, setStaged] = useState({ hp: 0, atk: 0, def: 0, spd: 0 });
+  const [branch, setBranch] = useState(null);
+  const [pick, setPick] = useState(null);
+  const [teaAsk, setTeaAsk] = useState(false);
+  const [evolving, setEvolving] = useState(null);
+  const f = STORY_FORMS[m.form];
+  const withStaged = { ...m, alloc: Object.fromEntries(['hp', 'atk', 'def', 'spd'].map(k => [k, (m.alloc[k] || 0) + staged[k]])) };
+  const ptsLeft = storyPointsLeft(withStaged);
+  const stats = storyStats(withStaged);
+  const before = storyStats(m);
+  const update = next => onChange(storyUpdateMon(save, uid, () => next));
+  const addUnit = k => { if (unitCost(withStaged.alloc[k]) <= ptsLeft) setStaged(s => ({ ...s, [k]: s[k] + 1 })); };
+  const removeUnit = k => { if (staged[k] > 0) setStaged(s => ({ ...s, [k]: s[k] - 1 })); };
+  const confirmStats = () => { update(withStaged); setStaged({ hp: 0, atk: 0, def: 0, spd: 0 }); };
+  const auto = () => { const a = storyAutoAllocate(withStaged); setStaged(Object.fromEntries(['hp', 'atk', 'def', 'spd'].map(k => [k, a.alloc[k] - (m.alloc[k] || 0)]))); };
+  const ids = storyBranchIds(m);
+  const curBranch = branch && ids.includes(branch) ? branch : ids[0];
+  const { moves } = storyMovesAndBonus(m);
+  if (evolving) return <EvolutionOverlay evo={evolving} onDone={() => setEvolving(null)} />;
+  const evolveNow = to => {
+    const n = f.next.find(x => x.name === to);
+    setEvolving({ from: m.form, to, fromTypes: f.types, toTypes: n.types, note: n.note });
+    onChange(storyEvolve(save, uid, to));
+  };
+  return (
+    <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '14px 16px 110px', boxSizing: 'border-box' }}>
+      <button onClick={onBack} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: '4px 0' }}>&larr; TEAM</button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8, marginTop: 4 }}>
+        <div style={{ minWidth: 0 }}>
+          {m.partner && <StoryLabel color={BLOOM_COLOR}>★ {save.name.toUpperCase()}'S PARTNER</StoryLabel>}
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 36, lineHeight: 1, color: COLORS.paper }}>{m.form.toUpperCase()}</div>
+        </div>
+        <TypeStamps types={f.types} size={24} />
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, margin: '6px 0 4px' }}>
+        <span>LV {m.level}{m.stay ? ' · STAYING AS IT IS (+10% STATS)' : ''}</span><span>{m.xp}/{xpToNext(m.level)} XP</span>
+      </div>
+      <StoryXpBar m={m} />
+      {storyCanEvolve(m) && m.hold && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+          {f.next.map(n => <StoryButton key={n.name} kind="gold" onClick={() => evolveNow(n.name)} style={{ flex: 1, padding: '9px 10px', fontSize: 15 }}>EVOLVE → {n.name.toUpperCase()}</StoryButton>)}
+        </div>
+      )}
+      <div role="tablist" style={{ display: 'flex', gap: 6, margin: '14px 0 10px' }}>
+        {[['stats', `STATS${storyPointsLeft(m) > 0 ? ` · ${storyPointsLeft(m)}` : ''}`], ['skills', `SKILLS${storyApLeft(m) > 0 ? ` · ${storyApLeft(m)} AP` : ''}`], ['moves', 'MOVES']].map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} style={{ flex: 1, padding: '9px 4px', borderRadius: 4, cursor: 'pointer', fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 600, letterSpacing: '0.06em', background: tab === k ? COLORS.paper : 'none', color: tab === k ? COLORS.ink : COLORS.paper, border: `1px solid ${tab === k ? COLORS.paper : COLORS.hairline}` }}>{label}</button>
+        ))}
+      </div>
+
+      {tab === 'stats' && (
+        <div>
+          <StoryLabel style={{ marginBottom: 8 }}>{ptsLeft} POINT{ptsLeft === 1 ? '' : 'S'} TO SPEND · EACH STAT COSTS MORE PAST 16 AND 32</StoryLabel>
+          {['hp', 'atk', 'def', 'spd'].map(k => {
+            const units = withStaged.alloc[k];
+            const cost = unitCost(units);
+            const max = { hp: 260, atk: 200, def: 200, spd: 200 }[k];
+            return (
+              <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                <div style={{ width: 34, fontFamily: FONT_MONO, fontSize: 11, fontWeight: 600, color: COLORS.paper }}>{STAT_LABEL[k]}</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}>
+                    <span style={{ color: COLORS.paper, fontWeight: 600 }}>{stats[k]}{stats[k] !== before[k] && <span style={{ color: COLORS.jadeBright }}> (+{stats[k] - before[k]})</span>}</span>
+                    <span>{units} PT{units === 1 ? '' : 'S'} IN</span>
+                  </div>
+                  <div style={{ height: 5, background: 'rgba(255,255,255,0.08)', borderRadius: 3, overflow: 'hidden', marginTop: 3 }}>
+                    <div style={{ width: `${Math.min(100, (100 * stats[k]) / max)}%`, height: '100%', background: k === 'hp' ? COLORS.hpGood : k === 'atk' ? '#E0533D' : k === 'def' ? '#4F8FC0' : '#E8C93A' }} />
+                  </div>
+                </div>
+                <MiniBtn onClick={() => removeUnit(k)} disabled={staged[k] <= 0}>−</MiniBtn>
+                <MiniBtn onClick={() => addUnit(k)} disabled={cost > ptsLeft}>+{cost > 1 ? ` (${cost})` : ''}</MiniBtn>
+              </div>
+            );
+          })}
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <StoryButton kind="ghost" onClick={auto} disabled={ptsLeft <= 0} style={{ flex: 1, fontSize: 15 }}>AUTO</StoryButton>
+            <StoryButton onClick={confirmStats} disabled={!Object.values(staged).some(Boolean)} style={{ flex: 2, fontSize: 15 }}>CONFIRM POINTS</StoryButton>
+          </div>
+          {save.items.tea > 0 && (
+            <div style={{ marginTop: 22 }}>
+              {teaAsk ? (
+                <MangaPanel>
+                  <div style={{ fontFamily: FONT_BODY, fontSize: 14, color: COLORS.paper, marginBottom: 10 }}>Drink the Reset Tea? {m.form} forgets every skill and stat point and gets them all back to spend again. You have {save.items.tea}.</div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <StoryButton kind="ghost" onClick={() => setTeaAsk(false)} style={{ flex: 1, fontSize: 15 }}>KEEP</StoryButton>
+                    <StoryButton kind="gold" onClick={() => { onChange(storyResetTraining(save, uid)); setStaged({ hp: 0, atk: 0, def: 0, spd: 0 }); setTeaAsk(false); }} style={{ flex: 2, fontSize: 15 }}>DRINK IT</StoryButton>
+                  </div>
+                </MangaPanel>
+              ) : <StoryButton kind="ghost" onClick={() => setTeaAsk(true)} style={{ width: '100%', fontSize: 14 }}>RESET TEA ×{save.items.tea} · START TRAINING OVER</StoryButton>}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'moves' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {[['attack', 'ATTACKS'], ['counter', 'COUNTERS'], ['dodge', 'DODGE-STRIKES']].map(([role, label]) => (
+            <div key={role}>
+              <StoryLabel style={{ marginBottom: 6 }}>{label} · UP TO {STORY_MOVE_CAP[role]}</StoryLabel>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                {moves[role].map(mv => (
+                  <div key={mv} style={{ background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '8px', fontFamily: FONT_BODY, fontWeight: 600, fontSize: 13, color: COLORS.paper }}>
+                    {mv}<div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[MOVES[mv].type]), marginTop: 3 }}>{MOVES[mv].type.toUpperCase()} · {MOVES[mv].power}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash, lineHeight: 1.5 }}>Learn new moves in the skill branches. Learning a move it already knows sharpens that type instead (+10% damage).</div>
+        </div>
+      )}
+
+      {tab === 'skills' && (
+        <div>
+          <StoryLabel style={{ marginBottom: 8 }}>{storyApLeft(m)} AP TO SPEND · ONE OPTION PER TIER, FOR GOOD</StoryLabel>
+          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 6, marginBottom: 6 }}>
+            {ids.map(id => {
+              const b = id.startsWith('slot:') ? null : branchById(id);
+              const on = id === curBranch;
+              const c = b ? b.color : COLORS.ash;
+              const n = (m.nodes || []).filter(x => x.startsWith(`${id}/`)).length;
+              return (
+                <button key={id} onClick={() => { setBranch(id); setPick(null); }} style={{ flexShrink: 0, padding: '7px 10px', borderRadius: 16, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600, letterSpacing: '0.04em', background: on ? hexA(c, 0.35) : 'none', color: COLORS.paper, border: `1px solid ${on ? glowColor(c) : COLORS.hairline}` }}>
+                  {b ? `${b.kind === 'sig' ? '★ ' : ''}${b.name.toUpperCase()}${n ? ` ${n}/6` : ''}` : '+ STYLE'}
+                </button>
+              );
+            })}
+          </div>
+          {curBranch.startsWith('slot:')
+            ? <StylePicker save={save} m={m} slot={+curBranch.slice(5)} onPick={key => { const styles = [...(m.styles || [])]; styles[+curBranch.slice(5)] = key; update({ ...m, styles }); setBranch(`style:${key}`); }} />
+            : <BranchView m={m} branchId={curBranch} pick={pick} setPick={setPick} onLearn={id => { update({ ...m, nodes: [...(m.nodes || []), id] }); setPick(null); }} />}
+        </div>
+      )}
+    </div>
+  );
+}
+function StylePicker({ m, slot, onPick }) {
+  const [sel, setSel] = useState(null);
+  const taken = (m.styles || []).filter((x, i) => x && i !== slot);
+  return (
+    <div>
+      <div style={{ fontFamily: FONT_BODY, fontSize: 14, color: COLORS.paper, marginBottom: 10, lineHeight: 1.5 }}>Pick a fighting style for this slot. Once it learns its first skill in a style, the slot is set.</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {STYLE_IDS.filter(k => !taken.includes(k)).map(k => {
+          const b = STYLE_BRANCHES[k];
+          const on = sel === k;
+          return (
+            <button key={k} onClick={() => setSel(k)} style={{ textAlign: 'left', cursor: 'pointer', borderRadius: 6, padding: '10px 12px', color: COLORS.paper, background: on ? hexA(b.color, 0.28) : COLORS.panel, border: `2px solid ${on ? glowColor(b.color) : COLORS.hairline}` }}>
+              <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 20 }}>{b.name.toUpperCase()}</div>
+              <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash }}>{b.blurb} Peaks at {b.tiers[5].map(n => n.name).join(' or ')}.</div>
+            </button>
+          );
+        })}
+      </div>
+      {sel && <StoryButton onClick={() => onPick(sel)} style={{ width: '100%', marginTop: 10 }}>CHOOSE {STYLE_BRANCHES[sel].name.toUpperCase()}</StoryButton>}
+    </div>
+  );
+}
+function BranchView({ m, branchId, pick, setPick, onLearn }) {
+  const b = branchById(branchId);
+  const pickNode = pick ? nodeById(pick) : null;
+  return (
+    <div>
+      {b.blurb && <div style={{ fontFamily: FONT_BODY, fontSize: 13, fontStyle: 'italic', color: COLORS.ash, marginBottom: 10 }}>{b.blurb}</div>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {b.tiers.map((row, tier) => {
+          const peak = tier === 5;
+          return (
+            <div key={tier}>
+              <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.1em', color: peak ? BLOOM_COLOR : COLORS.ash, marginBottom: 4 }}>
+                {peak ? '★ PEAK' : `TIER ${tier + 1}`} · {TIER_COST[tier]} AP · LV {TIER_LEVEL[tier]}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                {row.map((n, opt) => {
+                  const id = nodeId(branchId, tier, opt);
+                  const learned = (m.nodes || []).includes(id);
+                  const check = storyCanLearn(m, branchId, tier, opt);
+                  const lockedOut = check.reason === 'Other path chosen';
+                  const selected = pick === id;
+                  const border = learned ? BLOOM_COLOR : selected ? COLORS.jadeBright : check.ok ? hexA(COLORS.jadeBright, 0.5) : COLORS.hairline;
+                  return (
+                    <button key={opt} onClick={() => check.ok && setPick(selected ? null : id)} aria-pressed={selected} style={{
+                      textAlign: 'left', cursor: check.ok ? 'pointer' : 'default', borderRadius: 5, padding: '8px 8px 7px', color: COLORS.paper,
+                      background: learned ? hexA(BLOOM_COLOR, 0.16) : selected ? hexA(COLORS.jade, 0.3) : peak ? 'rgba(240,194,75,0.05)' : COLORS.panel,
+                      border: `${learned || selected ? 2 : 1}px solid ${border}`, opacity: lockedOut ? 0.38 : 1,
+                    }}>
+                      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, lineHeight: 1.1 }}>{learned ? '✓ ' : ''}{n.name}</div>
+                      <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        {describeNode(n).map((line, i) => <div key={i} style={{ fontFamily: FONT_BODY, fontSize: 11, lineHeight: 1.3, color: n.move && i === 0 ? glowColor(TYPE_COLORS[MOVES[n.move.name].type]) : COLORS.ash }}>{line}</div>)}
+                      </div>
+                      {!learned && <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.06em', marginTop: 5, color: check.ok ? COLORS.jadeBright : COLORS.ash }}>{check.ok ? (selected ? 'TAP LEARN BELOW' : 'AVAILABLE') : check.reason.toUpperCase()}</div>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {pickNode && (
+        <div className="sheet-rise" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, background: COLORS.ink, borderTop: `2px solid ${COLORS.jadeBright}`, padding: '12px 16px max(14px, env(safe-area-inset-bottom))' }}>
+          <div style={{ maxWidth: 560, margin: '0 auto' }}>
+            <div style={{ fontFamily: FONT_BODY, fontSize: 13.5, color: COLORS.paper, marginBottom: 10, lineHeight: 1.45 }}>
+              Learn <b>{pickNode.name}</b> for {TIER_COST[pickNode.tier]} AP? This locks out <b>{b.tiers[pickNode.tier][1 - pickNode.opt].name}</b> for good.
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <StoryButton kind="ghost" onClick={() => setPick(null)} style={{ flex: 1, fontSize: 15 }}>CANCEL</StoryButton>
+              <StoryButton onClick={() => onLearn(pick)} style={{ flex: 2, fontSize: 15 }}>LEARN {pickNode.name.toUpperCase()}</StoryButton>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---- The story itself: panels, choices, encounters, and everything between ----
+function StoryPlayer({ initialSave, onExit }) {
+  const [save, setSave] = useState(() => storyCurrentBeat(initialSave).save);
+  const [history, setHistory] = useState([]);
+  const [view, setView] = useState(null);
+  const [titleSeen, setTitleSeen] = useState({});
+  const commit = next => setSave(storyCurrentBeat(next).save);
+  useEffect(() => {
+    const t = setTimeout(() => { saveStory(save); }, 250);
+    return () => clearTimeout(t);
+  }, [save]);
+
+  const { beat, chapter } = storyCurrentBeat(save);
+  const region = storyRegionOf(save);
+  const pace = chapter ? chapter.pace : region.chapters[region.chapters.length - 1].pace;
+  const push = (...panels) => setHistory(h => [...h, ...panels].slice(-3));
+
+  // ---- Battles ----
+  const startBattle = (b, ch) => {
+    if (storyAlive(save).length === 0) return;
+    const enc = storyEncounter(save, b, ch);
+    const leader = storyLeader(save, enc, ch);
+    setView({ type: 'battle', key: Date.now(), beat: b, chapter: ch, enc, leader, rosters: [storyRoster(save), enc.roster] });
+  };
+  const finishBattle = battle => {
+    const { beat: b, chapter: ch, enc } = view;
+    if (battle.fled) {
+      commit(storyApplyBattle(save, { ...battle, winner: null, caught: null }, enc, ch.pace).save);
+      setView(null);
+      return;
+    }
+    let { save: s, report } = storyApplyBattle(save, battle, enc, ch.pace);
+    const won = battle.winner === 0 || !!report.caught;
+    if (won) {
+      if (enc.join) {
+        const before = new Set(Object.keys(s.mons));
+        s = storyGift(s, enc.roster[0].name, enc.roster[0].level);
+        const uid = Object.keys(s.mons).find(u => !before.has(u));
+        report = { ...report, joined: { uid, form: s.mons[uid].form, level: s.mons[uid].level, boxed: !s.party.includes(uid) } };
+      }
+      if (b.t !== 'explore') s = storyAdvance(s, 0, true);
+      commit(s); setHistory([]);
+      setView({ type: 'results', report });
+    } else if (enc.join) {
+      commit(storyAdvance(storyHealAll(s), 0, true)); setHistory([]);
+      push({ key: 'lostjoin', text: `${enc.roster[0].name} shakes its head and heads home. Melanie patches up your team before you go.`, kind: 'reply' });
+      setView(null);
+    } else {
+      const place = s.checkpoint.place;
+      commit(storyBlackout(s)); setHistory([]);
+      setView({ type: 'results', report, blackout: true, place });
+    }
+  };
+  const afterResults = () => {
+    const pending = storyPendingEvolutions(save);
+    if (pending.length) setView({ type: 'evolve', uid: pending[0].uid });
+    else setView(null);
+  };
+
+  // ---- Views over the story ----
+  if (view && view.type === 'battle') {
+    const ch = view.chapter;
+    const T = view.enc.trainer;
+    const newBadge = view.enc.kind === 'gym' && T && T.base && !save.badges.includes(T.base);
+    return (
+      <BattleScreen key={view.key} trainers={[{ name: save.name, isGuest: false, style: BATTLE_STYLES[0] }, { name: view.leader.name, isGuest: false, isCpu: true, style: view.leader.style || BATTLE_STYLES[1] }]}
+        rosters={view.rosters} audioEnabled={false} quickBattle={false} onBack={() => {}} onPlayAgain={() => {}} onHome={() => {}}
+        gym={{ leader: view.leader, challengerIsGuest: false, story: {
+          kind: view.enc.kind, catchable: view.enc.catchable, canRun: view.enc.canRun, catchBonus: view.enc.catchBonus || 0, balls: save.items.ball,
+          place: ch ? ch.place : '', newBadge, badgesAfter: newBadge ? [...save.badges, T.base] : save.badges,
+          onBall: () => setSave(s => ({ ...s, items: { ...s.items, ball: Math.max(0, s.items.ball - 1) } })),
+          onDone: finishBattle,
+        } }} />
+    );
+  }
+  if (view && view.type === 'results') {
+    return <StoryResults save={save} report={view.report} blackout={view.blackout} place={view.place}
+      onDone={afterResults} onTeam={() => setView({ type: 'team', then: 'evolve' })} />;
+  }
+  if (view && view.type === 'team') {
+    return <StoryTeam save={save} onChange={commit} startUid={view.uid || null} onClose={() => (view.then === 'evolve' ? afterResults() : setView(null))} />;
+  }
+  if (view && view.type === 'evolve') {
+    const m = save.mons[view.uid];
+    return <StoryEvolvePrompt key={view.uid} mon={m}
+      onEvolve={to => {
+        const f = STORY_FORMS[m.form], n = f.next.find(x => x.name === to);
+        commit(storyEvolve(save, m.uid, to));
+        setView({ type: 'evoAnim', evo: { from: m.form, to, fromTypes: f.types, toTypes: n.types, note: n.note, bloom: n.lateBloomer ? { atkFrom: storyStats(m).atk, atkTo: storyStats({ ...m, form: to }).atk } : null } });
+      }}
+      onHold={() => { const s = storyUpdateMon(save, m.uid, x => ({ ...x, hold: true })); commit(s); const next = storyPendingEvolutions(s); setView(next.length ? { type: 'evolve', uid: next[0].uid } : null); }} />;
+  }
+  if (view && view.type === 'evoAnim') {
+    return <EvolutionOverlay evo={view.evo} onDone={afterResults} />;
+  }
+
+  // ---- The story page ----
+  const partner = storyPartner(save);
+  const teamReady = save.party.some(u => storyPointsLeft(save.mons[u]) > 0 || storyApLeft(save.mons[u]) > 0);
+  const showTitle = chapter && save.beat === 0 && !titleSeen[`${save.region}:${save.chapter}`] && !history.length;
+  const fill = t => storyFill(save, t);
+  const canRest = chapter && save.checkpoint.chapter === save.chapter && save.party.some(u => storyHp(save.mons[u]) < storyMaxHp(save.mons[u]));
+  const alive = storyAlive(save).length;
+
+  let current = null;
+  let actions = null;
+  const next = (extra = {}) => commit(storyAdvance(save, extra.skip || 0, !!extra.once));
+  if (!chapter) {
+    current = { key: 'end', kind: 'title', sub: `${region.name.toUpperCase()} COMPLETE`, text: 'THE CHAMPION', color: '#D9B54A' };
+    const last = region.chapters[region.chapters.length - 1];
+    actions = (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <MangaPanel><div style={{ fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.5 }}>
+          {save.name} and {partner.form} conquered Kanto: {save.badges.length} badges, {save.stats.caught} Pokémon caught, {save.stats.wins} battles won. Johto is next on the horizon. Keep training while the road ahead is built.
+        </div></MangaPanel>
+        <StoryButton onClick={() => startBattle({ t: 'explore', wild: last.wild }, last)} disabled={alive === 0}>TRAIN ON {last.place.toUpperCase()}</StoryButton>
+        {save.party.some(u => storyHp(save.mons[u]) < storyMaxHp(save.mons[u])) && <StoryButton kind="ghost" onClick={() => commit(storyHealAll(save))}>REST AT THE POKÉMON CENTER</StoryButton>}
+      </div>
+    );
+  } else if (showTitle) {
+    current = { key: `title-${save.chapter}`, kind: 'title', sub: `CHAPTER ${save.chapter + 1}`, text: chapter.title.toUpperCase(), color: chapter.color };
+    actions = <StoryButton onClick={() => setTitleSeen(t => ({ ...t, [`${save.region}:${save.chapter}`]: true }))} style={{ width: '100%' }}>BEGIN &#9656;</StoryButton>;
+  } else if (beat.t === 'panel') {
+    current = { key: `${save.chapter}:${save.beat}`, who: beat.who, text: fill(beat.text) };
+    actions = <StoryButton onClick={() => { push(current); next(); }} style={{ width: '100%' }}>NEXT &#9656;</StoryButton>;
+  } else if (beat.t === 'choice') {
+    current = { key: `${save.chapter}:${save.beat}`, text: fill(beat.prompt) };
+    const opts = beat.options.filter(o => !o.cond || o.cond(save));
+    actions = (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {opts.map((o, i) => {
+          const short = o.cost && (save.items[o.cost[0]] || 0) < o.cost[1];
+          return (
+            <button key={i} onClick={short ? undefined : () => {
+              push(current, { key: `${current.key}r`, text: fill(o.reply), kind: 'reply' });
+              commit(storyAdvance(storyApplyChoice(save, o, pace), o.skip || 0, true));
+            }} disabled={short} style={{ textAlign: 'left', cursor: short ? 'default' : 'pointer', opacity: short ? 0.4 : 1, background: COLORS.panel, border: `1px solid ${COLORS.jadeBright}`, borderRadius: 4, padding: '11px 12px', color: COLORS.paper, fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 17 }}>
+              {o.label}{o.cost ? <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}> · {o.cost[1]} {STORY_ITEM_NAMES[o.cost[0]].toUpperCase()}S</span> : null}
+            </button>
+          );
+        })}
+      </div>
+    );
+  } else if (beat.t === 'wild' || beat.t === 'battle') {
+    const T = beat.t === 'battle' ? region.trainers[beat.id] : null;
+    const text = T ? (T.kind === 'rocket' ? 'Team Rocket blocks the way!' : `${T.name} wants to battle!`) : fill(beat.text || `A wild ${beat.form} appears!`);
+    current = { key: `${save.chapter}:${save.beat}`, text };
+    actions = (<>
+      {alive === 0 && <StoryLabel color={COLORS.hpLow} style={{ marginBottom: 6 }}>YOUR TEAM NEEDS HEALING FIRST</StoryLabel>}
+      <StoryButton onClick={() => startBattle(beat, chapter)} disabled={alive === 0} style={{ width: '100%', fontSize: 20, background: T ? (T.color || opponentColor(getLeader(T.base))) : COLORS.jade, color: readableOn(T ? (T.color || opponentColor(getLeader(T.base))) : COLORS.jade) }}>
+        {T ? `BATTLE ${T.name.toUpperCase()}!` : 'BATTLE!'}
+      </StoryButton>
+    </>);
+  } else if (beat.t === 'explore') {
+    current = { key: `${save.chapter}:${save.beat}`, text: `${chapter.place}. Wild Pokémon rustle all around. Explore as long as you like, then move on when your team is ready.` };
+    actions = (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <StoryButton onClick={() => startBattle(beat, chapter)} disabled={alive === 0} style={{ width: '100%' }}>{beat.label.toUpperCase()}</StoryButton>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {canRest && <StoryButton kind="ghost" onClick={() => commit(storyHealAll(save))} style={{ flex: 1, fontSize: 14 }}>REST AT CENTER</StoryButton>}
+          <StoryButton kind="ghost" onClick={() => { push(current); next(); }} disabled={alive === 0} style={{ flex: 1, fontSize: 14 }}>CONTINUE STORY &#9656;</StoryButton>
+        </div>
+      </div>
+    );
+  } else if (beat.t === 'center') {
+    current = { key: `${save.chapter}:${save.beat}`, text: beat.label
+      ? `${beat.label}. Your team rests up, and your story is saved here: if you black out, this is where you'll wake up.`
+      : `The Pokémon Center in ${beat.place}. Nurse Joy takes your team in for a rest. Your story is saved here: if you black out, this is where you'll wake up.` };
+    actions = <StoryButton onClick={() => {
+      const s = { ...storyHealAll(save), checkpoint: { chapter: save.chapter, beat: save.beat, place: beat.place }, items: { ...save.items, ball: Math.max(save.items.ball, 5), potion: Math.max(save.items.potion, 2) } };
+      push(current, { key: `${current.key}r`, text: 'Your team is fully healed! Poké Balls and Potions restocked.', kind: 'reply' });
+      commit(storyAdvance(s));
+    }} style={{ width: '100%' }}>HEAL &amp; SAVE &#9656;</StoryButton>;
+  } else if (beat.t === 'gift') {
+    current = { key: `${save.chapter}:${save.beat}`, text: fill(beat.text) };
+    actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance(storyGift(save, beat.form, beat.level), 0, true)); }} style={{ width: '100%' }}>WELCOME, {beat.form.toUpperCase()}!</StoryButton>;
+  } else if (beat.t === 'item') {
+    current = { key: `${save.chapter}:${save.beat}`, text: fill(beat.text) };
+    actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance({ ...save, items: { ...save.items, [beat.item]: (save.items[beat.item] || 0) + beat.n } }, 0, true)); }} style={{ width: '100%' }}>GOT IT &#9656;</StoryButton>;
+  } else if (beat.t === 'bond') {
+    current = { key: `${save.chapter}:${save.beat}`, text: `${fill(beat.text)} ${partner.form} +${beat.n} AP!` };
+    actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance(storyUpdateMon(save, save.partnerUid, m => ({ ...m, bond: (m.bond || 0) + beat.n })), 0, true)); }} style={{ width: '100%' }}>&#9733; NICE &#9656;</StoryButton>;
+  }
+
+  return (
+    <div className="screen-fit" style={{ maxWidth: 560, margin: '0 auto', padding: '10px 14px', paddingBottom: 'max(10px, env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10, position: 'relative', zIndex: 1 }}>
+      <div style={{ flexShrink: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <button onClick={onExit} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.08em', cursor: 'pointer', padding: '4px 0', textAlign: 'left', minWidth: 0 }}>
+          &larr; {chapter ? `CH ${save.chapter + 1} · ${chapter.title.toUpperCase()}` : `${region.name.toUpperCase()} COMPLETE`}
+        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: FONT_MONO, fontSize: 10, color: COLORS.paper, flexShrink: 0 }}>
+          <span title="Badges">◆ {save.badges.length}/8</span>
+          <span title="Poké Balls" style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><PokeBallIcon size={12} dim />{save.items.ball}</span>
+          <button onClick={() => setView({ type: 'team' })} style={{ position: 'relative', background: teamReady ? BLOOM_COLOR : 'none', color: teamReady ? COLORS.ink : COLORS.paper, border: `1px solid ${teamReady ? BLOOM_COLOR : COLORS.hairline}`, borderRadius: 12, padding: '4px 10px', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600, cursor: 'pointer' }}>TEAM</button>
+        </div>
+      </div>
+      <div onClick={beat && beat.t === 'panel' && !showTitle ? () => { push(current); next(); } : undefined} style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 10, cursor: beat && beat.t === 'panel' ? 'pointer' : 'default' }}>
+        {history.map(p => <StoryPanelView key={p.key + (p.kind || '')} panel={p} latest={false} />)}
+        {current && <StoryPanelView key={current.key + (current.kind || '')} panel={current} latest />}
+      </div>
+      <div style={{ flexShrink: 0 }}>{actions}</div>
+      <div style={{ flexShrink: 0 }}><StoryPartyStrip save={save} onOpen={() => setView({ type: 'team' })} /></div>
+    </div>
+  );
+}
+
+function StoryMode({ onHome }) {
+  const [screen, setScreen] = useState({ type: 'lobby' });
+  if (screen.type === 'partner') {
+    return <PartnerPick name={screen.name} onBack={() => setScreen({ type: 'lobby' })} onPick={form => { const s = newStorySave(screen.name, form); saveStory(s); setScreen({ type: 'play', save: s }); }} />;
+  }
+  if (screen.type === 'play') return <StoryPlayer key={screen.save.name} initialSave={screen.save} onExit={() => setScreen({ type: 'lobby' })} />;
+  return <StoryLobby onOpen={s => setScreen({ type: 'play', save: s })} onNew={name => setScreen({ type: 'partner', name })} onHome={onHome} />;
+}
+
 export default function App() {
   const [phase, setPhase] = useState('title');
   const [trainers, setTrainers] = useState([]);
@@ -7301,12 +9681,21 @@ export default function App() {
     });
     setTrainers(styled);
     setPool(getMasterList(15));
+    styled.forEach((t, i) => { if (!t.isGuest) maybeAddStoryPartner(t.name, i); });
     setPvpDoubles(!!doubles);
     setPickOrder(getSnakeOrder(2, doubles ? 4 : 3));
     setPickIndex(0);
     setRosters([[], []]);
     setGym(null);
     setPhase('drafting');
+  };
+
+  // A trainer with a story going may find their partner in the draft pool.
+  const maybeAddStoryPartner = (name, idx) => {
+    loadStory(name).then(save => {
+      if (!save || !save.mons || !save.mons[save.partnerUid] || Math.random() >= STORY_PARTNER_DRAFT_CHANCE) return;
+      setPool(prev => withStoryPartner(prev, storyDraftPartner(save, idx)));
+    }).catch(() => {});
   };
 
   const enterGyms = (rawName) => {
@@ -7329,6 +9718,7 @@ export default function App() {
     ]);
     setGym({ leaderId: opponentId, aceIds: aces, ambushedAt: ambushed ? leaderId : null, bonusPct: rocketBonus && !challenger.isGuest ? ROCKET_BONUS_PCT : 0 });
     setPool(getGymPool(opponent));
+    if (!challenger.isGuest) maybeAddStoryPartner(challenger.name, 0);
     setPickOrder(getGymPickOrder(aces.length, leaderDraftPicks(opponent)));
     setPickIndex(0);
     setRosters(buildGymStartRosters(opponentId, aces));
@@ -7359,7 +9749,7 @@ export default function App() {
   // The leader's draft picks, made automatically after a short pause on their turn.
   useEffect(() => {
     if (phase !== 'drafting' || !gym || pickOrder[pickIndex] !== 1) return undefined;
-    const timer = setTimeout(() => draftPick(cpuDraftPick(pool, rosters[1], rosters[0], leader)), 900);
+    const timer = setTimeout(() => draftPick(cpuDraftPick(pool.filter(p => p.partnerOf === undefined || p.partnerOf === 1), rosters[1], rosters[0], leader)), 900);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, gym, pickIndex]);
@@ -7532,7 +9922,8 @@ export default function App() {
       `}</style>
       <PaperGrain />
       <div className="screen" key={phase}>
-        {phase === 'title' && <TitleScreen onStart={() => setPhase('setup')} onStartCpu={() => setPhase('vs-setup')} />}
+        {phase === 'title' && <TitleScreen onStart={() => setPhase('setup')} onStartCpu={() => setPhase('vs-setup')} onStartStory={() => setPhase('story')} />}
+        {phase === 'story' && <StoryMode onHome={reset} />}
         {phase === 'setup' && <SetupScreen onStart={startDraft} onBack={() => setPhase('title')} />}
         {phase === 'vs-setup' && <VsSetupScreen onContinue={enterGyms} onBack={() => setPhase('title')} />}
         {phase === 'gym-hub' && challenger && <GymHubScreen challenger={challenger} region={region} onRegion={setRegion} onChallenge={startGymChallenge} onBack={reset} />}
