@@ -1049,7 +1049,7 @@ function gymSignatures(leaderId) { return GYM_SIGNATURES[leaderId] || []; }
 function leaderDraftPicks(leader) { return leader && typeof leader.draftPicks === 'number' ? leader.draftPicks : GYM_LEADER_DRAFT_PICKS; }
 function gymTeamSize(leader) { return leaderDraftPicks(leader) + 1 + gymSignatures(leader.id).length; }
 // Hoenn battles are doubles; a "solo" opponent (Rayquaza) fields one Pokémon that acts twice.
-function isDoublesOpponent(o) { return !!(o && regionOf(o).doubles); }
+function isDoublesOpponent(o) { return !!(o && (o.doubles !== undefined ? o.doubles : regionOf(o).doubles)); }
 
 // A gym's pool always holds a few Pokémon of the leader's specialty type (that's what a Gym Leader
 // reaches for), topped up with random picks. Like the two-player draft, it's 15 Pokémon.
@@ -2071,7 +2071,7 @@ function initDoubles(roster0, roster1, trainerNames, gym, opts = {}) {
   teams.forEach((t, side) => t.forEach(b => { b.side = side; }));
   const active = [0, 1].map(side => {
     const n = solo[side] ? 1 : 2;
-    return Array.from({ length: n }, (_, i) => (i < teams[side].length ? i : null));
+    return Array.from({ length: n }, (_, i) => (i < teams[side].length && !teams[side][i].fainted ? i : null));
   });
   active.forEach((slots, side) => slots.forEach(i => { if (i !== null) teams[side][i].everActive = true; }));
   const fastest = side => Math.max(...active[side].filter(i => i !== null).map(i => teams[side][i].stats.spd));
@@ -2741,11 +2741,13 @@ function computeEloUpdate(gradeSelf, gradeOpponent, score) {
 //   - a STYLE slot where the trainer picks one of four fighting styles (Striker, Guardian, Speedster,
 //     Tactician); single-type Pokémon that aren't partners get two style slots,
 //   - and, for a trainer's partner, a SIGNATURE branch of its own.
-// A branch has six tiers. Each tier offers two options and only one can be learned, so every tier is
-// a real either/or. Tier six is the peak: two alternative "gets" that cost the most and open last.
-// A full branch costs 23 AP, so by the League a Pokémon can peak one branch, or spread wider.
-const TIER_COST = [1, 2, 3, 4, 5, 8];
-const TIER_LEVEL = [1, 8, 14, 20, 27, 34];
+// A branch has eight tiers. Each tier offers two options and only one can be learned, so every tier
+// is a real either/or. Tier six is the PEAK, reached in Kanto; tier seven (MASTER) opens at level 50,
+// in Johto, and tier eight (LEGEND) at level 70, in Hoenn. Up to the peak a branch costs 23 AP and all
+// eight tiers 47, so a Pokémon peaks one branch by the Indigo League and masters about two by the end.
+const TIER_COST = [1, 2, 3, 4, 5, 8, 10, 14];
+const TIER_LEVEL = [1, 8, 14, 20, 27, 34, 50, 70];
+const TIER_NAMES = ['TIER 1', 'TIER 2', 'TIER 3', 'TIER 4', 'TIER 5', '★ PEAK', '◆ MASTER', '✦ LEGEND'];
 
 // A node: a name, the perks it grants, and optionally a move ('A:' attack, 'C:' counter, 'D:' dodge).
 function nd(name, perk = {}, move = null) {
@@ -2758,58 +2760,58 @@ function nd(name, perk = {}, move = null) {
 const TYPE_TREE_DATA = {
   Normal:   { m1: 'Headbutt', c1: 'Double Hit', m2: 'Body Slam', d1: 'Extreme Speed', ult: 'Giga Impact',
     t2: nd('Adaptable', { allDmg: 6 }), t4a: nd('Hustle', { stat: { atk: 12 } }), t4b: nd('Resilient', { dmgTaken: 10 }),
-    t5: nd('Simple Strength', { stat: { hp: 6, atk: 6, def: 6, spd: 6 } }), cap: nd('Normal Prodigy', { allDmg: 15, stat: { hp: 6, atk: 6, def: 6, spd: 6 } }) },
+    t5: nd('Simple Strength', { stat: { hp: 6, atk: 6, def: 6, spd: 6 } }), cap: nd('Normal Prodigy', { allDmg: 15, stat: { hp: 6, atk: 6, def: 6, spd: 6 } }), leg: 'Boomburst', av: nd('Unbreakable', { stat: { hp: 12, atk: 12, def: 12, spd: 12 } }) },
   Fire:     { m1: 'Flame Wheel', c1: 'Fire Fang', m2: 'Flamethrower', d1: 'Blaze Kick', ult: 'Fire Blast',
     t2: nd('Kindling', { firstHit: 25 }), t4a: nd('Blaze', { lowHp: [{ below: 34, pct: 35, type: 'Fire' }] }), t4b: nd('Flame Body', { thorns: 12 }),
-    t5: nd('Heat Haze', { dodge: 12 }), cap: nd('Inferno Soul', { typeDmg: { Fire: 25 }, ramp: { pct: 6, max: 24 } }) },
+    t5: nd('Heat Haze', { dodge: 12 }), cap: nd('Inferno Soul', { typeDmg: { Fire: 25 }, ramp: { pct: 6, max: 24 } }), leg: 'Sacred Fire', av: nd('Phoenix Rite', { secondWind: { below: 30, heal: 50 }, typeDmg: { Fire: 15 } }) },
   Water:    { m1: 'Water Pulse', c1: 'Brine', m2: 'Surf', d1: 'Liquidation', ult: 'Hydro Pump',
     t2: nd('Flow', { dodge: 10 }), t4a: nd('Torrent', { lowHp: [{ below: 34, pct: 35, type: 'Water' }] }), t4b: nd('Water Veil', { typeResist: { Fire: 25, Ice: 20, Steel: 20 } }),
-    t5: nd('Rain Dance', { opener: { spd: 25, atk: 10, n: 3 } }), cap: nd('Tidal Force', { typeDmg: { Water: 20 }, secondWind: { below: 35, heal: 25 } }) },
+    t5: nd('Rain Dance', { opener: { spd: 25, atk: 10, n: 3 } }), cap: nd('Tidal Force', { typeDmg: { Water: 20 }, secondWind: { below: 35, heal: 25 } }), leg: 'Hydro Cannon', av: nd('Tidal Wave', { typeDmg: { Water: 20 }, drain: 12, dmgTaken: 8 }) },
   Electric: { m1: 'Electro Ball', c1: 'Thunder Fang', m2: 'Thunderbolt', d1: 'Wild Charge', ult: 'Thunder',
     t2: nd('Static', { thorns: 10 }), t4a: nd('Overcharge', { critChance: 8, critDmg: 30 }), t4b: nd('Motor Drive', { stat: { spd: 12 } }),
-    t5: nd('Lightning Rod', { typeResist: { Electric: 40 }, dodge: 8 }), cap: nd('Storm Heart', { typeDmg: { Electric: 20 }, opener: { spd: 30, atk: 15, n: 2 } }) },
+    t5: nd('Lightning Rod', { typeResist: { Electric: 40 }, dodge: 8 }), cap: nd('Storm Heart', { typeDmg: { Electric: 20 }, opener: { spd: 30, atk: 15, n: 2 } }), leg: 'Zap Cannon', av: nd('Living Storm', { opener: { spd: 40, atk: 25, n: 3 }, critChance: 12 }) },
   Grass:    { m1: 'Magical Leaf', c1: 'Giga Drain', m2: 'Leaf Blade', d1: 'Seed Bomb', ult: 'Leaf Storm',
     t2: nd('Photosynthesis', { secondWind: { below: 40, heal: 25 } }), t4a: nd('Overgrow', { lowHp: [{ below: 34, pct: 35, type: 'Grass' }] }), t4b: nd('Leech Seed', { drain: 18 }),
-    t5: nd('Thick Roots', { stat: { hp: 10 }, typeResist: { Water: 20, Ground: 20, Electric: 20 } }), cap: nd('Forest Guardian', { typeDmg: { Grass: 20 }, drain: 12 }) },
+    t5: nd('Thick Roots', { stat: { hp: 10 }, typeResist: { Water: 20, Ground: 20, Electric: 20 } }), cap: nd('Forest Guardian', { typeDmg: { Grass: 20 }, drain: 12 }), leg: 'Frenzy Plant', av: nd('World Tree', { drain: 20, secondWind: { below: 40, heal: 35 } }) },
   Ice:      { m1: 'Ice Fang', c1: 'Avalanche', m2: 'Ice Beam', d1: 'Icicle Crash', ult: 'Blizzard',
     t2: nd('Ice Body', { dmgTaken: 8 }), t4a: nd('Frostbite', { critChance: 10 }), t4b: nd('Snow Cloak', { dodge: 15 }),
-    t5: nd('Permafrost', { stat: { def: 12 } }), cap: nd('Absolute Zero', { typeDmg: { Ice: 25 }, critDmg: 30 }) },
+    t5: nd('Permafrost', { stat: { def: 12 } }), cap: nd('Absolute Zero', { typeDmg: { Ice: 25 }, critDmg: 30 }), leg: null, av: nd('Ice Age', { typeDmg: { Ice: 20 }, seDmg: 20, stat: { def: 10 } }) },
   Fighting: { m1: 'Drain Punch', c1: 'Brick Break', m2: 'Cross Chop', d1: 'Sacred Sword', ult: 'Superpower',
     t2: nd('Guts', { lowHp: [{ below: 50, pct: 20 }] }), t4a: nd('Iron Fist', { counterDmg: 30 }), t4b: nd('Steadfast', { vengeance: 12 }),
-    t5: nd('Discipline', { stat: { atk: 10, def: 5 } }), cap: nd('Grandmaster', { typeDmg: { Fighting: 20 }, counterDmg: 25, punishDmg: 25 }) },
+    t5: nd('Discipline', { stat: { atk: 10, def: 5 } }), cap: nd('Grandmaster', { typeDmg: { Fighting: 20 }, counterDmg: 25, punishDmg: 25 }), leg: 'High Jump Kick', av: nd('Iron Body', { counterDmg: 35, punishDmg: 35, stat: { atk: 10 } }) },
   Poison:   { m1: 'Poison Jab', c1: 'Venoshock', m2: 'Sludge Bomb', d1: 'Cross Poison', ult: 'Sludge Wave',
     t2: nd('Poison Point', { thorns: 12 }), t4a: nd('Toxic Build-Up', { ramp: { pct: 6, max: 30 } }), t4b: nd('Siphon', { drain: 15 }),
-    t5: nd('Stench', { dodge: 10, dmgTaken: 6 }), cap: nd('Venom Lord', { typeDmg: { Poison: 20 }, ramp: { pct: 6, max: 30 } }) },
+    t5: nd('Stench', { dodge: 10, dmgTaken: 6 }), cap: nd('Venom Lord', { typeDmg: { Poison: 20 }, ramp: { pct: 6, max: 30 } }), leg: null, av: nd('Plague', { thorns: 20, ramp: { pct: 8, max: 32 } }) },
   Ground:   { m1: 'Dig', c1: 'Stomping Tantrum', m2: 'Earth Power', d1: 'Scorching Sands', ult: 'Earthquake',
     t2: nd('Sand Veil', { dodge: 10 }), t4a: nd('Sand Force', { typeDmg: { Ground: 15, Rock: 15 } }), t4b: nd('Bedrock', { stat: { def: 12 } }),
-    t5: nd('Tremor', { firstHit: 30 }), cap: nd('Tectonic', { typeDmg: { Ground: 20 }, seDmg: 20 }) },
+    t5: nd('Tremor', { firstHit: 30 }), cap: nd('Tectonic', { typeDmg: { Ground: 20 }, seDmg: 20 }), leg: 'Precipice Blades', av: nd('Earthshaker', { firstHit: 50, seDmg: 20 }) },
   Flying:   { m1: 'Aerial Ace', c1: 'Dual Wingbeat', m2: 'Air Slash', d1: 'Fly', ult: 'Brave Bird',
     t2: nd('Tailwind', { stat: { spd: 8 } }), t4a: nd('Dive Bomb', { firstHit: 35 }), t4b: nd('Big Pecks', { dodge: 15 }),
-    t5: nd('Gale Wings', { opener: { spd: 30, n: 2 }, punishDmg: 15 }), cap: nd('Sky Sovereign', { typeDmg: { Flying: 20 }, dodge: 15 }) },
+    t5: nd('Gale Wings', { opener: { spd: 30, n: 2 }, punishDmg: 15 }), cap: nd('Sky Sovereign', { typeDmg: { Flying: 20 }, dodge: 15 }), leg: 'Sky Attack', av: nd('Eye of the Storm', { dodge: 25, punishDmg: 30 }) },
   Psychic:  { m1: 'Psybeam', c1: 'Psycho Cut', m2: 'Psychic', d1: 'Psyshock', ult: 'Future Sight',
     t2: nd('Foresight', { counterDmg: 15 }), t4a: nd('Mind Over Matter', { critChance: 10 }), t4b: nd('Synchronize', { thorns: 12 }),
-    t5: nd('Telepathy', { dodge: 15 }), cap: nd('Psionic Storm', { typeDmg: { Psychic: 20 }, seDmg: 25 }) },
+    t5: nd('Telepathy', { dodge: 15 }), cap: nd('Psionic Storm', { typeDmg: { Psychic: 20 }, seDmg: 25 }), leg: 'Psystrike', av: nd('Third Eye', { dodge: 15, counterDmg: 30, critChance: 10 }) },
   Bug:      { m1: 'Signal Beam', c1: 'U-turn', m2: 'Bug Buzz', d1: 'X-Scissor', ult: 'Megahorn',
     t2: nd('Swarm', { lowHp: [{ below: 34, pct: 30, type: 'Bug' }] }), t4a: nd('Compound Eyes', { critChance: 10 }), t4b: nd('Shed Skin', { secondWind: { below: 40, heal: 30 } }),
-    t5: nd('Hive Mind', { synergy: 30, vengeance: 8 }), cap: nd('Metamorph', { stat: { atk: 10, spd: 10 }, typeDmg: { Bug: 20 } }) },
+    t5: nd('Hive Mind', { synergy: 30, vengeance: 8 }), cap: nd('Metamorph', { stat: { atk: 10, spd: 10 }, typeDmg: { Bug: 20 } }), leg: null, av: nd('Swarm Queen', { synergy: 40, vengeance: 15, typeDmg: { Bug: 15 } }) },
   Rock:     { m1: 'Ancient Power', c1: 'Rock Blast', m2: 'Rock Slide', d1: 'Power Gem', ult: 'Stone Edge',
     t2: nd('Sturdy', { endure: true }), t4a: nd('Rock Head', { typeDmg: { Rock: 15 }, dmgTaken: 5 }), t4b: nd('Solid Rock', { seResist: 25 }),
-    t5: nd('Stone Wall', { stat: { def: 12, hp: 6 } }), cap: nd('Mountain Heart', { typeDmg: { Rock: 20 }, dmgTaken: 12 }) },
+    t5: nd('Stone Wall', { stat: { def: 12, hp: 6 } }), cap: nd('Mountain Heart', { typeDmg: { Rock: 20 }, dmgTaken: 12 }), leg: 'Head Smash', av: nd('Living Mountain', { dmgTaken: 18, stat: { def: 12 } }) },
   Ghost:    { m1: 'Shadow Claw', c1: 'Shadow Punch', m2: 'Shadow Ball', d1: 'Phantom Force', ult: 'Poltergeist',
     t2: nd('Phantom', { afterimage: 30 }), t4a: nd('Cursed Body', { thorns: 14 }), t4b: nd('Fade', { dodge: 15 }),
-    t5: nd('Haunt', { firstHit: 35 }), cap: nd('Nightmare King', { typeDmg: { Ghost: 20 }, drain: 15 }) },
+    t5: nd('Haunt', { firstHit: 35 }), cap: nd('Nightmare King', { typeDmg: { Ghost: 20 }, drain: 15 }), leg: null, av: nd('Undead', { endure: true, drain: 18, typeDmg: { Ghost: 15 } }) },
   Dragon:   { m1: 'Dragon Tail', c1: 'Breaking Swipe', m2: 'Dragon Claw', d1: 'Dragon Pulse', ult: 'Outrage',
     t2: nd('Dragon Scales', { seResist: 15 }), t4a: nd("Dragon's Rage", { lowHp: [{ below: 50, pct: 25 }] }), t4b: nd('Multiscale', { dmgTaken: 12 }),
-    t5: nd('Dragon Dance', { opener: { atk: 20, spd: 20, n: 2 } }), cap: nd('Dragon Ascendant', { typeDmg: { Dragon: 20 }, stat: { atk: 8, def: 8, spd: 8 } }) },
+    t5: nd('Dragon Dance', { opener: { atk: 20, spd: 20, n: 2 } }), cap: nd('Dragon Ascendant', { typeDmg: { Dragon: 20 }, stat: { atk: 8, def: 8, spd: 8 } }), leg: 'Draco Meteor', av: nd('Elder Dragon', { stat: { hp: 10, atk: 10, def: 10, spd: 10 }, seResist: 20 }) },
   Dark:     { m1: 'Bite', c1: 'Sucker Punch', m2: 'Dark Pulse', d1: 'Throat Chop', ult: 'Darkest Lariat',
     t2: nd('Ambush', { firstHit: 30 }), t4a: nd('Moxie', { ramp: { pct: 8, max: 24 } }), t4b: nd('Shadow Cloak', { dodge: 12, afterimage: 15 }),
-    t5: nd('Unnerve', { punishDmg: 25 }), cap: nd('Night Terror', { typeDmg: { Dark: 20 }, critChance: 10, critDmg: 25 }) },
+    t5: nd('Unnerve', { punishDmg: 25 }), cap: nd('Night Terror', { typeDmg: { Dark: 20 }, critChance: 10, critDmg: 25 }), leg: null, av: nd('Shadow King', { critChance: 15, critDmg: 40, firstHit: 30 }) },
   Steel:    { m1: 'Smart Strike', c1: 'Gyro Ball', m2: 'Flash Cannon', d1: 'Iron Tail', ult: 'Meteor Mash',
     t2: nd('Plating', { dmgTaken: 8 }), t4a: nd('Heavy Metal', { stat: { def: 12 } }), t4b: nd('Tough Claws', { counterDmg: 25 }),
-    t5: nd('Iron Barbs', { thorns: 15 }), cap: nd('Living Fortress', { typeDmg: { Steel: 20 }, seResist: 25 }) },
+    t5: nd('Iron Barbs', { thorns: 15 }), cap: nd('Living Fortress', { typeDmg: { Steel: 20 }, seResist: 25 }), leg: 'Gigaton Hammer', av: nd('Adamant', { dmgTaken: 20, thorns: 12 }) },
   Fairy:    { m1: 'Draining Kiss', c1: 'Disarming Voice', m2: 'Dazzling Gleam', d1: 'Play Rough', ult: 'Moonblast',
     t2: nd('Cute Charm', { thorns: 8, dodge: 5 }), t4a: nd('Pixilate', { allDmg: 10 }), t4b: nd('Wish', { secondWind: { below: 45, heal: 30 } }),
-    t5: nd('Misty Veil', { seResist: 20, dmgTaken: 5 }), cap: nd('Moonlit Heart', { typeDmg: { Fairy: 25 }, drain: 12 }) },
+    t5: nd('Misty Veil', { seResist: 20, dmgTaken: 5 }), cap: nd('Moonlit Heart', { typeDmg: { Fairy: 25 }, drain: 12 }), leg: 'Spirit Break', av: nd('Fairy Ring', { secondWind: { below: 45, heal: 40 }, drain: 12, seResist: 15 }) },
 };
 
 function typeBranch(type) {
@@ -2824,8 +2826,16 @@ function typeBranch(type) {
       [d.t4a, d.t4b],
       [nd(`Learn ${d.d1}`, { punishDmg: 15 }, `D:${d.d1}`), d.t5],
       [nd(`${d.ult}`, { typeDmg: { [type]: ultBonus } }, `A:${d.ult}`), d.cap],
+      [nd(`${type} Virtuoso`, { typeDmg: { [type]: 15 }, critChance: 5, critDmg: 15 }), nd(`${type} Bulwark`, { typeResist: weaknessResist(type, 25), stat: { hp: 8 } })],
+      [d.leg ? nd(d.leg, { typeDmg: { [type]: 10 } }, `A:${d.leg}`) : nd(`${type} Ascendant`, { typeDmg: { [type]: 25 }, seDmg: 15 }), d.av],
     ],
   };
+}
+// The types that hit `type` super-effectively, each resisted by `pct`.
+function weaknessResist(type, pct) {
+  const out = {};
+  for (const t of Object.keys(TYPE_CHART)) if (getEffectiveness(t, [type]) > 1) out[t] = pct;
+  return out;
 }
 
 // ---- Fighting styles: any Pokémon can take any style ----
@@ -2838,6 +2848,8 @@ const STYLE_BRANCHES = {
       [nd('Killer Instinct', { critChance: 5, critDmg: 40 }), nd('Reckless', { allDmg: 18, dmgTaken: -10 })],
       [nd('Vengeful', { vengeance: 12 }), nd('Overpower', { stat: { atk: 12 } })],
       [nd('Apex Predator', { allDmg: 15, critChance: 10 }), nd('Last Stand', { lastStand: 25, lastStandDmg: 25, endure: true })],
+      [nd('Execution', { seDmg: 20, critDmg: 20 }), nd('Berserker', { allDmg: 20, dmgTaken: -12 })],
+      [nd('Unstoppable Force', { allDmg: 20, ramp: { pct: 6, max: 30 } }), nd('Final Form', { lastStand: 40, lastStandDmg: 40 })],
     ] },
   guardian: { id: 'style:guardian', kind: 'style', name: 'Guardian', color: '#4F8FC0', blurb: 'Outlast anything.',
     tiers: [
@@ -2847,6 +2859,8 @@ const STYLE_BRANCHES = {
       [nd('Bulwark', { seResist: 25 }), nd('Leech', { drain: 15 })],
       [nd('Iron Will', { stat: { def: 12, hp: 6 } }), nd('Counterweight', { counterDmg: 30 })],
       [nd('Fortress', { dmgTaken: 18, stat: { hp: 10 } }), nd('Phoenix Heart', { secondWind: { below: 40, heal: 45 }, drain: 10 })],
+      [nd('Aegis', { dmgTaken: 12, seResist: 15 }), nd('Regenerator', { secondWind: { below: 50, heal: 30 }, drain: 10 })],
+      [nd('Immovable Object', { dmgTaken: 18, thorns: 15, stat: { hp: 10 } }), nd('Undying', { endure: true, secondWind: { below: 35, heal: 60 } })],
     ] },
   speedster: { id: 'style:speedster', kind: 'style', name: 'Speedster', color: '#E8C93A', blurb: 'Never be where the hit lands.',
     tiers: [
@@ -2856,6 +2870,8 @@ const STYLE_BRANCHES = {
       [nd('Blur', { dodge: 15 }), nd('Pressure Point', { critChance: 8, punishDmg: 15 })],
       [nd('Slipstream', { dodge: 10, afterimage: 20 }), nd('Lightning Reflexes', { counterDmg: 20, punishDmg: 20 })],
       [nd('Phantom Step', { dodge: 25, punishDmg: 30 }), nd('Sonic Boom', { firstHit: 40, opener: { spd: 40, atk: 20, n: 3 } })],
+      [nd('Ghost Step', { dodge: 20, afterimage: 25 }), nd('Flash Strike', { firstHit: 40, punishDmg: 25 })],
+      [nd('Speed of Sound', { stat: { spd: 20 }, dodge: 15, punishDmg: 25 }), nd('Blitz', { opener: { spd: 50, atk: 30, n: 3 }, critChance: 10 })],
     ] },
   tactician: { id: 'style:tactician', kind: 'style', name: 'Tactician', color: '#9C6BD6', blurb: 'Read the battle, win the battle.',
     tiers: [
@@ -2865,6 +2881,8 @@ const STYLE_BRANCHES = {
       [nd('Adaptive Armor', { seResist: 20 }), nd('Momentum Shift', { vengeance: 10 })],
       [nd('Mastermind', { newMove: 20, critChance: 5 }), nd('Field General', { synergy: 30, allDmg: 5 })],
       [nd('Checkmate', { seDmg: 35, critDmg: 30 }), nd('Perfect Read', { counterDmg: 40, dodge: 15, punishDmg: 25 })],
+      [nd('Grand Plan', { seDmg: 25, seResist: 20 }), nd('Synergist', { synergy: 50, newMove: 20 })],
+      [nd('Foresight Mastery', { counterDmg: 40, punishDmg: 40, dodge: 10 }), nd('Mind Game', { critChance: 15, critDmg: 40, newMove: 20 })],
     ] },
 };
 const STYLE_IDS = ['striker', 'guardian', 'speedster', 'tactician'];
@@ -2879,6 +2897,8 @@ const SIGNATURE_TREES = {
     [nd('Petal Storm', {}, 'A:Petal Blizzard'), nd('Deep Roots', { secondWind: { below: 40, heal: 30 } })],
     [nd('Solar Charge', { typeDmg: { Grass: 15 }, critChance: 6 }), nd('Garden Guardian', { seResist: 20, stat: { def: 8 } })],
     [nd('Solar Beam', { typeDmg: { Grass: 20 }, firstHit: 30 }, 'A:Solar Beam'), nd('Full Bloom', { stat: { hp: 12, atk: 12, def: 12, spd: 12 } })],
+    [nd('Frenzy Plant', { typeDmg: { Grass: 10 } }, 'A:Frenzy Plant'), nd('Hidden Village', { synergy: 30, vengeance: 10, stat: { def: 8 } })],
+    [nd('Ancient Grove', { typeDmg: { Grass: 25 }, drain: 15 }), nd('Stubborn Heart', { stat: { hp: 10, atk: 10, def: 10, spd: 10 }, endure: true })],
   ]],
   Charmander: ['striker', 'Tail Flame', 'Its tail flame burns brighter the harder the battle gets.', [
     [nd('Tail Flame', { lowHp: [{ below: 50, pct: 20, type: 'Fire' }] }), nd('Scrappy', { firstHit: 20 })],
@@ -2887,6 +2907,8 @@ const SIGNATURE_TREES = {
     [nd('Blaze', { lowHp: [{ below: 34, pct: 35, type: 'Fire' }] }), nd('Sky Brawler', { stat: { spd: 10 }, typeDmg: { Flying: 15 } })],
     [nd('Flare Rush', {}, 'A:Flare Blitz'), nd('Raging Spirit', { ramp: { pct: 6, max: 30 } })],
     [nd('Blast Burn', { typeDmg: { Fire: 15 } }, 'A:Blast Burn'), nd("Champion's Flame", { critChance: 10, critDmg: 40, lowHp: [{ below: 50, pct: 15 }] })],
+    [nd('Overheat', { typeDmg: { Fire: 10 } }, 'A:Overheat'), nd('Wing Attack Ace', { typeDmg: { Flying: 15 } }, 'A:Air Slash')],
+    [nd("Charizard's Pride", { typeDmg: { Fire: 25 }, critChance: 10 }), nd("Champion's Blaze", { lowHp: [{ below: 50, pct: 30, type: 'Fire' }], endure: true, stat: { atk: 10 } })],
   ]],
   Squirtle: ['guardian', 'Squirtle Squad', 'Shades on, shell up, squad ready.', [
     [nd('Withdraw', { dmgTaken: 8 }), nd('Squad Leader', { synergy: 20, firstHit: 15 })],
@@ -2895,6 +2917,8 @@ const SIGNATURE_TREES = {
     [nd('Skull Bash', {}, 'A:Skull Bash'), nd('Torrent', { lowHp: [{ below: 34, pct: 35, type: 'Water' }] })],
     [nd('Iron Defense', { stat: { def: 12, hp: 6 } }), nd('Shell Armor', { typeResist: { Grass: 25, Electric: 25 } })],
     [nd('Hydro Cannon', { typeDmg: { Water: 15 } }, 'A:Hydro Cannon'), nd('Fortress Shell', { dmgTaken: 15, counterDmg: 30 })],
+    [nd('Hydro Pump', { typeDmg: { Water: 10 } }, 'A:Hydro Pump'), nd('Squad Spirit', { synergy: 30, seResist: 15 })],
+    [nd('Rapid Spin Master', { counterDmg: 40, dodge: 10 }), nd('Shell Fortress', { dmgTaken: 20, thorns: 12 })],
   ]],
   Chikorita: ['guardian', 'Leaf Ribbon', 'Affectionate, loyal, and much tougher than it looks.', [
     [nd('Sweet Scent', { drain: 10 }), nd('Leaf Guard', { seResist: 15 })],
@@ -2903,6 +2927,8 @@ const SIGNATURE_TREES = {
     [nd('Reflect', { dmgTaken: 12 }), nd('Overgrow', { lowHp: [{ below: 34, pct: 35, type: 'Grass' }] })],
     [nd('Body Slam Rush', { counterDmg: 25, punishDmg: 15 }), nd('Ancient Power', { stat: { hp: 5, atk: 5, def: 5, spd: 5 } }, 'D:Ancient Power')],
     [nd('Petal Dance', { typeDmg: { Grass: 15 } }, 'A:Petal Dance'), nd('Heart of the Meadow', { secondWind: { below: 50, heal: 40 }, drain: 12 })],
+    [nd('Solar Beam', { firstHit: 20 }, 'A:Solar Beam'), nd('Aroma Heal', { secondWind: { below: 50, heal: 40 } })],
+    [nd('Meadow Queen', { typeDmg: { Grass: 25 }, drain: 12 }), nd('Devoted Heart', { stat: { hp: 15, def: 10 }, vengeance: 10 })],
   ]],
   Cyndaquil: ['speedster', 'Back Flames', 'Shy at first, until the flames on its back roar to life.', [
     [nd('Smokescreen', { dodge: 12 }), nd('Spark Up', { firstHit: 25, typeDmg: { Fire: 5 } })],
@@ -2911,6 +2937,8 @@ const SIGNATURE_TREES = {
     [nd('Lava Plume', { thorns: 8 }, 'D:Lava Plume'), nd('Blaze', { lowHp: [{ below: 34, pct: 35, type: 'Fire' }] })],
     [nd('Burning Back', { ramp: { pct: 7, max: 28 } }), nd('Heat Shimmer', { afterimage: 30, dodge: 8 })],
     [nd('Eruption', { firstHit: 40 }, 'A:Eruption'), nd('Volcanic Spirit', { typeDmg: { Fire: 25 }, secondWind: { below: 35, heal: 25 } })],
+    [nd('Blast Burn', { typeDmg: { Fire: 10 } }, 'A:Blast Burn'), nd('Flame Veil', { afterimage: 30, typeResist: { Water: 25 } })],
+    [nd('Volcano Heart', { typeDmg: { Fire: 25 }, ramp: { pct: 8, max: 32 } }), nd('Blazing Wheel', { opener: { spd: 40, atk: 25, n: 3 }, dodge: 10 })],
   ]],
   Totodile: ['striker', 'Happy Jaws', 'Dances into battle and bites anything that moves.', [
     [nd('Scary Face', { dodge: 8, firstHit: 15 }), nd('Happy Dance', { stat: { spd: 8 }, newMove: 10 })],
@@ -2919,6 +2947,8 @@ const SIGNATURE_TREES = {
     [nd('Torrent', { lowHp: [{ below: 34, pct: 35, type: 'Water' }] }), nd('Dance Fever', { ramp: { pct: 6, max: 24 } })],
     [nd('Ice Fang Snap', { seDmg: 15 }, 'D:Ice Fang'), nd('Thick Hide', { dmgTaken: 10, stat: { hp: 6 } })],
     [nd('Wave Crash', { typeDmg: { Water: 10 } }, 'A:Wave Crash'), nd('Jaws of the Deep', { critChance: 10, critDmg: 35, drain: 8 })],
+    [nd('Hydro Cannon', { typeDmg: { Water: 10 } }, 'A:Hydro Cannon'), nd('Chomp Combo', { ramp: { pct: 8, max: 32 } })],
+    [nd('Feral Jaws', { critChance: 12, critDmg: 40 }), nd('River King', { typeDmg: { Water: 25 }, dmgTaken: 10 })],
   ]],
   Treecko: ['speedster', 'Twig Blade', 'Cool under pressure, with a twig between its teeth.', [
     [nd('Cool Head', { critChance: 6 }), nd('Agile Climber', { dodge: 12 })],
@@ -2927,6 +2957,8 @@ const SIGNATURE_TREES = {
     [nd('Overgrow', { lowHp: [{ below: 34, pct: 35, type: 'Grass' }] }), nd('Blur Step', { dodge: 15, afterimage: 20 })],
     [nd('Dragon Edge', { punishDmg: 10 }, 'D:Dragon Claw'), nd('Forest Training', { stat: { atk: 8, spd: 8 } })],
     [nd('Leaf Storm', { critChance: 8 }, 'A:Leaf Storm'), nd('Forest Ace', { opener: { atk: 30, spd: 30, n: 2 }, firstHit: 30 })],
+    [nd('Frenzy Plant', { typeDmg: { Grass: 10 } }, 'A:Frenzy Plant'), nd('Leaf Dance', { dodge: 20 })],
+    [nd('Sceptile Edge', { critChance: 15, punishDmg: 30 }), nd('Forest Lord', { typeDmg: { Grass: 20, Dragon: 15 }, stat: { spd: 10 } })],
   ]],
   Torchic: ['striker', 'Fighting Spirit', 'A blazing heart that never stops kicking.', [
     [nd('Focus Energy', { critChance: 8 }), nd('Speed Boost', { stat: { spd: 10 } })],
@@ -2935,6 +2967,8 @@ const SIGNATURE_TREES = {
     [nd('Blaze', { lowHp: [{ below: 34, pct: 35, type: 'Fire' }] }), nd('Sky Uppercut', { punishDmg: 15 }, 'A:Sky Uppercut')],
     [nd('Combo Fighter', { ramp: { pct: 7, max: 28 } }), nd('Iron Will', { endure: true, seResist: 10 })],
     [nd('Inferno Kick', { typeDmg: { Fire: 10, Fighting: 10 } }, 'A:High Jump Kick'), nd('Blazing Speed', { opener: { spd: 35, atk: 25, n: 3 }, critChance: 8 })],
+    [nd('Brave Bird', {}, 'A:Brave Bird'), nd('Blaze Fist', { counterDmg: 30, typeDmg: { Fighting: 15 } })],
+    [nd('Blaziken Blitz', { typeDmg: { Fire: 20, Fighting: 20 }, firstHit: 30 }), nd('Speed Boost Max', { stat: { spd: 20 }, ramp: { pct: 6, max: 30 } })],
   ]],
   Mudkip: ['guardian', 'Fin Radar', 'The fin on its head senses trouble before it arrives.', [
     [nd('Fin Radar', { dodge: 12 }), nd('Mud Shot', { counterDmg: 10 }, 'C:Mud Shot')],
@@ -2943,6 +2977,8 @@ const SIGNATURE_TREES = {
     [nd('Torrent', { lowHp: [{ below: 34, pct: 35, type: 'Water' }] }), nd('Swamp Stance', { dmgTaken: 12 })],
     [nd('Mud Bomb Volley', { seDmg: 20 }), nd('Brine Tough', { secondWind: { below: 40, heal: 30 } })],
     [nd('Hammer Arm', { allDmg: 10 }, 'A:Hammer Arm'), nd('Tidal Bulwark', { dmgTaken: 15, thorns: 12, stat: { hp: 8 } })],
+    [nd('Earthquake', { typeDmg: { Ground: 10 } }, 'A:Earthquake'), nd('Swamp Guard', { typeResist: { Grass: 40 }, dmgTaken: 8 })],
+    [nd('Mega Muscle', { stat: { atk: 12, def: 12 }, allDmg: 10 }), nd('Tidal Titan', { typeDmg: { Water: 20, Ground: 20 }, secondWind: { below: 40, heal: 30 } })],
   ]],
   Pikachu: ['speedster', 'Stormchaser', 'Small, stubborn, and charged with lightning.', [
     [nd('Quick Attack Ace', { firstHit: 20, punishDmg: 10 }), nd('Cheek Pouch', { secondWind: { below: 35, heal: 20 } })],
@@ -2951,6 +2987,8 @@ const SIGNATURE_TREES = {
     [nd('Electro Ball', { typeDmg: { Electric: 10 } }, 'A:Electro Ball'), nd('Small but Mighty', { endure: true, lowHp: [{ below: 25, pct: 25 }] })],
     [nd('Volt Charge', { opener: { atk: 25, spd: 25, n: 2 } }), nd('Counter Shield', { counterDmg: 25, afterimage: 25 })],
     [nd('Volt Tackle', { allDmg: 10 }, 'A:Volt Tackle'), nd('Thunder Armor', { critChance: 10, dmgTaken: 10, typeDmg: { Electric: 15 } })],
+    [nd('Thunder', { typeDmg: { Electric: 10 } }, 'A:Thunder'), nd('Iron Tail Master', { punishDmg: 30, critChance: 8 })],
+    [nd('Gigavolt', { typeDmg: { Electric: 30 }, critDmg: 30 }), nd('Partner Power', { stat: { hp: 12, atk: 12, def: 12, spd: 12 }, endure: true })],
   ]],
   Eevee: ['tactician', 'Evolution Path', 'Endless potential, and every path is open.', [
     [nd('Adaptability', { allDmg: 8 }), nd('Run Away', { dodge: 12 })],
@@ -2959,6 +2997,8 @@ const SIGNATURE_TREES = {
     [nd('Double-Edge', {}, 'A:Double Edge'), nd('Versatile', { stat: { hp: 6, atk: 6, def: 6, spd: 6 } })],
     [nd('Wish', { secondWind: { below: 45, heal: 30 } }), nd('Trump Card', { critChance: 8, critDmg: 30 })],
     [nd('Last Resort', { typeDmg: { Normal: 15 } }, 'A:Last Resort'), nd('Evolution Mastery', { stat: { hp: 10, atk: 10, def: 10, spd: 10 }, allDmg: 10 })],
+    [nd('Adaptive Evolution', { allDmg: 15 }), nd('Eevee Spirit', { secondWind: { below: 45, heal: 35 }, seResist: 15 })],
+    [nd('Evolution Apex', { stat: { hp: 12, atk: 12, def: 12, spd: 12 } }), nd('Shining Bond', { critChance: 12, vengeance: 12 })],
   ]],
   Growlithe: ['striker', 'Loyal Guard', 'A brave police partner that never leaves your side.', [
     [nd('Intimidate', { dmgTaken: 8 }), nd('Scent Tracker', { critChance: 6 })],
@@ -2967,6 +3007,8 @@ const SIGNATURE_TREES = {
     [nd('Flash Fire', { typeResist: { Fire: 50 }, typeDmg: { Fire: 10 } }), nd('Justified', { counterDmg: 25 })],
     [nd('Wild Charge', { punishDmg: 10 }, 'D:Wild Charge'), nd('Protector', { seResist: 20, stat: { hp: 6 } })],
     [nd('Extreme Speed', { firstHit: 40, opener: { spd: 20, n: 2 } }, 'A:Extreme Speed'), nd('Legendary Hound', { stat: { atk: 10, spd: 10 }, typeDmg: { Fire: 20 } })],
+    [nd('Flare Blitz', { typeDmg: { Fire: 10 } }, 'A:Flare Blitz'), nd('Police Training', { counterDmg: 30, firstHit: 20 })],
+    [nd('Legendary Pup', { stat: { atk: 12, spd: 12 }, typeDmg: { Fire: 15 } }), nd('Loyal Guardian', { endure: true, vengeance: 15, dmgTaken: 10 })],
   ]],
   Vulpix: ['tactician', 'Six Tails', 'Graceful flames and bewitching illusions.', [
     [nd('Will-O-Wisp', { thorns: 10 }), nd('Confuse Ray', { dodge: 12 })],
@@ -2975,6 +3017,8 @@ const SIGNATURE_TREES = {
     [nd('Mystical Fire', {}, 'A:Mystical Fire'), nd('Grudge', { vengeance: 12 })],
     [nd('Nasty Plot', { opener: { atk: 30, n: 2 } }), nd('Fox Fire Veil', { seResist: 20, dmgTaken: 5 })],
     [nd('Fiery Dance', { typeDmg: { Fire: 15 }, critChance: 6 }, 'A:Fiery Dance'), nd('Nine Tails', { drain: 12, dodge: 15, typeDmg: { Fire: 10 } })],
+    [nd('Heat Wave', { typeDmg: { Fire: 10 } }, 'A:Heat Wave'), nd('Illusion', { dodge: 20, afterimage: 20 })],
+    [nd('Thousand-Year Curse', { thorns: 20, drain: 15 }), nd('Ninefold Flame', { typeDmg: { Fire: 25 }, critChance: 10 })],
   ]],
   Abra: ['tactician', "Mind's Eye", 'It sees the attack coming before it is thrown.', [
     [nd('Teleport', { dodge: 15 }), nd('Focus', { critChance: 6 })],
@@ -2983,6 +3027,8 @@ const SIGNATURE_TREES = {
     [nd('Psyshock', {}, 'A:Psyshock'), nd('Synchronize', { thorns: 12 })],
     [nd('Recover', { secondWind: { below: 40, heal: 35 } }), nd('Mind Reader', { counterDmg: 20, punishDmg: 20 })],
     [nd('Future Sight', { typeDmg: { Psychic: 15 } }, 'A:Future Sight'), nd('Spoon Mastery', { critChance: 12, critDmg: 40 })],
+    [nd('Psystrike', {}, 'A:Psystrike'), nd('Barrier', { dmgTaken: 15, seResist: 15 })],
+    [nd('Mind Crush', { typeDmg: { Psychic: 25 }, seDmg: 25 }), nd('Precognition', { dodge: 25, counterDmg: 30 })],
   ]],
   Gastly: ['speedster', 'Phantom Prankster', 'A joker in the dark, and a terror when it stops joking.', [
     [nd('Prankster', { firstHit: 25 }), nd('Levitate', { typeResist: { Ground: 50 } })],
@@ -2991,6 +3037,8 @@ const SIGNATURE_TREES = {
     [nd('Hypnosis', { dodge: 15 }), nd('Destiny Bond', { thorns: 15 })],
     [nd('Mean Look', { counterDmg: 20, punishDmg: 20 }), nd('Cursed Body', { drain: 12 })],
     [nd('Dream Eater', { drain: 15 }, 'A:Dream Eater'), nd("Gengar's Grin", { critChance: 10, firstHit: 40, dodge: 10 })],
+    [nd('Poltergeist', {}, 'A:Poltergeist'), nd('Shadow Tag', { punishDmg: 30, dodge: 10 })],
+    [nd('Nightmare', { typeDmg: { Ghost: 20, Poison: 15 }, drain: 15 }), nd('Haunting', { firstHit: 50, critChance: 12 })],
   ]],
   Dratini: ['striker', "Dragon's Legend", 'The legend of the Safari Zone, growing into a gentle giant.', [
     [nd('Shed Skin', { secondWind: { below: 40, heal: 20 } }), nd('Dragon Dance', { opener: { atk: 15, spd: 15, n: 2 } })],
@@ -2999,6 +3047,8 @@ const SIGNATURE_TREES = {
     [nd('Extreme Speed', {}, 'A:Extreme Speed'), nd('Multiscale', { dmgTaken: 12 })],
     [nd('Hurricane Wings', { punishDmg: 10 }, 'D:Hurricane'), nd('Inner Focus', { seResist: 20, endure: true })],
     [nd('Draco Meteor', { typeDmg: { Dragon: 15 } }, 'A:Draco Meteor'), nd('Gentle Giant', { stat: { hp: 10, atk: 10, def: 10, spd: 10 }, drain: 8 })],
+    [nd('Outrage', {}, 'A:Outrage'), nd('Dragon Aura', { seResist: 20, stat: { hp: 10 } })],
+    [nd('Dragon Ascension', { typeDmg: { Dragon: 25 }, stat: { atk: 10, spd: 10 } }), nd('Ocean Guardian', { secondWind: { below: 40, heal: 45 }, dmgTaken: 12 })],
   ]],
   Larvitar: ['guardian', 'Mountain Heart', 'Born deep in the mountain, it eats its way to the top.', [
     [nd('Sand Stream', { dodge: 10, thorns: 5 }), nd('Rock Head', { stat: { def: 8 } })],
@@ -3007,6 +3057,8 @@ const SIGNATURE_TREES = {
     [nd('Unnerve', { firstHit: 25, critChance: 6 }), nd('Sandstorm Shield', { seResist: 20, dmgTaken: 6 })],
     [nd('Dark Pulse', { punishDmg: 10 }, 'D:Dark Pulse'), nd('Bedrock', { stat: { hp: 8, def: 10 } })],
     [nd('Rock Wrecker', { allDmg: 10 }, 'A:Rock Wrecker'), nd("Tyrant's Roar", { stat: { atk: 12, def: 12 }, thorns: 10 })],
+    [nd('Stone Edge', {}, 'A:Stone Edge'), nd('Sand Armor', { dmgTaken: 15, thorns: 10 })],
+    [nd('Mountain Breaker', { typeDmg: { Rock: 20, Dark: 15 }, seDmg: 20 }), nd('Tyrant', { stat: { hp: 12, atk: 12, def: 12, spd: 12 }, vengeance: 10 })],
   ]],
   Gible: ['striker', 'Land Shark', 'It bites everything, and one day it will fly.', [
     [nd('Bite Everything', { drain: 10 }), nd('Rough Skin', { thorns: 12 })],
@@ -3015,6 +3067,8 @@ const SIGNATURE_TREES = {
     [nd('Draco Practice', { critChance: 10, critDmg: 25 }), nd('Rough Hide', { dmgTaken: 10 })],
     [nd('Dragon Rush', { punishDmg: 10 }, 'D:Dragon Rush'), nd('Speed Climb', { stat: { spd: 12 }, opener: { spd: 20, n: 2 } })],
     [nd('Draco Meteor', { typeDmg: { Dragon: 15 } }, 'A:Draco Meteor'), nd('Land Shark', { critChance: 10, ramp: { pct: 8, max: 32 }, stat: { atk: 8 } })],
+    [nd('Earthquake', {}, 'A:Earthquake'), nd('Rough Scales', { thorns: 18 })],
+    [nd('Sand Shark', { critChance: 15, critDmg: 35, dodge: 10 }), nd('Draco Master', { typeDmg: { Dragon: 20, Ground: 20 } })],
   ]],
   Ralts: ['tactician', 'Feeling Horn', 'It feels its trainer’s heart, and fights to protect it.', [
     [nd('Empathy', { vengeance: 10 }), nd('Teleport', { dodge: 12 })],
@@ -3023,6 +3077,8 @@ const SIGNATURE_TREES = {
     [nd('Moonblast', {}, 'A:Moonblast'), nd("Protector's Vow", { endure: true, dmgTaken: 8 })],
     [nd('Psychic', { punishDmg: 10 }, 'D:Psychic'), nd('Healing Wish', { secondWind: { below: 45, heal: 35 } })],
     [nd('Moonlit Blade', { allDmg: 12, critChance: 8 }, 'A:Sacred Sword'), nd("Guardian's Embrace", { stat: { hp: 12, def: 12 }, drain: 12, thorns: 8 })],
+    [nd('Future Sight', {}, 'A:Future Sight'), nd('Protect', { dmgTaken: 15, endure: true })],
+    [nd('Moonlight Bond', { typeDmg: { Psychic: 20, Fairy: 20 }, drain: 10 }), nd('Guardian Angel', { secondWind: { below: 50, heal: 50 }, seResist: 20 })],
   ]],
   Riolu: ['speedster', 'Aura Sense', 'It reads the aura of everything around it.', [
     [nd('Aura Sense', { dodge: 10, critChance: 5 }), nd('Inner Focus', { seResist: 15 })],
@@ -3031,6 +3087,8 @@ const SIGNATURE_TREES = {
     [nd('Steel Aura', {}, 'A:Flash Cannon'), nd('Bulk Up', { stat: { atk: 10, def: 8 } })],
     [nd('Swords Dance', { opener: { atk: 30, n: 2 } }), nd('Aura Shield', { dmgTaken: 10, afterimage: 20 })],
     [nd('Aura Sphere', { typeDmg: { Fighting: 15 }, critChance: 6 }, 'A:Focus Blast'), nd('Aura Mastery', { critChance: 10, counterDmg: 25, punishDmg: 25, dodge: 10 })],
+    [nd('Meteor Mash', {}, 'A:Meteor Mash'), nd('Aura Guard', { dmgTaken: 12, counterDmg: 25 })],
+    [nd('Aura Storm', { typeDmg: { Fighting: 20, Steel: 20 }, critChance: 10 }), nd('Aura Master', { dodge: 20, punishDmg: 35 })],
   ]],
   Magikarp: ['striker', 'Splash to Glory', 'Laughed at by everyone. Not for long.', [
     [nd('Splash', { dodge: 15 }), nd('Flail', { lowHp: [{ below: 34, pct: 40 }] })],
@@ -3039,6 +3097,8 @@ const SIGNATURE_TREES = {
     [nd('Dragon Dance', { opener: { atk: 25, spd: 25, n: 2 } }), nd('Intimidate', { dmgTaken: 10 })],
     [nd('Moxie', { ramp: { pct: 8, max: 32 } }), nd('Crunch', { punishDmg: 15 }, 'D:Crunch')],
     [nd('Hyper Beam', { allDmg: 10 }, 'A:Hyper Beam'), nd('Rage of the Sea', { lowHp: [{ below: 50, pct: 25 }], critChance: 10, typeDmg: { Water: 10, Flying: 10 } })],
+    [nd('Wave Crash', {}, 'A:Wave Crash'), nd('Atrocious', { critChance: 12, critDmg: 20 })],
+    [nd('Red Gyarados', { stat: { atk: 15, spd: 10 }, allDmg: 10 }), nd('Leviathan', { lowHp: [{ below: 50, pct: 30 }], dmgTaken: 12, ramp: { pct: 6, max: 24 } })],
   ]],
 };
 
@@ -3151,11 +3211,60 @@ const STORY_SPECIES = [
   mon('Onix', ['Rock','Ground'], 35,45,160,70, ['Rock Throw','Rock Tomb'],['Slam','Smack Down'],['Dig','Rock Slide'], ['Stone Edge','Iron Tail'], {name:'Steelix', types:['Steel','Ground'], stats:[75,85,200,30]}),
   mon('Staryu', ['Water'], 30,45,55,85, ['Water Gun','Swift'],['Rapid Spin','Psywave'],['Bubble Beam','Power Gem'], ['Hydro Pump','Psychic'], {name:'Starmie', types:['Water','Psychic'], stats:[60,90,85,115]}),
   mon('Gastly', ['Ghost','Poison'], 30,65,30,80, ['Lick','Hex'],['Shadow Sneak','Astonish'],['Shadow Ball','Sludge'], ['Dream Eater','Sludge Bomb'], {name:'Haunter', types:['Ghost','Poison'], stats:[45,90,45,95], evolvesTo:{name:'Gengar', types:['Ghost','Poison'], stats:[60,120,60,110]}}),
-  mon('Horsea', ['Water'], 30,40,70,60, ['Bubble','Twister'],['Water Gun','Dragon Breath'],['Bubble Beam','Dragon Pulse'], ['Hydro Pump'], {name:'Seadra', types:['Water'], stats:[55,75,95,85]}),
-  mon('Scyther', ['Bug','Flying'], 70,110,80,105, ['Fury Cutter','Wing Attack'],['Quick Attack','Slash'],['X-Scissor','Air Slash'], ['Night Slash','Brave Bird'], null),
+  mon('Horsea', ['Water'], 30,40,70,60, ['Bubble','Twister'],['Water Gun','Dragon Breath'],['Bubble Beam','Dragon Pulse'], ['Hydro Pump'], {name:'Seadra', types:['Water'], stats:[55,75,95,85], evolvesTo:{name:'Kingdra', types:['Water','Dragon'], stats:[75,100,95,85]}}),
+  mon('Scyther', ['Bug','Flying'], 70,110,80,105, ['Fury Cutter','Wing Attack'],['Quick Attack','Slash'],['X-Scissor','Air Slash'], ['Night Slash','Brave Bird'], {name:'Scizor', types:['Bug','Steel'], stats:[70,130,100,65]}),
   mon('Tentacool', ['Water','Poison'], 40,45,35,70, ['Poison Sting','Water Pulse'],['Acid','Bubble Beam'],['Sludge','Surf'], ['Hydro Pump','Sludge Wave'], {name:'Tentacruel', types:['Water','Poison'], stats:[80,75,65,100]}),
   mon('Magmar', ['Fire'], 65,95,57,93, ['Ember','Fire Punch'],['Smog','Flame Burst'],['Flamethrower','Lava Plume'], ['Fire Blast'], null),
   mon('Grimer', ['Poison'], 80,80,50,25, ['Sludge','Pound'],['Poison Fang','Mud Slap'],['Sludge Bomb','Gunk Shot'], ['Sludge Wave'], {name:'Muk', types:['Poison'], stats:[105,105,75,50]}),
+  // Johto
+  mon('Heracross', ['Bug','Fighting'], 80,125,75,85, ['Horn Attack','Bug Bite'],['Brick Break','Fury Attack'],['Close Combat','Pin Missile'], ['Megahorn'], null),
+  mon('Miltank', ['Normal'], 95,80,105,100, ['Stomp','Body Slam'],['Rollout','Zen Headbutt'],['Play Rough','Heavy Slam'], ['Giga Impact'], null),
+  mon('Poliwag', ['Water'], 40,50,40,90, ['Bubble','Double Slap'],['Water Gun','Pound'],['Bubble Beam','Mud Shot'], ['Hydro Pump','Dynamic Punch'], {name:'Poliwhirl', types:['Water'], stats:[65,65,65,90], evolvesTo:{name:'Poliwrath', types:['Water','Fighting'], stats:[90,95,95,70]}}),
+  mon('Swinub', ['Ice','Ground'], 50,50,40,50, ['Powder Snow','Mud Slap'],['Ice Shard','Take Down'],['Icy Wind','Bulldoze'], ['Earthquake','Blizzard'], {name:'Piloswine', types:['Ice','Ground'], stats:[100,100,80,50], evolvesTo:{name:'Mamoswine', types:['Ice','Ground'], stats:[110,130,80,80]}}),
+  mon('Seel', ['Water'], 65,45,55,45, ['Aurora Beam','Headbutt'],['Ice Shard','Water Pulse'],['Aqua Tail','Ice Beam'], ['Blizzard'], {name:'Dewgong', types:['Water','Ice'], stats:[90,75,80,70]}),
+  mon('Sneasel', ['Dark','Ice'], 55,95,55,115, ['Ice Shard','Feint Attack'],['Quick Attack','Icy Wind'],['Night Slash','Icicle Crash'], ['Foul Play'], null),
+  mon('Aipom', ['Normal'], 55,70,55,85, ['Double Hit','Swift'],['Pound','Fury Swipes'],['Acrobatics','Double Edge'], ['Last Resort'], null),
+  mon('Wobbuffet', ['Psychic'], 150,50,70,35, ['Psywave','Confusion'],['Psybeam','Zen Headbutt'],['Psychic','Extrasensory'], ['Future Sight'], null),
+  // Hoenn
+  mon('Zigzagoon', ['Normal'], 38,30,41,60, ['Tackle','Headbutt'],['Covet','Pin Missile'],['Slash','Take Down'], ['Double Edge'], {name:'Linoone', types:['Normal'], stats:[78,75,61,100]}),
+  mon('Wurmple', ['Bug'], 45,45,35,20, ['Tackle','Bug Bite'],['Poison Sting','Struggle Bug'],['Signal Beam','Pin Missile'], ['Bug Buzz'], {name:'Silcoon', types:['Bug'], stats:[50,35,55,15], evolvesTo:{name:'Beautifly', types:['Bug','Flying'], stats:[60,90,50,65]}}),
+  mon('Taillow', ['Normal','Flying'], 40,55,30,85, ['Peck','Quick Attack'],['Wing Attack','Double Hit'],['Aerial Ace','Pluck'], ['Brave Bird'], {name:'Swellow', types:['Normal','Flying'], stats:[60,85,60,125]}),
+  mon('Wingull', ['Water','Flying'], 40,30,30,85, ['Water Gun','Wing Attack'],['Quick Attack','Air Cutter'],['Water Pulse','Air Slash'], ['Hurricane','Hydro Pump'], {name:'Pelipper', types:['Water','Flying'], stats:[60,85,100,65]}),
+  mon('Lotad', ['Water','Grass'], 40,40,50,30, ['Absorb','Water Gun'],['Bubble','Mega Drain'],['Bubble Beam','Giga Drain'], ['Hydro Pump','Petal Blizzard'], {name:'Lombre', types:['Water','Grass'], stats:[60,60,50,50], evolvesTo:{name:'Ludicolo', types:['Water','Grass'], stats:[80,90,70,70]}}),
+  mon('Seedot', ['Grass'], 40,40,50,30, ['Bullet Seed','Tackle'],['Absorb','Pound'],['Razor Leaf','Feint Attack'], ['Leaf Storm'], {name:'Nuzleaf', types:['Grass','Dark'], stats:[70,70,40,60], evolvesTo:{name:'Shiftry', types:['Grass','Dark'], stats:[90,100,60,80]}}),
+  mon('Shroomish', ['Grass'], 60,40,60,35, ['Absorb','Headbutt'],['Mega Drain','Bullet Seed'],['Seed Bomb','Giga Drain'], ['Solar Beam'], {name:'Breloom', types:['Grass','Fighting'], stats:[60,130,80,70]}),
+  mon('Slakoth', ['Normal'], 60,60,60,30, ['Scratch','Headbutt'],['Covet','Slash'],['Body Slam','Take Down'], ['Giga Impact'], {name:'Vigoroth', types:['Normal'], stats:[80,80,80,90], evolvesTo:{name:'Slaking', types:['Normal'], stats:[130,140,95,90]}}),
+  mon('Makuhita', ['Fighting'], 72,60,30,25, ['Force Palm','Tackle'],['Brick Break','Smack Down'],['Cross Chop','Rock Slide'], ['Close Combat'], {name:'Hariyama', types:['Fighting'], stats:[130,120,60,50]}),
+  mon('Nosepass', ['Rock'], 30,45,135,30, ['Rock Throw','Ancient Power'],['Smack Down','Rock Tomb'],['Power Gem','Rock Slide'], ['Stone Edge'], {name:'Probopass', types:['Rock','Steel'], stats:[60,75,145,40]}),
+  mon('Aron', ['Steel','Rock'], 50,70,100,30, ['Metal Claw','Headbutt'],['Rock Tomb','Iron Head'],['Iron Tail','Rock Slide'], ['Heavy Slam','Head Smash'], {name:'Lairon', types:['Steel','Rock'], stats:[60,90,140,40], evolvesTo:{name:'Aggron', types:['Steel','Rock'], stats:[70,110,180,50]}}),
+  mon('Electrike', ['Electric'], 40,65,40,65, ['Spark','Quick Attack'],['Thunder Fang','Bite'],['Shock Wave','Discharge'], ['Thunder'], {name:'Manectric', types:['Electric'], stats:[70,105,60,105]}),
+  mon('Plusle', ['Electric'], 60,85,50,95, ['Spark','Quick Attack'],['Nuzzle','Electro Ball'],['Discharge','Swift'], ['Thunder'], null),
+  mon('Minun', ['Electric'], 60,75,70,95, ['Spark','Quick Attack'],['Nuzzle','Electro Ball'],['Discharge','Swift'], ['Thunder'], null),
+  mon('Numel', ['Fire','Ground'], 60,65,40,35, ['Ember','Mud Slap'],['Flame Burst','Bulldoze'],['Lava Plume','Earth Power'], ['Eruption'], {name:'Camerupt', types:['Fire','Ground'], stats:[70,105,70,40]}),
+  mon('Torkoal', ['Fire'], 70,85,140,20, ['Ember','Rapid Spin'],['Flame Wheel','Body Slam'],['Lava Plume','Heat Crash'], ['Overheat','Eruption'], null),
+  mon('Spoink', ['Psychic'], 60,70,35,60, ['Psywave','Confusion'],['Psybeam','Zen Headbutt'],['Psyshock','Power Gem'], ['Psychic'], {name:'Grumpig', types:['Psychic'], stats:[80,90,65,80]}),
+  mon('Trapinch', ['Ground'], 45,100,45,10, ['Bite','Sand Tomb'],['Bulldoze','Crunch'],['Dig','Rock Slide'], ['Earthquake'], {name:'Vibrava', types:['Ground','Dragon'], stats:[50,70,50,70], evolvesTo:{name:'Flygon', types:['Ground','Dragon'], stats:[80,100,80,100]}}),
+  mon('Swablu', ['Normal','Flying'], 45,40,60,50, ['Peck','Disarming Voice'],['Fury Attack','Pluck'],['Aerial Ace','Dragon Breath'], ['Sky Attack','Moonblast'], {name:'Altaria', types:['Dragon','Flying'], stats:[75,75,90,80]}),
+  mon('Corphish', ['Water'], 43,80,65,35, ['Bubble Beam','Crush Claw'],['Water Gun','Knock Off'],['Crabhammer','Night Slash'], ['Crabhammer'], {name:'Crawdaunt', types:['Water','Dark'], stats:[63,120,85,55]}),
+  mon('Baltoy', ['Ground','Psychic'], 40,40,55,55, ['Confusion','Mud Slap'],['Rapid Spin','Psybeam'],['Ancient Power','Earth Power'], ['Psychic'], {name:'Claydol', types:['Ground','Psychic'], stats:[60,75,105,75]}),
+  mon('Feebas', ['Water'], 20,15,20,80, ['Tackle','Water Gun'],['Water Pulse','Bubble'],['Aqua Tail','Dragon Breath'], ['Hydro Pump'], {name:'Milotic', types:['Water'], stats:[95,100,80,81]}),
+  mon('Kecleon', ['Normal'], 60,90,70,40, ['Feint Attack','Slash'],['Shadow Claw','Sucker Punch'],['Body Slam','Thunder Punch'], ['Last Resort'], null),
+  mon('Shuppet', ['Ghost'], 44,75,35,45, ['Astonish','Shadow Sneak'],['Feint Attack','Hex'],['Shadow Claw','Shadow Ball'], ['Phantom Force'], {name:'Banette', types:['Ghost'], stats:[64,115,65,65]}),
+  mon('Duskull', ['Ghost'], 20,40,90,25, ['Astonish','Shadow Sneak'],['Ominous Wind','Hex'],['Shadow Punch','Shadow Ball'], ['Poltergeist'], {name:'Dusclops', types:['Ghost'], stats:[40,70,130,25]}),
+  mon('Tropius', ['Grass','Flying'], 99,68,83,51, ['Gust','Magical Leaf'],['Razor Leaf','Air Cutter'],['Leaf Blade','Air Slash'], ['Solar Beam'], null),
+  mon('Spheal', ['Ice','Water'], 70,40,50,25, ['Powder Snow','Water Gun'],['Rollout','Ice Shard'],['Aurora Beam','Brine'], ['Blizzard'], {name:'Sealeo', types:['Ice','Water'], stats:[90,60,70,45], evolvesTo:{name:'Walrein', types:['Ice','Water'], stats:[110,95,90,65]}}),
+  mon('Bagon', ['Dragon'], 45,75,60,50, ['Dragon Breath','Headbutt'],['Bite','Dragon Tail'],['Dragon Claw','Crunch'], ['Outrage'], {name:'Shelgon', types:['Dragon'], stats:[65,95,100,50], evolvesTo:{name:'Salamence', types:['Dragon','Flying'], stats:[95,135,80,100]}}),
+  mon('Carvanha', ['Water','Dark'], 45,90,20,65, ['Bite','Aqua Jet'],['Water Pulse','Assurance'],['Crunch','Liquidation'], ['Wave Crash'], {name:'Sharpedo', types:['Water','Dark'], stats:[70,120,40,95]}),
+  mon('Wailmer', ['Water'], 130,70,35,60, ['Water Gun','Rollout'],['Brine','Body Slam'],['Water Pulse','Heavy Slam'], ['Hydro Pump'], {name:'Wailord', types:['Water'], stats:[170,90,45,60]}),
+  mon('Sableye', ['Dark','Ghost'], 50,75,75,50, ['Shadow Sneak','Feint Attack'],['Knock Off','Astonish'],['Shadow Claw','Power Gem'], ['Foul Play'], null),
+  mon('Solrock', ['Rock','Psychic'], 90,95,85,70, ['Confusion','Rock Throw'],['Rock Slide','Zen Headbutt'],['Psychic','Stone Edge'], ['Future Sight'], null),
+  mon('Lunatone', ['Rock','Psychic'], 90,95,65,70, ['Confusion','Rock Throw'],['Power Gem','Psybeam'],['Psychic','Moonblast'], ['Future Sight'], null),
+  mon('Meditite', ['Fighting','Psychic'], 30,40,55,60, ['Confusion','Force Palm'],['Drain Punch','Psycho Cut'],['High Jump Kick','Zen Headbutt'], ['Focus Blast'], {name:'Medicham', types:['Fighting','Psychic'], stats:[60,85,75,80]}),
+  mon('Roselia', ['Grass','Poison'], 50,100,45,65, ['Magical Leaf','Poison Sting'],['Mega Drain','Venoshock'],['Giga Drain','Sludge Bomb'], ['Petal Blizzard'], null),
+  mon('Seviper', ['Poison'], 73,100,60,65, ['Poison Fang','Bite'],['Poison Tail','Night Slash'],['Poison Jab','Crunch'], ['Gunk Shot'], null),
+  mon('Cacnea', ['Grass'], 50,85,40,35, ['Absorb','Pin Missile'],['Bullet Seed','Feint Attack'],['Seed Bomb','Sucker Punch'], ['Petal Blizzard'], {name:'Cacturne', types:['Grass','Dark'], stats:[70,115,60,55]}),
+  // The legend at the top of the Sky Pillar. It never wanders into the tall grass.
+  mon('Rayquaza', ['Dragon','Flying'], 300,135,100,100, ['Dragon Pulse','Air Slash'],['Extreme Speed','Crunch'],['Dragon Claw','Fly'], ['Dragon Ascent','Outrage'], null),
 ];
 resolveLateBloomers(STORY_SPECIES);
 
@@ -3207,6 +3316,13 @@ const STORY_EVO_LEVELS = {
   Geodude: [25, 40], Oddish: [21, 36], Bellsprout: [21, 36], Meowth: [28], Psyduck: [33], Mankey: [28, 45], Krabby: [28],
   Voltorb: [30], Cubone: [28], Koffing: [35], Rhyhorn: [42], Goldeen: [33], Shellder: [30], Drowzee: [26], Magnemite: [30, 45],
   Clefairy: [32], Jigglypuff: [30], Doduo: [31], Ekans: [22], Sandshrew: [22], Munchlax: [30], Togepi: [20, 36],
+  Horsea: [32, 45], Scyther: [40], Poliwag: [25, 40], Swinub: [33, 55], Seel: [34], Hoothoot: [20], Sentret: [15], Ledyba: [18],
+  Spinarak: [22], Mareep: [15, 30], Chinchou: [27], Natu: [25], Wooper: [20], Snubbull: [23], Teddiursa: [30, 55], Houndour: [24],
+  Phanpy: [25], Slugma: [38], Remoraid: [25], Gligar: [40], Yanma: [33], Marill: [18], Hoppip: [18, 27], Girafarig: [40],
+  Zigzagoon: [20], Wurmple: [7, 10], Taillow: [22], Wingull: [25], Lotad: [14, 36], Seedot: [14, 36], Shroomish: [23],
+  Slakoth: [18, 36], Makuhita: [24], Nosepass: [45], Aron: [32, 42], Electrike: [26], Numel: [33], Spoink: [32],
+  Trapinch: [35, 45], Swablu: [35], Corphish: [30], Baltoy: [36], Feebas: [30], Shuppet: [37], Duskull: [37], Spheal: [32, 44],
+  Bagon: [30, 50], Carvanha: [30], Wailmer: [40], Meditite: [37], Cacnea: [32], Poochyena: [18], Beldum: [20, 45], Snorunt: [42],
 };
 function storyEvoLevel(form) {
   const f = STORY_FORMS[form];
@@ -3404,7 +3520,7 @@ const CATCH_TEMPLATES = {
 // ---- XP ----
 // Experience from one battle: the foes' levels times a factor for the kind of battle, a catch-up
 // boost for Pokémon behind the chapter's pace, full shares for those who fought and 60% for the bench.
-const STORY_XP_KIND = { wild: 7, trainer: 10, rocket: 11, gym: 15, rival: 14 };
+const STORY_XP_KIND = { wild: 7, trainer: 10, rocket: 11, gym: 15, rival: 14, admin: 12, boss: 15, legend: 22 };
 function storyBattleXp(foes, kind) {
   return Math.round(foes.reduce((a, f) => a + f.level, 0) * (STORY_XP_KIND[kind] || 8));
 }
@@ -3614,6 +3730,7 @@ const KANTO_CHAPTERS = [
     wild: [['Zubat', 10, 13, 4], ['Geodude', 10, 13, 2], ['Paras', 10, 13, 2], ['Clefairy', 11, 13, 1], ['Sandshrew', 10, 12, 1]],
     beats: [
       sP("Mt. Moon. Somebody has been smashing the cave's lights, and the Zubat are furious about it."),
+      sH('Mt. Moon', { label: 'The Pokémon Center at the foot of Mt. Moon' }),
       sS('seymour', 'Please, help me! Thieves are after the Moon Stone. Without it, the Clefairy will have nowhere to dance!'),
       sX('Explore Mt. Moon'),
       sP('Deep inside, a giant stone glows pale and silver. A ring of Clefairy circles it, hand in hand.'),
@@ -3639,6 +3756,7 @@ const KANTO_CHAPTERS = [
   { id: 'runaways', title: 'The Road South', place: 'Route 5', pace: 20, color: '#5FA65A',
     wild: [['Oddish', 15, 18, 2], ['Bellsprout', 15, 18, 2], ['Meowth', 15, 18, 2], ['Mankey', 15, 18, 2], ['Ekans', 15, 18, 2], ['Drowzee', 16, 18, 1]],
     beats: [
+      sH('Cerulean City'),
       sP('South of Cerulean, the road splits into three quiet trails. Each one has a story waiting at the end.'),
       sP('In a hidden village, hurt Pokémon are cared for by a girl and one very stubborn Bulbasaur.', { cond: notPartner('Bulbasaur') }),
       sS('melanie', "Bulbasaur protects this village. If you want it to come with you, it'll want to test you first.", { cond: notPartner('Bulbasaur') }),
@@ -3724,6 +3842,7 @@ const KANTO_CHAPTERS = [
     wild: [['Tauros', 27, 30, 2], ['Rhyhorn', 27, 30, 2], ['Exeggcute', 27, 30, 2], ['Kangaskhan', 28, 30, 1], ['Nidoran', 27, 30, 2], ['Doduo', 27, 30, 2], ['Venonat', 27, 30, 2], ['Scyther', 28, 30, 1], ['Paras', 27, 30, 1]],
     beats: [
       sP('Fuchsia City. The Safari Zone is right outside town, and it is packed with Pokémon you have never seen.'),
+      sH('Fuchsia City'),
       sS('warden', 'Pokémon in the Safari Zone are a little easier to catch. Just a little. Good luck!'),
       sX('Explore the Safari Zone', { catchBonus: 25 }),
       sS('warden', 'They say a Dratini lives in the dragon pond. Nobody has seen it in years.', { cond: notPartner('Dratini') }),
@@ -3791,7 +3910,475 @@ const KANTO_CHAPTERS = [
       sP('Somewhere over the mountains, a rainbow-winged bird circles once, then flies west, toward Johto.'),
     ] },
 ];
-const STORY_REGIONS = { kanto: { id: 'kanto', name: 'Kanto', chapters: KANTO_CHAPTERS, trainers: KANTO_TRAINERS, start: 5 } };
+const STORY_REGIONS = { kanto: { id: 'kanto', name: 'Kanto', chapters: KANTO_CHAPTERS, trainers: KANTO_TRAINERS, start: 5, startPlace: 'Pallet Town', xpMult: 1 } };
+
+// ===================== STORY MODE: JOHTO =====================
+// The Kanto team sails on to Johto: New Bark Town, eight gyms in the order of the show, Team
+// Rocket, the Lake of Rage, the legends of Ecruteak and the Whirl Islands, and the Silver Conference.
+Object.assign(STORY_CAST, {
+  elm: { name: 'Professor Elm', color: '#7FB069' }, kurt: { name: 'Kurt', color: '#C9A15E' }, kimono: { name: 'Kimono Girl', color: '#E89CC6' },
+  falkner: { name: 'Falkner', color: '#9FB2E8' }, bugsy: { name: 'Bugsy', color: '#9CB02A' }, whitney: { name: 'Whitney', color: '#E89CC6' },
+  morty: { name: 'Morty', color: '#6F5C96' }, chuck: { name: 'Chuck', color: '#C0503D' }, jasmine: { name: 'Jasmine', color: '#8FA0AC' },
+  pryce: { name: 'Pryce', color: '#7FD1C8' }, clair: { name: 'Clair', color: '#5D6FE8' }, lance: { name: 'Lance', color: '#C2405A' },
+  elder: { name: 'Dragon Clan Elder', color: '#5D6FE8' }, jackson: { name: 'Jackson', color: '#5FA65A' }, harrison: { name: 'Harrison', color: '#E2703E' },
+  butch: { name: 'Butch', color: '#6C7BD6' }, cassidy: { name: 'Cassidy', color: '#C2405A' },
+});
+
+function rivalCrew(partnerForm, level, pool, n) {
+  return pool.filter(f => STORY_FORMS[f].line !== STORY_FORMS[partnerForm].line).slice(0, n).map(f => [f, level]);
+}
+
+const JOHTO_TRAINERS = {
+  gary4: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'New Bark Town', skill: 0.6, ace: 2, bonus: 42, aceBonus: 47,
+    taunt: "{name}! Figured you'd follow me to Johto. I've been training nonstop since the League. Let's see if you have too.",
+    team: s => { const f = rivalPartnerForms(s.partnerLine)[2]; return [...rivalCrew(f, 43, ['Scizor', 'Arcanine', 'Golem'], 2), [f, 46]]; },
+    acePerks: { critChance: 6, dmgTaken: 6 },
+    lines: { ace: 'Show them how we trained!', last: "Not yet, {name}!", win: 'Still a step behind me. Smell ya later!', lose: "Huh. You really did get stronger. See you at the Silver Conference." } },
+  rocketJ1: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-johto', place: 'Violet City', skill: 0.3, bonus: 53,
+    taunt: "We followed you across the sea, twerp! Every Pokémon in Johto is ours for the taking!", team: () => [['Arbok', 45], ['Weezing', 45], ['Victreebel', 45], ['Meowth', 44]],
+    lines: { last: "Meowth! Do something heroic!", win: 'Johto is ours!', lose: "We're blasting off agaaain!" } },
+  falkner: { name: 'Falkner', kind: 'gym', base: 'falkner', place: 'Violet Gym', skill: 0.6, ace: 3, bonus: 45, aceBonus: 53,
+    taunt: 'My father taught me that Flying Pokémon are the most elegant of all. Let me show you their true power.',
+    team: () => [['Noctowl', 46], ['Dodrio', 46], ['Fearow', 46], ['Pidgeot', 49]], acePerks: { dodge: 12, firstHit: 25 },
+    lines: { ace: 'Pidgeot! Take to the skies!', last: 'Pidgeot, one more dive!', win: 'Grounded. Try again when you can fly.', lose: 'You clipped our wings. The Zephyr Badge is yours.' } },
+  rocketJ2: { name: 'Butch & Cassidy', kind: 'rocket', base: 'rocket-johto', place: 'Slowpoke Well', skill: 0.35, bonus: 44, color: '#6C7BD6',
+    taunt: "It's Butch! ...and it's never Botch. Slowpoke tails sell for a fortune, kid. Beat it.", team: () => [['Raticate', 47], ['Houndoom', 47], ['Weezing', 46], ['Golbat', 46]],
+    lines: { last: 'Cassidy, I thought you said this would be easy!', win: 'The tails are ours!', lose: "This isn't over! We're blasting off!" } },
+  bugsy: { name: 'Bugsy', kind: 'gym', base: 'bugsy', place: 'Azalea Gym', skill: 0.6, ace: 3, bonus: 62, aceBonus: 70,
+    taunt: "I've studied Bug Pokémon my whole life. I know every one of their strengths. Let me show you!",
+    team: () => [['Ariados', 48], ['Butterfree', 48], ['Ledian', 48], ['Scyther', 51]], acePerks: { critChance: 8, stat: { spd: 10 } },
+    lines: { ace: 'Scyther, show them your blades!', last: 'Scyther, faster!', win: 'Bugs are amazing, right?', lose: 'Wow, you studied too! The Hive Badge is yours.' } },
+  whitney: { name: 'Whitney', kind: 'gym', base: 'whitney', place: 'Goldenrod Gym', skill: 0.65, ace: 3, bonus: 30, aceBonus: 38,
+    taunt: "Heehee! You're cute! My Miltank's gonna roll right over you, though!",
+    team: () => [['Clefable', 50], ['Granbull', 50], ['Wigglytuff', 50], ['Miltank', 53]], acePerks: { ramp: { pct: 8, max: 32 }, secondWind: { below: 40, heal: 30 } },
+    lines: { ace: 'Miltank, Rollout! Rollout! ROLLOUT!', last: "Miltank, don't you dare lose!", win: 'Yay! Miltank wins!', lose: 'Waaah! ...Okay. Fine. The Plain Badge is yours. Sniff.' } },
+  morty: { name: 'Morty', kind: 'gym', base: 'morty', place: 'Ecruteak Gym', skill: 0.65, ace: 3, bonus: 51, aceBonus: 59,
+    taunt: "I've trained all my life to meet the legendary Pokémon. Let me see if you have what it takes to stand beside me.",
+    team: () => [['Haunter', 52], ['Haunter', 52], ['Noctowl', 52], ['Gengar', 55]], acePerks: { dodge: 15, drain: 12 },
+    lines: { ace: 'Gengar, rise from the shadows.', last: 'Gengar... show them the fog.', win: 'The fog swallows another challenger.', lose: 'You cut through the fog. The Fog Badge is yours.' } },
+  chuck: { name: 'Chuck', kind: 'gym', base: 'chuck', place: 'Cianwood Gym', skill: 0.65, ace: 3, bonus: 42, aceBonus: 50,
+    taunt: 'WAHAHAH! You came all the way across the sea? Then show me your fighting spirit!',
+    team: () => [['Primeape', 54], ['Machoke', 54], ['Hitmonlee', 54], ['Poliwrath', 57]], acePerks: { counterDmg: 25, lowHp: [{ below: 50, pct: 20 }] },
+    lines: { ace: 'Poliwrath! Show them our training!', last: 'Poliwrath! Never give up!', win: 'WAHAHAH! Back to the waterfall with you!', lose: 'WAHAHAH! What spirit! The Storm Badge is yours!' } },
+  jasmine: { name: 'Jasmine', kind: 'gym', base: 'jasmine', place: 'Olivine Gym', skill: 0.7, ace: 3, bonus: 9, aceBonus: 17,
+    taunt: "Thank you for saving Amphy. Now... I'll battle you with everything I have. Steel never bends.",
+    team: () => [['Magneton', 56], ['Skarmory', 56], ['Scizor', 56], ['Steelix', 59]], acePerks: { dmgTaken: 12, thorns: 10 },
+    lines: { ace: 'Steelix... please, protect us.', last: 'Steelix, hold on!', win: 'Steel does not break.', lose: 'You were so strong. The Mineral Badge is yours.' } },
+  rocketJ3: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-johto', place: 'Mahogany Town', skill: 0.35, bonus: 59,
+    taunt: "Our secret signal is making Pokémon evolve all over the lake! And you're too late to stop it, twerp!", team: () => [['Wobbuffet', 57], ['Victreebel', 57], ['Arbok', 56], ['Meowth', 56]],
+    lines: { last: "Wobbuffet, don't just stand there!", win: "The signal stays on!", lose: "Team Rocket's blasting off agaaain!" } },
+  pryce: { name: 'Pryce', kind: 'gym', base: 'pryce', place: 'Mahogany Gym', skill: 0.7, ace: 3, bonus: 47, aceBonus: 55,
+    taunt: "Hmph. Fifty years I've trained with Ice-type Pokémon. Show me that your warmth can survive the cold.",
+    team: () => [['Dewgong', 58], ['Sneasel', 58], ['Jynx', 58], ['Piloswine', 61]], acePerks: { dmgTaken: 10, seDmg: 15 },
+    lines: { ace: 'Piloswine. As we practiced.', last: 'Piloswine, endure the storm.', win: 'Too warm-blooded. Come back when you have learned patience.', lose: 'Hmph. You thawed an old man. Take the Glacier Badge.' } },
+  clair: { name: 'Clair', kind: 'gym', base: 'clair', place: 'Blackthorn Gym', skill: 0.75, ace: 3, bonus: 30, aceBonus: 38,
+    taunt: "I am Clair, the world's best dragon master. You'd better not forget it!",
+    team: () => [['Gyarados', 60], ['Dragonair', 60], ['Ampharos', 60], ['Kingdra', 63]], acePerks: { critChance: 8, seResist: 20 },
+    lines: { ace: 'Kingdra! Show them a true dragon!', last: 'Kingdra, I will not lose!', win: 'Dragons bow to no one.', lose: "...Fine. You're strong. The Rising Badge is yours. Don't let it go to your head." } },
+  jackson: { name: 'Jackson', kind: 'trainer', color: STORY_CAST.jackson.color, place: 'Silver Conference', skill: 0.7, ace: 3, bonus: 36, aceBonus: 42,
+    taunt: "My Meganium and I have been waiting all season for this match. Let's go!",
+    team: () => [['Sneasel', 61], ['Ursaring', 61], ['Azumarill', 61], ['Meganium', 64]], acePerks: { secondWind: { below: 40, heal: 30 }, drain: 10 },
+    lines: { ace: 'Meganium, it\'s your time!', last: 'Meganium, keep going!', win: 'What a battle!', lose: "You were incredible. Win the whole thing for me, okay?" } },
+  gary5: { name: 'Gary', kind: 'rival', base: 'gary-oak', place: 'Silver Conference', skill: 0.8, ace: 5, bonus: 12, aceBonus: 18,
+    taunt: "Remember Pallet Town, {name}? It's been a long road. Six on six. No holding back this time.",
+    team: s => { const f = rivalPartnerForms(s.partnerLine)[2]; return [...rivalCrew(f, 62, ['Umbreon', 'Scizor', 'Arcanine', 'Nidoking', 'Golem', 'Kingler'], 5), [f, 65]]; },
+    acePerks: { critChance: 8, lowHp: [{ below: 50, pct: 20 }], dmgTaken: 8 },
+    lines: { ace: 'This is it. Everything we have!', last: "Not to you. Not again!", win: "Told you I'd get you back, {name}.", lose: "...You win. You're the real deal, {name}. Go win this thing." } },
+  harrison: { name: 'Harrison', kind: 'trainer', base: 'harrison', place: 'Silver Conference Final', skill: 0.8, ace: 5, bonus: 22, aceBonus: 28,
+    taunt: "I'm Harrison, from Littleroot Town in Hoenn. My Blaziken has never lost a final.",
+    team: () => [['Hypno', 63], ['Houndoom', 63], ['Steelix', 63], ['Sneasel', 63], ['Kecleon', 63], ['Blaziken', 66]], acePerks: { typeDmg: { Fire: 12, Fighting: 12 }, lowHp: [{ below: 34, pct: 30 }] },
+    lines: { ace: 'Blaziken! This is our final!', last: 'Blaziken, Blaze Kick!', win: 'Good battle. You should come to Hoenn sometime.', lose: "You beat Blaziken. ...You should see Hoenn. You'd love it." } },
+};
+
+const JOHTO_CHAPTERS = [
+  { id: 'newbark', title: 'New Bark Town', place: 'Route 29', pace: 44, color: '#7FB069',
+    wild: [['Furret', 41, 44, 3], ['Noctowl', 41, 44, 2], ['Ledian', 41, 44, 2], ['Ariados', 41, 44, 2], ['Pidgeotto', 41, 44, 2], ['Sentret', 42, 44, 1]],
+    beats: [
+      sP('The ferry from Kanto docks at New Bark Town. The wind smells different here: pine trees, salt, and something new.'),
+      sS('elm', "You must be {name}! Professor Oak called ahead. He says you and {partner} conquered Kanto. Welcome to Johto!"),
+      sC('"Three young Pokémon here are hoping for a trainer. Would you take one of them with you?"', [
+        { label: 'Bayleef, the leaf Pokémon', reply: 'Bayleef nuzzles you so hard you nearly fall over.', gift: ['Bayleef', 40], cond: notPartner('Chikorita') },
+        { label: 'Quilava, the volcano Pokémon', reply: 'The flames on Quilava\'s back flare up, just for a second.', gift: ['Quilava', 40], cond: notPartner('Cyndaquil') },
+        { label: 'Croconaw, the big jaw Pokémon', reply: 'Croconaw dances a little victory dance. Then it bites your bag.', gift: ['Croconaw', 40], cond: notPartner('Totodile') },
+        { label: 'Your team is enough', reply: 'Professor Elm smiles. "Then {partner} must be something special."', bond: 1 },
+      ]),
+      sH('New Bark Town', { label: "Professor Elm's lab" }),
+      sP('Outside the lab, a familiar spiky-haired trainer is leaning on the fence.'),
+      sB('gary4'),
+      sX('Explore Route 29'),
+      sP('Somewhere above the clouds, a rainbow-winged bird circles once over Johto. It feels like it is watching you.'),
+    ] },
+  { id: 'violet', title: 'Violet City', place: 'Sprout Tower', pace: 46, color: '#9FB2E8',
+    wild: [['Weepinbell', 43, 46, 2], ['Haunter', 43, 46, 2], ['Raticate', 43, 46, 2], ['Noctowl', 43, 46, 2], ['Flaaffy', 43, 46, 2], ['Graveler', 43, 46, 2], ['Aipom', 44, 46, 1]],
+    beats: [
+      sP('Violet City. A tall wooden tower sways in the wind. It is supposed to. That is Sprout Tower.'),
+      sP('Monks battle with Bellsprout on every floor, swaying exactly like the tower.'),
+      sH('Violet City'),
+      sX('Explore Sprout Tower'),
+      sS('jessie', 'Surprise, twerp! Team Rocket followed you all the way across the sea!'),
+      sS('meowth', "And dis time, we got a whole new region to swipe from!"),
+      sB('rocketJ1'),
+      sP('Team Rocket sails off over the rooftops of Violet City. A tiny twinkle, and they are gone.'),
+      sH('Violet City', { label: 'Back at the Violet City Pokémon Center' }),
+      sS('falkner', 'I am Falkner. My father taught me that Flying Pokémon are the most elegant of all.'),
+      sB('falkner'),
+    ] },
+  { id: 'azalea', title: 'Azalea Town', place: 'Ilex Forest', pace: 48, color: '#9CB02A',
+    wild: [['Heracross', 45, 48, 1], ['Parasect', 45, 48, 2], ['Butterfree', 45, 48, 2], ['Beedrill', 45, 48, 2], ['Gloom', 45, 48, 2], ['Slowpoke', 45, 48, 2]],
+    beats: [
+      sP('Azalea Town. The Slowpoke here are sacred, and somebody has been stealing their tails.'),
+      sH('Azalea Town'),
+      sS('kurt', "Team Rocket's down in the Slowpoke Well! Go on, kid. I'll make you something special while you're down there."),
+      sP('The Well is dark and damp. Two figures in white wait at the bottom, next to a pile of very upset Slowpoke.'),
+      sB('rocketJ2'),
+      sItem('ball', 5, 'Kurt hands you five handmade Apricorn Poké Balls, still warm from his workshop.'),
+      sP('Ilex Forest. At an old shrine among the trees, a tiny green Pokémon flickers in the air for one second. Then it is gone.'),
+      sP('A Heracross is drinking sap from a tree trunk. It sees you, and it is not sharing.'),
+      sW('Heracross', 47, { text: 'Heracross charges, horn first!' }),
+      sX('Explore Ilex Forest'),
+      sH('Azalea Town', { label: 'Back at the Azalea Town Pokémon Center' }),
+      sS('bugsy', "I'm Bugsy! I never lose when it comes to Bug Pokémon."),
+      sB('bugsy'),
+    ] },
+  { id: 'goldenrod', title: 'Goldenrod City', place: 'National Park', pace: 50, color: '#E89CC6',
+    wild: [['Furret', 47, 50, 2], ['Granbull', 47, 50, 2], ['Raticate', 47, 50, 2], ['Jigglypuff', 47, 50, 1], ['Abra', 47, 50, 1], ['Miltank', 48, 50, 1], ['Yanma', 47, 50, 1]],
+    beats: [
+      sP('Goldenrod City: the biggest city in Johto, with a department store, a radio tower, and a gym that has beaten a lot of very good trainers.'),
+      sH('Goldenrod City'),
+      sC('Today is the Bug-Catching Contest at the National Park! Enter?', [
+        { label: 'Enter the contest', reply: 'You get a special Park Ball and twenty minutes on the clock. Go, go, go!' },
+        { label: 'Skip it', reply: 'You head straight for the gym.', skip: 2 },
+      ]),
+      sX('Hunt in the Bug-Catching Contest', { wild: [['Scyther', 48, 50, 2], ['Heracross', 48, 50, 2], ['Venomoth', 47, 50, 2], ['Butterfree', 47, 50, 2], ['Beedrill', 47, 50, 2], ['Yanma', 47, 50, 2], ['Ledian', 47, 50, 1]], catchBonus: 30 }),
+      sItem('tea', 1, 'The judges love your catch! The prize is a Reset Tea.'),
+      sH('Goldenrod City', { label: 'Back at the Goldenrod City Pokémon Center' }),
+      sX('Explore Route 34'),
+      sP('The Goldenrod Gym is pink. Very pink. Its Leader is giggling.'),
+      sB('whitney'),
+    ] },
+  { id: 'ecruteak', title: 'Ecruteak City', place: 'Burned Tower', pace: 52, color: '#6F5C96',
+    wild: [['Haunter', 49, 52, 3], ['Weezing', 49, 52, 2], ['Raticate', 49, 52, 2], ['Arcanine', 50, 52, 1], ['Ninetales', 50, 52, 1], ['Eevee', 49, 51, 1]],
+    beats: [
+      sP('Ecruteak City has two towers. One burned to the ground long ago. The other still stands tall over the rooftops.'),
+      sH('Ecruteak City'),
+      sP('In the ashes of the Burned Tower, three Pokémon of lightning, fire and water bolt past you, close enough to feel the wind. Then they vanish.'),
+      sP('At the dance theater, five sisters in kimonos dance with five Eevee evolutions. It is beautiful.'),
+      sS('kimono', "One more Eevee is waiting for a partner. Would you like to give it a home?", { cond: notPartner('Eevee') }),
+      sC('Eevee looks up at you hopefully.', [
+        { label: 'Welcome Eevee to the team', reply: 'Eevee hops into your arms. Someday soon it will choose what it wants to become.', gift: ['Eevee', 50] },
+        { label: 'Let it stay and dance', reply: 'Eevee twirls back onto the stage. {partner} applauds.', bond: 1 },
+      ], { cond: notPartner('Eevee') }),
+      sP('The kimono sisters dance in a ring around your {partner}, and it joins in.', { cond: isPartner('Eevee') }),
+      sBond(2, '{partner} learned something about who it wants to become.', { cond: isPartner('Eevee') }),
+      sX('Explore the Burned Tower'),
+      sS('morty', 'They say a rainbow Pokémon will appear before a truly powerful trainer. Is that you?'),
+      sB('morty'),
+    ] },
+  { id: 'cianwood', title: 'Cianwood City', place: 'The Whirl Islands', pace: 54, color: '#C0503D',
+    wild: [['Tentacruel', 51, 54, 3], ['Kingler', 51, 54, 2], ['Cloyster', 51, 54, 1], ['Primeape', 51, 54, 2], ['Poliwhirl', 51, 54, 2], ['Pelipper', 51, 54, 1]],
+    beats: [
+      sP('Olivine City. At the top of the lighthouse, the Ampharos whose light guides the ships home has fallen sick.'),
+      sH('Olivine City'),
+      sS('jasmine', "I can't leave Amphy... The only medicine that can help is in Cianwood City, across the sea."),
+      sP('The crossing. Whirlpools churn around the Whirl Islands, and deep under the waves, something huge and silver is singing.'),
+      sX('Explore the sea routes'),
+      sP('Cianwood City. The Gym Leader is training under a freezing waterfall. In the middle of winter. On purpose.'),
+      sH('Cianwood City'),
+      sB('chuck'),
+      sItem('potion', 3, "Chuck's wife hands you the medicine for Amphy, plus three Potions for your own team."),
+    ] },
+  { id: 'olivine', title: 'Olivine City', place: 'Route 39', pace: 56, color: '#8FA0AC',
+    wild: [['Magneton', 53, 56, 2], ['Flaaffy', 53, 56, 2], ['Miltank', 53, 56, 2], ['Kingler', 53, 56, 2], ['Skarmory', 54, 56, 1], ['Steelix', 54, 56, 1]],
+    beats: [
+      sP('Back at the lighthouse, Amphy drinks the medicine. A moment later its tail lights up the whole bay.'),
+      sH('Olivine City'),
+      sS('jasmine', 'Thank you. Truly. Now I can be a Gym Leader again.'),
+      sX('Explore Route 39'),
+      sB('jasmine'),
+    ] },
+  { id: 'mahogany', title: 'Lake of Rage', place: 'Lake of Rage', pace: 58, color: '#C2405A',
+    wild: [['Gyarados', 55, 58, 2], ['Piloswine', 55, 58, 2], ['Sneasel', 55, 58, 2], ['Delibird', 55, 58, 1], ['Dewgong', 55, 58, 2], ['Golduck', 55, 58, 2], ['Swinub', 55, 57, 1]],
+    beats: [
+      sH('Mahogany Town', { label: 'The Pokémon Center in Mahogany Town, on the way to the lake' }),
+      sP('The Lake of Rage. The water churns and boils, and a Gyarados rises out of it. A RED one, roaring with rage.'),
+      sS('lance', "Someone is forcing the Pokémon here to evolve with a strange signal. Help me calm this one before it hurts anyone!"),
+      sW('Gyarados', 58, { text: 'The red Gyarados rampages!', noCatch: true, title: 'The Red Gyarados', color: '#C2405A', bonus: 25 }),
+      sP('The red Gyarados sinks back into the lake, calm at last. The caped trainer nods at you. He is Lance, the dragon master.'),
+      sP('The signal is coming from a souvenir shop in Mahogany Town. A souvenir shop with a secret staircase.'),
+      sB('rocketJ3'),
+      sH('Mahogany Town', { label: 'Back at the Mahogany Town Pokémon Center' }),
+      sX('Explore Route 43'),
+      sB('pryce'),
+    ] },
+  { id: 'blackthorn', title: 'Blackthorn City', place: 'Ice Path', pace: 60, color: '#5D6FE8',
+    wild: [['Piloswine', 57, 60, 2], ['Sneasel', 57, 60, 2], ['Jynx', 57, 60, 2], ['Delibird', 57, 60, 1], ['Dragonair', 57, 60, 1], ['Golbat', 57, 60, 2], ['Graveler', 57, 60, 2]],
+    beats: [
+      sH('Mahogany Town', { label: 'The last Pokémon Center before the Ice Path' }),
+      sP('The Ice Path. Frozen tunnels, floors like glass, and at the far end, Blackthorn City.'),
+      sX('Explore the Ice Path'),
+      sP('Blackthorn City sits in the shadow of the mountains, home of the oldest dragon clan in Johto.'),
+      sS('elder', 'Before you face Clair, answer me one question, young trainer.'),
+      sC('"What are Pokémon to you?"', [
+        { label: 'Friends', reply: '"A good answer," says the elder. "Dragons remember their friends."', bond: 1 },
+        { label: 'Partners', reply: '"A good answer. A partner shares the fight and the glory."', bond: 1 },
+        { label: 'Weapons', reply: 'The elder frowns. "Then you have much to learn."' },
+      ]),
+      sH('Blackthorn City'),
+      sB('clair'),
+    ] },
+  { id: 'silver', title: 'Silver Conference', place: 'Mt. Silver', pace: 63, color: '#9FB2E8',
+    wild: [['Ursaring', 59, 63, 2], ['Donphan', 59, 63, 2], ['Golbat', 59, 63, 2], ['Sneasel', 59, 63, 2], ['Houndoom', 59, 63, 2], ['Skarmory', 59, 63, 1], ['Pupitar', 60, 63, 1]],
+    beats: [
+      sP('Eight Johto badges. Mt. Silver rises behind the Silver Conference stadium, and the torch is lit.'),
+      sH('Silver Conference'),
+      sX('Train on Mt. Silver'),
+      sP('The Victory Tournament. Your first opponent bows across the field.'),
+      sB('jackson'),
+      sH('Silver Conference'),
+      sS('gary', "Of course it's you. Remember Pallet Town, {name}? Let's finish what we started."),
+      sB('gary5'),
+      sH('Silver Conference'),
+      sP('The final. Your opponent has a calm face and a Poké Ball with flames painted on it.'),
+      sB('harrison'),
+      sP('The crowd roars. Harrison shakes your hand. "You should see Hoenn," he says. "You would love it."'),
+      sP('High above the stadium, the rainbow-winged bird circles once, then flies south, toward Hoenn.'),
+    ] },
+];
+
+// ===================== STORY MODE: HOENN =====================
+// Hoenn battles two at a time. Every trainer, Gym and villain battle here is a double battle (your
+// first two Pokémon lead together); wild Pokémon still come one at a time, so you can catch them.
+Object.assign(STORY_CAST, {
+  birch: { name: 'Professor Birch', color: '#7FB069' }, may: { name: 'May', color: '#D8443A' }, max: { name: 'Max', color: '#5FA65A' },
+  roxanne: { name: 'Roxanne', color: '#AE9257' }, brawly: { name: 'Brawly', color: '#4F8FC0' }, wattson: { name: 'Wattson', color: '#E8C93A' },
+  flannery: { name: 'Flannery', color: '#E2703E' }, norman: { name: 'Norman', color: '#9BA090' }, winona: { name: 'Winona', color: '#9FB2E8' },
+  tateliza: { name: 'Tate & Liza', color: '#E86B98' }, juan: { name: 'Juan', color: '#4C93C7' }, maxie: { name: 'Maxie', color: '#B3342A' },
+  archie: { name: 'Archie', color: '#24569E' }, shelly: { name: 'Shelly', color: '#3878C8' }, tabitha: { name: 'Tabitha', color: '#D0503E' },
+  steven: { name: 'Steven', color: '#8FA0AC' }, fisherman: { name: 'Old Fisherman', color: '#9C9184' },
+  morrison: { name: 'Morrison', color: '#E0A040' }, tyson: { name: 'Tyson', color: '#9C6BD6' },
+});
+
+const HOENN_TRAINERS = {
+  rocketH1: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-hoenn', place: 'Rustboro City', skill: 0.35, bonus: 70,
+    taunt: "Hoenn has new Pokémon, and new Pokémon means new things to steal! And this time, it's a double battle, twerp!", team: () => [['Seviper', 65], ['Cacturne', 65], ['Wobbuffet', 64], ['Meowth', 64]],
+    lines: { last: 'Wobbuffet, you have to win this!', win: 'Hoenn is ours!', lose: "Looks like Team Rocket's blasting off agaaain!" } },
+  roxanne: { name: 'Roxanne', kind: 'gym', base: 'roxanne', place: 'Rustboro Gym', skill: 0.6, ace: 3, bonus: 50, aceBonus: 58,
+    taunt: "Class is in session! Today's lesson: the strength of stone. Please take notes.",
+    team: () => [['Graveler', 66], ['Golem', 66], ['Lairon', 66], ['Nosepass', 69]], acePerks: { endure: true, dmgTaken: 10 },
+    lines: { ace: 'Nosepass, the final exam!', last: 'Nosepass, hold your ground!', win: 'Study harder and come back.', lose: 'Top marks! The Stone Badge is yours.' } },
+  brawly: { name: 'Brawly', kind: 'gym', base: 'brawly', place: 'Dewford Gym', skill: 0.65, ace: 3, bonus: 42, aceBonus: 50,
+    taunt: 'A big wave of battle is coming. Can you ride it?',
+    team: () => [['Machoke', 68], ['Medicham', 68], ['Breloom', 68], ['Hariyama', 71]], acePerks: { counterDmg: 25, secondWind: { below: 35, heal: 30 } },
+    lines: { ace: 'Hariyama! Ride the big wave!', last: 'Hariyama, one more push!', win: 'Wiped out! Better luck next tide.', lose: 'Whoa, you rode it all the way in! The Knuckle Badge is yours.' } },
+  shelly: { name: 'Shelly', kind: 'admin', base: 'shelly', place: 'Seafloor Cavern', skill: 0.65, ace: 3, bonus: 45, aceBonus: 51,
+    taunt: "Team Aqua is going to give the world back to the sea. And you are in our way, kid.",
+    team: () => [['Mightyena', 78], ['Crawdaunt', 78], ['Tentacruel', 78], ['Wailord', 80]], acePerks: { dmgTaken: 10 },
+    lines: { ace: 'Wailord, flatten them!', last: 'Wailord, crush them!', win: 'Back to shore with you.', lose: "Ugh! Archie won't be happy about this." } },
+  wattson: { name: 'Wattson', kind: 'gym', base: 'wattson', place: 'Mauville Gym', skill: 0.65, ace: 3, bonus: 37, aceBonus: 45,
+    taunt: 'Wahahahah! A challenger! Fine, I\'ll give you everything I\'ve got!',
+    team: () => [['Electrode', 70], ['Manectric', 70], ['Ampharos', 70], ['Magneton', 73]], acePerks: { thorns: 12, typeDmg: { Electric: 12 } },
+    lines: { ace: 'Magneton! Full power!', last: "Wahahah! Don't give up, Magneton!", win: 'Wahahahah! Shocking, isn\'t it?', lose: 'Wahahahah! Marvelous! The Dynamo Badge is yours!' } },
+  maxie: { name: 'Maxie', kind: 'boss', base: 'maxie', place: 'Mt. Chimney', skill: 0.7, ace: 3, bonus: 48, aceBonus: 54,
+    taunt: 'The volcano\'s energy will reshape Hoenn into a world of land. Stand aside, child.',
+    team: () => [['Mightyena', 72], ['Crobat', 72], ['Weezing', 72], ['Camerupt', 75]], acePerks: { typeDmg: { Fire: 12, Ground: 12 }, dmgTaken: 8 },
+    lines: { ace: 'Camerupt. Erupt.', last: 'Camerupt, do not fail me.', win: 'The land will rise.', lose: '...This is not over, child.' } },
+  flannery: { name: 'Flannery', kind: 'gym', base: 'flannery', place: 'Lavaridge Gym', skill: 0.65, ace: 3, bonus: 48, aceBonus: 56,
+    taunt: "I-I'm the new Gym Leader here! And I'm going to scorch you! ...Right? Right!",
+    team: () => [['Magcargo', 72], ['Camerupt', 72], ['Ninetales', 72], ['Torkoal', 75]], acePerks: { typeDmg: { Fire: 15 }, dmgTaken: 10 },
+    lines: { ace: 'Torkoal, turn up the heat!', last: 'Torkoal, we can do this!', win: 'I did it! I really did it!', lose: "Whew! You're hot stuff. The Heat Badge is yours." } },
+  norman: { name: 'Norman', kind: 'gym', base: 'norman', place: 'Petalburg Gym', skill: 0.7, ace: 3, bonus: 40, aceBonus: 48,
+    taunt: 'My daughter tells me you are strong. A father has to see that for himself.',
+    team: () => [['Vigoroth', 74], ['Linoone', 74], ['Kecleon', 74], ['Slaking', 77]], acePerks: { stat: { atk: 10 }, firstHit: 30 },
+    lines: { ace: 'Slaking. It\'s time to get up.', last: 'Slaking, show them our strength.', win: 'Come back when you are ready.', lose: 'May was right about you. The Balance Badge is yours.' } },
+  winona: { name: 'Winona', kind: 'gym', base: 'winona', place: 'Fortree Gym', skill: 0.7, ace: 3, bonus: 36, aceBonus: 44,
+    taunt: 'Let us soar through the sky together: you, and I, and our Pokémon.',
+    team: () => [['Swellow', 76], ['Pelipper', 76], ['Skarmory', 76], ['Altaria', 79]], acePerks: { dodge: 15, secondWind: { below: 40, heal: 30 } },
+    lines: { ace: 'Altaria, sing for us.', last: 'Altaria, one more flight.', win: 'You will fly someday.', lose: 'You soared higher than me. The Feather Badge is yours.' } },
+  tateliza: { name: 'Tate & Liza', kind: 'gym', base: 'tate-liza', place: 'Mossdeep Gym', skill: 0.75, ace: 2, bonus: 40, aceBonus: 46, duo: 'Solrock & Lunatone',
+    taunt: "We battle as one! Two minds, one heart! Can you keep up with both of us?",
+    team: () => [['Claydol', 78], ['Xatu', 78], ['Solrock', 81], ['Lunatone', 81]], acePerks: { synergy: 30, seDmg: 15 },
+    lines: { ace: 'Solrock! Lunatone! Together!', last: "We won't lose! ...Will we?", win: 'Two heads are better than one!', lose: 'You read both our minds! The Mind Badge is yours.' } },
+  archie: { name: 'Archie', kind: 'boss', base: 'archie', place: 'Seafloor Cavern', skill: 0.75, ace: 3, bonus: 48, aceBonus: 54,
+    taunt: 'All life came from the sea! I will wake the ancient one and give the world back to it!',
+    team: () => [['Crawdaunt', 80], ['Muk', 80], ['Wailord', 80], ['Sharpedo', 83]], acePerks: { critChance: 10, firstHit: 30 },
+    lines: { ace: 'Sharpedo! Tear through them!', last: 'Sharpedo! Finish it!', win: 'The sea will rise!', lose: "Bwahaha... Too late, kid. It's already awake." } },
+  rayquaza: { name: 'Rayquaza', kind: 'legend', base: 'rayquaza', place: 'Sky Pillar', skill: 0.7, bonus: 47,
+    taunt: 'A roar shakes the Sky Pillar. Rayquaza will not listen to anyone who cannot prove their strength.',
+    team: () => [['Rayquaza', 85]] },
+  juan: { name: 'Juan', kind: 'gym', base: 'juan', place: 'Sootopolis Gym', skill: 0.8, ace: 3, bonus: 39, aceBonus: 47,
+    taunt: 'Ah, a trainer with true elegance. Let our battle be a work of art.',
+    team: () => [['Kingdra', 83], ['Walrein', 83], ['Crawdaunt', 83], ['Milotic', 86]], acePerks: { secondWind: { below: 40, heal: 35 }, dodge: 12 },
+    lines: { ace: 'Milotic, the masterpiece.', last: 'Milotic, dance for me.', win: 'A beautiful battle, but mine is the finer art.', lose: 'Magnificent. The Rain Badge is yours.' } },
+  morrison: { name: 'Morrison', kind: 'trainer', color: STORY_CAST.morrison.color, place: 'Ever Grande Conference', skill: 0.75, ace: 4, bonus: 23, aceBonus: 29,
+    taunt: "Hey! I'm Morrison, and I'm gonna be the best there ever was! You're going down!",
+    team: () => [['Arcanine', 85], ['Farigiraf', 85], ['Swellow', 85], ['Steelix', 85], ['Gliscor', 88]], acePerks: { dodge: 15, counterDmg: 20 },
+    lines: { ace: 'Gliscor, glide in!', last: "Come on, come on, come on!", win: 'Wahoo! I knew it!', lose: "Aw, man! ...That was the best battle ever. Go win it!" } },
+  tyson: { name: 'Tyson', kind: 'trainer', color: STORY_CAST.tyson.color, place: 'Ever Grande Final', skill: 0.85, ace: 5, bonus: 28, aceBonus: 51,
+    taunt: "I'm Tyson. And this is my Meowth. Go ahead and laugh. Nobody laughs twice.",
+    team: () => [['Metagross', 86], ['Shiftry', 86], ['Donphan', 86], ['Hariyama', 86], ['Sceptile', 86], ['Meowth', 90]], acePerks: { dodge: 20, critChance: 15, critDmg: 30, endure: true },
+    lines: { ace: 'Meowth. Boots on.', last: 'Meowth, Iron Tail!', win: 'Told you. Nobody laughs twice.', lose: 'You and your partner... you were incredible. Hoenn is yours.' } },
+};
+
+const HOENN_CHAPTERS = [
+  { id: 'littleroot', title: 'Littleroot Town', place: 'Route 101', pace: 64, color: '#7FB069',
+    wild: [['Linoone', 61, 64, 2], ['Beautifly', 61, 64, 2], ['Mightyena', 61, 64, 2], ['Swellow', 61, 64, 2], ['Pelipper', 61, 64, 2], ['Lombre', 61, 64, 1], ['Nuzleaf', 61, 64, 1]],
+    beats: [
+      sP('Hoenn. Warm wind, palm trees, and a professor being chased up a tree by a pack of very big dogs.'),
+      sS('birch', "Don't just stand there! Help me!"),
+      sW('Mightyena', 63, { text: 'The Mightyena pack circles the tree!', team: [['Mightyena', 62], ['Mightyena', 63]], noCatch: true }),
+      sS('birch', "You saved me! I'm Professor Birch. Let me thank you properly: one of my Pokémon would love to travel with you."),
+      sC('Which one will you take?', [
+        { label: 'Grovyle, the wood gecko', reply: 'Grovyle flicks the twig in its mouth. It is coming with you, apparently.', gift: ['Grovyle', 60], cond: notPartner('Treecko') },
+        { label: 'Combusken, the young fowl', reply: 'Combusken kicks the air twice and nods. Ready.', gift: ['Combusken', 60], cond: notPartner('Torchic') },
+        { label: 'Marshtomp, the mud fish', reply: "Marshtomp's fin twitches. It already likes you.", gift: ['Marshtomp', 60], cond: notPartner('Mudkip') },
+        { label: 'Your team is enough', reply: 'Professor Birch laughs. "Then {partner} must be one of a kind."', bond: 1 },
+      ]),
+      sH('Littleroot Town', { label: "Professor Birch's lab" }),
+      sS('may', "Hi! I'm May, the professor's daughter. This is my little brother, Max. Can we travel with you? Please?"),
+      sS('max', "In Hoenn, Gym battles are DOUBLE battles. Two Pokémon at a time! Your first two always lead together. I read it in a book."),
+      sP('A flock of Swellow swoops low over the road. The biggest one wants a fight with {partner}.'),
+      sW('Swellow', 64, { text: 'The lead Swellow dives!' }),
+      sX('Explore Route 101'),
+    ] },
+  { id: 'rustboro', title: 'Rustboro City', place: 'Petalburg Woods', pace: 66, color: '#AE9257',
+    wild: [['Breloom', 63, 66, 2], ['Nosepass', 63, 66, 2], ['Graveler', 63, 66, 2], ['Hariyama', 63, 66, 1], ['Shiftry', 63, 66, 1], ['Beautifly', 63, 66, 2]],
+    beats: [
+      sP('Rustboro City. A gym built of polished stone, and a Leader who used to be a teacher at the trainer school next door.'),
+      sH('Rustboro City'),
+      sS('jessie', "Surprise, twerp! Team Rocket came to Hoenn too!"),
+      sS('james', 'And in Hoenn, we fight two at a time! Double the trouble!'),
+      sB('rocketH1'),
+      sP('Team Rocket goes flying over the rooftops of Rustboro. Max cheers.'),
+      sH('Rustboro City', { label: 'Back at the Rustboro City Pokémon Center' }),
+      sX('Explore Petalburg Woods'),
+      sB('roxanne'),
+    ] },
+  { id: 'dewford', title: 'Dewford Town', place: 'Granite Cave', pace: 68, color: '#4F8FC0',
+    wild: [['Hariyama', 65, 68, 2], ['Lairon', 65, 68, 2], ['Sableye', 65, 68, 2], ['Golbat', 65, 68, 2], ['Pelipper', 65, 68, 1], ['Tentacruel', 65, 68, 1], ['Crawdaunt', 65, 68, 2]],
+    beats: [
+      sP('A boat ride to Dewford Town. The Gym Leader is not in. He is out surfing. Literally.'),
+      sH('Dewford Town'),
+      sP('Granite Cave. In the dark, a pair of glittering gem eyes stare back at you. Sableye!'),
+      sX('Explore Granite Cave'),
+      sP('A Corphish snaps at {partner} from a tide pool, all claws and attitude.'),
+      sW('Corphish', 66, { text: 'Corphish wants to fight!' }),
+      sH('Dewford Town', { label: 'Back at the Dewford Town Pokémon Center' }),
+      sB('brawly'),
+    ] },
+  { id: 'mauville', title: 'Mauville City', place: 'Route 110', pace: 70, color: '#E8C93A',
+    wild: [['Manectric', 67, 70, 2], ['Plusle', 67, 70, 2], ['Minun', 67, 70, 2], ['Magneton', 67, 70, 2], ['Electrode', 67, 70, 2], ['Gloom', 67, 70, 1]],
+    beats: [
+      sH('Slateport City'),
+      sP("Slateport City's museum. Two gangs, one in red and one in blue, are arguing loudly over a display of ancient orbs."),
+      sS('tabitha', 'Team Magma will expand the land, for everyone!'),
+      sS('shelly', 'Team Aqua will expand the sea! Get your hands off that display!'),
+      sP('Both gangs storm out in opposite directions. May looks at you. "That can\'t be good."'),
+      sP('Mauville City: a whole city under one big roof, and a Gym Leader who laughs louder than his Pokémon\'s thunder.'),
+      sH('Mauville City'),
+      sX('Explore Route 110'),
+      sB('wattson'),
+    ] },
+  { id: 'lavaridge', title: 'Mt. Chimney', place: 'Jagged Pass', pace: 72, color: '#E2703E',
+    wild: [['Camerupt', 69, 72, 2], ['Magcargo', 69, 72, 2], ['Torkoal', 69, 72, 2], ['Grumpig', 69, 72, 2], ['Vibrava', 69, 72, 1], ['Altaria', 70, 72, 1]],
+    beats: [
+      sH('Mt. Chimney', { label: 'The rest stop at the cable car station' }),
+      sP('Mt. Chimney. Smoke pours from the crater, and Team Magma has dragged a strange machine right up to the edge.'),
+      sS('maxie', 'The volcano\'s energy will reshape Hoenn. Stand aside, child.'),
+      sB('maxie'),
+      sP("The machine sputters out. Maxie disappears into the smoke. \"This isn't over,\" he says."),
+      sP('Lavaridge Town: hot springs, hot sand, and a brand-new Gym Leader who is very nervous and very, very fiery.'),
+      sH('Lavaridge Town', { label: 'The hot springs at the Lavaridge Town Pokémon Center' }),
+      sX('Explore the Jagged Pass'),
+      sB('flannery'),
+    ] },
+  { id: 'petalburg', title: 'Petalburg City', place: 'Route 102', pace: 74, color: '#9BA090',
+    wild: [['Linoone', 71, 74, 2], ['Vigoroth', 71, 74, 2], ['Kecleon', 71, 74, 1], ['Roselia', 71, 74, 2], ['Breloom', 71, 74, 2], ['Slakoth', 71, 73, 1]],
+    beats: [
+      sP('Petalburg City. May goes quiet. The Gym Leader here is her dad.'),
+      sS('may', "Dad's tough. Really tough. Don't you dare hold back, okay?"),
+      sH('Petalburg City'),
+      sX('Explore Route 102'),
+      sB('norman'),
+      sP('Norman shakes your hand, then ruffles Max\'s hair. May beams like she won the badge herself.'),
+    ] },
+  { id: 'fortree', title: 'Fortree City', place: 'Route 119', pace: 76, color: '#9FB2E8',
+    wild: [['Tropius', 73, 76, 2], ['Kecleon', 73, 76, 2], ['Altaria', 73, 76, 1], ['Swellow', 73, 76, 2], ['Banette', 73, 76, 2], ['Dusclops', 73, 76, 2], ['Swablu', 73, 75, 1]],
+    beats: [
+      sP('Fortree City lives up in the treetops. Rope bridges sway in the wind between the houses.'),
+      sH('Fortree City'),
+      sP('Something invisible keeps blocking the bridge to the gym. You bump into it. It bumps back. Kecleon!'),
+      sW('Kecleon', 75, { text: 'Kecleon shimmers into view, annoyed!' }),
+      sX('Explore Route 119'),
+      sB('winona'),
+    ] },
+  { id: 'mossdeep', title: 'Mossdeep City', place: 'Shoal Cave', pace: 78, color: '#E86B98',
+    wild: [['Sealeo', 75, 78, 2], ['Wailmer', 75, 78, 2], ['Pelipper', 75, 78, 2], ['Snorunt', 75, 78, 2], ['Lunatone', 76, 78, 1], ['Solrock', 76, 78, 1]],
+    beats: [
+      sP('Mossdeep City, home of the space center, and of twins who can read each other\'s minds.'),
+      sH('Mossdeep City'),
+      sP('In the icy Shoal Cave, a Snorunt tries to steal your lunch. Then it tries to steal Max\'s.'),
+      sX('Explore Shoal Cave'),
+      sB('tateliza'),
+    ] },
+  { id: 'seafloor', title: 'Seafloor Cavern', place: 'The deep sea', pace: 80, color: '#24569E',
+    wild: [['Sharpedo', 77, 80, 2], ['Wailord', 77, 80, 1], ['Tentacruel', 77, 80, 2], ['Lanturn', 77, 80, 2], ['Corsola', 77, 80, 2], ['Walrein', 77, 80, 1]],
+    beats: [
+      sP('The sky over Hoenn goes dark. Team Aqua has stolen a submarine and dived to the Seafloor Cavern.'),
+      sH('Lilycove City'),
+      sX('Search the deep sea'),
+      sS('shelly', 'You again? The Boss is busy. Run along!'),
+      sB('shelly'),
+      sH('Seafloor Cavern', { label: 'A quiet air pocket deep in the cavern' }),
+      sB('archie'),
+      sP('Too late. Far below, an ancient sea Pokémon opens its eyes: Kyogre. And far away on land, Groudon answers its call.'),
+    ] },
+  { id: 'skypillar', title: 'Sky Pillar', place: 'Sky Pillar', pace: 82, color: '#3E9B5A',
+    wild: [['Altaria', 79, 82, 2], ['Banette', 79, 82, 2], ['Dusclops', 79, 82, 2], ['Claydol', 79, 82, 2], ['Crobat', 79, 82, 2], ['Flygon', 80, 82, 1]],
+    beats: [
+      sP('Rain floods the coast while the sun scorches the land. Groudon and Kyogre are fighting, and Hoenn is caught in the middle.'),
+      sS('steven', "There's only one Pokémon that can stop them: Rayquaza, asleep at the top of the Sky Pillar. It won't listen to anyone who can't prove their strength."),
+      sH('Sky Pillar', { label: 'The foot of the Sky Pillar' }),
+      sX('Climb the Sky Pillar'),
+      sP('At the very top, in the eye of the storm, a great green dragon uncoils and looks straight at you.'),
+      sB('rayquaza'),
+      sP('Rayquaza lets out a roar that splits the clouds, and streaks away toward Sootopolis.'),
+      sP('Groudon and Kyogre go silent. The rain stops. The sun softens. Both ancient Pokémon sink back into their long sleep.'),
+    ] },
+  { id: 'sootopolis', title: 'Sootopolis City', place: 'The crater lake', pace: 83, color: '#4C93C7',
+    wild: [['Gyarados', 80, 83, 2], ['Wailord', 80, 83, 1], ['Crawdaunt', 80, 83, 2], ['Lanturn', 80, 83, 2], ['Walrein', 80, 83, 1], ['Kingdra', 81, 83, 1]],
+    beats: [
+      sP('Sootopolis City, built inside a crater full of water. The sunlight is back, and so is its Gym Leader.'),
+      sH('Sootopolis City'),
+      sS('fisherman', 'They say an ugly little Feebas lives in one quiet spot of this lake. Nobody ever bothers to catch it.'),
+      sC('Fish for the Feebas?', [
+        { label: 'Fish for it', reply: 'Hours later, something tugs the line. A small, scruffy Feebas. It looks up at you.' },
+        { label: 'Leave it be', reply: '{partner} watches the water for a while, then follows you on.', bond: 1, skip: 1 },
+      ], { cond: s => !Object.values(s.mons).some(m => m.line === 'Feebas') }),
+      sW('Feebas', 81, { text: 'Feebas flops out of the water!', cond: s => !Object.values(s.mons).some(m => m.line === 'Feebas') }),
+      sX('Explore the crater lake'),
+      sB('juan'),
+    ] },
+  { id: 'evergrande', title: 'Ever Grande Conference', place: 'Victory Road', pace: 86, color: '#D9B54A',
+    wild: [['Hariyama', 82, 86, 2], ['Medicham', 82, 86, 2], ['Aggron', 82, 86, 1], ['Crobat', 82, 86, 2], ['Claydol', 82, 86, 2], ['Shelgon', 82, 85, 1], ['Salamence', 84, 86, 1]],
+    beats: [
+      sP('The Ever Grande Conference. Victory Road, then the biggest stadium in Hoenn, packed to the roof.'),
+      sH('Ever Grande City'),
+      sX('Train on Victory Road'),
+      sB('morrison'),
+      sH('Ever Grande City'),
+      sP('The final. Your opponent is calm and quiet. His partner wears a hat and very small boots.'),
+      sB('tyson'),
+      sP("Tyson's Meowth tips its hat to {partner}. Then the whole stadium starts chanting your name."),
+      sP('Three regions. Twenty-four badges. And one partner who never left your side.'),
+    ] },
+];
+Object.assign(STORY_REGIONS, {
+  johto: { id: 'johto', name: 'Johto', chapters: JOHTO_CHAPTERS, trainers: JOHTO_TRAINERS, startPlace: 'New Bark Town', xpMult: 1.4 },
+  hoenn: { id: 'hoenn', name: 'Hoenn', chapters: HOENN_CHAPTERS, trainers: HOENN_TRAINERS, startPlace: 'Littleroot Town', xpMult: 1.8, doubles: true },
+});
+STORY_REGIONS.kanto.next = 'johto';
+STORY_REGIONS.johto.next = 'hoenn';
+
 
 // ===================== STORY MODE: RUNNING A STORY =====================
 // Saves live under "story:<name>", one per trainer name, so any number of stories can run side by
@@ -3861,14 +4448,15 @@ function storyCurrentBeat(save) {
     if (beat.cond && !beat.cond(s)) { s = { ...s, beat: s.beat + 1 }; continue; }
     // After a blackout the story replays from the last Pokémon Center, but choices, gifts, items and
     // battles already won stay done (a choice keeps the path it took).
-    const done = (s.once || {})[`${s.chapter}:${s.beat}`];
+    const once = s.once || {};
+    const done = once[`${s.region}:${s.chapter}:${s.beat}`] || (s.region === 'kanto' && once[`${s.chapter}:${s.beat}`]);
     if (done) { s = { ...s, beat: s.beat + 1 + (done.skip || 0) }; continue; }
     return { save: s, beat, chapter: ch };
   }
   return { save: s, beat: null, chapter: null };
 }
 function storyAdvance(save, skip = 0, once = false) {
-  const marked = once ? { ...save, once: { ...(save.once || {}), [`${save.chapter}:${save.beat}`]: { skip } } } : save;
+  const marked = once ? { ...save, once: { ...(save.once || {}), [`${save.region}:${save.chapter}:${save.beat}`]: { skip } } } : save;
   const s = { ...marked, beat: save.beat + 1 + skip };
   const ch = storyChapter(s);
   if (ch && s.beat >= ch.beats.length) {
@@ -3917,21 +4505,22 @@ function storyEncounter(save, beat, chapter) {
     return { kind: T.kind, trainerId: beat.id, trainer: T, roster, catchable: false, canRun: false };
   }
   const team = beat.t === 'explore' || !beat.form ? [storyPickWild(beat.wild || chapter.wild)] : (beat.team || [[beat.form, beat.level]]);
-  const roster = team.map(([f, l]) => storyFoeEntry(f, l, { share: 0.4 }));
-  return { kind: 'wild', roster, catchable: !beat.noCatch && !beat.join, canRun: beat.t === 'explore', join: !!beat.join, catchBonus: beat.catchBonus || 0 };
+  const roster = team.map(([f, l]) => storyFoeEntry(f, l, { share: 0.4, bonus: beat.bonus || 0 }));
+  return { kind: 'wild', roster, catchable: !beat.noCatch && !beat.join, canRun: beat.t === 'explore', join: !!beat.join, catchBonus: beat.catchBonus || 0, title: beat.title, color: beat.color };
 }
 // The opponent as the battle screen sees it: an original-style card for a trainer, a Gym Leader's own
 // colors, badge and arena for a gym, Team Rocket's for Team Rocket.
 function storyLeader(save, enc, chapter) {
-  const songs = { rival: 'rival', trainer: 'league', wild: 'gym' };
+  const region = storyRegionOf(save);
+  const songs = { rival: 'rival', trainer: save.region === 'johto' ? 'silver' : 'league', wild: 'gym' };
   if (enc.kind === 'wild') {
     const f = enc.roster[0];
     const flock = enc.roster.length > 1;
     return {
-      id: 'story-wild', story: true, kind: 'story', name: flock ? `Wild ${f.name} flock` : `Wild ${f.name}`, color: TYPE_COLORS[f.types[0]],
-      skill: 0, region: 'kanto', song: songs.wild, taunt: flock ? `A whole flock of ${f.name} closes in!` : `A wild ${f.name} blocks the way!`,
-      startLine: `A wild ${f.name} appears! {name} gets ready to battle.`,
-      splash: { title: flock ? 'WILD POKÉMON' : 'WILD POKÉMON', venue: chapter ? chapter.place : '', duo: null, stake: `Lv ${f.level}` }, lines: {},
+      id: 'story-wild', story: true, kind: 'story', name: enc.title || (flock ? `Wild ${f.name} pack` : `Wild ${f.name}`), color: enc.color || TYPE_COLORS[f.types[0]],
+      skill: 0, region: save.region, doubles: false, song: songs.wild, taunt: flock ? `A whole pack of ${f.name} closes in!` : `A wild ${f.name} blocks the way!`,
+      startLine: `${enc.title ? `${enc.title} appears` : `A wild ${f.name} appears`}! {name} gets ready to battle.`,
+      splash: { title: 'WILD POKÉMON', venue: chapter ? chapter.place : '', duo: null, stake: `Lv ${f.level}` }, lines: {},
     };
   }
   const T = enc.trainer;
@@ -3940,15 +4529,17 @@ function storyLeader(save, enc, chapter) {
   const ace = team[T.ace === undefined ? team.length - 1 : T.ace];
   const lines = {};
   for (const [k, v] of Object.entries(T.lines || {})) lines[k] = storyFill(save, v);
+  const gang = base && base.team ? `TEAM ${base.team.toUpperCase()}` : '';
+  const stake = T.kind === 'gym' ? `the ${base.badge}` : T.kind === 'legend' ? "Hoenn's future" : ['rocket', 'admin', 'boss'].includes(T.kind) ? 'your Pokémon'
+    : /Indigo/.test(T.place) ? 'the Indigo League' : /Silver/.test(T.place) ? 'the Silver Conference' : /Ever Grande/.test(T.place) ? 'the Ever Grande Conference' : 'bragging rights';
   return {
     ...(base || {}), id: T.base || T.arena || `story-${enc.trainerId}`, story: true, kind: base ? opponentKind(base) : 'story',
-    name: T.name, color: T.color || (base && opponentColor(base)) || COLORS.jade, skill: T.skill, region: 'kanto',
-    song: base ? undefined : songs[T.kind], taunt: storyFill(save, T.taunt), lines,
-    startLine: `${T.name} ${T.kind === 'rocket' ? 'strikes' : 'challenges {name}'} at ${T.place}!`,
+    name: T.name, color: T.color || (base && opponentColor(base)) || COLORS.jade, skill: T.skill, region: save.region, doubles: !!region.doubles,
+    song: base ? undefined : songs[T.kind], taunt: storyFill(save, T.taunt), ...(T.lines ? { lines } : {}),
+    startLine: T.kind === 'legend' ? `${T.name} looms over {name} at the top of the ${T.place}!` : `${T.name} ${['rocket', 'admin', 'boss'].includes(T.kind) ? 'strikes' : 'challenges {name}'} at ${T.place}!`,
     splash: {
-      title: { gym: 'GYM LEADER', rival: 'YOUR RIVAL', rocket: 'TEAM ROCKET', trainer: 'TRAINER' }[T.kind], venue: T.place,
-      stake: T.kind === 'gym' ? `the ${base.badge}` : T.kind === 'rocket' ? 'your Pokémon' : 'bragging rights',
-      duo: T.kind === 'rocket' ? null : ace[0],
+      title: { gym: 'GYM LEADER', rival: 'YOUR RIVAL', rocket: 'TEAM ROCKET', trainer: 'TRAINER', admin: `${gang} ADMIN`, boss: `${gang} LEADER`, legend: 'LEGENDARY POKÉMON' }[T.kind], venue: T.place,
+      stake, duo: ['rocket', 'legend'].includes(T.kind) ? null : (T.duo || ace[0]),
     },
   };
 }
@@ -3982,7 +4573,7 @@ function storyApplyBattle(save, battle, enc, pace) {
   if (battle.winner === 0 || report.caught) {
     s = { ...s, stats: { ...s.stats, wins: s.stats.wins + (battle.winner === 0 ? 1 : 0) } };
     const xpKind = enc.kind === 'gym' ? 'gym' : enc.kind;
-    const total = storyBattleXp(enc.roster, xpKind) * (report.caught ? 0.7 : 1);
+    const total = storyBattleXp(enc.roster, xpKind) * (report.caught ? 0.7 : 1) * (storyRegionOf(s).xpMult || 1);
     for (const uid of s.party) {
       if (report.caught && uid === report.caught.uid) continue;
       const fought = battle.teams[0].find(b => b.storyUid === uid);
@@ -4000,6 +4591,17 @@ function storyApplyBattle(save, battle, enc, pace) {
     }
   }
   return { save: s, report };
+}
+// On to the next region with the whole team, healed and restocked.
+function storyEnterRegion(save, regionId) {
+  const r = STORY_REGIONS[regionId];
+  return {
+    ...storyHealAll(save), region: regionId, chapter: 0, beat: 0, checkpoint: { chapter: 0, beat: 0, place: r.startPlace },
+    items: { ...save.items, ball: Math.max(save.items.ball, 5), potion: Math.max(save.items.potion, 2) },
+  };
+}
+function storyRegionBadges(save, regionId = save.region) {
+  return REGIONS[regionId].gyms.filter(l => (save.badges || []).includes(l.id)).length;
 }
 function storyBlackout(save) {
   const cp = save.checkpoint;
@@ -5891,7 +6493,7 @@ function TitleScreen({ onStart, onStartCpu, onStartStory }) {
           }}
         >
           <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>STORY MODE</span>
-          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: BLOOM_COLOR, letterSpacing: '0.12em' }}>YOUR PARTNER · YOUR JOURNEY · KANTO</span>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: BLOOM_COLOR, letterSpacing: '0.12em' }}>YOUR PARTNER · KANTO, JOHTO &amp; HOENN</span>
         </button>
       </div>
 
@@ -8920,7 +9522,7 @@ function StoryLobby({ onOpen, onNew, onHome }) {
       <div data-texture="result" style={{ position: 'relative', overflow: 'hidden', margin: '10px 0 18px', padding: '18px 14px', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA('#B8304A', 0.25)}`, backgroundClip: 'padding-box' }}>
         <Screentone fade="to top" reach={80} alpha={0.16} />
         <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 40, lineHeight: 0.95, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}` }}>STORY MODE</div>
-        <div style={{ position: 'relative', fontFamily: FONT_BODY, fontSize: 14, color: COLORS.paper, marginTop: 8, lineHeight: 1.45 }}>Pick a partner, catch a team, and follow the road from Pallet Town to the Indigo League. Every trainer name keeps its own story.</div>
+        <div style={{ position: 'relative', fontFamily: FONT_BODY, fontSize: 14, color: COLORS.paper, marginTop: 8, lineHeight: 1.45 }}>Pick a partner, catch a team, and follow the road from Pallet Town through Johto and Hoenn. Every trainer name keeps its own story.</div>
       </div>
 
       <StoryLabel color={COLORS.jadeBright}>NEW STORY</StoryLabel>
@@ -8942,17 +9544,19 @@ function StoryLobby({ onOpen, onNew, onHome }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {(saves || []).map(s => {
           const p = s.mons[s.partnerUid];
-          const ch = STORY_REGIONS[s.region].chapters[s.chapter];
+          const reg = STORY_REGIONS[s.region] || STORY_REGIONS.kanto;
+          const ch = reg.chapters[s.chapter];
           const done = s.done && s.done[s.region];
+          const master = s.done && s.done.hoenn;
           return (
             <div key={s.name} style={{ background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 6, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
               <button onClick={() => onOpen(s)} style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', padding: 0, color: COLORS.paper }}>
                 <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 22, lineHeight: 1 }}>{s.name}</div>
                 <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, marginTop: 4, letterSpacing: '0.06em' }}>
-                  {p ? `${p.form.toUpperCase()} LV ${p.level}` : ''} · {done ? 'KANTO COMPLETE ★' : `CH ${s.chapter + 1} ${ch ? ch.title.toUpperCase() : ''}`}
+                  {p ? `${p.form.toUpperCase()} LV ${p.level}` : ''} · {master ? 'POKÉMON MASTER ★' : done ? `${reg.name.toUpperCase()} COMPLETE ★` : `${reg.name.toUpperCase()} ${s.chapter + 1} · ${ch ? ch.title.toUpperCase() : ''}`}
                 </div>
                 <div style={{ display: 'flex', gap: 3, marginTop: 6 }}>
-                  {GYM_LEADERS.map(l => <BadgeIcon key={l.id} id={l.id} size={16} earned={(s.badges || []).includes(l.id)} label={l.badge} />)}
+                  {REGIONS[s.region || 'kanto'].gyms.map(l => <BadgeIcon key={l.id} id={l.id} size={16} earned={(s.badges || []).includes(l.id)} label={l.badge} />)}
                 </div>
               </button>
               {confirmDelete === s.name ? (
@@ -9347,7 +9951,7 @@ function StoryMonBuild({ save, uid, onChange, onBack }) {
               const n = (m.nodes || []).filter(x => x.startsWith(`${id}/`)).length;
               return (
                 <button key={id} onClick={() => { setBranch(id); setPick(null); }} style={{ flexShrink: 0, padding: '7px 10px', borderRadius: 16, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600, letterSpacing: '0.04em', background: on ? hexA(c, 0.35) : 'none', color: COLORS.paper, border: `1px solid ${on ? glowColor(c) : COLORS.hairline}` }}>
-                  {b ? `${b.kind === 'sig' ? '★ ' : ''}${b.name.toUpperCase()}${n ? ` ${n}/6` : ''}` : '+ STYLE'}
+                  {b ? `${b.kind === 'sig' ? '★ ' : ''}${b.name.toUpperCase()}${n ? ` ${n}/${b.tiers.length}` : ''}` : '+ STYLE'}
                 </button>
               );
             })}
@@ -9390,11 +9994,11 @@ function BranchView({ m, branchId, pick, setPick, onLearn }) {
       {b.blurb && <div style={{ fontFamily: FONT_BODY, fontSize: 13, fontStyle: 'italic', color: COLORS.ash, marginBottom: 10 }}>{b.blurb}</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {b.tiers.map((row, tier) => {
-          const peak = tier === 5;
+          const peak = tier >= 5;
           return (
             <div key={tier}>
               <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.1em', color: peak ? BLOOM_COLOR : COLORS.ash, marginBottom: 4 }}>
-                {peak ? '★ PEAK' : `TIER ${tier + 1}`} · {TIER_COST[tier]} AP · LV {TIER_LEVEL[tier]}
+                {TIER_NAMES[tier]} · {TIER_COST[tier]} AP · LV {TIER_LEVEL[tier]}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                 {row.map((n, opt) => {
@@ -9548,14 +10152,18 @@ function StoryPlayer({ initialSave, onExit }) {
   let actions = null;
   const next = (extra = {}) => commit(storyAdvance(save, extra.skip || 0, !!extra.once));
   if (!chapter) {
-    current = { key: 'end', kind: 'title', sub: `${region.name.toUpperCase()} COMPLETE`, text: 'THE CHAMPION', color: '#D9B54A' };
+    const next = region.next ? STORY_REGIONS[region.next] : null;
+    current = { key: `end-${save.region}`, kind: 'title', sub: `${region.name.toUpperCase()} COMPLETE`, text: next ? 'THE CHAMPION' : 'POKÉMON MASTER', color: '#D9B54A' };
     const last = region.chapters[region.chapters.length - 1];
     actions = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <MangaPanel><div style={{ fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.5 }}>
-          {save.name} and {partner.form} conquered Kanto: {save.badges.length} badges, {save.stats.caught} Pokémon caught, {save.stats.wins} battles won. Johto is next on the horizon. Keep training while the road ahead is built.
+          {next
+            ? `${save.name} and ${partner.form} conquered ${region.name}: ${storyRegionBadges(save)} badges, ${save.stats.caught} Pokémon caught so far, ${save.stats.wins} battles won. ${next.name} is waiting, and your whole team is coming with you.`
+            : `${save.name} and ${partner.form} did it: ${save.badges.length} badges across Kanto, Johto and Hoenn, ${save.stats.caught} Pokémon caught, ${save.stats.wins} battles won. Pokémon Masters. Keep training as long as you like.`}
         </div></MangaPanel>
-        <StoryButton onClick={() => startBattle({ t: 'explore', wild: last.wild }, last)} disabled={alive === 0}>TRAIN ON {last.place.toUpperCase()}</StoryButton>
+        {next && <StoryButton kind="gold" onClick={() => { setHistory([]); commit(storyEnterRegion(save, next.id)); }} style={{ fontSize: 20 }}>ON TO {next.name.toUpperCase()} &#9656;</StoryButton>}
+        <StoryButton kind={next ? 'ghost' : 'primary'} onClick={() => startBattle({ t: 'explore', wild: last.wild }, last)} disabled={alive === 0}>TRAIN ON {last.place.toUpperCase()}</StoryButton>
         {save.party.some(u => storyHp(save.mons[u]) < storyMaxHp(save.mons[u])) && <StoryButton kind="ghost" onClick={() => commit(storyHealAll(save))}>REST AT THE POKÉMON CENTER</StoryButton>}
       </div>
     );
@@ -9628,10 +10236,10 @@ function StoryPlayer({ initialSave, onExit }) {
     <div className="screen-fit" style={{ maxWidth: 560, margin: '0 auto', padding: '10px 14px', paddingBottom: 'max(10px, env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10, position: 'relative', zIndex: 1 }}>
       <div style={{ flexShrink: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <button onClick={onExit} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.08em', cursor: 'pointer', padding: '4px 0', textAlign: 'left', minWidth: 0 }}>
-          &larr; {chapter ? `CH ${save.chapter + 1} · ${chapter.title.toUpperCase()}` : `${region.name.toUpperCase()} COMPLETE`}
+          &larr; {chapter ? `${region.name.toUpperCase()} ${save.chapter + 1} · ${chapter.title.toUpperCase()}` : `${region.name.toUpperCase()} COMPLETE`}
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: FONT_MONO, fontSize: 10, color: COLORS.paper, flexShrink: 0 }}>
-          <span title="Badges">◆ {save.badges.length}/8</span>
+          <span title={`${region.name} badges`}>◆ {storyRegionBadges(save)}/8</span>
           <span title="Poké Balls" style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><PokeBallIcon size={12} dim />{save.items.ball}</span>
           <button onClick={() => setView({ type: 'team' })} style={{ position: 'relative', background: teamReady ? BLOOM_COLOR : 'none', color: teamReady ? COLORS.ink : COLORS.paper, border: `1px solid ${teamReady ? BLOOM_COLOR : COLORS.hairline}`, borderRadius: 12, padding: '4px 10px', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600, cursor: 'pointer' }}>TEAM</button>
         </div>
