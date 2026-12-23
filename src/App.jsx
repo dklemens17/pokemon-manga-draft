@@ -4544,10 +4544,28 @@ function storyHealAll(save) {
   return { ...save, mons };
 }
 function storyAlive(save) { return storyMonsIn(save, save.party).filter(m => storyHp(m) > 0); }
+// A new Pokémon joins the party, or the PC box if the party is full. A boxed newcomer is remembered
+// as an "arrival" so the trainer is asked whether it should join the party.
 function storyAddMon(save, m) {
   const toParty = save.party.length < 6;
-  return { ...save, mons: { ...save.mons, [m.uid]: m }, party: toParty ? [...save.party, m.uid] : save.party, box: toParty ? save.box : [...save.box, m.uid] };
+  return {
+    ...save, mons: { ...save.mons, [m.uid]: m }, party: toParty ? [...save.party, m.uid] : save.party, box: toParty ? save.box : [...save.box, m.uid],
+    arrivals: toParty ? (save.arrivals || []) : [...(save.arrivals || []), m.uid],
+  };
 }
+// Swap a boxed Pokémon into the party, in the place of a party Pokémon that goes to the box.
+function storySwap(save, boxUid, partyUid) {
+  return {
+    ...save, party: save.party.map(u => (u === partyUid ? boxUid : u)), box: [...save.box.filter(u => u !== boxUid), partyUid],
+    arrivals: (save.arrivals || []).filter(u => u !== boxUid),
+  };
+}
+function storyMoveToParty(save, boxUid) {
+  if (save.party.length >= 6) return save;
+  return { ...save, party: [...save.party, boxUid], box: save.box.filter(u => u !== boxUid), arrivals: (save.arrivals || []).filter(u => u !== boxUid) };
+}
+function storyPendingArrival(save) { return (save.arrivals || []).find(u => save.box.includes(u)) || null; }
+function storyKeepInBox(save, uid) { return { ...save, arrivals: (save.arrivals || []).filter(u => u !== uid) }; }
 function storyGift(save, form, level) {
   const lv = Math.max(level, 1);
   return storyAddMon(save, newStoryMon(form, lv));
@@ -9775,7 +9793,7 @@ function StoryResults({ save, report, blackout, place, onDone }) {
       )}
       {report && (report.caught || report.joined) && (
         <MangaPanel><div style={{ fontFamily: FONT_BODY, fontSize: 15, lineHeight: 1.5 }}>
-          {(report.caught || report.joined).form} (Lv {(report.caught || report.joined).level}) {(report.caught || report.joined).boxed ? 'was sent to your PC box. Swap it in from your team screen.' : 'joined your team!'}
+          {(report.caught || report.joined).form} (Lv {(report.caught || report.joined).level}) {(report.caught || report.joined).boxed ? "wants to join, but your party is full. Next, you'll choose who it replaces, or keep it in your PC box." : 'joined your team!'}
         </div></MangaPanel>
       )}
       {report && report.levels.length > 0 && (
@@ -9840,7 +9858,9 @@ function StoryEvolvePrompt({ mon, onEvolve, onHold }) {
 // ---- Team: the party, the PC box, potions ----
 function StoryTeam({ save, onChange, onClose, startUid = null }) {
   const [focus, setFocus] = useState(startUid);
+  const [pc, setPc] = useState(null);
   if (focus && save.mons[focus]) return <StoryMonBuild save={save} uid={focus} onChange={onChange} onBack={() => setFocus(null)} />;
+  if (pc) return <StoryPC save={save} onChange={onChange} onDone={() => setPc(null)} startUid={pc.uid} title="SWAP POKÉMON" subtitle="Tap a Pokémon, then one on the other side, and they trade places." doneLabel="BACK TO TEAM" />;
   const move = (uid, dir) => {
     const party = [...save.party];
     const i = party.indexOf(uid), j = i + dir;
@@ -9848,8 +9868,8 @@ function StoryTeam({ save, onChange, onClose, startUid = null }) {
     [party[i], party[j]] = [party[j], party[i]];
     onChange({ ...save, party });
   };
-  const toBox = uid => { if (save.party.length > 1) onChange({ ...save, party: save.party.filter(u => u !== uid), box: [...save.box, uid] }); };
-  const toParty = uid => { if (save.party.length < 6) onChange({ ...save, box: save.box.filter(u => u !== uid), party: [...save.party, uid] }); };
+  const toBox = uid => { if (save.party.length > 1) onChange({ ...save, party: save.party.filter(u => u !== uid), box: [...save.box, uid], arrivals: (save.arrivals || []).filter(u => u !== uid) }); };
+  const toParty = uid => onChange(storyMoveToParty(save, uid));
   const potion = uid => {
     if (save.items.potion <= 0) return;
     const m = save.mons[uid];
@@ -9876,7 +9896,9 @@ function StoryTeam({ save, onChange, onClose, startUid = null }) {
           {inParty && <MiniBtn onClick={() => move(m.uid, -1)} disabled={idx === 0}>▲ UP</MiniBtn>}
           {inParty && <MiniBtn onClick={() => move(m.uid, 1)} disabled={idx === save.party.length - 1}>▼ DOWN</MiniBtn>}
           <MiniBtn onClick={() => potion(m.uid)} disabled={save.items.potion <= 0 || hp >= max}>POTION</MiniBtn>
-          {inParty ? <MiniBtn onClick={() => toBox(m.uid)} disabled={save.party.length <= 1}>TO BOX</MiniBtn> : <MiniBtn onClick={() => toParty(m.uid)} disabled={save.party.length >= 6}>TO PARTY</MiniBtn>}
+          {inParty ? <MiniBtn onClick={() => toBox(m.uid)} disabled={save.party.length <= 1}>TO BOX</MiniBtn>
+            : save.party.length < 6 ? <MiniBtn onClick={() => toParty(m.uid)}>TO PARTY</MiniBtn>
+              : <MiniBtn onClick={() => setPc({ uid: m.uid })}>⇄ SWAP INTO PARTY</MiniBtn>}
           <MiniBtn onClick={() => setFocus(m.uid)} gold>SKILLS ▸</MiniBtn>
         </div>
       </div>
@@ -9894,7 +9916,10 @@ function StoryTeam({ save, onChange, onClose, startUid = null }) {
       <StoryLabel color={COLORS.jadeBright} style={{ marginBottom: 6 }}>PARTY · {save.party.length}/6 · THE LEAD BATTLES FIRST</StoryLabel>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{save.party.map((u, i) => card(save.mons[u], true, i))}</div>
       {save.box.length > 0 && (<>
-        <StoryLabel style={{ margin: '18px 0 6px' }}>PC BOX · {save.box.length}</StoryLabel>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '18px 0 6px' }}>
+          <StoryLabel>PC BOX · {save.box.length}</StoryLabel>
+          <MiniBtn onClick={() => setPc({ uid: null })} gold>⇄ SWAP POKÉMON</MiniBtn>
+        </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{save.box.map(u => card(save.mons[u], false))}</div>
       </>)}
     </div>
@@ -10501,6 +10526,117 @@ function StoryTraining({ save, onChange, onDone }) {
   );
 }
 
+// ---- The PC: swap Pokémon between the party and the box ----
+// Tap a Pokémon on one side, then one on the other side, and they trade places. Used when a new
+// Pokémon arrives to a full party, at every Pokémon Center, and from the team screen.
+function PCCard({ m, state, onClick, tag = null }) {
+  const f = STORY_FORMS[m.form];
+  const hp = storyHp(m), max = storyMaxHp(m);
+  const c = TYPE_COLORS[f.types[0]];
+  const sel = state === 'selected', target = state === 'target';
+  return (
+    <button onClick={onClick} aria-pressed={sel} aria-label={`${m.form}, level ${m.level}${sel ? ', selected' : target ? ', tap to swap' : ''}`} style={{
+      width: '100%', textAlign: 'left', padding: '7px 10px', borderRadius: 8, cursor: 'pointer', color: COLORS.paper, position: 'relative',
+      background: sel ? `linear-gradient(160deg, ${hexA(BLOOM_COLOR, 0.3)}, ${hexA(BLOOM_COLOR, 0.06)})` : COLORS.panel,
+      border: `2px ${target ? 'dashed' : 'solid'} ${sel ? BLOOM_COLOR : target ? COLORS.jadeBright : m.partner ? hexA(BLOOM_COLOR, 0.5) : COLORS.hairline}`,
+    }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <span style={{ display: 'flex', alignItems: 'baseline', gap: 7, minWidth: 0 }}>
+          {tag && <span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, color: COLORS.ink, background: BLOOM_COLOR, borderRadius: 8, padding: '1px 6px', alignSelf: 'center' }}>{tag}</span>}
+          <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 18, lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.partner ? <span style={{ color: BLOOM_COLOR }}>★ </span> : null}{m.form}</span>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash, flexShrink: 0 }}>LV {m.level}</span>
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {target && <span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, color: COLORS.jadeBright }}>⇄ SWAP</span>}
+          <TypeStamps types={f.types} size={16} />
+        </span>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 5 }}>
+        <div style={{ flex: 1 }}><HPBar current={hp} max={max} /></div>
+        <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, flexShrink: 0 }}>{hp}/{max}</span>
+      </div>
+      <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 6, bottom: 6, width: 3, borderRadius: 2, background: c }} />
+    </button>
+  );
+}
+function StoryPC({ save, onChange, onDone, newUid = null, startUid = null, title, subtitle, doneLabel = 'DONE ▸' }) {
+  const [sel, setSel] = useState(newUid ? { side: 'box', uid: newUid } : startUid ? { side: save.box.includes(startUid) ? 'box' : 'party', uid: startUid } : null);
+  const [toast, setToast] = useState(null);
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(null), 2200); return () => clearTimeout(t); }, [toast]);
+  const doSwap = (boxUid, partyUid) => {
+    onChange(storySwap(save, boxUid, partyUid));
+    setSel(null);
+    setToast(`${save.mons[boxUid].form} joined the party. ${save.mons[partyUid].form} went to the PC box.`);
+    if (newUid) onDone();
+  };
+  const doAdd = boxUid => {
+    onChange(storyMoveToParty(save, boxUid));
+    setSel(null);
+    setToast(`${save.mons[boxUid].form} joined the party.`);
+    if (newUid) onDone();
+  };
+  const tapParty = uid => {
+    if (sel && sel.side === 'box') { doSwap(sel.uid, uid); return; }
+    setSel(sel && sel.uid === uid ? null : { side: 'party', uid });
+  };
+  const tapBox = uid => {
+    if (newUid && uid !== newUid) return;
+    if (sel && sel.side === 'party') { doSwap(uid, sel.uid); return; }
+    setSel(sel && sel.uid === uid ? null : { side: 'box', uid });
+  };
+  const fresh = newUid ? save.mons[newUid] : null;
+  const boxList = newUid ? [newUid] : save.box;
+  const hint = !sel ? 'Tap a Pokémon to move it.'
+    : sel.side === 'box' ? `Now tap a party Pokémon to swap with ${save.mons[sel.uid].form}${save.party.length < 6 ? ', or tap the empty slot' : ''}.`
+      : `Now tap a Pokémon in the PC box to swap with ${save.mons[sel.uid].form}.`;
+  return (
+    <div className="screen-fit" style={{ maxWidth: 560, margin: '0 auto', padding: '12px 16px', paddingBottom: 'max(12px, env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10, position: 'relative', zIndex: 1 }}>
+      <div style={{ flexShrink: 0 }}>
+        <div data-texture="result" style={{ position: 'relative', overflow: 'hidden', padding: '12px', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA(fresh ? BLOOM_COLOR : '#4F8FC0', 0.28)}`, backgroundClip: 'padding-box' }}>
+          <Screentone fade="to top" reach={70} alpha={0.14} />
+          <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: title.length > 14 ? 25 : 30, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `1.2px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}` }}>{title}</div>
+          <div style={{ position: 'relative', fontFamily: FONT_BODY, fontSize: 13.5, color: COLORS.paper, marginTop: 6, lineHeight: 1.4 }}>{subtitle}</div>
+        </div>
+        <div aria-live="polite" style={{ fontFamily: FONT_MONO, fontSize: 10.5, letterSpacing: '0.04em', color: toast ? COLORS.jadeBright : sel ? BLOOM_COLOR : COLORS.ash, marginTop: 8, minHeight: 14 }}>{toast || hint.toUpperCase()}</div>
+      </div>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {fresh && (<>
+        <StoryLabel color={BLOOM_COLOR}>{fresh ? 'NEW ARRIVAL' : `PC BOX · ${save.box.length}`}</StoryLabel>
+        {boxList.length === 0 && <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash }}>Your PC box is empty.</div>}
+        {boxList.map(uid => (
+          <PCCard key={uid} m={save.mons[uid]} onClick={() => tapBox(uid)} tag={uid === newUid ? 'NEW' : null}
+            state={sel && sel.uid === uid ? 'selected' : sel && sel.side === 'party' ? 'target' : null} />
+        ))}
+        </>)}
+        <StoryLabel color={COLORS.jadeBright} style={{ marginTop: fresh ? 10 : 0 }}>PARTY · {save.party.length}/6</StoryLabel>
+        {save.party.map(uid => (
+          <PCCard key={uid} m={save.mons[uid]} onClick={() => tapParty(uid)}
+            state={sel && sel.uid === uid ? 'selected' : sel && sel.side === 'box' ? 'target' : null} />
+        ))}
+        {save.party.length < 6 && (
+          <button onClick={sel && sel.side === 'box' ? () => doAdd(sel.uid) : undefined} disabled={!(sel && sel.side === 'box')} style={{
+            padding: '12px', borderRadius: 8, border: `2px dashed ${sel && sel.side === 'box' ? COLORS.jadeBright : COLORS.hairline}`, background: 'none',
+            color: sel && sel.side === 'box' ? COLORS.jadeBright : COLORS.ash, fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.08em', cursor: sel && sel.side === 'box' ? 'pointer' : 'default',
+          }}>+ EMPTY SLOT{sel && sel.side === 'box' ? ` · ADD ${save.mons[sel.uid].form.toUpperCase()}` : ''}</button>
+        )}
+        {!fresh && (<>
+        <StoryLabel style={{ marginTop: 10 }}>{fresh ? 'NEW ARRIVAL' : `PC BOX · ${save.box.length}`}</StoryLabel>
+        {boxList.length === 0 && <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash }}>Your PC box is empty.</div>}
+        {boxList.map(uid => (
+          <PCCard key={uid} m={save.mons[uid]} onClick={() => tapBox(uid)} tag={uid === newUid ? 'NEW' : null}
+            state={sel && sel.uid === uid ? 'selected' : sel && sel.side === 'party' ? 'target' : null} />
+        ))}
+        </>)}
+      </div>
+      <div style={{ flexShrink: 0 }}>
+        {fresh
+          ? <StoryButton kind="ghost" onClick={() => onChange(storyKeepInBox(save, newUid))} style={{ width: '100%', fontSize: 15 }}>KEEP {fresh.form.toUpperCase()} IN THE PC BOX</StoryButton>
+          : <StoryButton onClick={onDone} style={{ width: '100%' }}>{doneLabel}</StoryButton>}
+      </div>
+    </div>
+  );
+}
+
 // ---- "Who will you send out?" ----
 // Before every story battle the trainer picks who goes first (two Pokémon for a Hoenn double battle),
 // seeing what they're up against and how each Pokémon matches up with it.
@@ -10657,7 +10793,7 @@ function StoryPlayer({ initialSave, onExit }) {
     }
   };
   useEffect(() => {
-    if (!view && storyTrainingQueue(save).length) setView({ type: 'training' });
+    if (!view && !storyPendingArrival(save) && storyTrainingQueue(save).length) setView({ type: 'training' });
   }, [view, save]);
   const afterResults = () => {
     const pending = storyPendingEvolutions(save);
@@ -10703,6 +10839,17 @@ function StoryPlayer({ initialSave, onExit }) {
   }
   if (view && view.type === 'evoAnim') {
     return <EvolutionOverlay evo={view.evo} onDone={afterResults} />;
+  }
+  // A newcomer that landed in the PC box because the party was full: ask where it goes.
+  if (!view && storyPendingArrival(save)) {
+    const uid = storyPendingArrival(save);
+    const m = save.mons[uid];
+    return <StoryPC key={uid} save={save} onChange={commit} onDone={() => {}} newUid={uid}
+      title="PARTY FULL!" subtitle={`${m.form} (Lv ${m.level}) wants to join your team! Tap a party Pokémon to send it to the PC box and make room, or keep ${m.form} in the box for now.`} />;
+  }
+  if (view && view.type === 'pc') {
+    return <StoryPC save={save} onChange={commit} onDone={() => setView(null)} title="POKÉMON CENTER PC"
+      subtitle="Your team is healed. Want to swap anyone with a Pokémon from your PC box?" doneLabel="ALL SET ▸" />;
   }
   // Training is part of the journey: before the story goes on, every Pokémon in the party with stat
   // points or AP to spend is trained, one choice at a time.
@@ -10791,6 +10938,7 @@ function StoryPlayer({ initialSave, onExit }) {
       const s = { ...storyHealAll(save), checkpoint: { chapter: save.chapter, beat: save.beat, place: beat.place }, items: { ...save.items, ball: Math.max(save.items.ball, 5), potion: Math.max(save.items.potion, 2) } };
       push(current, { key: `${current.key}r`, text: 'Your team is fully healed! Poké Balls and Potions restocked.', kind: 'reply' });
       commit(storyAdvance(s));
+      if (save.box.length) setView({ type: 'pc' });
     }} style={{ width: '100%' }}>HEAL &amp; SAVE &#9656;</StoryButton>;
   } else if (beat.t === 'gift') {
     current = { key: `${save.chapter}:${save.beat}`, text: fill(beat.text) };
