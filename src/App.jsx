@@ -2820,11 +2820,11 @@ function typeBranch(type) {
   return {
     id: `type:${type}`, kind: 'type', type, name: `${type} Path`, color: TYPE_COLORS[type],
     tiers: [
-      [nd(`Learn ${d.m1}`, {}, `A:${d.m1}`), nd(`${type} Focus`, { typeDmg: { [type]: 12 } })],
-      [nd(`Learn ${d.c1}`, { counterDmg: 10 }, `C:${d.c1}`), d.t2],
-      [nd(`Learn ${d.m2}`, {}, `A:${d.m2}`), nd(`${type} Mastery`, { typeDmg: { [type]: 15 }, critChance: 4 })],
+      [nd(d.m1, {}, `A:${d.m1}`), nd(`${type} Focus`, { typeDmg: { [type]: 12 } })],
+      [nd(d.c1, { counterDmg: 10 }, `C:${d.c1}`), d.t2],
+      [nd(d.m2, {}, `A:${d.m2}`), nd(`${type} Mastery`, { typeDmg: { [type]: 15 }, critChance: 4 })],
       [d.t4a, d.t4b],
-      [nd(`Learn ${d.d1}`, { punishDmg: 15 }, `D:${d.d1}`), d.t5],
+      [nd(d.d1, { punishDmg: 15 }, `D:${d.d1}`), d.t5],
       [nd(`${d.ult}`, { typeDmg: { [type]: ultBonus } }, `A:${d.ult}`), d.cap],
       [nd(`${type} Virtuoso`, { typeDmg: { [type]: 15 }, critChance: 5, critDmg: 15 }), nd(`${type} Bulwark`, { typeResist: weaknessResist(type, 25), stat: { hp: 8 } })],
       [d.leg ? nd(d.leg, { typeDmg: { [type]: 10 } }, `A:${d.leg}`) : nd(`${type} Ascendant`, { typeDmg: { [type]: 25 }, seDmg: 15 }), d.av],
@@ -3339,8 +3339,9 @@ function storyEvoLevel(form) {
 const STORY_MAX_LEVEL = 100;
 function levelScale(level) { return 0.45 + 0.55 * level / 50; }
 function xpToNext(level) { return Math.round(4 * Math.pow(level, 1.5) + 12); }
-function storyPointsTotal(level) { return 2 * Math.max(0, level - 4); }
-function storyApTotal(m) { return Math.max(0, m.level - 4) + (m.bond || 0); }
+// A partner starts at level 5 with nothing to spend yet: its first training comes with its first level.
+function storyPointsTotal(level) { return 2 * Math.max(0, level - 5); }
+function storyApTotal(m) { return Math.max(0, m.level - 5) + (m.bond || 0); }
 // Each stat point buys one unit (two HP). Units in one stat cost more past 16 and again past 32.
 function unitCost(unitsAlready) { return unitsAlready < 16 ? 1 : unitsAlready < 32 ? 2 : 3; }
 function pointsSpentOn(units) { let s = 0; for (let i = 0; i < units; i++) s += unitCost(i); return s; }
@@ -3422,7 +3423,9 @@ function storyStats(m, perks = storyPerks(m)) {
     const units = (m.alloc || {})[k] || 0;
     const pct = ((perks.stat && perks.stat[k]) || 0) + (m.stay ? 10 : 0);
     const base = floor && k !== 'spd' ? Math.max(PARTNER_FLOOR, f.stats[k]) : f.stats[k];
-    out[k] = Math.max(1, Math.round((base + units * (k === 'hp' ? 2 : 1)) * scale * (1 + pct / 100)));
+    // Each trained point is worth a whole stat point (two HP) even at low levels, so every tap shows.
+    const perUnit = (k === 'hp' ? 2 : 1) * Math.max(1, scale);
+    out[k] = Math.max(1, Math.round((base * scale + units * perUnit) * (1 + pct / 100)));
   }
   return out;
 }
@@ -3473,20 +3476,85 @@ function newStoryMon(form, level, extra = {}) {
     hp: null, bond: 0, hold: false, stay: false, partner: false, ...extra,
   };
 }
-// Spend every unspent point the way the Pokémon's own stats lean (for the AUTO button).
-function storyAutoAllocate(m) {
+// Spend every unspent point. With no weights, the way the Pokémon's own stats lean; otherwise by the
+// weights of a training plan (STAT_PLANS).
+const STAT_PLANS = [
+  { id: 'balanced', name: 'Balanced', blurb: 'Follow its natural strengths', w: null },
+  { id: 'attacker', name: 'Attacker', blurb: 'Hit hard and fast', w: { hp: 1, atk: 3, def: 0.5, spd: 2 } },
+  { id: 'tank', name: 'Tank', blurb: 'Take every hit', w: { hp: 3, atk: 1, def: 3, spd: 0.3 } },
+  { id: 'speedster', name: 'Speedster', blurb: 'Strike first, dodge more', w: { hp: 1, atk: 2, def: 0.5, spd: 3 } },
+];
+function storyAutoAllocate(m, weights = null) {
   const f = STORY_FORMS[m.form];
   const alloc = { ...m.alloc };
-  const w = { hp: f.stats.hp / 2, atk: f.stats.atk, def: f.stats.def, spd: f.stats.spd };
+  const w = weights || { hp: f.stats.hp / 2, atk: f.stats.atk, def: f.stats.def, spd: f.stats.spd };
   let left = storyPointsTotal(m.level) - ['hp', 'atk', 'def', 'spd'].reduce((a, k) => a + pointsSpentOn(alloc[k] || 0), 0);
   let guard = 0;
   while (left > 0 && guard++ < 500) {
-    const k = ['hp', 'atk', 'def', 'spd'].sort((a, b) => (alloc[a] + 1) / w[a] - (alloc[b] + 1) / w[b])[0];
-    const c = unitCost(alloc[k]);
-    if (c > left) break;
-    alloc[k] += 1; left -= c;
+    // The stat furthest below its share that this many points can still pay for.
+    const k = ['hp', 'atk', 'def', 'spd'].filter(x => w[x] > 0 && unitCost(alloc[x]) <= left).sort((a, b) => (alloc[a] + 1) / w[a] - (alloc[b] + 1) / w[b])[0];
+    if (!k) break;
+    left -= unitCost(alloc[k]); alloc[k] += 1;
   }
   return { ...m, alloc };
+}
+
+// ---- Training: what a Pokémon still has to decide before the story goes on ----
+// Stat points must always be spent. AP must be spent too, unless the trainer chose to save them, which
+// holds until the Pokémon earns more AP.
+function storyPointsPending(m) {
+  const left = storyPointsLeft(m);
+  return left > 0 && ['hp', 'atk', 'def', 'spd'].some(k => unitCost((m.alloc || {})[k] || 0) <= left);
+}
+function storyLearnable(m) {
+  const out = [];
+  for (const id of storyBranchIds(m)) {
+    if (id.startsWith('slot:')) continue;
+    const b = branchById(id);
+    b.tiers.forEach((row, tier) => row.forEach((n, opt) => { if (storyCanLearn(m, id, tier, opt).ok) out.push({ branchId: id, tier, opt }); }));
+  }
+  return out;
+}
+function storyHasOpenSlot(m) { return storyBranchIds(m).some(id => id.startsWith('slot:')); }
+function storyApPending(m) {
+  if (storyApLeft(m) <= 0 || m.apSaved === storyApTotal(m)) return false;
+  return storyLearnable(m).length > 0 || (storyHasOpenSlot(m) && storyApLeft(m) >= TIER_COST[0]);
+}
+function storyNeedsTraining(m) { return !!m && (storyPointsPending(m) || storyApPending(m)); }
+function storyTrainingQueue(save) { return save.party.filter(uid => storyNeedsTraining(save.mons[uid])); }
+// The style that suits a Pokémon best (its partner style, or whatever its stats lean toward).
+function storyRecommendedStyle(m) {
+  if (m.partner && SIGNATURE_TREES[m.line]) return SIGNATURE_TREES[m.line][0];
+  const st = STORY_FORMS[m.form].stats;
+  const top = ['atk', 'def', 'spd'].sort((a, b) => st[b] - st[a])[0];
+  return { atk: 'striker', def: 'guardian', spd: 'speedster' }[top];
+}
+// Let a Pokémon learn on its own (for a big backlog, like a new catch): keep walking the branch it's
+// furthest along (its signature, then its first type, then its style), taking the option with a move
+// or the most effects. Whatever AP is left over is saved.
+function storyAutoLearn(m) {
+  let s = { ...m, nodes: [...(m.nodes || [])], styles: [...(m.styles || [])] };
+  for (let guard = 0; guard < 60; guard++) {
+    const slot = storyBranchIds(s).find(id => id.startsWith('slot:'));
+    if (slot) {
+      const taken = s.styles.filter(Boolean);
+      const rec = storyRecommendedStyle(s);
+      s.styles[+slot.slice(5)] = taken.includes(rec) ? STYLE_IDS.find(k => !taken.includes(k)) : rec;
+      continue;
+    }
+    const options = storyLearnable(s);
+    if (!options.length) break;
+    const depth = id => s.nodes.filter(x => x.startsWith(`${id}/`)).length;
+    const rank = id => (id.startsWith('sig') ? 0 : id.startsWith('type') ? 1 : 2);
+    options.sort((a, b) => depth(b.branchId) - depth(a.branchId) || rank(a.branchId) - rank(b.branchId) || a.tier - b.tier);
+    const { branchId, tier } = options[0];
+    const pair = branchById(branchId).tiers[tier];
+    const score = n => (n.move ? 3 : 0) + Object.keys(n.perk || {}).length;
+    const opt = score(pair[1]) > score(pair[0]) ? 1 : 0;
+    const pickOpt = storyCanLearn(s, branchId, tier, opt).ok ? opt : 1 - opt;
+    s.nodes.push(nodeId(branchId, tier, pickOpt));
+  }
+  return { ...s, apSaved: storyApTotal(s) };
 }
 
 // ---- Catching ----
@@ -3525,9 +3593,9 @@ function storyBattleXp(foes, kind) {
   return Math.round(foes.reduce((a, f) => a + f.level, 0) * (STORY_XP_KIND[kind] || 8));
 }
 function storyGainXp(m, amount, pace) {
-  // Behind the chapter's pace: up to 2.5x XP. Ahead of it: less, down to a quarter.
+  // Behind the chapter's pace: up to 2.5x XP. Ahead of it: less, down to 40%.
   const gap = pace - m.level;
-  const boost = gap >= 0 ? Math.min(2.5, 1 + 0.18 * gap) : Math.max(0.25, 1 + 0.15 * gap);
+  const boost = gap >= 0 ? Math.min(2.5, 1 + 0.18 * gap) : Math.max(0.4, 1 + 0.1 * gap);
   const xpPct = (storyPerks(m).xp || 0);
   let xp = m.xp + Math.round(amount * boost * (1 + xpPct / 100));
   let level = m.level;
@@ -3591,7 +3659,7 @@ const KANTO_TRAINERS = {
   samurai: { name: 'Samurai', kind: 'trainer', color: STORY_CAST.samurai.color, place: 'Viridian Forest', skill: 0.3, bonus: 21, aceBonus: 21, ace: 1,
     taunt: 'A trainer from Pallet Town. At last, a worthy opponent. Draw your Poké Ball!', team: () => [['Kakuna', 9], ['Metapod', 10]],
     lines: { ace: 'Metapod, harden your resolve!', win: 'Your training is not yet complete.', lose: 'I have much to learn. Go, and grow strong.' } },
-  brock: { name: 'Brock', kind: 'gym', base: 'brock', place: 'Pewter Gym', skill: 0.45, bonus: -4, aceBonus: 2, ace: 1,
+  brock: { name: 'Brock', kind: 'gym', base: 'brock', place: 'Pewter Gym', skill: 0.45, bonus: -8, aceBonus: -2, ace: 1,
     taunt: "I'm Brock, Leader of the Pewter Gym. My rock-hard willpower shows in my Pokémon, and my partner is the toughest of all.",
     team: () => [['Geodude', 11], ['Onix', 13]], acePerks: { endure: true, dmgTaken: 8 },
     lines: { ace: 'Onix! Show them a wall they can never climb!', last: 'Onix, stand firm!', win: 'Rock-solid. Train harder and come back.', lose: 'You found the crack in my defense. The Boulder Badge is yours.' } },
@@ -3602,11 +3670,11 @@ const KANTO_TRAINERS = {
     taunt: "My policy is an all-out offensive with Water Pokémon! Today I'm not your travel buddy. I'm the Cerulean Gym Leader.",
     ace: 3, team: () => [['Staryu', 16], ['Goldeen', 16], ['Horsea', 16], ['Starmie', 19]], acePerks: { dodge: 12, typeDmg: { Water: 10 } },
     lines: { ace: 'Starmie, it\'s showtime!', last: "Starmie, don't let me down!", win: "Hmph! Come back when you're ready for the deep end.", lose: 'Fine. The Cascade Badge is yours. But you still owe me a bike!' } },
-  surge: { name: 'Lt. Surge', kind: 'gym', base: 'surge', place: 'Vermilion Gym', skill: 0.5, bonus: 27, aceBonus: 35, ace: 3,
+  surge: { name: 'Lt. Surge', kind: 'gym', base: 'surge', place: 'Vermilion Gym', skill: 0.5, bonus: 25, aceBonus: 33, ace: 3,
     taunt: "A baby trainer with a baby Pokémon! My Raichu is going to shock you all the way back to Pallet Town!",
     team: () => [['Voltorb', 20], ['Magnemite', 21], ['Pikachu', 21], ['Raichu', 24]], acePerks: { critChance: 6, typeDmg: { Electric: 12 } },
     lines: { ace: 'Raichu! Maximum voltage!', last: "Raichu, you're my lightning bolt!", win: 'Ha! Electrifying! Go home, baby.', lose: "Ha! You've got guts, kid. Take the Thunder Badge." } },
-  gary2: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Pokémon Tower', skill: 0.5, bonus: 20, aceBonus: 24, ace: 3,
+  gary2: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Pokémon Tower', skill: 0.5, bonus: 22, aceBonus: 26, ace: 3,
     taunt: "Well, well. {name}. I've got six badges' worth of training on my team. How many have you got?",
     team: s => {
       const forms = rivalPartnerForms(s.partnerLine);
@@ -3614,29 +3682,29 @@ const KANTO_TRAINERS = {
       return [...crew, [forms[1], 28]];
     },
     lines: { ace: "Time to show you who's boss!", last: "Don't get cocky, {name}!", win: "Smell ya later, loser!", lose: "Tch. Whatever. I'll see you at the League." } },
-  sabrina: { name: 'Sabrina', kind: 'gym', base: 'sabrina', place: 'Saffron Gym', skill: 0.6, bonus: 22, aceBonus: 30, ace: 3,
+  sabrina: { name: 'Sabrina', kind: 'gym', base: 'sabrina', place: 'Saffron Gym', skill: 0.6, bonus: 25, aceBonus: 33, ace: 3,
     taunt: 'I saw you coming before you ever left Pallet Town. I also saw how this ends.',
     team: () => [['Abra', 25], ['Jynx', 26], ['Hypno', 27], ['Kadabra', 29]], acePerks: { dodge: 15, seDmg: 15 },
     lines: { ace: 'Kadabra. Show them the future.', last: 'Kadabra, focus.', win: 'Exactly as I foresaw.', lose: '...The Marsh Badge. Take it. And thank you.' } },
   rocket3: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-kanto', place: 'Celadon City', skill: 0.25, bonus: 27,
     taunt: "The secret perfume formula is ours! And you're just in time to watch us leave with it!", team: () => [['Arbok', 30], ['Weezing', 30], ['Meowth', 30]],
     lines: { last: "Meowth, scratch 'em!", win: 'Victory smells sweet!', lose: 'Looks like Team Rocket\'s blasting off agaaain!' } },
-  erika: { name: 'Erika', kind: 'gym', base: 'erika', place: 'Celadon Gym', skill: 0.55, bonus: 33, aceBonus: 41, ace: 3,
+  erika: { name: 'Erika', kind: 'gym', base: 'erika', place: 'Celadon Gym', skill: 0.55, bonus: 30, aceBonus: 38, ace: 3,
     taunt: 'You saved my Gloom from the fire. Now let me thank you properly, with a battle.',
     team: () => [['Weepinbell', 30], ['Exeggcute', 30], ['Parasect', 30], ['Gloom', 33]], acePerks: { drain: 15, secondWind: { below: 40, heal: 25 } },
     lines: { ace: 'Gloom, dear, it\'s your turn.', last: 'Gloom, bloom for me.', win: 'Such a lovely battle. Do come again.', lose: 'The Rainbow Badge is yours. Please, take this tea as well.' } },
-  koga: { name: 'Koga', kind: 'gym', base: 'koga', place: 'Fuchsia Gym', skill: 0.6, bonus: 23, aceBonus: 31, ace: 3,
+  koga: { name: 'Koga', kind: 'gym', base: 'koga', place: 'Fuchsia Gym', skill: 0.6, bonus: 25, aceBonus: 33, ace: 3,
     taunt: "Ha! A child wanders into the ninja's house. My poison will teach you patience.",
     team: () => [['Golbat', 31], ['Weezing', 31], ['Muk', 31], ['Venomoth', 34]], acePerks: { thorns: 12, ramp: { pct: 6, max: 24 } },
     lines: { ace: 'Venomoth! Strike from the shadows!', last: 'Venomoth, end this.', win: 'Patience, child. Return when you have it.', lose: 'Hmph. Your instincts are sharp. The Soul Badge is yours.' } },
-  blaine: { name: 'Blaine', kind: 'gym', base: 'blaine', place: 'Cinnabar Gym', skill: 0.65, bonus: 27, aceBonus: 35, ace: 3,
+  blaine: { name: 'Blaine', kind: 'gym', base: 'blaine', place: 'Cinnabar Gym', skill: 0.65, bonus: 24, aceBonus: 32, ace: 3,
     taunt: 'Fire burns away everything weak! Show me your answer, not in words, but in battle!',
     team: () => [['Ninetales', 36], ['Rapidash', 36], ['Arcanine', 36], ['Magmar', 39]], acePerks: { typeDmg: { Fire: 15 }, lowHp: [{ below: 34, pct: 30 }] },
     lines: { ace: 'Magmar! Turn up the heat!', last: 'Magmar, erupt!', win: 'Wrong answer! Cool off and try again.', lose: 'Your fire burns hot, kid! The Volcano Badge is yours.' } },
   rocket4: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-kanto', place: 'Viridian Gym', skill: 0.3, bonus: 39,
     taunt: "The Boss is busy, twerp. You'll have to get through us first!", team: () => [['Arbok', 39], ['Weezing', 39], ['Victreebel', 39], ['Meowth', 39]],
     lines: { last: 'Meowth! Fury Swipes, now!', win: 'The Boss will promote us for this!', lose: "We're blasting off agaaain!" } },
-  giovanni: { name: 'Giovanni', kind: 'gym', base: 'giovanni', place: 'Viridian Gym', skill: 0.7, bonus: 15, aceBonus: 23, ace: 4,
+  giovanni: { name: 'Giovanni', kind: 'gym', base: 'giovanni', place: 'Viridian Gym', skill: 0.7, bonus: 19, aceBonus: 27, ace: 4,
     taunt: "So you're the child who keeps embarrassing my agents. Let me show you real power.",
     team: () => [['Rhyhorn', 39], ['Dugtrio', 39], ['Nidoking', 39], ['Kangaskhan', 39], ['Persian', 42]], acePerks: { critChance: 8, firstHit: 25, dodge: 10 },
     lines: { ace: 'Persian. Finish this.', last: 'Persian, do not fail me.', win: 'As expected. Go home, child.', lose: '...Take the Earth Badge. We will meet again.' } },
@@ -3648,7 +3716,7 @@ const KANTO_TRAINERS = {
     taunt: "I'm Ritchie, and this is Sparky! Let's make it a battle we'll both remember!",
     team: () => [['Butterfree', 43], ['Charmeleon', 43], ['Pidgeotto', 43], ['Rhyhorn', 43], ['Pikachu', 46]], acePerks: { stat: { spd: 10 }, typeDmg: { Electric: 12 } },
     lines: { ace: 'Sparky, I choose you!', last: 'Come on, Sparky!', win: 'Great battle! See you in the next round... oh, wait.', lose: "That was amazing! Go win the whole thing, okay?" } },
-  gary3: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Indigo League Final', skill: 0.75, bonus: 13, aceBonus: 19, ace: 4,
+  gary3: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Indigo League Final', skill: 0.75, bonus: 14, aceBonus: 20, ace: 4,
     taunt: "The final, {name}. Just like I always said. You versus me, and I'm going to win.",
     team: s => {
       const forms = rivalPartnerForms(s.partnerLine);
@@ -3929,7 +3997,7 @@ function rivalCrew(partnerForm, level, pool, n) {
 }
 
 const JOHTO_TRAINERS = {
-  gary4: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'New Bark Town', skill: 0.6, ace: 2, bonus: 42, aceBonus: 47,
+  gary4: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'New Bark Town', skill: 0.6, ace: 2, bonus: 39, aceBonus: 44,
     taunt: "{name}! Figured you'd follow me to Johto. I've been training nonstop since the League. Let's see if you have too.",
     team: s => { const f = rivalPartnerForms(s.partnerLine)[2]; return [...rivalCrew(f, 43, ['Scizor', 'Arcanine', 'Golem'], 2), [f, 46]]; },
     acePerks: { critChance: 6, dmgTaken: 6 },
@@ -3960,7 +4028,7 @@ const JOHTO_TRAINERS = {
     taunt: 'WAHAHAH! You came all the way across the sea? Then show me your fighting spirit!',
     team: () => [['Primeape', 54], ['Machoke', 54], ['Hitmonlee', 54], ['Poliwrath', 57]], acePerks: { counterDmg: 25, lowHp: [{ below: 50, pct: 20 }] },
     lines: { ace: 'Poliwrath! Show them our training!', last: 'Poliwrath! Never give up!', win: 'WAHAHAH! Back to the waterfall with you!', lose: 'WAHAHAH! What spirit! The Storm Badge is yours!' } },
-  jasmine: { name: 'Jasmine', kind: 'gym', base: 'jasmine', place: 'Olivine Gym', skill: 0.7, ace: 3, bonus: 9, aceBonus: 17,
+  jasmine: { name: 'Jasmine', kind: 'gym', base: 'jasmine', place: 'Olivine Gym', skill: 0.7, ace: 3, bonus: 11, aceBonus: 19,
     taunt: "Thank you for saving Amphy. Now... I'll battle you with everything I have. Steel never bends.",
     team: () => [['Magneton', 56], ['Skarmory', 56], ['Scizor', 56], ['Steelix', 59]], acePerks: { dmgTaken: 12, thorns: 10 },
     lines: { ace: 'Steelix... please, protect us.', last: 'Steelix, hold on!', win: 'Steel does not break.', lose: 'You were so strong. The Mineral Badge is yours.' } },
@@ -3971,11 +4039,11 @@ const JOHTO_TRAINERS = {
     taunt: "Hmph. Fifty years I've trained with Ice-type Pokémon. Show me that your warmth can survive the cold.",
     team: () => [['Dewgong', 58], ['Sneasel', 58], ['Jynx', 58], ['Piloswine', 61]], acePerks: { dmgTaken: 10, seDmg: 15 },
     lines: { ace: 'Piloswine. As we practiced.', last: 'Piloswine, endure the storm.', win: 'Too warm-blooded. Come back when you have learned patience.', lose: 'Hmph. You thawed an old man. Take the Glacier Badge.' } },
-  clair: { name: 'Clair', kind: 'gym', base: 'clair', place: 'Blackthorn Gym', skill: 0.75, ace: 3, bonus: 30, aceBonus: 38,
+  clair: { name: 'Clair', kind: 'gym', base: 'clair', place: 'Blackthorn Gym', skill: 0.75, ace: 3, bonus: 26, aceBonus: 34,
     taunt: "I am Clair, the world's best dragon master. You'd better not forget it!",
     team: () => [['Gyarados', 60], ['Dragonair', 60], ['Ampharos', 60], ['Kingdra', 63]], acePerks: { critChance: 8, seResist: 20 },
     lines: { ace: 'Kingdra! Show them a true dragon!', last: 'Kingdra, I will not lose!', win: 'Dragons bow to no one.', lose: "...Fine. You're strong. The Rising Badge is yours. Don't let it go to your head." } },
-  jackson: { name: 'Jackson', kind: 'trainer', color: STORY_CAST.jackson.color, place: 'Silver Conference', skill: 0.7, ace: 3, bonus: 36, aceBonus: 42,
+  jackson: { name: 'Jackson', kind: 'trainer', color: STORY_CAST.jackson.color, place: 'Silver Conference', skill: 0.7, ace: 3, bonus: 39, aceBonus: 45,
     taunt: "My Meganium and I have been waiting all season for this match. Let's go!",
     team: () => [['Sneasel', 61], ['Ursaring', 61], ['Azumarill', 61], ['Meganium', 64]], acePerks: { secondWind: { below: 40, heal: 30 }, drain: 10 },
     lines: { ace: 'Meganium, it\'s your time!', last: 'Meganium, keep going!', win: 'What a battle!', lose: "You were incredible. Win the whole thing for me, okay?" } },
@@ -4166,7 +4234,7 @@ const HOENN_TRAINERS = {
     taunt: "Class is in session! Today's lesson: the strength of stone. Please take notes.",
     team: () => [['Graveler', 66], ['Golem', 66], ['Lairon', 66], ['Nosepass', 69]], acePerks: { endure: true, dmgTaken: 10 },
     lines: { ace: 'Nosepass, the final exam!', last: 'Nosepass, hold your ground!', win: 'Study harder and come back.', lose: 'Top marks! The Stone Badge is yours.' } },
-  brawly: { name: 'Brawly', kind: 'gym', base: 'brawly', place: 'Dewford Gym', skill: 0.65, ace: 3, bonus: 42, aceBonus: 50,
+  brawly: { name: 'Brawly', kind: 'gym', base: 'brawly', place: 'Dewford Gym', skill: 0.65, ace: 3, bonus: 40, aceBonus: 48,
     taunt: 'A big wave of battle is coming. Can you ride it?',
     team: () => [['Machoke', 68], ['Medicham', 68], ['Breloom', 68], ['Hariyama', 71]], acePerks: { counterDmg: 25, secondWind: { below: 35, heal: 30 } },
     lines: { ace: 'Hariyama! Ride the big wave!', last: 'Hariyama, one more push!', win: 'Wiped out! Better luck next tide.', lose: 'Whoa, you rode it all the way in! The Knuckle Badge is yours.' } },
@@ -4194,7 +4262,7 @@ const HOENN_TRAINERS = {
     taunt: 'Let us soar through the sky together: you, and I, and our Pokémon.',
     team: () => [['Swellow', 76], ['Pelipper', 76], ['Skarmory', 76], ['Altaria', 79]], acePerks: { dodge: 15, secondWind: { below: 40, heal: 30 } },
     lines: { ace: 'Altaria, sing for us.', last: 'Altaria, one more flight.', win: 'You will fly someday.', lose: 'You soared higher than me. The Feather Badge is yours.' } },
-  tateliza: { name: 'Tate & Liza', kind: 'gym', base: 'tate-liza', place: 'Mossdeep Gym', skill: 0.75, ace: 2, bonus: 40, aceBonus: 46, duo: 'Solrock & Lunatone',
+  tateliza: { name: 'Tate & Liza', kind: 'gym', base: 'tate-liza', place: 'Mossdeep Gym', skill: 0.75, ace: 2, bonus: 36, aceBonus: 42, duo: 'Solrock & Lunatone',
     taunt: "We battle as one! Two minds, one heart! Can you keep up with both of us?",
     team: () => [['Claydol', 78], ['Xatu', 78], ['Solrock', 81], ['Lunatone', 81]], acePerks: { synergy: 30, seDmg: 15 },
     lines: { ace: 'Solrock! Lunatone! Together!', last: "We won't lose! ...Will we?", win: 'Two heads are better than one!', lose: 'You read both our minds! The Mind Badge is yours.' } },
@@ -4570,10 +4638,12 @@ function storyApplyBattle(save, battle, enc, pace) {
     s = { ...s, stats: { ...s.stats, caught: s.stats.caught + 1 } };
     report.caught = { uid: m.uid, form: m.form, level: m.level, boxed: !s.party.includes(m.uid) };
   }
-  if (battle.winner === 0 || report.caught) {
-    s = { ...s, stats: { ...s.stats, wins: s.stats.wins + (battle.winner === 0 ? 1 : 0) } };
+  const lost = battle.winner === 1 || battle.winner === 'draw';
+  if (battle.winner === 0 || report.caught || lost) {
+    if (!lost) s = { ...s, stats: { ...s.stats, wins: s.stats.wins + (battle.winner === 0 ? 1 : 0) } };
     const xpKind = enc.kind === 'gym' ? 'gym' : enc.kind;
-    const total = storyBattleXp(enc.roster, xpKind) * (report.caught ? 0.7 : 1) * (storyRegionOf(s).xpMult || 1);
+    // Even a loss teaches something: half the XP, so a team stuck on a hard battle still grows.
+    const total = storyBattleXp(enc.roster, xpKind) * (report.caught ? 0.7 : lost ? 0.5 : 1) * (storyRegionOf(s).xpMult || 1);
     for (const uid of s.party) {
       if (report.caught && uid === report.caught.uid) continue;
       const fought = battle.teams[0].find(b => b.storyUid === uid);
@@ -4584,7 +4654,7 @@ function storyApplyBattle(save, battle, enc, pace) {
       s = storyUpdateMon(s, uid, () => after);
       report.levels.push({ uid, form: after.form, from: before.level, to: after.level, xp: Math.round(total * share) });
     }
-    if (enc.kind === 'gym' && enc.trainer && enc.trainer.base && !s.badges.includes(enc.trainer.base)) {
+    if (!lost && enc.kind === 'gym' && enc.trainer && enc.trainer.base && !s.badges.includes(enc.trainer.base)) {
       s = { ...s, badges: [...s.badges, enc.trainer.base] };
       s = storyUpdateMon(s, s.partnerUid, m => ({ ...m, bond: (m.bond || 0) + 1 }));
       report.badge = enc.trainer.base; report.bond = 1;
@@ -9496,7 +9566,7 @@ function StoryLabel({ children, color = COLORS.ash, style = {} }) {
 }
 // A dot that says this Pokémon has points or AP waiting.
 function TrainDot({ m }) {
-  const pts = storyPointsLeft(m), ap = storyApLeft(m);
+  const pts = storyPointsPending(m) ? storyPointsLeft(m) : 0, ap = storyApLeft(m);
   if (pts <= 0 && ap <= 0) return null;
   return <span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, color: COLORS.ink, background: BLOOM_COLOR, borderRadius: 10, padding: '1px 6px', whiteSpace: 'nowrap' }}>{pts > 0 ? `${pts} PT${pts === 1 ? '' : 'S'}` : ''}{pts > 0 && ap > 0 ? ' · ' : ''}{ap > 0 ? `${ap} AP` : ''}</span>;
 }
@@ -9654,7 +9724,7 @@ function StoryPartyStrip({ save, onOpen }) {
         const m = save.mons[save.party[i]];
         if (!m) return <div key={i} style={{ height: 38, border: `1px dashed ${COLORS.hairline}`, borderRadius: 4 }} />;
         const hp = storyHp(m), max = storyMaxHp(m);
-        const ready = storyPointsLeft(m) > 0 || storyApLeft(m) > 0;
+        const ready = storyApLeft(m) > 0;
         return (
           <div key={i} style={{ position: 'relative', height: 38, background: COLORS.panel, border: `1px solid ${m.partner ? hexA(BLOOM_COLOR, 0.7) : COLORS.hairline}`, borderRadius: 4, padding: '3px 4px', textAlign: 'left', overflow: 'hidden' }}>
             <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 11.5, color: hp > 0 ? COLORS.paper : COLORS.ash, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.form}</div>
@@ -9669,10 +9739,10 @@ function StoryPartyStrip({ save, onOpen }) {
 }
 
 // ---- After a battle: XP, levels, a catch, a badge ----
-function StoryResults({ save, report, blackout, place, onDone, onTeam }) {
+function StoryResults({ save, report, blackout, place, onDone }) {
   const leader = report && report.badge ? getLeader(report.badge) : null;
   const ups = report ? report.levels.filter(l => l.to > l.from) : [];
-  const ready = save.party.map(u => save.mons[u]).filter(m => m && (storyPointsLeft(m) > 0 || storyApLeft(m) > 0));
+  const ready = save.party.map(u => save.mons[u]).filter(m => storyNeedsTraining(m));
   return (
     <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '22px 16px 28px', boxSizing: 'border-box' }}>
       <div data-texture="result" style={{ position: 'relative', overflow: 'hidden', marginBottom: 16, padding: '18px 10px', textAlign: 'center', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA(blackout ? COLORS.hpLow : COLORS.jade, 0.28)}`, backgroundClip: 'padding-box' }}>
@@ -9717,10 +9787,12 @@ function StoryResults({ save, report, blackout, place, onDone, onTeam }) {
       {!blackout && ups.length === 0 && report && report.levels.length === 0 && !report.caught && !report.joined && (
         <div style={{ fontFamily: FONT_BODY, fontSize: 14, color: COLORS.ash }}>You got away safely.</div>
       )}
-      <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-        {ready.length > 0 && <StoryButton kind="gold" onClick={onTeam} style={{ flex: 1 }}>TRAIN ({ready.length})</StoryButton>}
-        <StoryButton onClick={onDone} style={{ flex: 2 }}>CONTINUE &rarr;</StoryButton>
-      </div>
+      {ready.length > 0 && !blackout && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14, fontFamily: FONT_MONO, fontSize: 10.5, letterSpacing: '0.06em', color: BLOOM_COLOR }}>
+          <Glyph kind="up" size={16} color={BLOOM_COLOR} /> TRAINING UP NEXT: {ready.map(m => m.form.toUpperCase()).join(', ')}
+        </div>
+      )}
+      <StoryButton onClick={onDone} style={{ width: '100%', marginTop: 14 }}>{ready.length > 0 && !blackout ? 'TRAIN ▸' : 'CONTINUE →'}</StoryButton>
     </div>
   );
 }
@@ -9793,7 +9865,7 @@ function StoryTeam({ save, onChange, onClose, startUid = null }) {
           {inParty && <MiniBtn onClick={() => move(m.uid, 1)} disabled={idx === save.party.length - 1}>▼ DOWN</MiniBtn>}
           <MiniBtn onClick={() => potion(m.uid)} disabled={save.items.potion <= 0 || hp >= max}>POTION</MiniBtn>
           {inParty ? <MiniBtn onClick={() => toBox(m.uid)} disabled={save.party.length <= 1}>TO BOX</MiniBtn> : <MiniBtn onClick={() => toParty(m.uid)} disabled={save.party.length >= 6}>TO PARTY</MiniBtn>}
-          <MiniBtn onClick={() => setFocus(m.uid)} gold>TRAIN ▸</MiniBtn>
+          <MiniBtn onClick={() => setFocus(m.uid)} gold>SKILLS ▸</MiniBtn>
         </div>
       </div>
     );
@@ -9828,25 +9900,16 @@ function MiniBtn({ children, onClick, disabled = false, gold = false }) {
 // ---- One Pokémon's training: stat points, moves, and the skill branches ----
 function StoryMonBuild({ save, uid, onChange, onBack }) {
   const m = save.mons[uid];
-  const [tab, setTab] = useState(storyApLeft(m) > 0 && storyPointsLeft(m) <= 0 ? 'skills' : 'stats');
-  const [staged, setStaged] = useState({ hp: 0, atk: 0, def: 0, spd: 0 });
-  const [branch, setBranch] = useState(null);
-  const [pick, setPick] = useState(null);
+  const [tab, setTab] = useState('skills');
+  const [sel, setSel] = useState(null);
+  const [styleSlot, setStyleSlot] = useState(null);
   const [teaAsk, setTeaAsk] = useState(false);
   const [evolving, setEvolving] = useState(null);
   const f = STORY_FORMS[m.form];
-  const withStaged = { ...m, alloc: Object.fromEntries(['hp', 'atk', 'def', 'spd'].map(k => [k, (m.alloc[k] || 0) + staged[k]])) };
-  const ptsLeft = storyPointsLeft(withStaged);
-  const stats = storyStats(withStaged);
-  const before = storyStats(m);
   const update = next => onChange(storyUpdateMon(save, uid, () => next));
-  const addUnit = k => { if (unitCost(withStaged.alloc[k]) <= ptsLeft) setStaged(s => ({ ...s, [k]: s[k] + 1 })); };
-  const removeUnit = k => { if (staged[k] > 0) setStaged(s => ({ ...s, [k]: s[k] - 1 })); };
-  const confirmStats = () => { update(withStaged); setStaged({ hp: 0, atk: 0, def: 0, spd: 0 }); };
-  const auto = () => { const a = storyAutoAllocate(withStaged); setStaged(Object.fromEntries(['hp', 'atk', 'def', 'spd'].map(k => [k, a.alloc[k] - (m.alloc[k] || 0)]))); };
   const ids = storyBranchIds(m);
-  const curBranch = branch && ids.includes(branch) ? branch : ids[0];
   const { moves } = storyMovesAndBonus(m);
+  const apLeft = storyApLeft(m);
   if (evolving) return <EvolutionOverlay evo={evolving} onDone={() => setEvolving(null)} />;
   const evolveNow = to => {
     const n = f.next.find(x => x.name === to);
@@ -9854,7 +9917,7 @@ function StoryMonBuild({ save, uid, onChange, onBack }) {
     onChange(storyEvolve(save, uid, to));
   };
   return (
-    <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '14px 16px 110px', boxSizing: 'border-box' }}>
+    <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '14px 16px 40px', boxSizing: 'border-box' }}>
       <button onClick={onBack} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: '4px 0' }}>&larr; TEAM</button>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8, marginTop: 4 }}>
         <div style={{ minWidth: 0 }}>
@@ -9872,48 +9935,73 @@ function StoryMonBuild({ save, uid, onChange, onBack }) {
           {f.next.map(n => <StoryButton key={n.name} kind="gold" onClick={() => evolveNow(n.name)} style={{ flex: 1, padding: '9px 10px', fontSize: 15 }}>EVOLVE → {n.name.toUpperCase()}</StoryButton>)}
         </div>
       )}
-      <div role="tablist" style={{ display: 'flex', gap: 6, margin: '14px 0 10px' }}>
-        {[['stats', `STATS${storyPointsLeft(m) > 0 ? ` · ${storyPointsLeft(m)}` : ''}`], ['skills', `SKILLS${storyApLeft(m) > 0 ? ` · ${storyApLeft(m)} AP` : ''}`], ['moves', 'MOVES']].map(([k, label]) => (
+      <div role="tablist" style={{ display: 'flex', gap: 6, margin: '14px 0 12px' }}>
+        {[['skills', `SKILLS${apLeft > 0 ? ` · ${apLeft} AP` : ''}`], ['stats', 'STATS'], ['moves', 'MOVES']].map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} style={{ flex: 1, padding: '9px 4px', borderRadius: 4, cursor: 'pointer', fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 600, letterSpacing: '0.06em', background: tab === k ? COLORS.paper : 'none', color: tab === k ? COLORS.ink : COLORS.paper, border: `1px solid ${tab === k ? COLORS.paper : COLORS.hairline}` }}>{label}</button>
         ))}
       </div>
 
+      {tab === 'skills' && (
+        <div>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash, marginBottom: 10, lineHeight: 1.45 }}>
+            Each path runs left to right, two skills per tier. Filled dots are learned; crossed-out ones were given up; pulsing ones can be learned now. Tap a dot to see the skill.
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {ids.map(id => {
+              if (id.startsWith('slot:')) {
+                const slot = +id.slice(5);
+                return (
+                  <div key={id} style={{ background: COLORS.panel, border: `2px dashed ${COLORS.hairline}`, borderRadius: 10, padding: 12 }}>
+                    {styleSlot === slot
+                      ? <StylePicker m={m} slot={slot} onPick={key => { const styles = [...(m.styles || [])]; styles[slot] = key; update({ ...m, styles }); setStyleSlot(null); }} />
+                      : <button onClick={() => setStyleSlot(slot)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: COLORS.paper }}>
+                        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 20 }}>+ NEW FIGHTING STYLE</div>
+                        <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash }}>Choose how {m.form} fights.</div>
+                      </button>}
+                  </div>
+                );
+              }
+              const b = branchById(id);
+              const count = (m.nodes || []).filter(x => x.startsWith(`${id}/`)).length;
+              const mine = sel && sel.startsWith(`${id}/`);
+              const node = mine ? nodeById(sel) : null;
+              const check = node ? storyCanLearn(m, id, node.tier, node.opt) : null;
+              const learned = node && (m.nodes || []).includes(sel);
+              return (
+                <div key={id} style={{ background: COLORS.panel, border: `1px solid ${mine ? glowColor(b.color) : COLORS.hairline}`, borderRadius: 10, padding: '10px 12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                    <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 19, color: COLORS.paper }}>{b.kind === 'sig' ? '★ ' : ''}{b.name.toUpperCase()}</span>
+                    <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: glowColor(b.color) }}>{count}/{b.tiers.length}</span>
+                  </div>
+                  <BranchTrack m={m} branchId={id} selected={sel} onSelect={x => setSel(sel === x ? null : x)} height={64} />
+                  {node && (
+                    <div style={{ marginTop: 8 }}>
+                      <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.1em', color: COLORS.ash, marginBottom: 5 }}>{TIER_NAMES[node.tier]} · {TIER_COST[node.tier]} AP · LV {TIER_LEVEL[node.tier]}</div>
+                      <SkillChoiceCard n={node} selected={learned} disabled={!learned && !check.ok} reason={learned ? 'LEARNED' : check.ok ? null : check.reason.toUpperCase()} />
+                      {check.ok && <StoryButton onClick={() => { update({ ...m, nodes: [...(m.nodes || []), sel] }); setSel(null); }} style={{ width: '100%', marginTop: 8, fontSize: 16 }}>LEARN {node.name.toUpperCase()} · {TIER_COST[node.tier]} AP</StoryButton>}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {tab === 'stats' && (
         <div>
-          <StoryLabel style={{ marginBottom: 8 }}>{ptsLeft} POINT{ptsLeft === 1 ? '' : 'S'} TO SPEND · EACH STAT COSTS MORE PAST 16 AND 32</StoryLabel>
-          {['hp', 'atk', 'def', 'spd'].map(k => {
-            const units = withStaged.alloc[k];
-            const cost = unitCost(units);
-            const max = { hp: 260, atk: 200, def: 200, spd: 200 }[k];
-            return (
-              <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <div style={{ width: 34, fontFamily: FONT_MONO, fontSize: 11, fontWeight: 600, color: COLORS.paper }}>{STAT_LABEL[k]}</div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}>
-                    <span style={{ color: COLORS.paper, fontWeight: 600 }}>{stats[k]}{stats[k] !== before[k] && <span style={{ color: COLORS.jadeBright }}> (+{stats[k] - before[k]})</span>}</span>
-                    <span>{units} PT{units === 1 ? '' : 'S'} IN</span>
-                  </div>
-                  <div style={{ height: 5, background: 'rgba(255,255,255,0.08)', borderRadius: 3, overflow: 'hidden', marginTop: 3 }}>
-                    <div style={{ width: `${Math.min(100, (100 * stats[k]) / max)}%`, height: '100%', background: k === 'hp' ? COLORS.hpGood : k === 'atk' ? '#E0533D' : k === 'def' ? '#4F8FC0' : '#E8C93A' }} />
-                  </div>
-                </div>
-                <MiniBtn onClick={() => removeUnit(k)} disabled={staged[k] <= 0}>−</MiniBtn>
-                <MiniBtn onClick={() => addUnit(k)} disabled={cost > ptsLeft}>+{cost > 1 ? ` (${cost})` : ''}</MiniBtn>
-              </div>
-            );
-          })}
-          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            <StoryButton kind="ghost" onClick={auto} disabled={ptsLeft <= 0} style={{ flex: 1, fontSize: 15 }}>AUTO</StoryButton>
-            <StoryButton onClick={confirmStats} disabled={!Object.values(staged).some(Boolean)} style={{ flex: 2, fontSize: 15 }}>CONFIRM POINTS</StoryButton>
+          <StatTiles m={m} onAdd={storyPointsPending(m) ? k => update({ ...m, alloc: { ...m.alloc, [k]: (m.alloc[k] || 0) + 1 } }) : null} />
+          <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash, marginTop: 10, lineHeight: 1.45 }}>
+            Points trained: {['hp', 'atk', 'def', 'spd'].map(k => `${STAT_LOOK[k].label} ${m.alloc[k] || 0}`).join(' · ')}. New points come with every level and are trained after each battle.
           </div>
           {save.items.tea > 0 && (
-            <div style={{ marginTop: 22 }}>
+            <div style={{ marginTop: 18 }}>
               {teaAsk ? (
                 <MangaPanel>
-                  <div style={{ fontFamily: FONT_BODY, fontSize: 14, color: COLORS.paper, marginBottom: 10 }}>Drink the Reset Tea? {m.form} forgets every skill and stat point and gets them all back to spend again. You have {save.items.tea}.</div>
+                  <div style={{ fontFamily: FONT_BODY, fontSize: 14, color: COLORS.paper, marginBottom: 10 }}>Drink the Reset Tea? {m.form} forgets every skill and stat point and trains them all again from the start. You have {save.items.tea}.</div>
                   <div style={{ display: 'flex', gap: 8 }}>
                     <StoryButton kind="ghost" onClick={() => setTeaAsk(false)} style={{ flex: 1, fontSize: 15 }}>KEEP</StoryButton>
-                    <StoryButton kind="gold" onClick={() => { onChange(storyResetTraining(save, uid)); setStaged({ hp: 0, atk: 0, def: 0, spd: 0 }); setTeaAsk(false); }} style={{ flex: 2, fontSize: 15 }}>DRINK IT</StoryButton>
+                    <StoryButton kind="gold" onClick={() => { onChange(storyResetTraining(save, uid)); setTeaAsk(false); }} style={{ flex: 2, fontSize: 15 }}>DRINK IT</StoryButton>
                   </div>
                 </MangaPanel>
               ) : <StoryButton kind="ghost" onClick={() => setTeaAsk(true)} style={{ width: '100%', fontSize: 14 }}>RESET TEA ×{save.items.tea} · START TRAINING OVER</StoryButton>}
@@ -9936,29 +10024,7 @@ function StoryMonBuild({ save, uid, onChange, onBack }) {
               </div>
             </div>
           ))}
-          <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash, lineHeight: 1.5 }}>Learn new moves in the skill branches. Learning a move it already knows sharpens that type instead (+10% damage).</div>
-        </div>
-      )}
-
-      {tab === 'skills' && (
-        <div>
-          <StoryLabel style={{ marginBottom: 8 }}>{storyApLeft(m)} AP TO SPEND · ONE OPTION PER TIER, FOR GOOD</StoryLabel>
-          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 6, marginBottom: 6 }}>
-            {ids.map(id => {
-              const b = id.startsWith('slot:') ? null : branchById(id);
-              const on = id === curBranch;
-              const c = b ? b.color : COLORS.ash;
-              const n = (m.nodes || []).filter(x => x.startsWith(`${id}/`)).length;
-              return (
-                <button key={id} onClick={() => { setBranch(id); setPick(null); }} style={{ flexShrink: 0, padding: '7px 10px', borderRadius: 16, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600, letterSpacing: '0.04em', background: on ? hexA(c, 0.35) : 'none', color: COLORS.paper, border: `1px solid ${on ? glowColor(c) : COLORS.hairline}` }}>
-                  {b ? `${b.kind === 'sig' ? '★ ' : ''}${b.name.toUpperCase()}${n ? ` ${n}/${b.tiers.length}` : ''}` : '+ STYLE'}
-                </button>
-              );
-            })}
-          </div>
-          {curBranch.startsWith('slot:')
-            ? <StylePicker save={save} m={m} slot={+curBranch.slice(5)} onPick={key => { const styles = [...(m.styles || [])]; styles[+curBranch.slice(5)] = key; update({ ...m, styles }); setBranch(`style:${key}`); }} />
-            : <BranchView m={m} branchId={curBranch} pick={pick} setPick={setPick} onLearn={id => { update({ ...m, nodes: [...(m.nodes || []), id] }); setPick(null); }} />}
+          <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash, lineHeight: 1.5 }}>New moves come from the skill paths (the gold star skills). Learning a move it already knows sharpens that type instead (+10% damage).</div>
         </div>
       )}
     </div>
@@ -9986,61 +10052,440 @@ function StylePicker({ m, slot, onPick }) {
     </div>
   );
 }
-function BranchView({ m, branchId, pick, setPick, onLearn }) {
-  const b = branchById(branchId);
-  const pickNode = pick ? nodeById(pick) : null;
+// ===================== STORY MODE: TRAINING =====================
+// After every battle (and whenever a new Pokémon joins), each Pokémon with stat points or AP to spend
+// is trained before the story goes on, one Pokémon and one choice at a time: tap stats to grow them,
+// then choose a path to grow and one of its two skills.
+const STAT_LOOK = {
+  hp: { label: 'HP', name: 'Health', color: '#5FA65A', glyph: 'heart' },
+  atk: { label: 'ATK', name: 'Attack', color: '#E0533D', glyph: 'burst' },
+  def: { label: 'DEF', name: 'Defense', color: '#4F8FC0', glyph: 'shield' },
+  spd: { label: 'SPD', name: 'Speed', color: '#E8C93A', glyph: 'bolt' },
+};
+const NODE_LOOK = {
+  move: { color: BLOOM_COLOR, glyph: 'star', word: 'NEW MOVE' },
+  power: { color: '#E0533D', glyph: 'burst', word: 'POWER' },
+  guard: { color: '#4F8FC0', glyph: 'shield', word: 'GUARD' },
+  heal: { color: '#5FA65A', glyph: 'heart', word: 'RECOVERY' },
+  speed: { color: '#E8C93A', glyph: 'bolt', word: 'SPEED' },
+  boost: { color: '#9C6BD6', glyph: 'up', word: 'STATS' },
+  team: { color: '#7FD1C8', glyph: 'link', word: 'TEAMWORK' },
+};
+function nodeCategory(n) {
+  if (n.move) return 'move';
+  const keys = Object.keys(n.perk || {});
+  const has = list => keys.some(k => list.includes(k));
+  if (has(['secondWind', 'drain'])) return 'heal';
+  if (has(['dmgTaken', 'seResist', 'typeResist', 'endure', 'thorns', 'afterimage'])) return 'guard';
+  if (has(['dodge']) || (n.perk.stat && n.perk.stat.spd && keys.length === 1) || (n.perk.opener && n.perk.opener.spd && !n.perk.opener.atk)) return 'speed';
+  if (has(['synergy', 'newMove', 'xp'])) return 'team';
+  if (keys.length === 1 && keys[0] === 'stat') return 'boost';
+  return 'power';
+}
+// Small original glyphs: a heart, a burst, a shield, a lightning bolt, a four-point star, rising
+// chevrons and two linked rings.
+function Glyph({ kind, size = 18, color = COLORS.paper }) {
+  const common = { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': 'true', style: { flexShrink: 0, display: 'block' } };
+  switch (kind) {
+    case 'heart': return <svg {...common}><path d="M12 21C5 15 2 11.5 2 8c0-3 2.5-5 5-5 2 0 3.8 1.2 5 3 1.2-1.8 3-3 5-3 2.5 0 5 2 5 5 0 3.5-3 7-10 13z" fill={color} /></svg>;
+    case 'burst': return <svg {...common}><path d="M12 1l2.6 6.2L21 5l-2.8 6.1L23 15l-6.6.7L15 22l-3-5.6L9 22l-1.4-6.3L1 15l4.8-3.9L3 5l6.4 2.2z" fill={color} /></svg>;
+    case 'shield': return <svg {...common}><path d="M12 2l8 3v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5z" fill={color} /></svg>;
+    case 'bolt': return <svg {...common}><path d="M13.5 2L4 14h7l-1.5 8L20 9h-7z" fill={color} /></svg>;
+    case 'star': return <svg {...common}><path d="M12 1.5l2.7 7.8 7.8 2.7-7.8 2.7L12 22.5l-2.7-7.8L1.5 12l7.8-2.7z" fill={color} /></svg>;
+    case 'up': return <svg {...common}><path d="M5 12l7-7 7 7M5 19l7-7 7 7" fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+    case 'link': return <svg {...common}><circle cx="8.5" cy="12" r="5" fill="none" stroke={color} strokeWidth="2.6" /><circle cx="15.5" cy="12" r="5" fill="none" stroke={color} strokeWidth="2.6" /></svg>;
+    default: return null;
+  }
+}
+function GlyphBadge({ kind, color, size = 34 }) {
   return (
-    <div>
-      {b.blurb && <div style={{ fontFamily: FONT_BODY, fontSize: 13, fontStyle: 'italic', color: COLORS.ash, marginBottom: 10 }}>{b.blurb}</div>}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {b.tiers.map((row, tier) => {
-          const peak = tier >= 5;
-          return (
-            <div key={tier}>
-              <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.1em', color: peak ? BLOOM_COLOR : COLORS.ash, marginBottom: 4 }}>
-                {TIER_NAMES[tier]} · {TIER_COST[tier]} AP · LV {TIER_LEVEL[tier]}
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                {row.map((n, opt) => {
-                  const id = nodeId(branchId, tier, opt);
-                  const learned = (m.nodes || []).includes(id);
-                  const check = storyCanLearn(m, branchId, tier, opt);
-                  const lockedOut = check.reason === 'Other path chosen';
-                  const selected = pick === id;
-                  const border = learned ? BLOOM_COLOR : selected ? COLORS.jadeBright : check.ok ? hexA(COLORS.jadeBright, 0.5) : COLORS.hairline;
-                  return (
-                    <button key={opt} onClick={() => check.ok && setPick(selected ? null : id)} aria-pressed={selected} style={{
-                      textAlign: 'left', cursor: check.ok ? 'pointer' : 'default', borderRadius: 5, padding: '8px 8px 7px', color: COLORS.paper,
-                      background: learned ? hexA(BLOOM_COLOR, 0.16) : selected ? hexA(COLORS.jade, 0.3) : peak ? 'rgba(240,194,75,0.05)' : COLORS.panel,
-                      border: `${learned || selected ? 2 : 1}px solid ${border}`, opacity: lockedOut ? 0.38 : 1,
-                    }}>
-                      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, lineHeight: 1.1 }}>{learned ? '✓ ' : ''}{n.name}</div>
-                      <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        {describeNode(n).map((line, i) => <div key={i} style={{ fontFamily: FONT_BODY, fontSize: 11, lineHeight: 1.3, color: n.move && i === 0 ? glowColor(TYPE_COLORS[MOVES[n.move.name].type]) : COLORS.ash }}>{line}</div>)}
-                      </div>
-                      {!learned && <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.06em', marginTop: 5, color: check.ok ? COLORS.jadeBright : COLORS.ash }}>{check.ok ? (selected ? 'TAP LEARN BELOW' : 'AVAILABLE') : check.reason.toUpperCase()}</div>}
-                    </button>
-                  );
-                })}
-              </div>
+    <span style={{ width: size, height: size, borderRadius: '50%', background: hexA(color, 0.18), border: `2px solid ${color}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <Glyph kind={kind} size={size * 0.55} color={color} />
+    </span>
+  );
+}
+
+// Four big stat tiles. Each tap trains one point into that stat.
+function StatTiles({ m, onAdd }) {
+  const stats = storyStats(m);
+  const left = storyPointsLeft(m);
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      {['hp', 'atk', 'def', 'spd'].map(k => {
+        const look = STAT_LOOK[k];
+        const units = (m.alloc || {})[k] || 0;
+        const cost = unitCost(units);
+        const gain = storyStats({ ...m, alloc: { ...m.alloc, [k]: units + 1 } })[k] - stats[k];
+        const can = !!onAdd && cost <= left;
+        const max = k === 'hp' ? 360 : 260;
+        return (
+          <button key={k} onClick={can ? () => onAdd(k) : undefined} disabled={!can} aria-label={`${look.name}: ${stats[k]}. ${can ? `Tap to train, plus ${gain}` : ''}`} style={{
+            position: 'relative', textAlign: 'left', padding: '10px 10px 9px', borderRadius: 8, cursor: can ? 'pointer' : 'default', color: COLORS.paper,
+            background: can ? `linear-gradient(160deg, ${hexA(look.color, 0.28)}, ${hexA(look.color, 0.06)})` : COLORS.panel,
+            border: `2px solid ${can ? look.color : COLORS.hairline}`, opacity: onAdd && !can ? 0.55 : 1,
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Glyph kind={look.glyph} size={18} color={look.color} />
+              <span style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em' }}>{look.name.toUpperCase()}</span>
             </div>
-          );
-        })}
+            <div key={stats[k]} className="finish-pop" style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 34, lineHeight: 1, marginTop: 4 }}>{stats[k]}</div>
+            <div style={{ height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 3, overflow: 'hidden', margin: '6px 0 6px' }}>
+              <div style={{ width: `${Math.min(100, (100 * stats[k]) / max)}%`, height: '100%', background: look.color, transition: 'width 0.3s ease' }} />
+            </div>
+            {onAdd && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600 }}>
+                <span style={{ color: can ? look.color : COLORS.ash }}>TAP +{gain}</span>
+                <span title={`Costs ${cost} point${cost > 1 ? 's' : ''}`} style={{ display: 'flex', gap: 3 }}>
+                  {Array.from({ length: cost }, (_, i) => <span key={i} style={{ width: 7, height: 7, borderRadius: '50%', background: can ? COLORS.paper : COLORS.ash }} />)}
+                </span>
+              </div>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+// Points left as a row of pips.
+function PointPips({ n, color = BLOOM_COLOR }) {
+  const shown = Math.min(n, 12);
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+      {Array.from({ length: shown }, (_, i) => <span key={i} style={{ width: 10, height: 10, borderRadius: '50%', background: color, boxShadow: `0 0 6px ${hexA(color, 0.6)}` }} />)}
+      {n > shown && <span style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, color }}>+{n - shown}</span>}
+    </span>
+  );
+}
+
+// A branch drawn as a track: eight tiers left to right, two options each (top and bottom). Learned
+// skills are filled in the branch's color and joined by a line; the ones you could learn now pulse;
+// options given up for good are crossed out.
+function BranchTrack({ m, branchId, selected = null, onSelect = null, highlightTier = null, height = 74 }) {
+  const b = branchById(branchId);
+  const nodes = m.nodes || [];
+  const W = 360, x = i => 20 + i * ((W - 40) / 7), y = o => (o ? 46 : 18);
+  const learnedAt = b.tiers.map((_, t) => (nodes.includes(nodeId(branchId, t, 0)) ? 0 : nodes.includes(nodeId(branchId, t, 1)) ? 1 : -1));
+  const c = glowColor(b.color);
+  return (
+    <svg viewBox={`0 0 ${W} 72`} width="100%" height={height} role="group" aria-label={`${b.name} skill track`} style={{ display: 'block', overflow: 'visible' }}>
+      <line x1={x(0)} y1={32} x2={x(7)} y2={32} stroke={COLORS.hairline} strokeWidth="2" strokeDasharray="3 5" />
+      {highlightTier !== null && <rect x={x(highlightTier) - 17} y={2} width={34} height={60} rx={8} fill={hexA(c, 0.16)} stroke={c} strokeWidth="1.5" />}
+      {learnedAt.map((o, t) => (t < 7 && o >= 0 && learnedAt[t + 1] >= 0
+        ? <line key={`l${t}`} x1={x(t)} y1={y(o)} x2={x(t + 1)} y2={y(learnedAt[t + 1])} stroke={c} strokeWidth="4" strokeLinecap="round" />
+        : null))}
+      {b.tiers.map((row, t) => row.map((n, o) => {
+        const id = nodeId(branchId, t, o);
+        const learned = learnedAt[t] === o;
+        const gone = learnedAt[t] >= 0 && !learned;
+        const open = !learned && !gone && storyCanLearn(m, branchId, t, o).ok;
+        const big = t >= 5;
+        const r = big ? 10 : 8;
+        const sel = selected === id;
+        return (
+          <g key={id} role={onSelect ? 'button' : undefined} tabIndex={onSelect ? 0 : undefined} aria-label={`${n.name}: ${learned ? 'learned' : gone ? 'other path chosen' : open ? 'can learn now' : 'not yet'}`}
+            onClick={onSelect ? () => onSelect(id) : undefined} onKeyDown={onSelect ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(id); } } : undefined}
+            style={{ cursor: onSelect ? 'pointer' : 'default' }}>
+            {onSelect && <circle cx={x(t)} cy={y(o)} r={r + 9} fill="transparent" />}
+            {open && <circle className="node-pulse" cx={x(t)} cy={y(o)} r={r + 5} fill="none" stroke={COLORS.jadeBright} strokeWidth="2" />}
+            <circle cx={x(t)} cy={y(o)} r={r} fill={learned ? c : gone ? 'transparent' : COLORS.panel}
+              stroke={sel ? COLORS.paper : learned ? c : open ? COLORS.jadeBright : gone ? COLORS.hairline : COLORS.ash} strokeWidth={sel ? 3 : 2} opacity={gone ? 0.6 : 1} />
+            {gone && <line x1={x(t) - r * 0.7} y1={y(o) - r * 0.7} x2={x(t) + r * 0.7} y2={y(o) + r * 0.7} stroke={COLORS.ash} strokeWidth="2" />}
+            {learned && <path d={`M${x(t) - 4} ${y(o)} l3 3 l5 -6`} fill="none" stroke={COLORS.ink} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />}
+          </g>
+        );
+      }))}
+      {b.tiers.map((_, t) => (
+        <text key={`t${t}`} x={x(t)} y={70} textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="9" fontWeight="600" fill={t >= 5 ? BLOOM_COLOR : COLORS.ash}>
+          {['1', '2', '3', '4', '5', '★', '◆', '✦'][t]}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+// One skill as a big card, for the either/or choice.
+function SkillChoiceCard({ n, selected, onClick, disabled = false, reason = null }) {
+  const cat = nodeCategory(n);
+  const look = NODE_LOOK[cat];
+  const lines = describeNode(n);
+  return (
+    <button onClick={disabled ? undefined : onClick} disabled={disabled} aria-pressed={selected} style={{
+      width: '100%', textAlign: 'left', display: 'flex', gap: 10, alignItems: 'flex-start', padding: '12px', borderRadius: 10, cursor: disabled ? 'default' : 'pointer', color: COLORS.paper,
+      background: selected ? `linear-gradient(160deg, ${hexA(look.color, 0.35)}, ${hexA(look.color, 0.08)})` : COLORS.panel,
+      border: `${selected ? 3 : 2}px solid ${selected ? look.color : disabled ? COLORS.hairline : hexA(look.color, 0.55)}`, opacity: disabled ? 0.45 : 1,
+      boxShadow: selected ? `0 0 18px ${hexA(look.color, 0.35)}` : 'none',
+    }}>
+      <GlyphBadge kind={look.glyph} color={look.color} size={40} />
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.14em', color: look.color }}>{look.word}</div>
+        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 22, lineHeight: 1.05, marginTop: 2 }}>{n.name}</div>
+        <div style={{ marginTop: 5, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {lines.map((l, i) => <div key={i} style={{ fontFamily: FONT_BODY, fontSize: 13, lineHeight: 1.35, color: n.move && i === 0 ? glowColor(TYPE_COLORS[MOVES[n.move.name].type]) : COLORS.paper, fontWeight: n.move && i === 0 ? 600 : 400 }}>{l}</div>)}
+        </div>
+        {reason && <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash, marginTop: 6 }}>{reason}</div>}
       </div>
-      {pickNode && (
-        <div className="sheet-rise" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, background: COLORS.ink, borderTop: `2px solid ${COLORS.jadeBright}`, padding: '12px 16px max(14px, env(safe-area-inset-bottom))' }}>
-          <div style={{ maxWidth: 560, margin: '0 auto' }}>
-            <div style={{ fontFamily: FONT_BODY, fontSize: 13.5, color: COLORS.paper, marginBottom: 10, lineHeight: 1.45 }}>
-              Learn <b>{pickNode.name}</b> for {TIER_COST[pickNode.tier]} AP? This locks out <b>{b.tiers[pickNode.tier][1 - pickNode.opt].name}</b> for good.
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <StoryButton kind="ghost" onClick={() => setPick(null)} style={{ flex: 1, fontSize: 15 }}>CANCEL</StoryButton>
-              <StoryButton onClick={() => onLearn(pick)} style={{ flex: 2, fontSize: 15 }}>LEARN {pickNode.name.toUpperCase()}</StoryButton>
-            </div>
+      {selected && <span style={{ fontSize: 20, color: look.color }}>&#10003;</span>}
+    </button>
+  );
+}
+function OrDivider() {
+  return (
+    <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '6px 0' }}>
+      <span style={{ flex: 1, height: 2, background: COLORS.hairline }} />
+      <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 22, color: COLORS.paper, transform: 'skewX(-8deg)' }}>OR</span>
+      <span style={{ flex: 1, height: 2, background: COLORS.hairline }} />
+    </div>
+  );
+}
+// What a branch offers next, in words: the tier it's on and its two options, or why it's waiting.
+function branchNext(m, branchId) {
+  const b = branchById(branchId);
+  const nodes = m.nodes || [];
+  const tier = b.tiers.findIndex((_, t) => !nodes.includes(nodeId(branchId, t, 0)) && !nodes.includes(nodeId(branchId, t, 1)));
+  if (tier < 0) return { done: true };
+  const check = [0, 1].map(o => storyCanLearn(m, branchId, tier, o));
+  const ok = check.some(c => c.ok);
+  let why = null;
+  if (!ok) why = m.level < TIER_LEVEL[tier] ? `Opens at level ${TIER_LEVEL[tier]}` : `Needs ${TIER_COST[tier]} AP. Save up for it`;
+  return { tier, ok, why, pair: b.tiers[tier] };
+}
+
+function StoryTraining({ save, onChange, onDone }) {
+  const queue = storyTrainingQueue(save);
+  const totalRef = useRef(queue.length);
+  const [uid, setUid] = useState(queue[0] || null);
+  const [doneCount, setDoneCount] = useState(0);
+  const [history, setHistory] = useState([]);
+  const [mode, setMode] = useState({ step: null });
+  const [flash, setFlash] = useState(null);
+  useEffect(() => { if (!uid && !queue.length) onDone(); });
+  useEffect(() => { if (!flash) return undefined; const t = setTimeout(() => setFlash(null), 1100); return () => clearTimeout(t); }, [flash]);
+  const m = uid ? save.mons[uid] : null;
+  if (!m) return null;
+  const f = STORY_FORMS[m.form];
+  const update = next => onChange(storyUpdateMon(save, uid, () => next));
+  const pts = storyPointsPending(m);
+  const ap = storyApPending(m);
+  const step = pts ? 'stats' : ap ? 'skills' : 'done';
+  const sub = mode.step === step ? mode : { step };
+  const nextMon = () => {
+    setDoneCount(n => n + 1); setHistory([]); setMode({ step: null });
+    const rest = storyTrainingQueue(save).filter(u => u !== uid);
+    if (rest.length) setUid(rest[0]); else { setUid(null); onDone(); }
+  };
+  const learn = id => {
+    const n = nodeById(id);
+    update({ ...m, nodes: [...(m.nodes || []), id] });
+    setFlash({ name: n.name, color: NODE_LOOK[nodeCategory(n)].color });
+    setMode({ step: 'skills' });
+  };
+  const header = (
+    <div style={{ flexShrink: 0 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <StoryLabel color={BLOOM_COLOR}>TRAINING · {Math.min(doneCount + 1, Math.max(totalRef.current, doneCount + 1))} OF {Math.max(totalRef.current, doneCount + 1)}</StoryLabel>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {[['stats', '1 STATS'], ['skills', '2 SKILLS']].map(([k, label]) => (
+            <span key={k} style={{ fontFamily: FONT_MONO, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.08em', padding: '3px 8px', borderRadius: 10, background: step === k ? COLORS.paper : 'transparent', color: step === k ? COLORS.ink : COLORS.ash, border: `1px solid ${step === k ? COLORS.paper : COLORS.hairline}` }}>{label}</span>
+          ))}
+        </div>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 6 }}>
+        <div style={{ minWidth: 0 }}>
+          {m.partner && <StoryLabel color={BLOOM_COLOR}>★ {save.name.toUpperCase()}'S PARTNER</StoryLabel>}
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 34, lineHeight: 1, color: COLORS.paper }}>{m.form.toUpperCase()}</div>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, marginTop: 3 }}>LEVEL {m.level}</div>
+        </div>
+        <TypeStamps types={f.types} size={26} />
+      </div>
+    </div>
+  );
+  const wrap = (body, footer) => (
+    <div className="screen-fit" style={{ maxWidth: 560, margin: '0 auto', padding: '12px 16px', paddingBottom: 'max(12px, env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 12, position: 'relative', zIndex: 1 }}>
+      {header}
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{body}</div>
+      {footer && <div style={{ flexShrink: 0 }}>{footer}</div>}
+      {flash && (
+        <div role="status" style={{ position: 'fixed', inset: 0, zIndex: 56, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div className="callout-stamp" style={{ textAlign: 'center', transform: 'rotate(-7deg)' }}>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 56, lineHeight: 0.95, color: flash.color, WebkitTextStroke: `2px ${COLORS.ink}`, textShadow: `5px 5px 0 ${COLORS.ink}` }}>LEARNED!</div>
+            <div style={{ display: 'inline-block', marginTop: 10, fontFamily: FONT_MONO, fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', color: COLORS.ink, background: flash.color, padding: '3px 10px' }}>{flash.name.toUpperCase()}</div>
           </div>
         </div>
       )}
     </div>
+  );
+
+  // ---- Step 1: stats ----
+  if (step === 'stats') {
+    const left = storyPointsLeft(m);
+    const add = k => { setHistory(h => [...h, m.alloc]); update({ ...m, alloc: { ...m.alloc, [k]: (m.alloc[k] || 0) + 1 } }); };
+    const plan = p => { setHistory(h => [...h, m.alloc]); update(storyAutoAllocate(m, p.w)); };
+    const undo = () => { const prev = history[history.length - 1]; setHistory(h => h.slice(0, -1)); update({ ...m, alloc: prev }); };
+    return wrap(
+      <div>
+        <MangaPanel>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 15, lineHeight: 1.45 }}><b>{m.form}</b> has stat points to train. Tap a stat to make it stronger.</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+            <PointPips n={left} /><span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}>{left} POINT{left === 1 ? '' : 'S'} LEFT</span>
+          </div>
+        </MangaPanel>
+        {left > 6 && (
+          <div style={{ marginTop: 12 }}>
+            <StoryLabel style={{ marginBottom: 6 }}>OR SPEND THEM ALL WITH A PLAN</StoryLabel>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              {STAT_PLANS.map(p => (
+                <button key={p.id} onClick={() => plan(p)} style={{ textAlign: 'left', padding: '8px 10px', borderRadius: 6, cursor: 'pointer', background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, color: COLORS.paper }}>
+                  <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 16 }}>{p.name}</div>
+                  <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash }}>{p.blurb}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div style={{ marginTop: 12 }}><StatTiles m={m} onAdd={add} /></div>
+        <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash, marginTop: 10, lineHeight: 1.45 }}>The dots on each stat show its cost: training one stat past 16 points costs 2, and past 32 costs 3.</div>
+      </div>,
+      <div style={{ display: 'flex', gap: 8 }}>
+        <StoryButton kind="ghost" onClick={undo} disabled={!history.length} style={{ flex: 1 }}>UNDO</StoryButton>
+        <StoryButton disabled style={{ flex: 2, fontSize: 15 }}>{left} POINT{left === 1 ? '' : 'S'} TO GO</StoryButton>
+      </div>,
+    );
+  }
+
+  // ---- Step 2: skills ----
+  if (step === 'skills') {
+    const apLeft = storyApLeft(m);
+    const ids = storyBranchIds(m);
+    if (sub.pick) {
+      const [branchId, tier] = sub.pick;
+      const b = branchById(branchId);
+      const pair = b.tiers[tier];
+      const chosen = sub.sel !== undefined ? sub.sel : null;
+      return wrap(
+        <div>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', color: glowColor(b.color) }}>{b.name.toUpperCase()} · {TIER_NAMES[tier]} · {TIER_COST[tier]} AP</div>
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 26, color: COLORS.paper, margin: '2px 0 6px' }}>PICK ONE</div>
+          <BranchTrack m={m} branchId={branchId} highlightTier={tier} height={60} />
+          <div style={{ marginTop: 10 }}>
+            {pair.map((n, o) => {
+              const check = storyCanLearn(m, branchId, tier, o);
+              return (
+                <div key={o}>
+                  {o === 1 && <OrDivider />}
+                  <SkillChoiceCard n={n} selected={chosen === o} disabled={!check.ok} reason={!check.ok ? check.reason : null} onClick={() => setMode({ step: 'skills', pick: sub.pick, sel: o })} />
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash, marginTop: 10, lineHeight: 1.45 }}>You can only ever have one of these two. The other one is gone for good (unless {m.form} drinks a Reset Tea).</div>
+        </div>,
+        <div style={{ display: 'flex', gap: 8 }}>
+          <StoryButton kind="ghost" onClick={() => setMode({ step: 'skills' })} style={{ flex: 1 }}>BACK</StoryButton>
+          <StoryButton onClick={() => learn(nodeId(branchId, tier, chosen))} disabled={chosen === null} style={{ flex: 2 }}>
+            {chosen === null ? 'TAP ONE TO CHOOSE' : `LEARN ${pair[chosen].name.toUpperCase()}`}
+          </StoryButton>
+        </div>,
+      );
+    }
+    if (sub.style !== undefined) {
+      const taken = (m.styles || []).filter(Boolean);
+      const rec = storyRecommendedStyle(m);
+      return wrap(
+        <div>
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 26, color: COLORS.paper, marginBottom: 4 }}>HOW DOES {m.form.toUpperCase()} FIGHT?</div>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 13.5, color: COLORS.ash, marginBottom: 10 }}>Pick a fighting style. Its skills open up as a new path.</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {STYLE_IDS.filter(k => !taken.includes(k)).map(k => {
+              const st = STYLE_BRANCHES[k];
+              const glyph = { striker: 'burst', guardian: 'shield', speedster: 'bolt', tactician: 'link' }[k];
+              return (
+                <button key={k} onClick={() => { const styles = [...(m.styles || [])]; styles[sub.style] = k; update({ ...m, styles }); setMode({ step: 'skills', pick: [`style:${k}`, 0] }); }} style={{
+                  display: 'flex', gap: 10, alignItems: 'center', textAlign: 'left', padding: '10px 12px', borderRadius: 10, cursor: 'pointer', color: COLORS.paper,
+                  background: `linear-gradient(160deg, ${hexA(st.color, 0.25)}, ${hexA(st.color, 0.05)})`, border: `2px solid ${hexA(st.color, k === rec ? 1 : 0.5)}`,
+                }}>
+                  <GlyphBadge kind={glyph} color={st.color} size={40} />
+                  <div>
+                    <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 22, lineHeight: 1 }}>{st.name.toUpperCase()}{k === rec && <span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, color: BLOOM_COLOR, marginLeft: 8, verticalAlign: 'middle' }}>GOOD FIT</span>}</div>
+                    <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash, marginTop: 3 }}>{st.blurb} Peaks at {st.tiers[5][0].name} or {st.tiers[5][1].name}.</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>,
+        <StoryButton kind="ghost" onClick={() => setMode({ step: 'skills' })} style={{ width: '100%' }}>BACK</StoryButton>,
+      );
+    }
+    // Choose a path.
+    return wrap(
+      <div>
+        <MangaPanel>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 15, lineHeight: 1.45 }}><b>{m.form}</b> can learn a new skill. Which path should it grow?</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+            <PointPips n={apLeft} color={COLORS.jadeBright} /><span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}>{apLeft} AP</span>
+          </div>
+        </MangaPanel>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+          {ids.map(id => {
+            if (id.startsWith('slot:')) {
+              const ok = apLeft >= TIER_COST[0];
+              return (
+                <button key={id} onClick={ok ? () => setMode({ step: 'skills', style: +id.slice(5) }) : undefined} disabled={!ok} style={{ textAlign: 'left', padding: '12px', borderRadius: 10, cursor: ok ? 'pointer' : 'default', background: COLORS.panel, border: `2px dashed ${ok ? COLORS.jadeBright : COLORS.hairline}`, color: COLORS.paper }}>
+                  <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 20 }}>+ NEW FIGHTING STYLE</div>
+                  <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash, marginTop: 2 }}>Striker, Guardian, Speedster or Tactician: pick how {m.form} fights.</div>
+                </button>
+              );
+            }
+            const b = branchById(id);
+            const nx = branchNext(m, id);
+            const count = (m.nodes || []).filter(x => x.startsWith(`${id}/`)).length;
+            const c = glowColor(b.color);
+            return (
+              <button key={id} onClick={nx.ok ? () => setMode({ step: 'skills', pick: [id, nx.tier] }) : undefined} disabled={!nx.ok} style={{
+                textAlign: 'left', padding: '10px 12px 8px', borderRadius: 10, cursor: nx.ok ? 'pointer' : 'default', color: COLORS.paper,
+                background: nx.ok ? `linear-gradient(160deg, ${hexA(b.color, 0.22)}, ${hexA(b.color, 0.04)})` : COLORS.panel, border: `2px solid ${nx.ok ? c : COLORS.hairline}`, opacity: nx.ok ? 1 : 0.6,
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 20 }}>{b.kind === 'sig' ? '★ ' : ''}{b.name.toUpperCase()}</span>
+                  <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: c }}>{count}/{b.tiers.length}</span>
+                </div>
+                <BranchTrack m={m} branchId={id} height={54} highlightTier={nx.done ? null : nx.tier} />
+                <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.04em', color: nx.ok ? COLORS.paper : COLORS.ash, marginTop: 2 }}>
+                  {nx.done ? 'PATH COMPLETE' : nx.ok ? `NEXT · ${TIER_NAMES[nx.tier]} · ${TIER_COST[nx.tier]} AP: ${nx.pair[0].name.toUpperCase()} OR ${nx.pair[1].name.toUpperCase()}` : nx.why.toUpperCase()}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>,
+      <div style={{ display: 'flex', gap: 8 }}>
+        <StoryButton kind="ghost" onClick={() => update({ ...m, apSaved: storyApTotal(m) })} style={{ flex: 1, fontSize: 14 }}>SAVE {apLeft} AP</StoryButton>
+        {apLeft >= 6 && <StoryButton kind="gold" onClick={() => update(storyAutoLearn(m))} style={{ flex: 1, fontSize: 14 }}>AUTO-LEARN</StoryButton>}
+      </div>,
+    );
+  }
+
+  // ---- Done with this Pokémon ----
+  const stats = storyStats(m);
+  if (flash) return wrap(null, null);
+  return wrap(
+    <div>
+      <div data-texture="result" style={{ position: 'relative', overflow: 'hidden', padding: '16px 10px', textAlign: 'center', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA(COLORS.jade, 0.28)}`, backgroundClip: 'padding-box' }}>
+        <Screentone fade="to top" reach={80} alpha={0.16} />
+        <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 34, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}` }}>TRAINED!</div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginTop: 12 }}>
+        {['hp', 'atk', 'def', 'spd'].map(k => (
+          <div key={k} style={{ background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 6, padding: '8px 6px', textAlign: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'center' }}><Glyph kind={STAT_LOOK[k].glyph} size={16} color={STAT_LOOK[k].color} /></div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 22, color: COLORS.paper }}>{stats[k]}</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash }}>{STAT_LOOK[k].label}</div>
+          </div>
+        ))}
+      </div>
+      {storyApLeft(m) > 0 && <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash, marginTop: 10 }}>{storyApLeft(m)} AP saved for later. You can spend it any time from the team screen.</div>}
+    </div>,
+    <StoryButton onClick={nextMon} style={{ width: '100%', fontSize: 20 }}>{storyTrainingQueue(save).filter(u => u !== uid).length ? 'NEXT POKÉMON ▸' : 'BACK TO THE STORY ▸'}</StoryButton>,
   );
 }
 
@@ -10097,6 +10542,9 @@ function StoryPlayer({ initialSave, onExit }) {
       setView({ type: 'results', report, blackout: true, place });
     }
   };
+  useEffect(() => {
+    if (!view && storyTrainingQueue(save).length) setView({ type: 'training' });
+  }, [view, save]);
   const afterResults = () => {
     const pending = storyPendingEvolutions(save);
     if (pending.length) setView({ type: 'evolve', uid: pending[0].uid });
@@ -10120,8 +10568,7 @@ function StoryPlayer({ initialSave, onExit }) {
     );
   }
   if (view && view.type === 'results') {
-    return <StoryResults save={save} report={view.report} blackout={view.blackout} place={view.place}
-      onDone={afterResults} onTeam={() => setView({ type: 'team', then: 'evolve' })} />;
+    return <StoryResults save={save} report={view.report} blackout={view.blackout} place={view.place} onDone={afterResults} />;
   }
   if (view && view.type === 'team') {
     return <StoryTeam save={save} onChange={commit} startUid={view.uid || null} onClose={() => (view.then === 'evolve' ? afterResults() : setView(null))} />;
@@ -10139,10 +10586,16 @@ function StoryPlayer({ initialSave, onExit }) {
   if (view && view.type === 'evoAnim') {
     return <EvolutionOverlay evo={view.evo} onDone={afterResults} />;
   }
+  // Training is part of the journey: before the story goes on, every Pokémon in the party with stat
+  // points or AP to spend is trained, one choice at a time.
+  // (It stays open as its own view until the last Pokémon's "TRAINED!" screen is dismissed.)
+  if ((!view && storyTrainingQueue(save).length) || (view && view.type === 'training')) {
+    return <StoryTraining save={save} onChange={commit} onDone={() => setView(null)} />;
+  }
 
   // ---- The story page ----
   const partner = storyPartner(save);
-  const teamReady = save.party.some(u => storyPointsLeft(save.mons[u]) > 0 || storyApLeft(save.mons[u]) > 0);
+  const teamReady = save.party.some(u => storyApLeft(save.mons[u]) > 0);
   const showTitle = chapter && save.beat === 0 && !titleSeen[`${save.region}:${save.chapter}`] && !history.length;
   const fill = t => storyFill(save, t);
   const canRest = chapter && save.checkpoint.chapter === save.chapter && save.party.some(u => storyHp(save.mons[u]) < storyMaxHp(save.mons[u]));
@@ -10508,12 +10961,15 @@ export default function App() {
         @keyframes sparkRingKf { from { transform: scale(0.4); opacity: 1; } to { transform: scale(2.3); opacity: 0; } }
         .spark-ring { opacity: 0; animation: sparkRingKf 0.6s ease-out both; }
         .stamp-title { animation: finishPopKf 0.45s ease-out; }
+        @keyframes nodePulseKf { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+        .node-pulse { animation: nodePulseKf 1.3s ease-in-out infinite; }
         .stamp-backdrop { animation: fadeIn 0.25s ease; }
         @media (prefers-reduced-motion: reduce) {
           .fx-f1, .fx-f3, .fx-whiff.fx-f1 { display: none; }
           .fx-f2, .fx-whiff.fx-f2 { animation: aceFadeKf 0.6s linear both; transform: none; }
           .fx-word { animation: aceFadeKf 0.85s linear both; transform: rotate(-10deg); }
           .hit-jolt, .dodge-slide { animation: none; }
+          .node-pulse { animation: none; opacity: 1; }
           .jolt-shake, .quake-shake, .cutin-lines, .edge-pulse, .heartbeat, .arena-surge, .boss-jolt, .flood-crest, .flood-bubbles, .stamp-title, .stamp-backdrop, .case-thump { animation: none; }
           .cutin-band { animation: aceFadeKf 1.4s linear both; transform: skewY(-4deg); }
           .cutin-text { animation: none; transform: skewX(-8deg); }
