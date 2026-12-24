@@ -3464,6 +3464,25 @@ function storyCanEvolve(m) {
   return lv !== null && m.level >= lv && !m.stay;
 }
 
+// A mid-battle New Move never repeats a move the Pokémon already knows (one it learned on a skill
+// path, say): that one becomes the next move of the same type, at least as strong, that it doesn't
+// know yet (or the strongest it doesn't know, if none is that strong). Legendary signatures stay
+// with their owners.
+const NEW_MOVE_NO_SUB = new Set(['Transform', 'Dragon Ascent', 'Sacred Fire', 'Origin Pulse', 'Precipice Blades']);
+function storyFinishing(finishing, moves) {
+  const known = new Set(['attack', 'counter', 'dodge'].flatMap(r => moves[r] || []));
+  const out = [];
+  for (const mv of finishing) {
+    if (!known.has(mv) && !out.includes(mv)) { out.push(mv); continue; }
+    const { type, power } = MOVES[mv];
+    const pool = Object.keys(MOVES).filter(k => MOVES[k].type === type && MOVES[k].power > 0 && !known.has(k) && !out.includes(k) && !finishing.includes(k) && !NEW_MOVE_NO_SUB.has(k));
+    const up = pool.filter(k => MOVES[k].power >= power).sort((a, b) => MOVES[a].power - MOVES[b].power || a.localeCompare(b));
+    const down = pool.filter(k => MOVES[k].power < power).sort((a, b) => MOVES[b].power - MOVES[a].power || a.localeCompare(b));
+    const pick = up[0] || down[0];
+    if (pick) out.push(pick);
+  }
+  return out;
+}
 // The roster entry a story Pokémon brings to a battle. It can evolve mid-battle if it's ready, unless
 // the trainer told it to wait (or it's the next stage's branching choice, which waits for the scene).
 function storyBattlerEntry(m) {
@@ -3473,7 +3492,7 @@ function storyBattlerEntry(m) {
   const { moves } = storyMovesAndBonus(m);
   const evolve = storyCanEvolve(m) && !m.hold && f.next.length === 1 ? { ...f.next[0], evolvesTo: null } : null;
   return {
-    name: m.form, types: [...f.types], stats, moves, finishing: [...f.base.finishing], evolvesTo: evolve,
+    name: m.form, types: [...f.types], stats, moves, finishing: storyFinishing(f.base.finishing, moves), evolvesTo: evolve,
     perks, dmgScale: levelScale(m.level), storyUid: m.uid, level: m.level, startHp: m.hp === null || m.hp === undefined ? stats.hp : m.hp,
   };
 }
@@ -3492,7 +3511,7 @@ function storyFoeEntry(form, level, opts = {}) {
   const stats = storyStats(fake, {});
   if (opts.bonus) for (const k of Object.keys(stats)) stats[k] = Math.round(stats[k] * (1 + opts.bonus / 100));
   return {
-    name: form, types: [...f.types], stats, moves: opts.original ? { ...f.base.moves } : storyBaseMoves(form), finishing: [...f.base.finishing],
+    name: form, types: [...f.types], stats, moves: opts.original ? { ...f.base.moves } : storyBaseMoves(form), finishing: storyFinishing(f.base.finishing, opts.original ? f.base.moves : storyBaseMoves(form)),
     evolvesTo: opts.canEvolve && f.next.length === 1 ? { ...f.next[0], evolvesTo: null } : null,
     perks: opts.perks || {}, dmgScale: levelScale(level), level,
     ...(opts.ace ? { aceOf: opts.ace } : {}),
@@ -3532,11 +3551,18 @@ function storyAutoAllocate(m, weights = null) {
 }
 
 // ---- Training: what a Pokémon still has to decide before the story goes on ----
-// Stat points must always be spent. AP must be spent too, unless the trainer chose to save them, which
-// holds until the Pokémon earns more AP.
+// Stat points and AP must be spent, unless the trainer chose to save them (stat points can be saved
+// when a stat costs more than the points left, to buy it later), which holds until the Pokémon earns
+// more. Saved points can be spent any time from the team screen.
 function storyPointsPending(m) {
   const left = storyPointsLeft(m);
-  return left > 0 && ['hp', 'atk', 'def', 'spd'].some(k => unitCost((m.alloc || {})[k] || 0) <= left);
+  if (left <= 0 || m.ptsSaved === storyPointsTotal(m.level)) return false;
+  return ['hp', 'atk', 'def', 'spd'].some(k => unitCost((m.alloc || {})[k] || 0) <= left);
+}
+// The stats that cost more than the points left (what saving them is for).
+function storyPointsShort(m) {
+  const left = storyPointsLeft(m);
+  return ['hp', 'atk', 'def', 'spd'].filter(k => unitCost((m.alloc || {})[k] || 0) > left);
 }
 function storyLearnable(m) {
   const out = [];
@@ -4772,7 +4798,7 @@ function storyDraftPartner(save, ownerIdx) {
     stats[k] = Math.round(f.stats[k] * (1 + Math.min(0.15, units / 100)) * (1 + ((perks.stat && perks.stat[k]) || 0) / 100) * (m.stay ? 1.1 : 1));
   }
   return {
-    name: m.form, types: [...f.types], stats, moves, finishing: [...f.base.finishing],
+    name: m.form, types: [...f.types], stats, moves, finishing: storyFinishing(f.base.finishing, moves),
     evolvesTo: !m.stay && f.next.length === 1 ? f.next[0] : null, perks,
     partnerOf: ownerIdx, partnerOwner: save.name, partnerLevel: m.level, partnerSkills: storyNodes(m).map(n => n.name),
   };
@@ -4785,7 +4811,7 @@ function withStoryPartner(pool, entry) {
   return pool.map((p, i) => (i === at ? entry : p));
 }
 function storyResetTraining(save, uid) {
-  return storyUpdateMon({ ...save, items: { ...save.items, tea: save.items.tea - 1 } }, uid, m => ({ ...m, nodes: [], styles: [], alloc: { hp: 0, atk: 0, def: 0, spd: 0 } }));
+  return storyUpdateMon({ ...save, items: { ...save.items, tea: save.items.tea - 1 } }, uid, m => ({ ...m, nodes: [], styles: [], alloc: { hp: 0, atk: 0, def: 0, spd: 0 }, apSaved: null, ptsSaved: null }));
 }
 
 function trainerKey(name) {
@@ -9630,7 +9656,7 @@ function StoryLabel({ children, color = COLORS.ash, style = {} }) {
 }
 // A dot that says this Pokémon has points or AP waiting.
 function TrainDot({ m }) {
-  const pts = storyPointsPending(m) ? storyPointsLeft(m) : 0, ap = storyApLeft(m);
+  const pts = storyPointsLeft(m), ap = storyApLeft(m);
   if (pts <= 0 && ap <= 0) return null;
   return <span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, color: COLORS.ink, background: BLOOM_COLOR, borderRadius: 10, padding: '1px 6px', whiteSpace: 'nowrap' }}>{pts > 0 ? `${pts} PT${pts === 1 ? '' : 'S'}` : ''}{pts > 0 && ap > 0 ? ' · ' : ''}{ap > 0 ? `${ap} AP` : ''}</span>;
 }
@@ -10195,7 +10221,10 @@ function StoryMonBuild({ save, uid, onChange, onBack }) {
 
       {tab === 'stats' && (
         <div>
-          <StatTiles m={m} onAdd={storyPointsPending(m) ? k => update({ ...m, alloc: { ...m.alloc, [k]: (m.alloc[k] || 0) + 1 } }) : null} />
+          <StatTiles m={m} onAdd={storyPointsLeft(m) > 0 ? k => update({ ...m, alloc: { ...m.alloc, [k]: (m.alloc[k] || 0) + 1 } }) : null} />
+          {storyPointsLeft(m) > 0 && !storyPointsPending(m) && (
+            <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.08em', color: BLOOM_COLOR, marginTop: 8 }}>{storyPointsLeft(m)} SAVED POINT{storyPointsLeft(m) === 1 ? '' : 'S'} · TAP A STAT TO SPEND</div>
+          )}
           <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash, marginTop: 10, lineHeight: 1.45 }}>
             Points trained: {['hp', 'atk', 'def', 'spd'].map(k => `${STAT_LOOK[k].label} ${m.alloc[k] || 0}`).join(' · ')}. New points come with every level and are trained after each battle.
           </div>
@@ -10530,6 +10559,8 @@ function StoryTraining({ save, onChange, onDone }) {
     const add = k => { setHistory(h => [...h, m.alloc]); update({ ...m, alloc: { ...m.alloc, [k]: (m.alloc[k] || 0) + 1 } }); };
     const plan = p => { setHistory(h => [...h, m.alloc]); update(storyAutoAllocate(m, p.w)); };
     const undo = () => { const prev = history[history.length - 1]; setHistory(h => h.slice(0, -1)); update({ ...m, alloc: prev }); };
+    const short = storyPointsShort(m);
+    const shortNames = short.map(k => STAT_LOOK[k].name).join(' and ');
     return wrap(
       <div>
         <MangaPanel>
@@ -10537,6 +10568,11 @@ function StoryTraining({ save, onChange, onDone }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
             <PointPips n={left} /><span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}>{left} POINT{left === 1 ? '' : 'S'} LEFT</span>
           </div>
+          {short.length > 0 && (
+            <div style={{ fontFamily: FONT_BODY, fontSize: 13, lineHeight: 1.45, color: BLOOM_COLOR, marginTop: 8 }}>
+              {shortNames} cost{short.length === 1 ? 's' : ''} {unitCost((m.alloc || {})[short[0]] || 0)} a point now. Spend {left === 1 ? 'this one' : 'these'} on another stat, or save {left === 1 ? 'it' : 'them'} to add to the points from its next level.
+            </div>
+          )}
         </MangaPanel>
         {left > 6 && (
           <div style={{ marginTop: 12 }}>
@@ -10556,7 +10592,9 @@ function StoryTraining({ save, onChange, onDone }) {
       </div>,
       <div style={{ display: 'flex', gap: 8 }}>
         <StoryButton kind="ghost" onClick={undo} disabled={!history.length} style={{ flex: 1 }}>UNDO</StoryButton>
-        <StoryButton disabled style={{ flex: 2, fontSize: 15 }}>{left} POINT{left === 1 ? '' : 'S'} TO GO</StoryButton>
+        {short.length > 0
+          ? <StoryButton kind="gold" onClick={() => { setHistory([]); update({ ...m, ptsSaved: storyPointsTotal(m.level) }); }} style={{ flex: 2, fontSize: 15 }}>SAVE {left} FOR {short.length === 1 ? STAT_LOOK[short[0]].name.toUpperCase() : 'LATER'} ▸</StoryButton>
+          : <StoryButton disabled style={{ flex: 2, fontSize: 15 }}>{left} POINT{left === 1 ? '' : 'S'} TO GO</StoryButton>}
       </div>,
     );
   }
