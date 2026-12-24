@@ -3450,7 +3450,7 @@ function storyStats(m, perks = storyPerks(m)) {
   const floor = m.partner && f.stage === 0;
   const out = {};
   for (const k of ['hp', 'atk', 'def', 'spd']) {
-    const units = (m.alloc || {})[k] || 0;
+    const units = ((m.alloc || {})[k] || 0) + VIT_UNITS * ((m.vit || {})[k] || 0);
     const pct = ((perks.stat && perks.stat[k]) || 0) + (m.stay ? 10 : 0);
     const base = floor && k !== 'spd' ? Math.max(PARTNER_FLOOR, f.stats[k]) : f.stats[k];
     // Each trained point is worth a whole stat point (two HP) even at low levels, so every tap shows.
@@ -3458,6 +3458,36 @@ function storyStats(m, perks = storyPerks(m)) {
     out[k] = Math.max(1, Math.round((base * scale + units * perUnit) * (1 + pct / 100)));
   }
   return out;
+}
+// Vitamins from side quests: each is worth two trained points in one stat, free, up to three per
+// stat for each Pokémon. They stay through Reset Tea.
+const STORY_VITAMINS = { hpup: 'hp', protein: 'atk', iron: 'def', carbos: 'spd' };
+const VIT_UNITS = 2, VIT_MAX = 3;
+function storyUseVitamin(save, uid, item) {
+  const k = STORY_VITAMINS[item];
+  const m = save.mons[uid];
+  if (!k || !m || (save.items[item] || 0) <= 0 || ((m.vit || {})[k] || 0) >= VIT_MAX) return save;
+  return storyUpdateMon({ ...save, items: { ...save.items, [item]: save.items[item] - 1 } }, uid, x => ({ ...x, vit: { ...(x.vit || {}), [k]: ((x.vit || {})[k] || 0) + 1 } }));
+}
+// What a side quest pays, as short lines for its cards.
+function storyRewardLines(r, done = false) {
+  const out = [];
+  for (const [k, n] of Object.entries(r.items || {})) out.push(`${STORY_ITEM_NAMES[k]}${n > 1 ? ` ×${n}` : ''}`);
+  if (r.xp) out.push(`${r.xp} XP each`);
+  if (r.bond) out.push(`+${r.bond} AP for {partner}`);
+  if (r.gift) out.push(`${r.gift[0]} joins you`);
+  if (r.rare && !done) out.push('A rare Pokémon');
+  return out;
+}
+function storyQuestReward(save, beat, pace) {
+  const r = beat.reward;
+  const items = { ...save.items };
+  for (const [k, n] of Object.entries(r.items || {})) items[k] = (items[k] || 0) + n;
+  let s = { ...save, items, stats: { ...save.stats, quests: (save.stats.quests || 0) + 1 }, quests: { ...(save.quests || {}), [beat.id]: 'done' } };
+  if (r.bond) s = storyUpdateMon(s, s.partnerUid, m => ({ ...m, bond: (m.bond || 0) + r.bond }));
+  if (r.xp) for (const uid of s.party) s = storyUpdateMon(s, uid, m => storyGainXp(m, r.xp, pace));
+  if (r.gift) s = storyGift(s, r.gift[0], r.gift[1]);
+  return s;
 }
 function storyCanEvolve(m) {
   const lv = storyEvoLevel(m.form);
@@ -3646,14 +3676,16 @@ const CATCH_TEMPLATES = {
 // ---- XP ----
 // Experience from one battle: the foes' levels times a factor for the kind of battle, a catch-up
 // boost for Pokémon behind the chapter's pace, full shares for those who fought and 60% for the bench.
-const STORY_XP_KIND = { wild: 7, trainer: 10, rocket: 11, gym: 15, rival: 14, admin: 12, boss: 15, legend: 22 };
+const STORY_XP_KIND = { wild: 7, trainer: 10, rocket: 11, gym: 15, rival: 14, admin: 12, boss: 15, legend: 22, quest: 11 };
 function storyBattleXp(foes, kind) {
   return Math.round(foes.reduce((a, f) => a + f.level, 0) * (STORY_XP_KIND[kind] || 8));
 }
 function storyGainXp(m, amount, pace) {
-  // Behind the chapter's pace: up to 2.5x XP. Ahead of it: less, down to 40%.
+  // No catch-up: a Pokémon behind the chapter's pace earns normal XP, so levels come from the
+  // battles you choose to fight. Training up to two levels ahead of the pace is full value; past
+  // that, XP tapers off, down to 40%.
   const gap = pace - m.level;
-  const boost = gap >= 0 ? Math.min(2.5, 1 + 0.18 * gap) : Math.max(0.4, 1 + 0.1 * gap);
+  const boost = gap >= -2 ? 1 : Math.max(0.4, 1 + 0.12 * (gap + 2));
   const xpPct = (storyPerks(m).xp || 0);
   let xp = m.xp + Math.round(amount * boost * (1 + xpPct / 100));
   let level = m.level;
@@ -3689,6 +3721,21 @@ const sH = (place, opts = {}) => ({ t: 'center', place, ...opts });
 const sGift = (form, level, text, opts = {}) => ({ t: 'gift', form, level, text, ...opts });
 const sItem = (item, n, text, opts = {}) => ({ t: 'item', item, n, text, ...opts });
 const sBond = (n, text, opts = {}) => ({ t: 'bond', n, text, ...opts });
+// A side quest: an optional run of beats at the end of a town's chapter, between its Gym and the
+// road out. An offer card (TAKE THE QUEST, or NOT NOW, which passes it by for good), its steps (each
+// tagged so a banner tracks progress), then a QUEST COMPLETE beat that pays out: vitamins, items,
+// XP, AP for the partner, or a rare Pokémon (caught in one of the steps, or given as the reward).
+function sQuest(id, title, giver, text, steps, reward, opts = {}) {
+  const of = steps.length;
+  const cond = opts.cond;
+  return [
+    { t: 'quest', id, title, giver, text, reward, len: of + 1, ...(cond ? { cond } : {}) },
+    ...steps.map((b, i) => ({ ...b, q: { id, title, step: i + 1, of }, ...(cond && !b.cond ? { cond } : {}) })),
+    { t: 'qdone', id, title, reward, q: { id, title, step: of, of }, ...(cond ? { cond } : {}) },
+  ];
+}
+// A trainer met on a side quest.
+const qT = (name, place, color, skill, bonus, team, taunt, lines = {}, opts = {}) => ({ name, kind: 'quest', color, place, skill, bonus, aceBonus: bonus, team: () => team, taunt, lines, ...opts });
 const notPartner = line => s => s.partnerLine !== line;
 const isPartner = line => s => s.partnerLine === line;
 
@@ -3717,22 +3764,22 @@ const KANTO_TRAINERS = {
   samurai: { name: 'Samurai', kind: 'trainer', color: STORY_CAST.samurai.color, place: 'Viridian Forest', skill: 0.3, bonus: 21, aceBonus: 21, ace: 1,
     taunt: 'A trainer from Pallet Town. At last, a worthy opponent. Draw your Poké Ball!', team: () => [['Kakuna', 9], ['Metapod', 10]],
     lines: { ace: 'Metapod, harden your resolve!', win: 'Your training is not yet complete.', lose: 'I have much to learn. Go, and grow strong.' } },
-  brock: { name: 'Brock', kind: 'gym', base: 'brock', place: 'Pewter Gym', skill: 0.45, bonus: -8, aceBonus: -2, ace: 1,
+  brock: { name: 'Brock', kind: 'gym', base: 'brock', place: 'Pewter Gym', skill: 0.65, bonus: -1, aceBonus: 5, ace: 1,
     taunt: "I'm Brock, Leader of the Pewter Gym. My rock-hard willpower shows in my Pokémon, and my partner is the toughest of all.",
     team: () => [['Geodude', 11], ['Onix', 13]], acePerks: { endure: true, dmgTaken: 8 },
     lines: { ace: 'Onix! Show them a wall they can never climb!', last: 'Onix, stand firm!', win: 'Rock-solid. Train harder and come back.', lose: 'You found the crack in my defense. The Boulder Badge is yours.' } },
   rocket2: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-kanto', place: 'Mt. Moon', skill: 0.2, bonus: 4,
     taunt: 'That Moon Stone is going straight to the Boss, and so are those Clefairy!', team: () => [['Ekans', 14], ['Koffing', 14], ['Meowth', 14]],
     lines: { last: "It's all up to you, Meowth!", win: 'The Moon Stone is ours!', lose: "Team Rocket's blasting off agaaain!" } },
-  misty: { name: 'Misty', kind: 'gym', base: 'misty', place: 'Cerulean Gym', skill: 0.5, bonus: 4, aceBonus: 10,
+  misty: { name: 'Misty', kind: 'gym', base: 'misty', place: 'Cerulean Gym', skill: 0.7, bonus: 27, aceBonus: 33,
     taunt: "My policy is an all-out offensive with Water Pokémon! Today I'm not your travel buddy. I'm the Cerulean Gym Leader.",
     ace: 3, team: () => [['Staryu', 16], ['Goldeen', 16], ['Horsea', 16], ['Starmie', 19]], acePerks: { dodge: 12, typeDmg: { Water: 10 } },
     lines: { ace: 'Starmie, it\'s showtime!', last: "Starmie, don't let me down!", win: "Hmph! Come back when you're ready for the deep end.", lose: 'Fine. The Cascade Badge is yours. But you still owe me a bike!' } },
-  surge: { name: 'Lt. Surge', kind: 'gym', base: 'surge', place: 'Vermilion Gym', skill: 0.5, bonus: 22, aceBonus: 30, ace: 3,
+  surge: { name: 'Lt. Surge', kind: 'gym', base: 'surge', place: 'Vermilion Gym', skill: 0.7, bonus: 54, aceBonus: 62, ace: 3,
     taunt: "A baby trainer with a baby Pokémon! My Raichu is going to shock you all the way back to Pallet Town!",
     team: () => [['Voltorb', 20], ['Magnemite', 21], ['Pikachu', 21], ['Raichu', 24]], acePerks: { critChance: 6, typeDmg: { Electric: 12 } },
     lines: { ace: 'Raichu! Maximum voltage!', last: "Raichu, you're my lightning bolt!", win: 'Ha! Electrifying! Go home, baby.', lose: "Ha! You've got guts, kid. Take the Thunder Badge." } },
-  gary2: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Pokémon Tower', skill: 0.5, bonus: 22, aceBonus: 26, ace: 3,
+  gary2: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Pokémon Tower', skill: 0.7, bonus: 44, aceBonus: 48, ace: 3,
     taunt: "Well, well. {name}. I've got six badges' worth of training on my team. How many have you got?",
     team: s => {
       const forms = rivalPartnerForms(s.partnerLine);
@@ -3740,29 +3787,29 @@ const KANTO_TRAINERS = {
       return [...crew, [forms[1], 28]];
     },
     lines: { ace: "Time to show you who's boss!", last: "Don't get cocky, {name}!", win: "Smell ya later, loser!", lose: "Tch. Whatever. I'll see you at the League." } },
-  sabrina: { name: 'Sabrina', kind: 'gym', base: 'sabrina', place: 'Saffron Gym', skill: 0.6, bonus: 25, aceBonus: 33, ace: 3,
+  sabrina: { name: 'Sabrina', kind: 'gym', base: 'sabrina', place: 'Saffron Gym', skill: 0.8, bonus: 60, aceBonus: 68, ace: 3,
     taunt: 'I saw you coming before you ever left Pallet Town. I also saw how this ends.',
     team: () => [['Abra', 25], ['Jynx', 26], ['Hypno', 27], ['Kadabra', 29]], acePerks: { dodge: 15, seDmg: 15 },
     lines: { ace: 'Kadabra. Show them the future.', last: 'Kadabra, focus.', win: 'Exactly as I foresaw.', lose: '...The Marsh Badge. Take it. And thank you.' } },
   rocket3: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-kanto', place: 'Celadon City', skill: 0.25, bonus: 23,
     taunt: "The secret perfume formula is ours! And you're just in time to watch us leave with it!", team: () => [['Arbok', 30], ['Weezing', 30], ['Meowth', 30]],
     lines: { last: "Meowth, scratch 'em!", win: 'Victory smells sweet!', lose: 'Looks like Team Rocket\'s blasting off agaaain!' } },
-  erika: { name: 'Erika', kind: 'gym', base: 'erika', place: 'Celadon Gym', skill: 0.55, bonus: 30, aceBonus: 38, ace: 3,
+  erika: { name: 'Erika', kind: 'gym', base: 'erika', place: 'Celadon Gym', skill: 0.75, bonus: 74, aceBonus: 82, ace: 3,
     taunt: 'You saved my Gloom from the fire. Now let me thank you properly, with a battle.',
     team: () => [['Weepinbell', 30], ['Exeggcute', 30], ['Parasect', 30], ['Gloom', 33]], acePerks: { drain: 15, secondWind: { below: 40, heal: 25 } },
     lines: { ace: 'Gloom, dear, it\'s your turn.', last: 'Gloom, bloom for me.', win: 'Such a lovely battle. Do come again.', lose: 'The Rainbow Badge is yours. Please, take this tea as well.' } },
-  koga: { name: 'Koga', kind: 'gym', base: 'koga', place: 'Fuchsia Gym', skill: 0.6, bonus: 25, aceBonus: 33, ace: 3,
+  koga: { name: 'Koga', kind: 'gym', base: 'koga', place: 'Fuchsia Gym', skill: 0.8, bonus: 53, aceBonus: 61, ace: 3,
     taunt: "Ha! A child wanders into the ninja's house. My poison will teach you patience.",
     team: () => [['Golbat', 31], ['Weezing', 31], ['Muk', 31], ['Venomoth', 34]], acePerks: { thorns: 12, ramp: { pct: 6, max: 24 } },
     lines: { ace: 'Venomoth! Strike from the shadows!', last: 'Venomoth, end this.', win: 'Patience, child. Return when you have it.', lose: 'Hmph. Your instincts are sharp. The Soul Badge is yours.' } },
-  blaine: { name: 'Blaine', kind: 'gym', base: 'blaine', place: 'Cinnabar Gym', skill: 0.65, bonus: 24, aceBonus: 32, ace: 3,
+  blaine: { name: 'Blaine', kind: 'gym', base: 'blaine', place: 'Cinnabar Gym', skill: 0.85, bonus: 54, aceBonus: 62, ace: 3,
     taunt: 'Fire burns away everything weak! Show me your answer, not in words, but in battle!',
     team: () => [['Ninetales', 36], ['Rapidash', 36], ['Arcanine', 36], ['Magmar', 39]], acePerks: { typeDmg: { Fire: 15 }, lowHp: [{ below: 34, pct: 30 }] },
     lines: { ace: 'Magmar! Turn up the heat!', last: 'Magmar, erupt!', win: 'Wrong answer! Cool off and try again.', lose: 'Your fire burns hot, kid! The Volcano Badge is yours.' } },
   rocket4: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-kanto', place: 'Viridian Gym', skill: 0.3, bonus: 39,
     taunt: "The Boss is busy, twerp. You'll have to get through us first!", team: () => [['Arbok', 39], ['Weezing', 39], ['Victreebel', 39], ['Meowth', 39]],
     lines: { last: 'Meowth! Fury Swipes, now!', win: 'The Boss will promote us for this!', lose: "We're blasting off agaaain!" } },
-  giovanni: { name: 'Giovanni', kind: 'gym', base: 'giovanni', place: 'Viridian Gym', skill: 0.7, bonus: 19, aceBonus: 27, ace: 4,
+  giovanni: { name: 'Giovanni', kind: 'gym', base: 'giovanni', place: 'Viridian Gym', skill: 0.85, bonus: 39, aceBonus: 47, ace: 4,
     taunt: "So you're the child who keeps embarrassing my agents. Let me show you real power.",
     team: () => [['Rhyhorn', 39], ['Dugtrio', 39], ['Nidoking', 39], ['Kangaskhan', 39], ['Persian', 42]], acePerks: { critChance: 8, firstHit: 25, dodge: 10 },
     lines: { ace: 'Persian. Finish this.', last: 'Persian, do not fail me.', win: 'As expected. Go home, child.', lose: '...Take the Earth Badge. We will meet again.' } },
@@ -3774,7 +3821,7 @@ const KANTO_TRAINERS = {
     taunt: "I'm Ritchie, and this is Sparky! Let's make it a battle we'll both remember!",
     team: () => [['Butterfree', 43], ['Charmeleon', 43], ['Pidgeotto', 43], ['Rhyhorn', 43], ['Pikachu', 46]], acePerks: { stat: { spd: 10 }, typeDmg: { Electric: 12 } },
     lines: { ace: 'Sparky, I choose you!', last: 'Come on, Sparky!', win: 'Great battle! See you in the next round... oh, wait.', lose: "That was amazing! Go win the whole thing, okay?" } },
-  gary3: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Indigo League Final', skill: 0.75, bonus: 11, aceBonus: 17, ace: 4,
+  gary3: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Indigo League Final', skill: 0.85, bonus: 29, aceBonus: 35, ace: 4,
     taunt: "The final, {name}. Just like I always said. You versus me, and I'm going to win.",
     team: s => {
       const forms = rivalPartnerForms(s.partnerLine);
@@ -4036,7 +4083,7 @@ const KANTO_CHAPTERS = [
       sP('Somewhere over the mountains, a rainbow-winged bird circles once, then flies west, toward Johto.'),
     ] },
 ];
-const STORY_REGIONS = { kanto: { id: 'kanto', name: 'Kanto', chapters: KANTO_CHAPTERS, trainers: KANTO_TRAINERS, start: 5, startPlace: 'Pallet Town', xpMult: 1 } };
+const STORY_REGIONS = { kanto: { id: 'kanto', name: 'Kanto', chapters: KANTO_CHAPTERS, trainers: KANTO_TRAINERS, start: 5, startPlace: 'Pallet Town', xpMult: 1, xpLate: [26, 0.8] } };
 
 // ===================== STORY MODE: JOHTO =====================
 // The Kanto team sails on to Johto: New Bark Town, eight gyms in the order of the show, Team
@@ -4055,7 +4102,7 @@ function rivalCrew(partnerForm, level, pool, n) {
 }
 
 const JOHTO_TRAINERS = {
-  gary4: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'New Bark Town', skill: 0.6, ace: 2, bonus: 39, aceBonus: 44,
+  gary4: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'New Bark Town', skill: 0.8, ace: 2, bonus: 54, aceBonus: 59,
     taunt: "{name}! Figured you'd follow me to Johto. I've been training nonstop since the League. Let's see if you have too.",
     team: s => { const f = rivalPartnerForms(s.partnerLine)[2]; return [...rivalCrew(f, 43, ['Scizor', 'Arcanine', 'Golem'], 2), [f, 46]]; },
     acePerks: { critChance: 6, dmgTaken: 6 },
@@ -4063,41 +4110,41 @@ const JOHTO_TRAINERS = {
   rocketJ1: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-johto', place: 'Violet City', skill: 0.3, bonus: 53,
     taunt: "We followed you across the sea, twerp! Every Pokémon in Johto is ours for the taking!", team: () => [['Arbok', 45], ['Weezing', 45], ['Victreebel', 45], ['Meowth', 44]],
     lines: { last: "Meowth! Do something heroic!", win: 'Johto is ours!', lose: "We're blasting off agaaain!" } },
-  falkner: { name: 'Falkner', kind: 'gym', base: 'falkner', place: 'Violet Gym', skill: 0.6, ace: 3, bonus: 45, aceBonus: 53,
+  falkner: { name: 'Falkner', kind: 'gym', base: 'falkner', place: 'Violet Gym', skill: 0.8, ace: 3, bonus: 66, aceBonus: 74,
     taunt: 'My father taught me that Flying Pokémon are the most elegant of all. Let me show you their true power.',
     team: () => [['Noctowl', 46], ['Dodrio', 46], ['Fearow', 46], ['Pidgeot', 49]], acePerks: { dodge: 12, firstHit: 25 },
     lines: { ace: 'Pidgeot! Take to the skies!', last: 'Pidgeot, one more dive!', win: 'Grounded. Try again when you can fly.', lose: 'You clipped our wings. The Zephyr Badge is yours.' } },
   rocketJ2: { name: 'Butch & Cassidy', kind: 'rocket', base: 'rocket-johto', place: 'Slowpoke Well', skill: 0.35, bonus: 44, color: '#6C7BD6',
     taunt: "It's Butch! ...and it's never Botch. Slowpoke tails sell for a fortune, kid. Beat it.", team: () => [['Raticate', 47], ['Houndoom', 47], ['Weezing', 46], ['Golbat', 46]],
     lines: { last: 'Cassidy, I thought you said this would be easy!', win: 'The tails are ours!', lose: "This isn't over! We're blasting off!" } },
-  bugsy: { name: 'Bugsy', kind: 'gym', base: 'bugsy', place: 'Azalea Gym', skill: 0.6, ace: 3, bonus: 59, aceBonus: 67,
+  bugsy: { name: 'Bugsy', kind: 'gym', base: 'bugsy', place: 'Azalea Gym', skill: 0.8, ace: 3, bonus: 92, aceBonus: 100,
     taunt: "I've studied Bug Pokémon my whole life. I know every one of their strengths. Let me show you!",
     team: () => [['Ariados', 48], ['Butterfree', 48], ['Ledian', 48], ['Scyther', 51]], acePerks: { critChance: 8, stat: { spd: 10 } },
     lines: { ace: 'Scyther, show them your blades!', last: 'Scyther, faster!', win: 'Bugs are amazing, right?', lose: 'Wow, you studied too! The Hive Badge is yours.' } },
-  whitney: { name: 'Whitney', kind: 'gym', base: 'whitney', place: 'Goldenrod Gym', skill: 0.65, ace: 3, bonus: 26, aceBonus: 34,
+  whitney: { name: 'Whitney', kind: 'gym', base: 'whitney', place: 'Goldenrod Gym', skill: 0.85, ace: 3, bonus: 43, aceBonus: 51,
     taunt: "Heehee! You're cute! My Miltank's gonna roll right over you, though!",
     team: () => [['Clefable', 50], ['Granbull', 50], ['Wigglytuff', 50], ['Miltank', 53]], acePerks: { ramp: { pct: 8, max: 32 }, secondWind: { below: 40, heal: 30 } },
     lines: { ace: 'Miltank, Rollout! Rollout! ROLLOUT!', last: "Miltank, don't you dare lose!", win: 'Yay! Miltank wins!', lose: 'Waaah! ...Okay. Fine. The Plain Badge is yours. Sniff.' } },
-  morty: { name: 'Morty', kind: 'gym', base: 'morty', place: 'Ecruteak Gym', skill: 0.65, ace: 3, bonus: 45, aceBonus: 53,
+  morty: { name: 'Morty', kind: 'gym', base: 'morty', place: 'Ecruteak Gym', skill: 0.85, ace: 3, bonus: 77, aceBonus: 85,
     taunt: "I've trained all my life to meet the legendary Pokémon. Let me see if you have what it takes to stand beside me.",
     team: () => [['Haunter', 52], ['Haunter', 52], ['Noctowl', 52], ['Gengar', 55]], acePerks: { dodge: 15, drain: 12 },
     lines: { ace: 'Gengar, rise from the shadows.', last: 'Gengar... show them the fog.', win: 'The fog swallows another challenger.', lose: 'You cut through the fog. The Fog Badge is yours.' } },
-  chuck: { name: 'Chuck', kind: 'gym', base: 'chuck', place: 'Cianwood Gym', skill: 0.65, ace: 3, bonus: 42, aceBonus: 50,
+  chuck: { name: 'Chuck', kind: 'gym', base: 'chuck', place: 'Cianwood Gym', skill: 0.85, ace: 3, bonus: 60, aceBonus: 68,
     taunt: 'WAHAHAH! You came all the way across the sea? Then show me your fighting spirit!',
     team: () => [['Primeape', 54], ['Machoke', 54], ['Hitmonlee', 54], ['Poliwrath', 57]], acePerks: { counterDmg: 25, lowHp: [{ below: 50, pct: 20 }] },
     lines: { ace: 'Poliwrath! Show them our training!', last: 'Poliwrath! Never give up!', win: 'WAHAHAH! Back to the waterfall with you!', lose: 'WAHAHAH! What spirit! The Storm Badge is yours!' } },
-  jasmine: { name: 'Jasmine', kind: 'gym', base: 'jasmine', place: 'Olivine Gym', skill: 0.7, ace: 3, bonus: 10, aceBonus: 18,
+  jasmine: { name: 'Jasmine', kind: 'gym', base: 'jasmine', place: 'Olivine Gym', skill: 0.85, ace: 3, bonus: 21, aceBonus: 29,
     taunt: "Thank you for saving Amphy. Now... I'll battle you with everything I have. Steel never bends.",
     team: () => [['Magneton', 56], ['Skarmory', 56], ['Scizor', 56], ['Steelix', 59]], acePerks: { dmgTaken: 12, thorns: 10 },
     lines: { ace: 'Steelix... please, protect us.', last: 'Steelix, hold on!', win: 'Steel does not break.', lose: 'You were so strong. The Mineral Badge is yours.' } },
   rocketJ3: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-johto', place: 'Mahogany Town', skill: 0.35, bonus: 59,
     taunt: "Our secret signal is making Pokémon evolve all over the lake! And you're too late to stop it, twerp!", team: () => [['Wobbuffet', 57], ['Victreebel', 57], ['Arbok', 56], ['Meowth', 56]],
     lines: { last: "Wobbuffet, don't just stand there!", win: "The signal stays on!", lose: "Team Rocket's blasting off agaaain!" } },
-  pryce: { name: 'Pryce', kind: 'gym', base: 'pryce', place: 'Mahogany Gym', skill: 0.7, ace: 3, bonus: 44, aceBonus: 52,
+  pryce: { name: 'Pryce', kind: 'gym', base: 'pryce', place: 'Mahogany Gym', skill: 0.85, ace: 3, bonus: 59, aceBonus: 67,
     taunt: "Hmph. Fifty years I've trained with Ice-type Pokémon. Show me that your warmth can survive the cold.",
     team: () => [['Dewgong', 58], ['Sneasel', 58], ['Jynx', 58], ['Piloswine', 61]], acePerks: { dmgTaken: 10, seDmg: 15 },
     lines: { ace: 'Piloswine. As we practiced.', last: 'Piloswine, endure the storm.', win: 'Too warm-blooded. Come back when you have learned patience.', lose: 'Hmph. You thawed an old man. Take the Glacier Badge.' } },
-  clair: { name: 'Clair', kind: 'gym', base: 'clair', place: 'Blackthorn Gym', skill: 0.75, ace: 3, bonus: 26, aceBonus: 34,
+  clair: { name: 'Clair', kind: 'gym', base: 'clair', place: 'Blackthorn Gym', skill: 0.85, ace: 3, bonus: 41, aceBonus: 49,
     taunt: "I am Clair, the world's best dragon master. You'd better not forget it!",
     team: () => [['Gyarados', 60], ['Dragonair', 60], ['Ampharos', 60], ['Kingdra', 63]], acePerks: { critChance: 8, seResist: 20 },
     lines: { ace: 'Kingdra! Show them a true dragon!', last: 'Kingdra, I will not lose!', win: 'Dragons bow to no one.', lose: "...Fine. You're strong. The Rising Badge is yours. Don't let it go to your head." } },
@@ -4105,12 +4152,12 @@ const JOHTO_TRAINERS = {
     taunt: "My Meganium and I have been waiting all season for this match. Let's go!",
     team: () => [['Sneasel', 61], ['Ursaring', 61], ['Azumarill', 61], ['Meganium', 64]], acePerks: { secondWind: { below: 40, heal: 30 }, drain: 10 },
     lines: { ace: 'Meganium, it\'s your time!', last: 'Meganium, keep going!', win: 'What a battle!', lose: "You were incredible. Win the whole thing for me, okay?" } },
-  gary5: { name: 'Gary', kind: 'rival', base: 'gary-oak', place: 'Silver Conference', skill: 0.8, ace: 5, bonus: 12, aceBonus: 18,
+  gary5: { name: 'Gary', kind: 'rival', base: 'gary-oak', place: 'Silver Conference', skill: 0.85, ace: 5, bonus: 25, aceBonus: 31,
     taunt: "Remember Pallet Town, {name}? It's been a long road. Six on six. No holding back this time.",
     team: s => { const f = rivalPartnerForms(s.partnerLine)[2]; return [...rivalCrew(f, 62, ['Umbreon', 'Scizor', 'Arcanine', 'Nidoking', 'Golem', 'Kingler'], 5), [f, 65]]; },
     acePerks: { critChance: 8, lowHp: [{ below: 50, pct: 20 }], dmgTaken: 8 },
     lines: { ace: 'This is it. Everything we have!', last: "Not to you. Not again!", win: "Told you I'd get you back, {name}.", lose: "...You win. You're the real deal, {name}. Go win this thing." } },
-  harrison: { name: 'Harrison', kind: 'trainer', base: 'harrison', place: 'Silver Conference Final', skill: 0.8, ace: 5, bonus: 22, aceBonus: 28,
+  harrison: { name: 'Harrison', kind: 'trainer', base: 'harrison', place: 'Silver Conference Final', skill: 0.85, ace: 5, bonus: 42, aceBonus: 48,
     taunt: "I'm Harrison, from Littleroot Town in Hoenn. My Blaziken has never lost a final.",
     team: () => [['Hypno', 63], ['Houndoom', 63], ['Steelix', 63], ['Sneasel', 63], ['Kecleon', 63], ['Blaziken', 66]], acePerks: { typeDmg: { Fire: 12, Fighting: 12 }, lowHp: [{ below: 34, pct: 30 }] },
     lines: { ace: 'Blaziken! This is our final!', last: 'Blaziken, Blaze Kick!', win: 'Good battle. You should come to Hoenn sometime.', lose: "You beat Blaziken. ...You should see Hoenn. You'd love it." } },
@@ -4288,11 +4335,11 @@ const HOENN_TRAINERS = {
   rocketH1: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-hoenn', place: 'Rustboro City', skill: 0.35, bonus: 70,
     taunt: "Hoenn has new Pokémon, and new Pokémon means new things to steal! And this time, it's a double battle, twerp!", team: () => [['Seviper', 65], ['Cacturne', 65], ['Wobbuffet', 64], ['Meowth', 64]],
     lines: { last: 'Wobbuffet, you have to win this!', win: 'Hoenn is ours!', lose: "Looks like Team Rocket's blasting off agaaain!" } },
-  roxanne: { name: 'Roxanne', kind: 'gym', base: 'roxanne', place: 'Rustboro Gym', skill: 0.6, ace: 3, bonus: 50, aceBonus: 58,
+  roxanne: { name: 'Roxanne', kind: 'gym', base: 'roxanne', place: 'Rustboro Gym', skill: 0.8, ace: 3, bonus: 65, aceBonus: 73,
     taunt: "Class is in session! Today's lesson: the strength of stone. Please take notes.",
     team: () => [['Graveler', 66], ['Golem', 66], ['Lairon', 66], ['Nosepass', 69]], acePerks: { endure: true, dmgTaken: 10 },
     lines: { ace: 'Nosepass, the final exam!', last: 'Nosepass, hold your ground!', win: 'Study harder and come back.', lose: 'Top marks! The Stone Badge is yours.' } },
-  brawly: { name: 'Brawly', kind: 'gym', base: 'brawly', place: 'Dewford Gym', skill: 0.65, ace: 3, bonus: 39, aceBonus: 47,
+  brawly: { name: 'Brawly', kind: 'gym', base: 'brawly', place: 'Dewford Gym', skill: 0.85, ace: 3, bonus: 63, aceBonus: 71,
     taunt: 'A big wave of battle is coming. Can you ride it?',
     team: () => [['Machoke', 68], ['Medicham', 68], ['Breloom', 68], ['Hariyama', 71]], acePerks: { counterDmg: 25, secondWind: { below: 35, heal: 30 } },
     lines: { ace: 'Hariyama! Ride the big wave!', last: 'Hariyama, one more push!', win: 'Wiped out! Better luck next tide.', lose: 'Whoa, you rode it all the way in! The Knuckle Badge is yours.' } },
@@ -4300,38 +4347,38 @@ const HOENN_TRAINERS = {
     taunt: "Team Aqua is going to give the world back to the sea. And you are in our way, kid.",
     team: () => [['Mightyena', 78], ['Crawdaunt', 78], ['Tentacruel', 78], ['Wailord', 80]], acePerks: { dmgTaken: 10 },
     lines: { ace: 'Wailord, flatten them!', last: 'Wailord, crush them!', win: 'Back to shore with you.', lose: "Ugh! Archie won't be happy about this." } },
-  wattson: { name: 'Wattson', kind: 'gym', base: 'wattson', place: 'Mauville Gym', skill: 0.65, ace: 3, bonus: 37, aceBonus: 45,
+  wattson: { name: 'Wattson', kind: 'gym', base: 'wattson', place: 'Mauville Gym', skill: 0.85, ace: 3, bonus: 67, aceBonus: 75,
     taunt: 'Wahahahah! A challenger! Fine, I\'ll give you everything I\'ve got!',
     team: () => [['Electrode', 70], ['Manectric', 70], ['Ampharos', 70], ['Magneton', 73]], acePerks: { thorns: 12, typeDmg: { Electric: 12 } },
     lines: { ace: 'Magneton! Full power!', last: "Wahahah! Don't give up, Magneton!", win: 'Wahahahah! Shocking, isn\'t it?', lose: 'Wahahahah! Marvelous! The Dynamo Badge is yours!' } },
-  maxie: { name: 'Maxie', kind: 'boss', base: 'maxie', place: 'Mt. Chimney', skill: 0.7, ace: 3, bonus: 48, aceBonus: 54,
+  maxie: { name: 'Maxie', kind: 'boss', base: 'maxie', place: 'Mt. Chimney', skill: 0.85, ace: 3, bonus: 80, aceBonus: 86,
     taunt: 'The volcano\'s energy will reshape Hoenn into a world of land. Stand aside, child.',
     team: () => [['Mightyena', 72], ['Crobat', 72], ['Weezing', 72], ['Camerupt', 75]], acePerks: { typeDmg: { Fire: 12, Ground: 12 }, dmgTaken: 8 },
     lines: { ace: 'Camerupt. Erupt.', last: 'Camerupt, do not fail me.', win: 'The land will rise.', lose: '...This is not over, child.' } },
-  flannery: { name: 'Flannery', kind: 'gym', base: 'flannery', place: 'Lavaridge Gym', skill: 0.65, ace: 3, bonus: 48, aceBonus: 56,
+  flannery: { name: 'Flannery', kind: 'gym', base: 'flannery', place: 'Lavaridge Gym', skill: 0.85, ace: 3, bonus: 88, aceBonus: 96,
     taunt: "I-I'm the new Gym Leader here! And I'm going to scorch you! ...Right? Right!",
     team: () => [['Magcargo', 72], ['Camerupt', 72], ['Ninetales', 72], ['Torkoal', 75]], acePerks: { typeDmg: { Fire: 15 }, dmgTaken: 10 },
     lines: { ace: 'Torkoal, turn up the heat!', last: 'Torkoal, we can do this!', win: 'I did it! I really did it!', lose: "Whew! You're hot stuff. The Heat Badge is yours." } },
-  norman: { name: 'Norman', kind: 'gym', base: 'norman', place: 'Petalburg Gym', skill: 0.7, ace: 3, bonus: 38, aceBonus: 46,
+  norman: { name: 'Norman', kind: 'gym', base: 'norman', place: 'Petalburg Gym', skill: 0.85, ace: 3, bonus: 64, aceBonus: 72,
     taunt: 'My daughter tells me you are strong. A father has to see that for himself.',
     team: () => [['Vigoroth', 74], ['Linoone', 74], ['Kecleon', 74], ['Slaking', 77]], acePerks: { stat: { atk: 10 }, firstHit: 30 },
     lines: { ace: 'Slaking. It\'s time to get up.', last: 'Slaking, show them our strength.', win: 'Come back when you are ready.', lose: 'May was right about you. The Balance Badge is yours.' } },
-  winona: { name: 'Winona', kind: 'gym', base: 'winona', place: 'Fortree Gym', skill: 0.7, ace: 3, bonus: 35, aceBonus: 43,
+  winona: { name: 'Winona', kind: 'gym', base: 'winona', place: 'Fortree Gym', skill: 0.85, ace: 3, bonus: 64, aceBonus: 72,
     taunt: 'Let us soar through the sky together: you, and I, and our Pokémon.',
     team: () => [['Swellow', 76], ['Pelipper', 76], ['Skarmory', 76], ['Altaria', 79]], acePerks: { dodge: 15, secondWind: { below: 40, heal: 30 } },
     lines: { ace: 'Altaria, sing for us.', last: 'Altaria, one more flight.', win: 'You will fly someday.', lose: 'You soared higher than me. The Feather Badge is yours.' } },
-  tateliza: { name: 'Tate & Liza', kind: 'gym', base: 'tate-liza', place: 'Mossdeep Gym', skill: 0.75, ace: 2, bonus: 36, aceBonus: 42, duo: 'Solrock & Lunatone',
+  tateliza: { name: 'Tate & Liza', kind: 'gym', base: 'tate-liza', place: 'Mossdeep Gym', skill: 0.85, ace: 2, bonus: 65, aceBonus: 71, duo: 'Solrock & Lunatone',
     taunt: "We battle as one! Two minds, one heart! Can you keep up with both of us?",
     team: () => [['Claydol', 78], ['Xatu', 78], ['Solrock', 81], ['Lunatone', 81]], acePerks: { synergy: 30, seDmg: 15 },
     lines: { ace: 'Solrock! Lunatone! Together!', last: "We won't lose! ...Will we?", win: 'Two heads are better than one!', lose: 'You read both our minds! The Mind Badge is yours.' } },
-  archie: { name: 'Archie', kind: 'boss', base: 'archie', place: 'Seafloor Cavern', skill: 0.75, ace: 3, bonus: 48, aceBonus: 54,
+  archie: { name: 'Archie', kind: 'boss', base: 'archie', place: 'Seafloor Cavern', skill: 0.85, ace: 3, bonus: 79, aceBonus: 85,
     taunt: 'All life came from the sea! I will wake the ancient one and give the world back to it!',
     team: () => [['Crawdaunt', 80], ['Muk', 80], ['Wailord', 80], ['Sharpedo', 83]], acePerks: { critChance: 10, firstHit: 30 },
     lines: { ace: 'Sharpedo! Tear through them!', last: 'Sharpedo! Finish it!', win: 'The sea will rise!', lose: "Bwahaha... Too late, kid. It's already awake." } },
-  rayquaza: { name: 'Rayquaza', kind: 'legend', base: 'rayquaza', place: 'Sky Pillar', skill: 0.7, bonus: 42,
+  rayquaza: { name: 'Rayquaza', kind: 'legend', base: 'rayquaza', place: 'Sky Pillar', skill: 0.85, bonus: 71,
     taunt: 'A roar shakes the Sky Pillar. Rayquaza will not listen to anyone who cannot prove their strength.',
     team: () => [['Rayquaza', 85]] },
-  juan: { name: 'Juan', kind: 'gym', base: 'juan', place: 'Sootopolis Gym', skill: 0.8, ace: 3, bonus: 36, aceBonus: 44,
+  juan: { name: 'Juan', kind: 'gym', base: 'juan', place: 'Sootopolis Gym', skill: 0.85, ace: 3, bonus: 56, aceBonus: 64,
     taunt: 'Ah, a trainer with true elegance. Let our battle be a work of art.',
     team: () => [['Kingdra', 83], ['Walrein', 83], ['Crawdaunt', 83], ['Milotic', 86]], acePerks: { secondWind: { below: 40, heal: 35 }, dodge: 12 },
     lines: { ace: 'Milotic, the masterpiece.', last: 'Milotic, dance for me.', win: 'A beautiful battle, but mine is the finer art.', lose: 'Magnificent. The Rain Badge is yours.' } },
@@ -4339,7 +4386,7 @@ const HOENN_TRAINERS = {
     taunt: "Hey! I'm Morrison, and I'm gonna be the best there ever was! You're going down!",
     team: () => [['Arcanine', 85], ['Farigiraf', 85], ['Swellow', 85], ['Steelix', 85], ['Gliscor', 88]], acePerks: { dodge: 15, counterDmg: 20 },
     lines: { ace: 'Gliscor, glide in!', last: "Come on, come on, come on!", win: 'Wahoo! I knew it!', lose: "Aw, man! ...That was the best battle ever. Go win it!" } },
-  tyson: { name: 'Tyson', kind: 'trainer', color: STORY_CAST.tyson.color, place: 'Ever Grande Final', skill: 0.85, ace: 5, bonus: 28, aceBonus: 51,
+  tyson: { name: 'Tyson', kind: 'trainer', color: STORY_CAST.tyson.color, place: 'Ever Grande Final', skill: 0.85, ace: 5, bonus: 53, aceBonus: 76,
     taunt: "I'm Tyson. And this is my Meowth. Go ahead and laugh. Nobody laughs twice.",
     team: () => [['Metagross', 86], ['Shiftry', 86], ['Donphan', 86], ['Hariyama', 86], ['Sceptile', 86], ['Meowth', 90]], acePerks: { dodge: 20, critChance: 15, critDmg: 30, endure: true },
     lines: { ace: 'Meowth. Boots on.', last: 'Meowth, Iron Tail!', win: 'Told you. Nobody laughs twice.', lose: 'You and your partner... you were incredible. Hoenn is yours.' } },
@@ -4499,11 +4546,374 @@ const HOENN_CHAPTERS = [
     ] },
 ];
 Object.assign(STORY_REGIONS, {
-  johto: { id: 'johto', name: 'Johto', chapters: JOHTO_CHAPTERS, trainers: JOHTO_TRAINERS, startPlace: 'New Bark Town', xpMult: 1.4 },
-  hoenn: { id: 'hoenn', name: 'Hoenn', chapters: HOENN_CHAPTERS, trainers: HOENN_TRAINERS, startPlace: 'Littleroot Town', xpMult: 1.8, doubles: true },
+  johto: { id: 'johto', name: 'Johto', chapters: JOHTO_CHAPTERS, trainers: JOHTO_TRAINERS, startPlace: 'New Bark Town', xpMult: 0.55 },
+  hoenn: { id: 'hoenn', name: 'Hoenn', chapters: HOENN_CHAPTERS, trainers: HOENN_TRAINERS, startPlace: 'Littleroot Town', xpMult: 0.65, doubles: true },
 });
 STORY_REGIONS.kanto.next = 'johto';
 STORY_REGIONS.johto.next = 'hoenn';
+
+// ===================== STORY MODE: SIDE QUESTS =====================
+// One optional side quest per town, offered after its Gym (or its big event) and before the road
+// out. Quests pay in vitamins, items, XP, AP and rare Pokémon you won't meet in the tall grass.
+// Quest trainers are tuned like route trainers: a fair fight for a team at the chapter's level.
+Object.assign(KANTO_TRAINERS, {
+  q_bugdex: qT('Bug Catcher Dex', 'Viridian Forest', '#9CB02A', 0.3, 3, [['Caterpie', 8], ['Weedle', 8], ['Kakuna', 9]],
+    `Finders keepers! If you want the Weedle back, you have to beat my bugs first.`,
+    { win: `Bugs rule! Come back when you've grown some antennae.`, lose: `Okay, okay! Take your dumb Weedle. ...It liked you better anyway.` }),
+  q_gil: qT('Rock Thief Gil', 'Route 3', '#8C7A5B', 0.35, -13, [['Sandshrew', 11], ['Geodude', 12]],
+    `That rock in the museum? Finders keepers. You want it? Come and take it.`,
+    { win: `Heh. Rocks don't roll for babies.`, lose: `Fine! It was heavy anyway!` }),
+  q_corwin: qT('Fossil Maniac Corwin', 'Mt. Moon', '#B08D57', 0.35, 28, [['Zubat', 14], ['Geodude', 14], ['Paras', 15]],
+    `Two fossils, and I saw them first. Well, second. But I want them more!`,
+    { win: `Science waits for no one! Especially not you.`, lose: `Fine, you pick first. I'll take whichever is left. Fossils are fossils!` }),
+  q_kiyo: qT('Karate Master Kiyo', 'Saffron Dojo', '#C0392B', 0.5, 48, [['Mankey', 25], ['Machop', 25], ['Primeape', 27]],
+    `Hyaah! The Gym next door gets all the challengers. The dojo gets all the respect. Show me yours!`,
+    { ace: `Primeape! Fury of a hundred fists!`, win: `Your stance is weak. Train your legs and return.`, lose: `Ossu! You have earned the dojo's prize. Choose wisely.` }, { ace: 2, stake: `the dojo's prize` }),
+  q_lou: qT('Gambler Lou', 'Celadon Game Corner', '#A0522D', 0.45, 64, [['Meowth', 28], ['Grimer', 28], ['Weepinbell', 29]],
+    `The kid's allowance? He lost it fair and square. Mostly fair. Want to bet your Pokémon on it?`,
+    { win: `The house always wins, kid.`, lose: `Alright, alright. Give the brat his money. And stop staring at my sleeves.` }, { stake: `the kid's allowance` }),
+  q_rory: qT('Burglar Rory', 'Pokémon Mansion', '#6D4C41', 0.5, 65, [['Koffing', 34], ['Growlithe', 34], ['Magmar', 35]],
+    `This mansion's loot is mine. Old journals, old amber, old everything. Scram!`,
+    { win: `Burned you!`, lose: `Take the stupid amber. It's just a rock with a bug in it.` }),
+  q_sela: qT('Ace Trainer Sela', 'Victory Road', '#3E7CB1', 0.6, 25, [['Machoke', 37], ['Graveler', 37], ['Golbat', 38], ['Rhyhorn', 38]],
+    `Nobody walks Victory Road without proving they belong there. I've turned back forty trainers this month.`,
+    { ace: `Rhyhorn, show them the road is closed!`, win: `Forty-one. Train harder.`, lose: `Forty-one... is you. Go on. The League is waiting.` }, { ace: 3 }),
+});
+Object.assign(JOHTO_TRAINERS, {
+  q_toby: qT('Youngster Toby', 'Route 30', '#4FA3D9', 0.45, 81, [['Raticate', 43], ['Noctowl', 44]],
+    `My Raticate is in the top percentage of Raticate! Battle me!`,
+    { win: `Top percentage! Told you!`, lose: `It's still in the top percentage. Of... something.` }),
+  q_wes: qT('Bug Maniac Wes', 'Ilex Forest', '#7CB342', 0.5, 89, [['Beedrill', 47], ['Butterfree', 47], ['Heracross', 48]],
+    `These Apricorn trees are crawling with the best bugs in Johto. They're mine. The trees too.`,
+    { ace: `Heracross! Horn of glory!`, win: `Squished!`, lose: `Fine, fine. The old man can have his Apricorns. Bugs don't even like them.` }, { ace: 2 }),
+  q_hana: qT('Medium Hana', 'Burned Tower', '#7E57C2', 0.55, 65, [['Haunter', 51], ['Weezing', 51], ['Ninetales', 52]],
+    `The spirits of the tower say you don't belong here. I agree with the spirits.`,
+    { win: `The spirits are pleased.`, lose: `The spirits say... take the little Eevee and go. Quietly.` }),
+  q_grunt: qT('Rocket Grunt', 'Cianwood City', '#2B2B2B', 0.55, 67, [['Weezing', 53], ['Raticate', 53], ['Golbat', 54]],
+    `That old man's Shuckle makes the best juice in Johto. Team Rocket wants the recipe. And the Shuckle.`,
+    { win: `Team Rocket squeezes everyone eventually.`, lose: `This juice isn't worth it! Retreat!` }),
+  q_brannigan: qT('Sailor Brannigan', 'Olivine Café', '#2E86AB', 0.55, 51, [['Poliwhirl', 55], ['Kingler', 55], ['Tentacruel', 56]],
+    `Arr, nobody beats old Brannigan at his own café. Win, and lunch is on me. Lose, and you wash dishes.`,
+    { win: `Dishes are by the sink, matey.`, lose: `Har! Lunch is on me. And so's a little something from my sea chest.` }),
+  q_ryu: qT('Dragon Tamer Ryu', `Dragon's Den`, '#5C6BC0', 0.6, 36, [['Dragonair', 59], ['Kingdra', 60], ['Gyarados', 60]],
+    `The Elder sends every challenger to me. Most of them leave wet.`,
+    { ace: `Kingdra! Show them the eye of the storm!`, win: `Back to the shallows with you.`, lose: `The dragons accept you. So do I.` }, { ace: 1 }),
+});
+Object.assign(HOENN_TRAINERS, {
+  q_kel: qT('Thief Kel', 'Rusturf Tunnel', '#455A64', 0.55, 64, [['Mightyena', 65], ['Golbat', 65], ['Crawdaunt', 66]],
+    `Devon's prototype? Never heard of it. ...Okay, it's in my bag. You'll have to take it.`,
+    { win: `Easy pickings.`, lose: `Take it, take it! It doesn't even do anything!` }),
+  q_dirk: qT('Ruin Maniac Dirk', 'Route 111 Desert', '#C49A6C', 0.55, 72, [['Sandslash', 69], ['Vibrava', 69], ['Claydol', 70]],
+    `Every ruin in this desert is mine to dig up. Including the one you're standing on.`,
+    { win: `Buried!`, lose: `Fine. The desert is big enough for two diggers. Barely.` }),
+  q_trick: qT('The Trick Master', 'Trick House', '#AB47BC', 0.6, 75, [['Kecleon', 73], ['Banette', 73], ['Grumpig', 74]],
+    `You found me! Nobody finds me. Well, everybody finds me. But nobody beats me!`,
+    { win: `Tricked you!`, lose: `Outwitted! Take the prize. And come back for my next puzzle. It has more doors.` }),
+  q_ines: qT('Stone Collector Ines', 'Mossdeep City', '#78909C', 0.6, 42, [['Lairon', 77], ['Claydol', 77], ['Solrock', 78], ['Lunatone', 78]],
+    `My stones, my Pokémon and my patience are all very hard. Let's see if yours are.`,
+    { win: `Solid. Just not you.`, lose: `Hard as diamonds. Here: someone with your grit should raise this one.` }),
+  q_celeste: qT('Ace Trainer Celeste', 'Victory Road', '#26A69A', 0.65, 34, [['Crobat', 82], ['Claydol', 82], ['Aggron', 83], ['Salamence', 84]],
+    `Everyone wants to meet the Champion. I want to meet whoever beats me first. Is that you?`,
+    { ace: `Salamence! Sky-splitter!`, win: `Not you. Not yet.`, lose: `It's you. Go win the whole thing.` }, { ace: 3 }),
+});
+
+const KANTO_QUESTS = {
+  pallet: sQuest('k_crate', 'The Spilled Crate', `Professor Oak's aide`,
+    `Oak's aide runs up, out of breath: a crate of Poké Balls fell off the delivery cart on Route 1, and a flock of Pidgey is pecking it to pieces.`,
+    [
+      sC('The Pidgey are tearing at the crate. How do you get close?', [
+        { label: 'Charge in with {partner}', reply: `{partner} charges, feathers fly, and the flock wheels around to fight back!` },
+        { label: 'Scatter some snacks first', reply: `Half the flock goes for the snacks. The other half goes for you!`, xp: 10 },
+      ]),
+      sW('Pidgey', 5, { team: [['Pidgey', 5], ['Pidgey', 6]], noCatch: true, title: 'Pidgey flock', text: `A flock of angry Pidgey dives at you from the crate!` }),
+      sP(`The Pidgey give up and flap away. Most of the Poké Balls are still in one piece.`),
+    ],
+    { items: { ball: 5, hpup: 1 }, xp: 20, text: `The aide lets you keep five Poké Balls for the trouble, plus a bottle of HP Up "for that partner of yours."` }),
+  viridian: sQuest('k_weedle', 'The Weedle Who Wandered Off', 'a boy named Timo',
+    `At the edge of the forest, a little boy named Timo is crying. His Weedle crawled off into the trees, and an older Bug Catcher says he "found" it.`,
+    [
+      sP(`You follow the sound of bragging to a clearing. A Bug Catcher holds Timo's Weedle up like a trophy.`),
+      sB('q_bugdex'),
+      sP(`Weedle wriggles straight back into Timo's arms. He stops crying long enough to hand you something from his backpack.`),
+    ],
+    { items: { protein: 1 }, xp: 30, text: `"It's my big brother's Protein. He says it makes Pokémon super strong. You should have it."` }),
+  pewter: sQuest('k_museum', 'The Museum Break-In', 'the museum curator',
+    `Before you leave Pewter, the museum curator waves you down. Someone broke in last night and stole a meteorite from the space exhibit. The footprints lead up Route 3.`,
+    [
+      sC('The footprints split at the cliffs. Which way?', [
+        { label: 'Follow the heavy boots', reply: `The boots lead to a shallow cave, and a man with a sack that clinks.` },
+        { label: 'Ask Brock to read the trail', reply: `Brock kneels, sniffs the dirt like a pro, and points: "Cave. Ten minutes ago." Show-off.`, bond: 1 },
+      ]),
+      sB('q_gil'),
+      sP(`The meteorite is safe, a little dusty but whole. The curator nearly cries when you carry it back in.`),
+    ],
+    { items: { iron: 1 }, xp: 40, text: `The curator gives you an Iron from the museum's gift shop. "On the house. Literally, it's from the house."` }),
+  mtmoon: sQuest('k_fossil', 'Fossils of Mt. Moon', 'a fossil hunter',
+    `Just outside Mt. Moon, a fossil hunter has dug up two ancient fossils, a Dome and a Helix. Another collector is shouting that they're his.`,
+    [
+      sP(`The other collector clutches both fossils to his chest. "Battle me for first pick! Science demands it!"`),
+      sB('q_corwin'),
+      sC('The fossil hunter lets you choose first. A lab in Cerulean can bring one back to life on the spot.', [
+        { label: 'Take the Dome Fossil', reply: `The lab's machine hums, hisses and pops open. A Kabuto blinks up at you, ancient and brand new at once.`, gift: ['Kabuto', 15] },
+        { label: 'Take the Helix Fossil', reply: `The lab's machine hums, hisses and pops open. An Omanyte swirls in its tank, then reaches for you.`, gift: ['Omanyte', 15] },
+      ]),
+    ],
+    { rare: true, xp: 40, text: `"Take good care of it," says the fossil hunter. "It waited a hundred million years for you."` }),
+  cerulean: sQuest('k_staryu', 'The Stranded Star', 'a researcher at the cape',
+    `A researcher at Cerulean Cape is worried. A Staryu washed into a tide pool at low tide, and a gang of Krabby won't let it back into the sea.`,
+    [
+      sP(`In the tide pool, a Staryu's red gem flickers weakly. Three Krabby snap their claws around it.`),
+      sW('Krabby', 17, { team: [['Krabby', 17], ['Krabby', 17], ['Krabby', 18]], noCatch: true, title: 'Krabby gang', text: `The Krabby gang turns on you, claws clacking!` }),
+      sC(`The Staryu's gem glows bright again. It spins toward the sea, then stops, and spins back toward you.`, [
+        { label: 'Carry it back to the sea', reply: `You set it in the waves. It flashes its gem three times, and {partner} waves back until it's gone.`, bond: 1 },
+        { label: 'Let it decide', reply: `It hops into your arms and doesn't let go. Looks like Staryu has decided!`, gift: ['Staryu', 18] },
+      ]),
+    ],
+    { items: { carbos: 1 }, xp: 50, text: `The researcher hands you a Carbos. "Staryu are fast. Your team could stand to be faster."` }),
+  runaways: sQuest('k_ditto', 'The Copycat of Route 6', 'a girl with a Meowth',
+    `On the road south, a girl is baffled: every time she sends out her Meowth, a second Meowth pops out of the grass. A slightly droopy one.`,
+    [
+      sP(`You wait in the grass. Sure enough, a second Meowth wobbles out. Its whiskers are drawn on wrong.`),
+      sW('Ditto', 20, { catchBonus: 25, text: `The "Meowth" melts into a pink blob and grins at you. A wild Ditto!` }),
+      sP(`With the copycat solved, the girl's Meowth finally gets to be the only Meowth on Route 6.`),
+    ],
+    { items: { carbos: 1 }, xp: 50, rare: true, text: `She gives you a Carbos she won at a contest. "My Meowth is fast enough. Two of them was too much."` }),
+  vermilion: sQuest('k_snorlax', 'The Snoring Roadblock', 'the road crew chief',
+    `The road crew chief is at his wits' end: an enormous Pokémon has been asleep across Route 12 for three days, and nothing will wake it.`,
+    [
+      sP(`It's a Snorlax. It's very big. It's very asleep. Its snores rattle the fences.`),
+      sC('How do you wake a mountain?', [
+        { label: 'Play it a loud song', reply: `{partner} hollers along at the top of its lungs. One eye opens. It is not a happy eye.` },
+        { label: 'Wave lunch under its nose', reply: `The Snorlax sniffs, sits up, eats your lunch, and then decides you're dessert.`, xp: 20 },
+      ]),
+      sW('Snorlax', 24, { catchBonus: 15, text: `Snorlax wakes up hungry and very grumpy!` }),
+    ],
+    { items: { hpup: 1 }, xp: 60, rare: true, text: `The road is clear at last. The chief presses an HP Up into your hand: "For the strongest arms on Route 12."` }),
+  saffron: sQuest('k_dojo', 'The Fighting Dojo', `the dojo's students`,
+    `Next door to the Saffron Gym is the Fighting Dojo, and its students are furious that every challenger walks past them. "Face our Master! Win, and take the dojo's prize!"`,
+    [
+      sP(`Inside, a row of students bows. At the far end, the Master cracks his knuckles.`),
+      sB('q_kiyo'),
+      sC(`On the shrine sit two Poké Balls: the dojo's prize fighters. You may take one.`, [
+        { label: 'The kicking master', reply: `Hitmonlee springs out, kicks the air three times, and bows to you.`, gift: ['Hitmonlee', 26] },
+        { label: 'The punching master', reply: `Hitmonchan bursts out, throws a flurry of jabs, and bows to you.`, gift: ['Hitmonchan', 26] },
+      ]),
+    ],
+    { rare: true, xp: 70, text: `"A true warrior is never done training," says the Master. "Come back when you are stronger. I will be stronger too."` }),
+  celadon: sQuest('k_corner', 'The Game Corner Debt', 'a boy outside the Game Corner',
+    `A boy sits outside the Celadon Game Corner with empty pockets. A man in there "helped" him play the slots and walked off with his whole allowance.`,
+    [
+      sP(`Inside, the slot machines jangle. At the back, a man in a shiny jacket counts a stack of coins that is suspiciously boy-sized.`),
+      sB('q_lou'),
+      sP(`The boy gets every coin back. He swears he's never going in there again. You believe him about halfway.`),
+    ],
+    { items: { protein: 1, iron: 1 }, xp: 60, text: `His big sister works at the department store. She sends a Protein and an Iron "for whoever saved my brother from himself."` }),
+  fuchsia: sQuest('k_teeth', `The Warden's Teeth`, 'the Safari Warden',
+    `The Safari Warden is mumbling something urgent, but you can't understand a word. Eventually you work it out: he lost his gold teeth somewhere in the Safari Zone.`,
+    [
+      sC(`The Safari Zone is huge. Where would a set of gold teeth end up?`, [
+        { label: 'By the river', reply: `Nothing in the river but a very startled Psyduck. On the bank, though: hoofprints. Lots of hoofprints.` },
+        { label: 'Wherever something shiny caught an eye', reply: `A Doduo is wearing something gold. It runs. Its friends are big.`, xp: 30 },
+      ]),
+      sW('Tauros', 31, { team: [['Tauros', 31], ['Tauros', 32]], noCatch: true, title: 'Tauros stampede', text: `A herd of Tauros thunders straight at you!` }),
+      sP(`When the dust settles, the gold teeth are lying in a hoofprint, grinning up at you.`),
+    ],
+    { items: { hpup: 1, carbos: 1 }, xp: 70, text: `"Thank you, thank you!" the Warden says, clearly this time. He gives you an HP Up and a Carbos from his secret stash.` }),
+  cinnabar: sQuest('k_amber', 'The Old Amber', 'a scientist at the Pokémon Lab',
+    `The Cinnabar Pokémon Lab can bring back Pokémon from ancient amber, but their last piece was lost in the burned-out mansion. A scientist begs you to go look.`,
+    [
+      sP(`The Pokémon Mansion creaks in the wind. Somebody is already inside, filling a sack.`),
+      sB('q_rory'),
+      sP(`Among the burglar's loot: a lump of golden amber with a dark shape frozen inside it.`),
+      sGift('Aerodactyl', 35, `At the lab, the machine hisses open. Out of the mist, an Aerodactyl shrieks once, then lands on your shoulder like it's always lived there.`),
+    ],
+    { rare: true, xp: 80, text: `The scientist can't stop grinning. "A living fossil, flying around Cinnabar! I'll be writing papers for years."` }),
+  earth: sQuest('k_victory', 'The Gatekeeper of Victory Road', 'the Victory Road guard',
+    `The guard at Victory Road won't let you through to the Indigo Plateau. "There's an Ace Trainer in there sending everyone home. Beat her and the road is yours."`,
+    [
+      sP(`Victory Road is a maze of boulders and ladders. Halfway up, someone is waiting with her arms crossed.`),
+      sB('q_sela'),
+      sP(`Sela shakes your hand and points up the last ladder. The Indigo Plateau's lights glow above the clouds.`),
+    ],
+    { items: { protein: 1, iron: 1 }, xp: 100, text: `"You'll want these more than me," says Sela, tossing you a Protein and an Iron. "Win it all."` }),
+};
+
+const JOHTO_QUESTS = {
+  newbark: sQuest('j_egg', `Mr. Pokémon's Egg`, `Professor Elm's assistant`,
+    `Professor Elm's assistant asks a favor: an old friend called Mr. Pokémon found an Egg nobody can identify. Could you fetch it before it hatches on his kitchen table?`,
+    [
+      sP(`Route 30. A Youngster leaps out of the grass, waving his Poké Ball at you.`),
+      sB('q_toby'),
+      sP(`Mr. Pokémon's house is full of strange souvenirs. On the table, wrapped in a towel, the Egg wobbles.`),
+      sGift('Togepi', 40, `On the walk back, the Egg cracks open in your arms. Out pops a Togepi, which promptly falls asleep.`),
+    ],
+    { rare: true, xp: 80, text: `Professor Elm is thrilled. "A Togepi! They say it brings happiness to people who are kind to it."` }),
+  violet: sQuest('j_tree', 'The Tree That Moved', 'the Goldenrod flower shop owner',
+    `The flower shop owner has a problem: a strange tree is blocking Route 36. "It moves when nobody's looking. Trees don't do that. Could you water it for me?"`,
+    [
+      sP(`The tree stands right in the middle of the road. It is definitely not a tree. It is definitely holding its breath.`),
+      sC(`You have the watering can. How do you water it?`, [
+        { label: 'Give it a gentle sprinkle', reply: `The "tree" shivers... then shrieks and leaps into the air!` },
+        { label: 'Dump the whole can on it', reply: `SPLOOSH. The tree leaps a meter into the air and comes down swinging!`, xp: 20 },
+      ]),
+      sW('Sudowoodo', 46, { catchBonus: 20, text: `The tree is a Pokémon: a wild Sudowoodo, and it really hates water!` }),
+    ],
+    { items: { iron: 1 }, xp: 80, rare: true, text: `With Route 36 clear, the flower shop owner gives you an Iron. "Strong as a tree. A real one."` }),
+  azalea: sQuest('j_apricorn', 'The Apricorn Trees', 'the ball-maker of Azalea',
+    `Azalea's old ball-maker crafts Poké Balls from Apricorns. But a Bug Maniac has taken over the Apricorn trees in Ilex Forest, and he won't share.`,
+    [
+      sP(`Ilex Forest is dark at noon. Under the Apricorn trees, a man in a net hat is crouching very possessively.`),
+      sB('q_wes'),
+      sP(`You bring back a basket of Apricorns. The ball-maker's hands are already busy.`),
+    ],
+    { items: { ball: 5, carbos: 1 }, xp: 80, text: `By evening, he has made you five brand-new Poké Balls. His granddaughter slips you a Carbos too.` }),
+  goldenrod: sQuest('j_radio', `The Radio Tower's Mystery Guest`, 'a radio DJ',
+    `A Goldenrod radio DJ is desperate: tonight's mystery guest canceled. "Find me a Pokémon that can say its own name on air, and you'll be famous!"`,
+    [
+      sP(`Down in the Underground, a blue Pokémon is blocking a tunnel. It just keeps saluting. And saying its name. Loudly.`),
+      sW('Wobbuffet', 50, { catchBonus: 25, text: `A wild Wobbuffet! It salutes. It will not move.` }),
+      sP(`That night, the whole city hears "WOBBUFFET!" on the radio. The phone lines light up.`),
+    ],
+    { items: { hpup: 1 }, xp: 90, rare: true, text: `The DJ hands you an HP Up from the prize closet. "Best ratings of the year, kid!"` }),
+  ecruteak: sQuest('j_eevee', 'The Dancer in the Ashes', `a Kimono Dancer's student`,
+    `One of the Kimono Dancers' young students is in tears. Her Eevee chased a flicker of light into the Burned Tower and hasn't come out.`,
+    [
+      sP(`The Burned Tower smells of old smoke. Something is giggling in the rafters, and a woman in purple robes blocks the stairs.`),
+      sB('q_hana'),
+      sP(`Behind her, curled up in a patch of sunlight, the little Eevee is fast asleep.`),
+    ],
+    { items: { protein: 1, iron: 1 }, xp: 90, text: `The dancers bow to you, all at once. Their teacher gives you a Protein and an Iron, wrapped in silk.` }),
+  cianwood: sQuest('j_shuckle', 'The Shuckle Keeper', 'an old man in Cianwood',
+    `An old man in Cianwood has a Shuckle that makes the sweetest berry juice in Johto. Team Rocket wants it, and he's scared to keep it at home.`,
+    [
+      sP(`You barely get to his door before a Rocket Grunt kicks it open.`),
+      sB('q_grunt'),
+      sC(`The old man looks at you, then at his Shuckle. "Would you keep it safe for me? For a while?"`, [
+        { label: 'Take good care of it', reply: `The Shuckle climbs into your bag and offers you a sip of juice. It's incredible.`, gift: ['Shuckle', 52] },
+        { label: 'It belongs here with you', reply: `He smiles and pours you a glass of juice. {partner} gets one too.`, bond: 1 },
+      ]),
+    ],
+    { items: { iron: 1 }, xp: 90, text: `"Shuckle's juice keeps you healthy," he says, pressing an Iron into your hand. "And this keeps you tough."` }),
+  olivine: sQuest('j_cafe', 'Lunch at the Olivine Café', 'the café cook',
+    `The cook at the Olivine Café sighs: an old sailor sits at the corner table every day, challenges every customer, and makes the losers wash the dishes.`,
+    [
+      sP(`The sailor slams his mug down. "Another young pup! Battle me, or get out of my café!"`),
+      sB('q_brannigan'),
+      sP(`He laughs so hard he spills his drink, and orders you the biggest lunch on the menu.`),
+    ],
+    { items: { hpup: 1, carbos: 1 }, xp: 90, text: `From his old sea chest, Brannigan pulls an HP Up and a Carbos. "Souvenirs from the far seas. Use 'em well."` }),
+  mahogany: sQuest('j_guru', 'The Fishing Gurus', 'two fishing gurus',
+    `Two old fishing gurus at the Lake of Rage are arguing about the biggest catch ever made here. "Settle it!" they shout. "Catch the monster that lives off the north shore!"`,
+    [
+      sP(`On the north shore, the water bubbles. Something is spitting jets of water at passing Magikarp.`),
+      sW('Octillery', 58, { catchBonus: 20, text: `A wild Octillery bursts from the lake, ink flying everywhere!` }),
+      sP(`Both gurus agree it's the biggest one they've ever seen. Then they argue about who saw it first.`),
+    ],
+    { items: { carbos: 1 }, xp: 100, rare: true, text: `They split the prize: a Carbos, which they hand you together, still bickering.` }),
+  blackthorn: sQuest('j_den', `The Dragon's Den Trial`, 'the Dragon Elder',
+    `The Dragon Elder of Blackthorn tests every trainer who earns a badge here. "Answer me honestly. Then face my student in the Den."`,
+    [
+      sC(`"What matters most to a trainer?"`, [
+        { label: 'Strong Pokémon', reply: `"Strength fades," says the Elder. "But you will learn that. Go."` },
+        { label: 'Trusting your partner', reply: `The Elder smiles. "Good. The dragons will see that in you." {partner} stands a little taller.`, bond: 1 },
+      ]),
+      sB('q_ryu'),
+      sW('Garchomp', 60, { catchBonus: 15, cond: notPartner('Gible'), text: `Deep in the Den, the water churns. A wild Garchomp rises out of the dark, fins slicing the air!` }),
+    ],
+    { items: { protein: 1, iron: 1 }, xp: 110, text: `The Elder gives you a Protein and an Iron from the clan's stores. "Dragons respect strength that is shared."` }),
+};
+
+const HOENN_QUESTS = {
+  littleroot: sQuest('h_birch', 'Field Research', 'Professor Birch',
+    `Professor Birch needs help with his field notes. A shy Pokémon that senses people's feelings has been seen at dawn on Route 102. "Nobody's gotten close. Maybe you can?"`,
+    [
+      sP(`Before sunrise, the mist is thick on Route 102. Something graceful watches you from inside it.`),
+      sW('Gardevoir', 64, { catchBonus: 15, text: `A wild Gardevoir steps out of the mist, eyes glowing softly!` }),
+      sP(`You bring Birch a full page of notes. He reads it twice and whoops.`),
+    ],
+    { items: { hpup: 1 }, xp: 100, rare: true, text: `"Incredible field work!" Birch says, and hands you an HP Up from his lab.` }),
+  rustboro: sQuest('h_devon', `Devon's Prototype`, 'a Devon researcher',
+    `A Devon Corporation researcher is in a panic: a thief grabbed a prototype part right out of his hands and ran into Rusturf Tunnel.`,
+    [
+      sP(`Rusturf Tunnel is half-dug and pitch black. Somewhere ahead, someone is whistling.`),
+      sB('q_kel'),
+      sP(`The prototype is a little scratched, but it still hums when the researcher switches it on. He looks ready to faint with relief.`),
+    ],
+    { items: { iron: 1, carbos: 1 }, xp: 100, text: `Devon's president sends a thank-you: an Iron and a Carbos, in a box with the company logo.` }),
+  dewford: sQuest('h_granite', `The Glint in Granite Cave`, 'a cave guide',
+    `A Dewford cave guide says something deep in Granite Cave keeps stealing the miners' lunches. "All we ever see is a big set of jaws."`,
+    [
+      sP(`Deep in Granite Cave, a lunchbox lies open and empty. Behind it, something with a huge jaw on the back of its head is grinning.`),
+      sW('Mawile', 68, { catchBonus: 20, text: `A wild Mawile! It bats its eyes at you, and its huge jaws snap behind it.` }),
+      sP(`The miners eat lunch in peace for the first time in weeks.`),
+    ],
+    { items: { protein: 1 }, xp: 100, rare: true, text: `The guide gives you a Protein. "From the miners. They say thanks with their mouths full."` }),
+  mauville: sQuest('h_desert', 'The Sandstorm Ruins', 'a desert researcher',
+    `A researcher in Mauville wants a sketch of the ruins in the Route 111 desert. "There's a rival digger out there, and the cacti are... lively."`,
+    [
+      sP(`The sandstorm stings your eyes. A cactus shuffles past. Then it turns around.`),
+      sW('Cacturne', 70, { catchBonus: 15, text: `A wild Cacturne lunges out of the sandstorm, needles bristling!` }),
+      sB('q_dirk'),
+    ],
+    { items: { carbos: 1 }, xp: 110, rare: true, text: `Your sketch of the ruins is a little sandy. The researcher loves it, and gives you a Carbos.` }),
+  lavaridge: sQuest('h_egg', 'The Hot Spring Egg', 'a hot spring granny',
+    `An old woman at the Lavaridge hot springs buries Eggs in the warm sand to hatch them. This morning, something slithered off with one.`,
+    [
+      sP(`On the path up to Mt. Chimney, a long trail in the ash leads to a rock with an Egg beneath it.`),
+      sW('Seviper', 72, { catchBonus: 15, text: `A wild Seviper coils around the Egg and hisses at you!` }),
+      sP(`The Egg goes back into the hot sand. The old woman pats it like a grandchild.`),
+    ],
+    { items: { hpup: 1, iron: 1 }, xp: 110, rare: true, text: `"Hot springs make you healthy," she says, handing you an HP Up and an Iron. "So do these."` }),
+  petalburg: sQuest('h_trick', 'The Trick House', 'the Trick Master',
+    `On Route 110, there's a house full of puzzles, and its owner is hiding somewhere inside, waiting for someone clever enough to find him.`,
+    [
+      sC(`Three doors. One says "NOT THIS ONE." One says "THIS ONE." One has no sign.`, [
+        { label: '"NOT THIS ONE"', reply: `Behind it: a closet, and a man in a cape who shrieks "You found me!"` },
+        { label: 'The one with no sign', reply: `Behind it: a long hallway, a trapdoor, and a man in a cape who shrieks "You found me!"`, xp: 30 },
+      ]),
+      sB('q_trick'),
+      sP(`The Trick Master flings his cape dramatically and opens a chest full of prizes.`),
+    ],
+    { items: { protein: 1, carbos: 1 }, xp: 110, text: `Inside the chest: a Protein and a Carbos. "My next puzzle has a moat," he warns. "Bring a towel."` }),
+  fortree: sQuest('h_absol', 'The Disaster Pokémon', 'an old woman on Route 120',
+    `The people of Fortree want to chase away an Absol living on Route 120. "Disaster follows it!" An old woman thinks otherwise: "It comes to warn us. Someone should listen."`,
+    [
+      sC(`On the cliff, the Absol stares at the mountains, fur bristling. What do you do?`, [
+        { label: 'Hear it out', reply: `You follow its gaze. A landslide is starting above the village path! You shout the warning just in time.`, bond: 1 },
+        { label: 'Drive it away', reply: `It doesn't run. It just turns to face you, as if to say: listen first.` },
+      ]),
+      sW('Absol', 76, { catchBonus: 15, text: `The Absol leaps down from the cliff to test you!` }),
+      sP(`The villagers bring flowers to the cliff that evening. The warning saved the whole path.`),
+    ],
+    { items: { iron: 1 }, xp: 120, rare: true, text: `The old woman gives you an Iron and a nod. "You listened. That's rarer than any Pokémon."` }),
+  mossdeep: sQuest('h_stone', `The Stone Collector's Test`, 'a stone collector',
+    `A stone collector on Mossdeep's beach is looking for a trainer "with grit." The prize is a Pokémon she has raised from a single steel-blue Beldum.`,
+    [
+      sP(`She lines up four Pokémon on the sand, each as hard as the rocks she collects.`),
+      sB('q_ines'),
+      sGift('Metagross', 76, `She hands you a Poké Ball, warm from her pocket. Inside: a Metagross, the Beldum she raised, all grown up and ready for a new trainer.`),
+    ],
+    { rare: true, xp: 120, text: `"Take it far," she says. "It's been waiting for someone like you."` }),
+  skypillar: sQuest('h_rain', 'After the Storm', 'a Pokémon Ranger',
+    `The storms are over, but a Pokémon Ranger says the downpour flooded the marshes near Pacifidlog. "Strange things came out of the rain. Could you check on them?"`,
+    [
+      sP(`The marsh is all puddles and rainbows. In the biggest puddle, something slimy and very happy is splashing.`),
+      sW('Goodra', 81, { catchBonus: 15, text: `A wild Goodra! It loved the rain, and it does not want it to end.` }),
+      sP(`The Ranger logs everything you saw. The marsh is already drying out.`),
+    ],
+    { items: { hpup: 1, protein: 1 }, xp: 130, rare: true, text: `The Ranger gives you an HP Up and a Protein. "For the road. It's the last one."` }),
+  sootopolis: sQuest('h_victory', `The Last Gate`, 'the Victory Road guard',
+    `At the foot of Victory Road, the guard says one Ace Trainer has beaten every challenger heading for the Ever Grande Conference. "She's waiting at the top."`,
+    [
+      sP(`Victory Road. Waterfalls, ladders, and at the very top, a trainer sitting cross-legged on a boulder.`),
+      sB('q_celeste'),
+      sP(`Celeste stands, bows, and steps aside. The Ever Grande gates glitter in the sun below.`),
+    ],
+    { items: { protein: 1, iron: 1, carbos: 1 }, xp: 150, text: `"You'll need these more than I do," Celeste says: a Protein, an Iron and a Carbos. "Win it all."` }),
+};
+for (const [chapters, quests] of [[KANTO_CHAPTERS, KANTO_QUESTS], [JOHTO_CHAPTERS, JOHTO_QUESTS], [HOENN_CHAPTERS, HOENN_QUESTS]]) {
+  for (const c of chapters) if (quests[c.id]) c.beats.push(...quests[c.id]);
+}
 
 
 // ===================== STORY MODE: RUNNING A STORY =====================
@@ -4656,7 +5066,7 @@ function storyEncounter(save, beat, chapter) {
 // colors, badge and arena for a gym, Team Rocket's for Team Rocket.
 function storyLeader(save, enc, chapter) {
   const region = storyRegionOf(save);
-  const songs = { rival: 'rival', trainer: save.region === 'johto' ? 'silver' : 'league', wild: 'gym' };
+  const songs = { rival: 'rival', trainer: save.region === 'johto' ? 'silver' : 'league', wild: 'gym', quest: 'rival' };
   if (enc.kind === 'wild') {
     const f = enc.roster[0];
     const flock = enc.roster.length > 1;
@@ -4674,7 +5084,7 @@ function storyLeader(save, enc, chapter) {
   const lines = {};
   for (const [k, v] of Object.entries(T.lines || {})) lines[k] = storyFill(save, v);
   const gang = base && base.team ? `TEAM ${base.team.toUpperCase()}` : '';
-  const stake = T.kind === 'gym' ? `the ${base.badge}` : T.kind === 'legend' ? "Hoenn's future" : ['rocket', 'admin', 'boss'].includes(T.kind) ? 'your Pokémon'
+  const stake = T.stake ? T.stake : T.kind === 'gym' ? `the ${base.badge}` : T.kind === 'legend' ? "Hoenn's future" : ['rocket', 'admin', 'boss'].includes(T.kind) ? 'your Pokémon'
     : /Indigo/.test(T.place) ? 'the Indigo League' : /Silver/.test(T.place) ? 'the Silver Conference' : /Ever Grande/.test(T.place) ? 'the Ever Grande Conference' : 'bragging rights';
   return {
     ...(base || {}), id: T.base || T.arena || `story-${enc.trainerId}`, story: true, kind: base ? opponentKind(base) : 'story',
@@ -4682,19 +5092,28 @@ function storyLeader(save, enc, chapter) {
     song: base ? undefined : songs[T.kind], taunt: storyFill(save, T.taunt), ...(T.lines ? { lines } : {}),
     startLine: T.kind === 'legend' ? `${T.name} looms over {name} at the top of the ${T.place}!` : `${T.name} ${['rocket', 'admin', 'boss'].includes(T.kind) ? 'strikes' : 'challenges {name}'} at ${T.place}!`,
     splash: {
-      title: { gym: 'GYM LEADER', rival: 'YOUR RIVAL', rocket: 'TEAM ROCKET', trainer: 'TRAINER', admin: `${gang} ADMIN`, boss: `${gang} LEADER`, legend: 'LEGENDARY POKÉMON' }[T.kind], venue: T.place,
+      title: { gym: 'GYM LEADER', rival: 'YOUR RIVAL', rocket: 'TEAM ROCKET', trainer: 'TRAINER', quest: 'SIDE QUEST', admin: `${gang} ADMIN`, boss: `${gang} LEADER`, legend: 'LEGENDARY POKÉMON' }[T.kind], venue: T.place,
       stake, duo: ['rocket', 'legend'].includes(T.kind) ? null : (T.duo || ace[0]),
     },
   };
 }
+// Grit: every loss to the same trainer fires your team up for the rematch, +5% Attack, Defense and
+// Speed per loss (up to +20%), until you win. First tries stay hard; nobody hits a wall.
+const GRIT_STEP = 5, GRIT_MAX = 20;
+const storyGritKey = (save, enc) => `${save.region}:${enc.trainerId}`;
+function storyGrit(save, enc) {
+  if (!enc || enc.kind === 'wild' || !enc.trainerId) return 0;
+  return Math.min(GRIT_MAX, GRIT_STEP * ((save.grit || {})[storyGritKey(save, enc)] || 0));
+}
 // Your side of a battle: the Pokémon you chose to send out first, then the rest of the party in
 // order, anyone fainted at the back.
-function storyRoster(save, leads = []) {
+function storyRoster(save, leads = [], grit = 0) {
   const mons = storyMonsIn(save, save.party);
   const alive = mons.filter(m => storyHp(m) > 0), down = mons.filter(m => storyHp(m) <= 0);
   const first = leads.map(uid => alive.find(m => m.uid === uid)).filter(Boolean);
   const rest = alive.filter(m => !first.includes(m));
-  return [...first, ...rest, ...down].map(m => ({ ...storyBattlerEntry(m), startHp: storyHp(m) }));
+  const fire = st => (grit ? { ...st, atk: Math.round(st.atk * (1 + grit / 100)), def: Math.round(st.def * (1 + grit / 100)), spd: Math.round(st.spd * (1 + grit / 100)) } : st);
+  return [...first, ...rest, ...down].map(m => { const e = storyBattlerEntry(m); return { ...e, stats: fire(e.stats), startHp: storyHp(m) }; });
 }
 // How a party Pokémon matches up with the foe(s) it would face first: its best attack against them,
 // and their best attack against it.
@@ -4731,7 +5150,9 @@ function storyApplyBattle(save, battle, enc, pace) {
     if (!lost) s = { ...s, stats: { ...s.stats, wins: s.stats.wins + (battle.winner === 0 ? 1 : 0) } };
     const xpKind = enc.kind === 'gym' ? 'gym' : enc.kind;
     // Even a loss teaches something: half the XP, so a team stuck on a hard battle still grows.
-    const total = storyBattleXp(enc.roster, xpKind) * (report.caught ? 0.7 : lost ? 0.5 : 1) * (storyRegionOf(s).xpMult || 1);
+    const R = storyRegionOf(s);
+    const xpMult = (R.xpMult || 1) * (R.xpLate && pace >= R.xpLate[0] ? R.xpLate[1] : 1);
+    const total = storyBattleXp(enc.roster, xpKind) * (report.caught ? 0.7 : lost ? 0.5 : 1) * xpMult;
     for (const uid of s.party) {
       if (report.caught && uid === report.caught.uid) continue;
       const fought = battle.teams[0].find(b => b.storyUid === uid);
@@ -4741,6 +5162,12 @@ function storyApplyBattle(save, battle, enc, pace) {
       if (after.level > before.level && after.hp !== null && after.hp !== undefined && after.hp > 0) after = { ...after, hp: after.hp + storyMaxHp(after) - storyMaxHp(before) };
       s = storyUpdateMon(s, uid, () => after);
       report.levels.push({ uid, form: after.form, from: before.level, to: after.level, xp: Math.round(total * share) });
+    }
+    if (enc.trainerId) {
+      const key = storyGritKey(s, enc);
+      const grit = { ...(s.grit || {}) };
+      if (lost) { grit[key] = (grit[key] || 0) + 1; report.grit = Math.min(GRIT_MAX, GRIT_STEP * grit[key]); } else delete grit[key];
+      s = { ...s, grit };
     }
     if (!lost && enc.kind === 'gym' && enc.trainer && enc.trainer.base && !s.badges.includes(enc.trainer.base)) {
       s = { ...s, badges: [...s.badges, enc.trainer.base] };
@@ -4794,7 +5221,7 @@ function storyDraftPartner(save, ownerIdx) {
   const { moves } = storyMovesAndBonus(m, true);
   const stats = {};
   for (const k of ['hp', 'atk', 'def', 'spd']) {
-    const units = (m.alloc || {})[k] || 0;
+    const units = ((m.alloc || {})[k] || 0) + VIT_UNITS * ((m.vit || {})[k] || 0);
     stats[k] = Math.round(f.stats[k] * (1 + Math.min(0.15, units / 100)) * (1 + ((perks.stat && perks.stat[k]) || 0) / 100) * (m.stay ? 1.1 : 1));
   }
   return {
@@ -7793,6 +8220,8 @@ const MUSIC_JINGLES = {
   victory: { bpm: 150, melody: 'C5:1 E5:1 G5:1 C6:5 G5:2 A5:2 B5:2 C6:10', chords: [['C', 8], ['G', 6], ['C', 10]], drums: [[0, 'k'], [8, 's'], [14, 'k'], [14, 'c']] },
   defeat:  { bpm: 96,  melody: 'E5:2 D5:2 C5:2 B4:2 A4:10', chords: [['Am', 8], ['E', 2], ['Am', 8]], drums: [[0, 'k'], [8, 'k']] },
   draw:    { bpm: 110, melody: 'C5:2 F5:2 E5:2 D5:2 G4:10', chords: [['C', 4], ['F', 4], ['G', 10]], drums: [[0, 'k'], [8, 's']] },
+  // A side quest is complete.
+  quest:   { bpm: 160, melody: 'E5:1 G5:1 C6:2 G5:1 C6:1 E6:6', chords: [['C', 4], ['G', 2], ['C', 6]], drums: [[0, 'k'], [4, 's'], [6, 'k'], [6, 'c']] },
   // A Pokémon joins your story team.
   join:    { bpm: 152, melody: 'G4:1 C5:1 E5:1 G5:2 E5:1 G5:1 C6:4 A5:1 B5:1 C6:2 D6:2 E6:8', chords: [['C', 6], ['F', 4], ['G', 6], ['C', 9]], drums: [[0, 'k'], [4, 's'], [6, 'k'], [10, 's'], [12, 'k'], [14, 's'], [16, 'k'], [16, 'c']] },
 };
@@ -9625,7 +10054,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
 
 // ===================== APP =====================
 // ===================== STORY MODE: SCREENS =====================
-const STORY_ITEM_NAMES = { ball: 'Poké Ball', potion: 'Potion', tea: 'Reset Tea' };
+const STORY_ITEM_NAMES = { ball: 'Poké Ball', potion: 'Potion', tea: 'Reset Tea', hpup: 'HP Up', protein: 'Protein', iron: 'Iron', carbos: 'Carbos' };
 function StoryButton({ children, onClick, kind = 'primary', disabled = false, style = {} }) {
   const look = {
     primary: { background: COLORS.jade, color: COLORS.paper, border: 'none' },
@@ -9910,6 +10339,25 @@ function StoryPanelView({ panel, latest }) {
       </div>
     );
   }
+  if (panel.kind === 'quest' || panel.kind === 'qdone') {
+    const done = panel.kind === 'qdone';
+    return (
+      <div className={latest ? 'finish-pop' : undefined} data-texture="result" style={{ position: 'relative', overflow: 'hidden', padding: latest ? '14px 14px 12px' : '8px 10px', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA(BLOOM_COLOR, done ? 0.34 : 0.2)}`, backgroundClip: 'padding-box', opacity: latest ? 1 : 0.72 }}>
+        <Screentone fade="to top" reach={80} alpha={0.16} />
+        <div style={{ position: 'relative', textAlign: 'center', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.26em', color: BLOOM_COLOR }}>{done ? '★ SIDE QUEST ★' : '★ SIDE QUEST ★'}</div>
+        <div style={{ position: 'relative', textAlign: 'center', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: done ? (latest ? 40 : 26) : (latest ? 30 : 22), lineHeight: 1, color: done ? BLOOM_COLOR : COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}`, marginTop: 4 }}>{done ? 'QUEST COMPLETE!' : panel.title.toUpperCase()}</div>
+        {done && <div style={{ position: 'relative', textAlign: 'center', fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: latest ? 18 : 14, color: COLORS.paper, marginTop: 4 }}>{panel.title}</div>}
+        {latest && !done && <div style={{ position: 'relative', fontFamily: FONT_BODY, fontSize: 15, lineHeight: 1.45, color: COLORS.paper, marginTop: 10 }}>{panel.text}</div>}
+        {latest && !done && <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.1em', color: COLORS.ash, marginTop: 8 }}>ASKED BY {panel.giver.toUpperCase()}</div>}
+        {latest && panel.rewards.length > 0 && (
+          <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: done ? 'center' : 'flex-start', gap: 6, marginTop: 10 }}>
+            <span style={{ fontFamily: FONT_MONO, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.14em', color: BLOOM_COLOR }}>{done ? 'YOU GET' : 'REWARD'}</span>
+            {panel.rewards.map(r => <span key={r} style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, color: COLORS.ink, background: BLOOM_COLOR, borderRadius: 10, padding: '3px 8px' }}>{r.toUpperCase()}</span>)}
+          </div>
+        )}
+      </div>
+    );
+  }
   if (panel.kind === 'join') {
     const c = TYPE_COLORS[panel.types[0]] || COLORS.jade;
     return (
@@ -9976,6 +10424,12 @@ function StoryResults({ save, report, blackout, place, onDone }) {
         </div>
       </div>
       {blackout && <MangaPanel><div style={{ fontFamily: FONT_BODY, fontSize: 15, lineHeight: 1.55 }}>{save.name} rushes the team back to the Pokémon Center in {place}. Everyone is healed and ready to try again. Your XP and training are safe.</div></MangaPanel>}
+      {blackout && report && report.grit > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, padding: '10px 12px', border: `1px solid ${BLOOM_COLOR}`, borderRadius: 6, background: hexA(BLOOM_COLOR, 0.12) }}>
+          <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 24, color: BLOOM_COLOR, flexShrink: 0 }}>GRIT +{report.grit}%</span>
+          <span style={{ fontFamily: FONT_BODY, fontSize: 13.5, lineHeight: 1.4, color: COLORS.paper }}>Your team is fired up for the rematch: +{report.grit}% Attack, Defense and Speed against this trainer{report.grit < GRIT_MAX ? ', and more each time you fall' : ''}. Training and exploring help too.</span>
+        </div>
+      )}
       {leader && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: COLORS.panel, border: `1px solid ${glowColor(opponentColor(leader))}`, borderRadius: 6, padding: 12, marginBottom: 10 }}>
           <BadgeIcon id={leader.id} size={46} label={leader.badge} />
@@ -10105,7 +10559,7 @@ function StoryTeam({ save, onChange, onClose, startUid = null }) {
         <StoryButton kind="ghost" onClick={onClose} style={{ padding: '8px 14px', fontSize: 15 }}>BACK TO STORY</StoryButton>
       </div>
       <div style={{ display: 'flex', gap: 12, fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, letterSpacing: '0.06em', margin: '4px 0 12px', flexWrap: 'wrap' }}>
-        {Object.entries(STORY_ITEM_NAMES).map(([k, n]) => <span key={k}>{n.toUpperCase()} ×{save.items[k] || 0}</span>)}
+        {Object.entries(STORY_ITEM_NAMES).filter(([k]) => !STORY_VITAMINS[k] || save.items[k] > 0).map(([k, n]) => <span key={k} style={STORY_VITAMINS[k] ? { color: BLOOM_COLOR } : undefined}>{n.toUpperCase()} ×{save.items[k] || 0}</span>)}
       </div>
       <StoryLabel color={COLORS.jadeBright} style={{ marginBottom: 6 }}>PARTY · {save.party.length}/6 · THE LEAD BATTLES FIRST</StoryLabel>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{save.party.map((u, i) => card(save.mons[u], true, i))}</div>
@@ -10224,6 +10678,23 @@ function StoryMonBuild({ save, uid, onChange, onBack }) {
           <StatTiles m={m} onAdd={storyPointsLeft(m) > 0 ? k => update({ ...m, alloc: { ...m.alloc, [k]: (m.alloc[k] || 0) + 1 } }) : null} />
           {storyPointsLeft(m) > 0 && !storyPointsPending(m) && (
             <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.08em', color: BLOOM_COLOR, marginTop: 8 }}>{storyPointsLeft(m)} SAVED POINT{storyPointsLeft(m) === 1 ? '' : 'S'} · TAP A STAT TO SPEND</div>
+          )}
+          {Object.entries(STORY_VITAMINS).some(([item, k]) => (save.items[item] || 0) > 0 || ((m.vit || {})[k] || 0) > 0) && (
+            <div style={{ marginTop: 14 }}>
+              <StoryLabel color={BLOOM_COLOR}>VITAMINS · +{VIT_UNITS} FREE TRAINING EACH · UP TO {VIT_MAX} PER STAT</StoryLabel>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 6 }}>
+                {Object.entries(STORY_VITAMINS).map(([item, k]) => {
+                  const have = save.items[item] || 0, used = (m.vit || {})[k] || 0;
+                  const off = have <= 0 || used >= VIT_MAX;
+                  return (
+                    <button key={item} onClick={off ? undefined : () => onChange(storyUseVitamin(save, uid, item))} disabled={off} style={{ textAlign: 'left', background: COLORS.panel, border: `1px solid ${off ? COLORS.hairline : BLOOM_COLOR}`, borderRadius: 4, padding: '8px 10px', cursor: off ? 'default' : 'pointer', opacity: have > 0 ? 1 : 0.5 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, color: COLORS.paper }}><span>{STORY_ITEM_NAMES[item]}</span><span style={{ color: BLOOM_COLOR }}>×{have}</span></div>
+                      <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: STAT_LOOK[k].color, marginTop: 3 }}>+{STAT_LOOK[k].name.toUpperCase()} · {used}/{VIT_MAX} USED{have > 0 && used < VIT_MAX ? ' · TAP TO USE' : ''}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
           <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash, marginTop: 10, lineHeight: 1.45 }}>
             Points trained: {['hp', 'atk', 'def', 'spd'].map(k => `${STAT_LOOK[k].label} ${m.alloc[k] || 0}`).join(' · ')}. New points come with every level and are trained after each battle.
@@ -10857,6 +11328,7 @@ function StoryLeadPicker({ save, enc, leader, doubles, canBack, onGo, onBack }) 
   const [picked, setPicked] = useState([]);
   const foes = enc.roster.slice(0, doubles ? 2 : 1);
   const wild = enc.kind === 'wild';
+  const grit = storyGrit(save, enc);
   const foeNames = foes.map(f => f.name).join(' & ');
   const tap = uid => {
     if (picked.includes(uid)) { setPicked(picked.filter(u => u !== uid)); return; }
@@ -10871,6 +11343,7 @@ function StoryLeadPicker({ save, enc, leader, doubles, canBack, onGo, onBack }) 
           <Screentone fade="to top" reach={70} alpha={0.14} />
           <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.16em', color: COLORS.paper }}>
             {wild ? (enc.roster.length > 1 ? 'A WILD PACK APPEARS!' : 'A WILD POKÉMON APPEARS!') : `${leader.name.toUpperCase()} SENDS OUT`}
+            {grit > 0 && <span style={{ marginLeft: 8, padding: '1px 7px', borderRadius: 9, background: BLOOM_COLOR, color: COLORS.ink, fontWeight: 700, letterSpacing: '0.08em' }}>REMATCH · GRIT +{grit}%</span>}
           </div>
           {foes.map((f, i) => (
             <div key={i} style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 4 }}>
@@ -10956,6 +11429,7 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
   // The big "joins the team" moment: { uid, kind: 'gift' | 'friend' | 'partner', note }.
   const [joinFx, setJoinFx] = useState(() => (fresh ? { uid: initialSave.partnerUid, kind: 'partner', note: `${initialSave.name} and ${initialSave.mons[initialSave.partnerUid].form}: partners from day one. Your story starts now.` } : null));
   const welcome = (uid, kind, note) => { if (!uid) return; BattleMusic.unlock(); setJoinFx({ uid, kind, note }); };
+  const [skipAsk, setSkipAsk] = useState(null);
   const [titleSeen, setTitleSeen] = useState({});
   const commit = next => setSave(storyCurrentBeat(next).save);
   useEffect(() => {
@@ -10975,7 +11449,7 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
     const leader = storyLeader(save, enc, ch);
     setView({ type: 'lead', beat: b, chapter: ch, enc, leader });
   };
-  const sendOut = leads => setView(v => ({ ...v, type: 'battle', key: Date.now(), rosters: [storyRoster(save, leads), v.enc.roster] }));
+  const sendOut = leads => setView(v => ({ ...v, type: 'battle', key: Date.now(), rosters: [storyRoster(save, leads, storyGrit(save, v.enc)), v.enc.roster] }));
   const finishBattle = battle => {
     const { beat: b, chapter: ch, enc } = view;
     if (battle.fled) {
@@ -11097,7 +11571,7 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <MangaPanel><div style={{ fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.5 }}>
           {next
-            ? `${save.name} and ${partner.form} conquered ${region.name}: ${storyRegionBadges(save)} badges, ${save.stats.caught} Pokémon caught so far, ${save.stats.wins} battles won. ${next.name} is waiting, and your whole team is coming with you.`
+            ? `${save.name} and ${partner.form} conquered ${region.name}: ${storyRegionBadges(save)} badges, ${save.stats.caught} Pokémon caught so far, ${save.stats.wins} battles won, ${save.stats.quests || 0} side quests done. ${next.name} is waiting, and your whole team is coming with you.`
             : `${save.name} and ${partner.form} did it: ${save.badges.length} badges across Kanto, Johto and Hoenn, ${save.stats.caught} Pokémon caught, ${save.stats.wins} battles won. Pokémon Masters. Keep training as long as you like.`}
         </div></MangaPanel>
         {next && <StoryButton kind="gold" onClick={() => { setHistory([]); commit(storyEnterRegion(save, next.id)); }} style={{ fontSize: 20 }}>ON TO {next.name.toUpperCase()} &#9656;</StoryButton>}
@@ -11172,6 +11646,33 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
       commit(storyAdvance(after, 0, true));
       welcome(uid, 'gift', fill(beat.text));
     }} style={{ width: '100%' }}>WELCOME, {beat.form.toUpperCase()}!</StoryButton>;
+  } else if (beat.t === 'quest') {
+    current = { key: `${save.chapter}:${save.beat}`, kind: 'quest', title: beat.title, giver: beat.giver, text: fill(beat.text), rewards: storyRewardLines(beat.reward).map(fill) };
+    const asking = skipAsk === current.key;
+    actions = (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {asking && <StoryLabel color={COLORS.ash} style={{ textAlign: 'center' }}>THIS QUEST WON'T COME BACK. SKIP IT FOR GOOD?</StoryLabel>}
+        <div style={{ display: 'flex', gap: 6 }}>
+          <StoryButton kind="ghost" onClick={() => {
+            if (!asking) { setSkipAsk(current.key); return; }
+            setSkipAsk(null);
+            push({ key: `${current.key}s`, text: `You leave ${beat.giver} to it and head on.`, kind: 'reply' });
+            commit(storyAdvance({ ...save, quests: { ...(save.quests || {}), [beat.id]: 'skipped' } }, beat.len, true));
+          }} style={{ flex: 1, fontSize: 15 }}>{asking ? 'YES, SKIP IT' : 'NOT NOW'}</StoryButton>
+          <StoryButton kind="gold" onClick={() => { setSkipAsk(null); push(current); commit(storyAdvance({ ...save, quests: { ...(save.quests || {}), [beat.id]: 'active' } }, 0, true)); }} style={{ flex: 2, fontSize: 18 }}>&#9733; TAKE THE QUEST</StoryButton>
+        </div>
+      </div>
+    );
+  } else if (beat.t === 'qdone') {
+    current = { key: `${save.chapter}:${save.beat}`, kind: 'qdone', title: beat.title, rewards: storyRewardLines(beat.reward, true).map(fill) };
+    actions = <StoryButton kind="gold" onClick={() => {
+      const after = storyQuestReward(save, beat, pace);
+      const uid = beat.reward.gift ? storyNewUid(save, after) : null;
+      push(current, ...(beat.reward.text ? [{ key: `${current.key}r`, text: fill(beat.reward.text), kind: 'reply' }] : []), ...(uid ? [storyJoinPanel(after, uid)] : []));
+      commit(storyAdvance(after, 0, true));
+      if (uid) welcome(uid, 'gift', fill(beat.reward.text));
+      else { BattleMusic.unlock(); try { BattleMusic.jingle('quest'); } catch (e) { /* sound is optional */ } }
+    }} style={{ width: '100%', fontSize: 20 }}>CLAIM REWARD &#9656;</StoryButton>;
   } else if (beat.t === 'item') {
     current = { key: `${save.chapter}:${save.beat}`, text: fill(beat.text) };
     actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance({ ...save, items: { ...save.items, [beat.item]: (save.items[beat.item] || 0) + beat.n } }, 0, true)); }} style={{ width: '100%' }}>GOT IT &#9656;</StoryButton>;
@@ -11192,6 +11693,15 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
           <button onClick={() => setView({ type: 'team' })} style={{ position: 'relative', background: teamReady ? BLOOM_COLOR : 'none', color: teamReady ? COLORS.ink : COLORS.paper, border: `1px solid ${teamReady ? BLOOM_COLOR : COLORS.hairline}`, borderRadius: 12, padding: '4px 10px', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600, cursor: 'pointer' }}>TEAM</button>
         </div>
       </div>
+      {beat && beat.q && !showTitle && (
+        <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', border: `1px solid ${BLOOM_COLOR}`, borderRadius: 4, background: hexA(BLOOM_COLOR, 0.12) }}>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.14em', color: BLOOM_COLOR, flexShrink: 0 }}>&#9733; SIDE QUEST</span>
+          <span style={{ flex: 1, minWidth: 0, fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, color: COLORS.paper, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{beat.q.title}</span>
+          <span aria-label={`step ${beat.q.step} of ${beat.q.of}`} style={{ display: 'flex', gap: 3, flexShrink: 0 }}>
+            {Array.from({ length: beat.q.of }, (_, i) => <span key={i} style={{ width: 8, height: 8, borderRadius: '50%', background: i < (beat.t === 'qdone' ? beat.q.of : beat.q.step - 1) ? BLOOM_COLOR : 'transparent', border: `1.5px solid ${BLOOM_COLOR}`, boxShadow: i === beat.q.step - 1 && beat.t !== 'qdone' ? `0 0 6px ${BLOOM_COLOR}` : 'none' }} />)}
+          </span>
+        </div>
+      )}
       <div onClick={beat && beat.t === 'panel' && !showTitle ? () => { push(current); next(); } : undefined} style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 10, cursor: beat && beat.t === 'panel' ? 'pointer' : 'default' }}>
         {history.map(p => <StoryPanelView key={p.key + (p.kind || '')} panel={p} latest={false} />)}
         {current && <StoryPanelView key={current.key + (current.kind || '')} panel={current} latest />}
