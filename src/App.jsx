@@ -2809,7 +2809,7 @@ const TYPE_TREE_DATA = {
   Steel:    { m1: 'Smart Strike', c1: 'Gyro Ball', m2: 'Flash Cannon', d1: 'Iron Tail', ult: 'Meteor Mash',
     t2: nd('Plating', { dmgTaken: 8 }), t4a: nd('Heavy Metal', { stat: { def: 12 } }), t4b: nd('Tough Claws', { counterDmg: 25 }),
     t5: nd('Iron Barbs', { thorns: 15 }), cap: nd('Living Fortress', { typeDmg: { Steel: 20 }, seResist: 25 }), leg: 'Gigaton Hammer', av: nd('Adamant', { dmgTaken: 20, thorns: 12 }) },
-  Fairy:    { m1: 'Draining Kiss', c1: 'Disarming Voice', m2: 'Dazzling Gleam', d1: 'Play Rough', ult: 'Moonblast',
+  Fairy:    { m1: 'Draining Kiss', c1: 'Draining Kiss', m2: 'Dazzling Gleam', d1: 'Play Rough', ult: 'Moonblast',
     t2: nd('Cute Charm', { thorns: 8, dodge: 5 }), t4a: nd('Pixilate', { allDmg: 10 }), t4b: nd('Wish', { secondWind: { below: 45, heal: 30 } }),
     t5: nd('Misty Veil', { seResist: 20, dmgTaken: 5 }), cap: nd('Moonlit Heart', { typeDmg: { Fairy: 25 }, drain: 12 }), leg: 'Spirit Break', av: nd('Fairy Ring', { secondWind: { below: 45, heal: 40 }, drain: 12, seResist: 15 }) },
 };
@@ -2925,14 +2925,14 @@ const SIGNATURE_TREES = {
     [nd('Big Hug', { counterDmg: 15 }, 'C:Body Slam'), nd('Aromatherapy', { secondWind: { below: 40, heal: 25 } })],
     [nd('Leaf Tornado', {}, 'A:Leaf Tornado'), nd('Devotion', { vengeance: 10, synergy: 15 })],
     [nd('Reflect', { dmgTaken: 12 }), nd('Overgrow', { lowHp: [{ below: 34, pct: 35, type: 'Grass' }] })],
-    [nd('Body Slam Rush', { counterDmg: 25, punishDmg: 15 }), nd('Ancient Power', { stat: { hp: 5, atk: 5, def: 5, spd: 5 } }, 'D:Ancient Power')],
+    [nd('Body Slam Rush', { counterDmg: 25, punishDmg: 15 }), nd('Power Gem', { stat: { hp: 5, atk: 5, def: 5, spd: 5 } }, 'D:Power Gem')],
     [nd('Petal Dance', { typeDmg: { Grass: 15 } }, 'A:Petal Dance'), nd('Heart of the Meadow', { secondWind: { below: 50, heal: 40 }, drain: 12 })],
     [nd('Solar Beam', { firstHit: 20 }, 'A:Solar Beam'), nd('Aroma Heal', { secondWind: { below: 50, heal: 40 } })],
     [nd('Meadow Queen', { typeDmg: { Grass: 25 }, drain: 12 }), nd('Devoted Heart', { stat: { hp: 15, def: 10 }, vengeance: 10 })],
   ]],
   Cyndaquil: ['speedster', 'Back Flames', 'Shy at first, until the flames on its back roar to life.', [
     [nd('Smokescreen', { dodge: 12 }), nd('Spark Up', { firstHit: 25, typeDmg: { Fire: 5 } })],
-    [nd('Flame Charge', { opener: { spd: 15, n: 2 } }, 'C:Flame Charge'), nd('Shy Spark', { lowHp: [{ below: 60, pct: 15, type: 'Fire' }] })],
+    [nd('Flame Burst', { opener: { spd: 15, n: 2 } }, 'C:Flame Burst'), nd('Shy Spark', { lowHp: [{ below: 60, pct: 15, type: 'Fire' }] })],
     [nd('Flame Wheel', {}, 'A:Flame Wheel'), nd('Quick Draw', { counterDmg: 15, punishDmg: 15 })],
     [nd('Lava Plume', { thorns: 8 }, 'D:Lava Plume'), nd('Blaze', { lowHp: [{ below: 34, pct: 35, type: 'Fire' }] })],
     [nd('Burning Back', { ramp: { pct: 7, max: 28 } }), nd('Heat Shimmer', { afterimage: 30, dodge: 8 })],
@@ -2945,14 +2945,14 @@ const SIGNATURE_TREES = {
     [nd('Crunch Time', {}, 'C:Crunch'), nd('Jaw Lock', { drain: 10 })],
     [nd('Aqua Tail', {}, 'A:Aqua Tail'), nd('Sheer Force', { allDmg: 12 })],
     [nd('Torrent', { lowHp: [{ below: 34, pct: 35, type: 'Water' }] }), nd('Dance Fever', { ramp: { pct: 6, max: 24 } })],
-    [nd('Ice Fang Snap', { seDmg: 15 }, 'D:Ice Fang'), nd('Thick Hide', { dmgTaken: 10, stat: { hp: 6 } })],
+    [nd('Icicle Fangs', { seDmg: 15 }, 'D:Icicle Crash'), nd('Thick Hide', { dmgTaken: 10, stat: { hp: 6 } })],
     [nd('Wave Crash', { typeDmg: { Water: 10 } }, 'A:Wave Crash'), nd('Jaws of the Deep', { critChance: 10, critDmg: 35, drain: 8 })],
     [nd('Hydro Cannon', { typeDmg: { Water: 10 } }, 'A:Hydro Cannon'), nd('Chomp Combo', { ramp: { pct: 8, max: 32 } })],
     [nd('Feral Jaws', { critChance: 12, critDmg: 40 }), nd('River King', { typeDmg: { Water: 25 }, dmgTaken: 10 })],
   ]],
   Treecko: ['speedster', 'Twig Blade', 'Cool under pressure, with a twig between its teeth.', [
     [nd('Cool Head', { critChance: 6 }), nd('Agile Climber', { dodge: 12 })],
-    [nd('Quick Attack', { counterDmg: 10 }, 'C:Quick Attack'), nd('Unbreakable Focus', { seResist: 15, endure: true })],
+    [nd('Bullet Barrage', { counterDmg: 10 }, 'C:Seed Bomb'), nd('Unbreakable Focus', { seResist: 15, endure: true })],
     [nd('Leaf Blade', {}, 'A:Leaf Blade'), nd('Pursuit Hunter', { punishDmg: 25, critChance: 5 })],
     [nd('Overgrow', { lowHp: [{ below: 34, pct: 35, type: 'Grass' }] }), nd('Blur Step', { dodge: 15, afterimage: 20 })],
     [nd('Dragon Edge', { punishDmg: 10 }, 'D:Dragon Claw'), nd('Forest Training', { stat: { atk: 8, spd: 8 } })],
@@ -2962,7 +2962,7 @@ const SIGNATURE_TREES = {
   ]],
   Torchic: ['striker', 'Fighting Spirit', 'A blazing heart that never stops kicking.', [
     [nd('Focus Energy', { critChance: 8 }), nd('Speed Boost', { stat: { spd: 10 } })],
-    [nd('Double Kick', { counterDmg: 10 }, 'C:Double Kick'), nd('Fiery Will', { lowHp: [{ below: 50, pct: 20 }] })],
+    [nd('Drain Punch', { counterDmg: 10 }, 'C:Drain Punch'), nd('Fiery Will', { lowHp: [{ below: 50, pct: 20 }] })],
     [nd('Blaze Kick', {}, 'A:Blaze Kick'), nd('Bulk Up', { stat: { atk: 8, def: 8 } })],
     [nd('Blaze', { lowHp: [{ below: 34, pct: 35, type: 'Fire' }] }), nd('Sky Uppercut', { punishDmg: 15 }, 'A:Sky Uppercut')],
     [nd('Combo Fighter', { ramp: { pct: 7, max: 28 } }), nd('Iron Will', { endure: true, seResist: 10 })],
@@ -2971,7 +2971,7 @@ const SIGNATURE_TREES = {
     [nd('Blaziken Blitz', { typeDmg: { Fire: 20, Fighting: 20 }, firstHit: 30 }), nd('Speed Boost Max', { stat: { spd: 20 }, ramp: { pct: 6, max: 30 } })],
   ]],
   Mudkip: ['guardian', 'Fin Radar', 'The fin on its head senses trouble before it arrives.', [
-    [nd('Fin Radar', { dodge: 12 }), nd('Mud Shot', { counterDmg: 10 }, 'C:Mud Shot')],
+    [nd('Fin Radar', { dodge: 12 }), nd('Mud Bomb', { counterDmg: 10 }, 'C:Mud Bomb')],
     [nd('Sturdy Body', { stat: { hp: 10 } }), nd('Water Pulse', {}, 'A:Water Pulse')],
     [nd('Damp Shield', { typeResist: { Fire: 25, Electric: 30 } }), nd('Muddy Surge', { punishDmg: 10, typeDmg: { Ground: 10 } })],
     [nd('Torrent', { lowHp: [{ below: 34, pct: 35, type: 'Water' }] }), nd('Swamp Stance', { dmgTaken: 12 })],
@@ -3042,7 +3042,7 @@ const SIGNATURE_TREES = {
   ]],
   Dratini: ['striker', "Dragon's Legend", 'The legend of the Safari Zone, growing into a gentle giant.', [
     [nd('Shed Skin', { secondWind: { below: 40, heal: 20 } }), nd('Dragon Dance', { opener: { atk: 15, spd: 15, n: 2 } })],
-    [nd('Twister', {}, 'C:Twister'), nd('Marvel Scale', { dmgTaken: 8, stat: { hp: 6 } })],
+    [nd('Dragon Tail', {}, 'C:Dragon Tail'), nd('Marvel Scale', { dmgTaken: 8, stat: { hp: 6 } })],
     [nd('Thunder Wave', { thorns: 10, dodge: 6 }), nd('Safari Legend', { xp: 20, newMove: 10 })],
     [nd('Extreme Speed', {}, 'A:Extreme Speed'), nd('Multiscale', { dmgTaken: 12 })],
     [nd('Hurricane Wings', { punishDmg: 10 }, 'D:Hurricane'), nd('Inner Focus', { seResist: 20, endure: true })],
@@ -3083,7 +3083,7 @@ const SIGNATURE_TREES = {
   Riolu: ['speedster', 'Aura Sense', 'It reads the aura of everything around it.', [
     [nd('Aura Sense', { dodge: 10, critChance: 5 }), nd('Inner Focus', { seResist: 15 })],
     [nd('Drain Punch', {}, 'C:Drain Punch'), nd('Steadfast', { lowHp: [{ below: 50, pct: 20 }] })],
-    [nd('Bone Rush', {}, 'A:Bone Rush'), nd('Justified', { counterDmg: 20 })],
+    [nd('Bone Club', {}, 'A:Bone Club'), nd('Justified', { counterDmg: 20 })],
     [nd('Steel Aura', {}, 'A:Flash Cannon'), nd('Bulk Up', { stat: { atk: 10, def: 8 } })],
     [nd('Swords Dance', { opener: { atk: 30, n: 2 } }), nd('Aura Shield', { dmgTaken: 10, afterimage: 20 })],
     [nd('Aura Sphere', { typeDmg: { Fighting: 15 }, critChance: 6 }, 'A:Focus Blast'), nd('Aura Mastery', { critChance: 10, counterDmg: 25, punishDmg: 25, dodge: 10 })],
@@ -3379,12 +3379,42 @@ function storyCanLearn(m, branchId, tier, opt) {
   return { ok: true };
 }
 
-// Moves: the line's own moves plus everything learned in its branches (newest strongest first), up
+// In story mode a Pokémon starts with a toned-down version of its usual moves, so every move it
+// learns in its skill branches is an upgrade. For each role (attack, counter, dodge-strike), any
+// starting move at least as strong as the weakest move of that role it could ever learn in its type
+// branches (and, for a partner, its signature branch) is swapped for the strongest move of the same
+// type that is weaker. Draft and gym battles keep the original moves.
+const storyBaseCache = {};
+function storyBaseMoves(form, partner = false) {
+  const key = `${form}|${partner ? 1 : 0}`;
+  if (storyBaseCache[key]) return storyBaseCache[key];
+  const line = STORY_FORMS[form].line;
+  const orig = STORY_FORMS[form].base.moves;
+  const types = new Set(Object.values(STORY_FORMS).filter(f => f.line === line).flatMap(f => f.types));
+  const ids = [...types].map(t => `type:${t}`).filter(id => branchById(id));
+  if (partner && SIGNATURE_TREES[line]) ids.push(`sig:${line}`);
+  const floor = { attack: Infinity, counter: Infinity, dodge: Infinity };
+  for (const id of ids) for (const row of branchById(id).tiers) for (const n of row) if (n.move) floor[n.move.role] = Math.min(floor[n.move.role], MOVES[n.move.name].power);
+  const out = {};
+  for (const role of ['attack', 'counter', 'dodge']) {
+    out[role] = [];
+    for (const mv of orig[role]) {
+      if (MOVES[mv].power < floor[role]) { out[role].push(mv); continue; }
+      const pick = type => Object.keys(MOVES)
+        .filter(k => MOVES[k].type === type && MOVES[k].power >= 30 && MOVES[k].power < floor[role] && !out[role].includes(k) && !orig[role].includes(k))
+        .sort((a, b) => MOVES[b].power - MOVES[a].power || a.localeCompare(b))[0];
+      out[role].push(pick(MOVES[mv].type) || pick('Normal') || mv);
+    }
+  }
+  storyBaseCache[key] = out;
+  return out;
+}
+// Moves: the starting moves plus everything learned in its branches (newest strongest first), up
 // to four attacks, three counters and three dodge-strikes. A move it already knows turns into +10%
-// damage of that type instead.
+// damage of that type instead. `original` uses the Pokémon's usual moves (for the draft).
 const STORY_MOVE_CAP = { attack: 4, counter: 3, dodge: 3 };
-function storyMovesAndBonus(m) {
-  const base = STORY_FORMS[m.form].base.moves;
+function storyMovesAndBonus(m, original = false) {
+  const base = original ? STORY_FORMS[m.form].base.moves : storyBaseMoves(m.form, m.partner);
   const learned = { attack: [], counter: [], dodge: [] };
   const typeBonus = {};
   for (const n of storyNodes(m)) {
@@ -3402,7 +3432,7 @@ function storyMovesAndBonus(m) {
     const keepBase = [...base[role]].sort((a, b) => MOVES[b].power - MOVES[a].power).slice(0, Math.max(0, cap - keepLearned.length));
     moves[role] = [...base[role].filter(x => keepBase.includes(x)), ...keepLearned];
   }
-  return { moves, typeBonus };
+  return { moves, typeBonus, learned };
 }
 function storyPerks(m) {
   const perks = aggregatePerks(storyNodes(m));
@@ -3449,7 +3479,9 @@ function storyBattlerEntry(m) {
 }
 
 // An opponent's Pokémon at a level. Trainers' Pokémon carry the points a trainer would have spent
-// (spread evenly), wild ones fewer. `perks` and `bonus` let leaders' partners hit above their level.
+// (spread evenly) and their full, original moves; wild ones fewer points and the same starting moves
+// your own Pokémon of that species would have, so a catch fights the way it did when you met it.
+// `perks` and `bonus` let leaders' partners hit above their level.
 function storyFoeEntry(form, level, opts = {}) {
   const f = STORY_FORMS[form];
   if (!f) throw new Error(`Unknown story Pokémon: ${form}`);
@@ -3460,7 +3492,7 @@ function storyFoeEntry(form, level, opts = {}) {
   const stats = storyStats(fake, {});
   if (opts.bonus) for (const k of Object.keys(stats)) stats[k] = Math.round(stats[k] * (1 + opts.bonus / 100));
   return {
-    name: form, types: [...f.types], stats, moves: { ...f.base.moves }, finishing: [...f.base.finishing],
+    name: form, types: [...f.types], stats, moves: opts.original ? { ...f.base.moves } : storyBaseMoves(form), finishing: [...f.base.finishing],
     evolvesTo: opts.canEvolve && f.next.length === 1 ? { ...f.next[0], evolvesTo: null } : null,
     perks: opts.perks || {}, dmgScale: levelScale(level), level,
     ...(opts.ace ? { aceOf: opts.ace } : {}),
@@ -3670,7 +3702,7 @@ const KANTO_TRAINERS = {
     taunt: "My policy is an all-out offensive with Water Pokémon! Today I'm not your travel buddy. I'm the Cerulean Gym Leader.",
     ace: 3, team: () => [['Staryu', 16], ['Goldeen', 16], ['Horsea', 16], ['Starmie', 19]], acePerks: { dodge: 12, typeDmg: { Water: 10 } },
     lines: { ace: 'Starmie, it\'s showtime!', last: "Starmie, don't let me down!", win: "Hmph! Come back when you're ready for the deep end.", lose: 'Fine. The Cascade Badge is yours. But you still owe me a bike!' } },
-  surge: { name: 'Lt. Surge', kind: 'gym', base: 'surge', place: 'Vermilion Gym', skill: 0.5, bonus: 25, aceBonus: 33, ace: 3,
+  surge: { name: 'Lt. Surge', kind: 'gym', base: 'surge', place: 'Vermilion Gym', skill: 0.5, bonus: 22, aceBonus: 30, ace: 3,
     taunt: "A baby trainer with a baby Pokémon! My Raichu is going to shock you all the way back to Pallet Town!",
     team: () => [['Voltorb', 20], ['Magnemite', 21], ['Pikachu', 21], ['Raichu', 24]], acePerks: { critChance: 6, typeDmg: { Electric: 12 } },
     lines: { ace: 'Raichu! Maximum voltage!', last: "Raichu, you're my lightning bolt!", win: 'Ha! Electrifying! Go home, baby.', lose: "Ha! You've got guts, kid. Take the Thunder Badge." } },
@@ -3686,7 +3718,7 @@ const KANTO_TRAINERS = {
     taunt: 'I saw you coming before you ever left Pallet Town. I also saw how this ends.',
     team: () => [['Abra', 25], ['Jynx', 26], ['Hypno', 27], ['Kadabra', 29]], acePerks: { dodge: 15, seDmg: 15 },
     lines: { ace: 'Kadabra. Show them the future.', last: 'Kadabra, focus.', win: 'Exactly as I foresaw.', lose: '...The Marsh Badge. Take it. And thank you.' } },
-  rocket3: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-kanto', place: 'Celadon City', skill: 0.25, bonus: 27,
+  rocket3: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-kanto', place: 'Celadon City', skill: 0.25, bonus: 23,
     taunt: "The secret perfume formula is ours! And you're just in time to watch us leave with it!", team: () => [['Arbok', 30], ['Weezing', 30], ['Meowth', 30]],
     lines: { last: "Meowth, scratch 'em!", win: 'Victory smells sweet!', lose: 'Looks like Team Rocket\'s blasting off agaaain!' } },
   erika: { name: 'Erika', kind: 'gym', base: 'erika', place: 'Celadon Gym', skill: 0.55, bonus: 30, aceBonus: 38, ace: 3,
@@ -3716,7 +3748,7 @@ const KANTO_TRAINERS = {
     taunt: "I'm Ritchie, and this is Sparky! Let's make it a battle we'll both remember!",
     team: () => [['Butterfree', 43], ['Charmeleon', 43], ['Pidgeotto', 43], ['Rhyhorn', 43], ['Pikachu', 46]], acePerks: { stat: { spd: 10 }, typeDmg: { Electric: 12 } },
     lines: { ace: 'Sparky, I choose you!', last: 'Come on, Sparky!', win: 'Great battle! See you in the next round... oh, wait.', lose: "That was amazing! Go win the whole thing, okay?" } },
-  gary3: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Indigo League Final', skill: 0.75, bonus: 14, aceBonus: 20, ace: 4,
+  gary3: { name: 'Gary', kind: 'rival', color: STORY_CAST.gary.color, arena: 'gary', place: 'Indigo League Final', skill: 0.75, bonus: 11, aceBonus: 17, ace: 4,
     taunt: "The final, {name}. Just like I always said. You versus me, and I'm going to win.",
     team: s => {
       const forms = rivalPartnerForms(s.partnerLine);
@@ -4012,15 +4044,15 @@ const JOHTO_TRAINERS = {
   rocketJ2: { name: 'Butch & Cassidy', kind: 'rocket', base: 'rocket-johto', place: 'Slowpoke Well', skill: 0.35, bonus: 44, color: '#6C7BD6',
     taunt: "It's Butch! ...and it's never Botch. Slowpoke tails sell for a fortune, kid. Beat it.", team: () => [['Raticate', 47], ['Houndoom', 47], ['Weezing', 46], ['Golbat', 46]],
     lines: { last: 'Cassidy, I thought you said this would be easy!', win: 'The tails are ours!', lose: "This isn't over! We're blasting off!" } },
-  bugsy: { name: 'Bugsy', kind: 'gym', base: 'bugsy', place: 'Azalea Gym', skill: 0.6, ace: 3, bonus: 62, aceBonus: 70,
+  bugsy: { name: 'Bugsy', kind: 'gym', base: 'bugsy', place: 'Azalea Gym', skill: 0.6, ace: 3, bonus: 59, aceBonus: 67,
     taunt: "I've studied Bug Pokémon my whole life. I know every one of their strengths. Let me show you!",
     team: () => [['Ariados', 48], ['Butterfree', 48], ['Ledian', 48], ['Scyther', 51]], acePerks: { critChance: 8, stat: { spd: 10 } },
     lines: { ace: 'Scyther, show them your blades!', last: 'Scyther, faster!', win: 'Bugs are amazing, right?', lose: 'Wow, you studied too! The Hive Badge is yours.' } },
-  whitney: { name: 'Whitney', kind: 'gym', base: 'whitney', place: 'Goldenrod Gym', skill: 0.65, ace: 3, bonus: 30, aceBonus: 38,
+  whitney: { name: 'Whitney', kind: 'gym', base: 'whitney', place: 'Goldenrod Gym', skill: 0.65, ace: 3, bonus: 26, aceBonus: 34,
     taunt: "Heehee! You're cute! My Miltank's gonna roll right over you, though!",
     team: () => [['Clefable', 50], ['Granbull', 50], ['Wigglytuff', 50], ['Miltank', 53]], acePerks: { ramp: { pct: 8, max: 32 }, secondWind: { below: 40, heal: 30 } },
     lines: { ace: 'Miltank, Rollout! Rollout! ROLLOUT!', last: "Miltank, don't you dare lose!", win: 'Yay! Miltank wins!', lose: 'Waaah! ...Okay. Fine. The Plain Badge is yours. Sniff.' } },
-  morty: { name: 'Morty', kind: 'gym', base: 'morty', place: 'Ecruteak Gym', skill: 0.65, ace: 3, bonus: 51, aceBonus: 59,
+  morty: { name: 'Morty', kind: 'gym', base: 'morty', place: 'Ecruteak Gym', skill: 0.65, ace: 3, bonus: 45, aceBonus: 53,
     taunt: "I've trained all my life to meet the legendary Pokémon. Let me see if you have what it takes to stand beside me.",
     team: () => [['Haunter', 52], ['Haunter', 52], ['Noctowl', 52], ['Gengar', 55]], acePerks: { dodge: 15, drain: 12 },
     lines: { ace: 'Gengar, rise from the shadows.', last: 'Gengar... show them the fog.', win: 'The fog swallows another challenger.', lose: 'You cut through the fog. The Fog Badge is yours.' } },
@@ -4028,14 +4060,14 @@ const JOHTO_TRAINERS = {
     taunt: 'WAHAHAH! You came all the way across the sea? Then show me your fighting spirit!',
     team: () => [['Primeape', 54], ['Machoke', 54], ['Hitmonlee', 54], ['Poliwrath', 57]], acePerks: { counterDmg: 25, lowHp: [{ below: 50, pct: 20 }] },
     lines: { ace: 'Poliwrath! Show them our training!', last: 'Poliwrath! Never give up!', win: 'WAHAHAH! Back to the waterfall with you!', lose: 'WAHAHAH! What spirit! The Storm Badge is yours!' } },
-  jasmine: { name: 'Jasmine', kind: 'gym', base: 'jasmine', place: 'Olivine Gym', skill: 0.7, ace: 3, bonus: 11, aceBonus: 19,
+  jasmine: { name: 'Jasmine', kind: 'gym', base: 'jasmine', place: 'Olivine Gym', skill: 0.7, ace: 3, bonus: 10, aceBonus: 18,
     taunt: "Thank you for saving Amphy. Now... I'll battle you with everything I have. Steel never bends.",
     team: () => [['Magneton', 56], ['Skarmory', 56], ['Scizor', 56], ['Steelix', 59]], acePerks: { dmgTaken: 12, thorns: 10 },
     lines: { ace: 'Steelix... please, protect us.', last: 'Steelix, hold on!', win: 'Steel does not break.', lose: 'You were so strong. The Mineral Badge is yours.' } },
   rocketJ3: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-johto', place: 'Mahogany Town', skill: 0.35, bonus: 59,
     taunt: "Our secret signal is making Pokémon evolve all over the lake! And you're too late to stop it, twerp!", team: () => [['Wobbuffet', 57], ['Victreebel', 57], ['Arbok', 56], ['Meowth', 56]],
     lines: { last: "Wobbuffet, don't just stand there!", win: "The signal stays on!", lose: "Team Rocket's blasting off agaaain!" } },
-  pryce: { name: 'Pryce', kind: 'gym', base: 'pryce', place: 'Mahogany Gym', skill: 0.7, ace: 3, bonus: 47, aceBonus: 55,
+  pryce: { name: 'Pryce', kind: 'gym', base: 'pryce', place: 'Mahogany Gym', skill: 0.7, ace: 3, bonus: 44, aceBonus: 52,
     taunt: "Hmph. Fifty years I've trained with Ice-type Pokémon. Show me that your warmth can survive the cold.",
     team: () => [['Dewgong', 58], ['Sneasel', 58], ['Jynx', 58], ['Piloswine', 61]], acePerks: { dmgTaken: 10, seDmg: 15 },
     lines: { ace: 'Piloswine. As we practiced.', last: 'Piloswine, endure the storm.', win: 'Too warm-blooded. Come back when you have learned patience.', lose: 'Hmph. You thawed an old man. Take the Glacier Badge.' } },
@@ -4234,7 +4266,7 @@ const HOENN_TRAINERS = {
     taunt: "Class is in session! Today's lesson: the strength of stone. Please take notes.",
     team: () => [['Graveler', 66], ['Golem', 66], ['Lairon', 66], ['Nosepass', 69]], acePerks: { endure: true, dmgTaken: 10 },
     lines: { ace: 'Nosepass, the final exam!', last: 'Nosepass, hold your ground!', win: 'Study harder and come back.', lose: 'Top marks! The Stone Badge is yours.' } },
-  brawly: { name: 'Brawly', kind: 'gym', base: 'brawly', place: 'Dewford Gym', skill: 0.65, ace: 3, bonus: 40, aceBonus: 48,
+  brawly: { name: 'Brawly', kind: 'gym', base: 'brawly', place: 'Dewford Gym', skill: 0.65, ace: 3, bonus: 39, aceBonus: 47,
     taunt: 'A big wave of battle is coming. Can you ride it?',
     team: () => [['Machoke', 68], ['Medicham', 68], ['Breloom', 68], ['Hariyama', 71]], acePerks: { counterDmg: 25, secondWind: { below: 35, heal: 30 } },
     lines: { ace: 'Hariyama! Ride the big wave!', last: 'Hariyama, one more push!', win: 'Wiped out! Better luck next tide.', lose: 'Whoa, you rode it all the way in! The Knuckle Badge is yours.' } },
@@ -4254,11 +4286,11 @@ const HOENN_TRAINERS = {
     taunt: "I-I'm the new Gym Leader here! And I'm going to scorch you! ...Right? Right!",
     team: () => [['Magcargo', 72], ['Camerupt', 72], ['Ninetales', 72], ['Torkoal', 75]], acePerks: { typeDmg: { Fire: 15 }, dmgTaken: 10 },
     lines: { ace: 'Torkoal, turn up the heat!', last: 'Torkoal, we can do this!', win: 'I did it! I really did it!', lose: "Whew! You're hot stuff. The Heat Badge is yours." } },
-  norman: { name: 'Norman', kind: 'gym', base: 'norman', place: 'Petalburg Gym', skill: 0.7, ace: 3, bonus: 40, aceBonus: 48,
+  norman: { name: 'Norman', kind: 'gym', base: 'norman', place: 'Petalburg Gym', skill: 0.7, ace: 3, bonus: 38, aceBonus: 46,
     taunt: 'My daughter tells me you are strong. A father has to see that for himself.',
     team: () => [['Vigoroth', 74], ['Linoone', 74], ['Kecleon', 74], ['Slaking', 77]], acePerks: { stat: { atk: 10 }, firstHit: 30 },
     lines: { ace: 'Slaking. It\'s time to get up.', last: 'Slaking, show them our strength.', win: 'Come back when you are ready.', lose: 'May was right about you. The Balance Badge is yours.' } },
-  winona: { name: 'Winona', kind: 'gym', base: 'winona', place: 'Fortree Gym', skill: 0.7, ace: 3, bonus: 36, aceBonus: 44,
+  winona: { name: 'Winona', kind: 'gym', base: 'winona', place: 'Fortree Gym', skill: 0.7, ace: 3, bonus: 35, aceBonus: 43,
     taunt: 'Let us soar through the sky together: you, and I, and our Pokémon.',
     team: () => [['Swellow', 76], ['Pelipper', 76], ['Skarmory', 76], ['Altaria', 79]], acePerks: { dodge: 15, secondWind: { below: 40, heal: 30 } },
     lines: { ace: 'Altaria, sing for us.', last: 'Altaria, one more flight.', win: 'You will fly someday.', lose: 'You soared higher than me. The Feather Badge is yours.' } },
@@ -4270,10 +4302,10 @@ const HOENN_TRAINERS = {
     taunt: 'All life came from the sea! I will wake the ancient one and give the world back to it!',
     team: () => [['Crawdaunt', 80], ['Muk', 80], ['Wailord', 80], ['Sharpedo', 83]], acePerks: { critChance: 10, firstHit: 30 },
     lines: { ace: 'Sharpedo! Tear through them!', last: 'Sharpedo! Finish it!', win: 'The sea will rise!', lose: "Bwahaha... Too late, kid. It's already awake." } },
-  rayquaza: { name: 'Rayquaza', kind: 'legend', base: 'rayquaza', place: 'Sky Pillar', skill: 0.7, bonus: 47,
+  rayquaza: { name: 'Rayquaza', kind: 'legend', base: 'rayquaza', place: 'Sky Pillar', skill: 0.7, bonus: 42,
     taunt: 'A roar shakes the Sky Pillar. Rayquaza will not listen to anyone who cannot prove their strength.',
     team: () => [['Rayquaza', 85]] },
-  juan: { name: 'Juan', kind: 'gym', base: 'juan', place: 'Sootopolis Gym', skill: 0.8, ace: 3, bonus: 39, aceBonus: 47,
+  juan: { name: 'Juan', kind: 'gym', base: 'juan', place: 'Sootopolis Gym', skill: 0.8, ace: 3, bonus: 36, aceBonus: 44,
     taunt: 'Ah, a trainer with true elegance. Let our battle be a work of art.',
     team: () => [['Kingdra', 83], ['Walrein', 83], ['Crawdaunt', 83], ['Milotic', 86]], acePerks: { secondWind: { below: 40, heal: 35 }, dodge: 12 },
     lines: { ace: 'Milotic, the masterpiece.', last: 'Milotic, dance for me.', win: 'A beautiful battle, but mine is the finer art.', lose: 'Magnificent. The Rain Badge is yours.' } },
@@ -4586,8 +4618,8 @@ function storyEncounter(save, beat, chapter) {
     const team = T.team(save);
     const aceIdx = T.ace === undefined ? team.length - 1 : T.ace;
     const roster = team.map(([f, l], i) => storyFoeEntry(f, l, i === aceIdx && T.ace !== undefined
-      ? { bonus: T.aceBonus || 0, perks: T.acePerks || {}, ace: T.base || `story-${beat.id}` }
-      : { bonus: T.bonus || 0 }));
+      ? { bonus: T.aceBonus || 0, perks: T.acePerks || {}, ace: T.base || `story-${beat.id}`, original: true }
+      : { bonus: T.bonus || 0, original: true }));
     return { kind: T.kind, trainerId: beat.id, trainer: T, roster, catchable: false, canRun: false };
   }
   const team = beat.t === 'explore' || !beat.form ? [storyPickWild(beat.wild || chapter.wild)] : (beat.team || [[beat.form, beat.level]]);
@@ -4733,7 +4765,7 @@ function storyDraftPartner(save, ownerIdx) {
   const m = save.mons[save.partnerUid];
   const f = STORY_FORMS[m.form];
   const perks = storyPerks(m);
-  const { moves } = storyMovesAndBonus(m);
+  const { moves } = storyMovesAndBonus(m, true);
   const stats = {};
   for (const k of ['hp', 'atk', 'def', 'spd']) {
     const units = (m.alloc || {})[k] || 0;
@@ -9945,7 +9977,7 @@ function StoryMonBuild({ save, uid, onChange, onBack }) {
   const f = STORY_FORMS[m.form];
   const update = next => onChange(storyUpdateMon(save, uid, () => next));
   const ids = storyBranchIds(m);
-  const { moves } = storyMovesAndBonus(m);
+  const { moves, learned } = storyMovesAndBonus(m);
   const apLeft = storyApLeft(m);
   if (evolving) return <EvolutionOverlay evo={evolving} onDone={() => setEvolving(null)} />;
   const evolveNow = to => {
@@ -10053,15 +10085,19 @@ function StoryMonBuild({ save, uid, onChange, onBack }) {
             <div key={role}>
               <StoryLabel style={{ marginBottom: 6 }}>{label} · UP TO {STORY_MOVE_CAP[role]}</StoryLabel>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                {moves[role].map(mv => (
-                  <div key={mv} style={{ background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '8px', fontFamily: FONT_BODY, fontWeight: 600, fontSize: 13, color: COLORS.paper }}>
-                    {mv}<div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[MOVES[mv].type]), marginTop: 3 }}>{MOVES[mv].type.toUpperCase()} · {MOVES[mv].power}</div>
-                  </div>
-                ))}
+                {moves[role].map(mv => {
+                  const isNew = learned[role].includes(mv);
+                  return (
+                    <div key={mv} style={{ position: 'relative', background: COLORS.panel, border: `1px solid ${isNew ? BLOOM_COLOR : COLORS.hairline}`, borderRadius: 4, padding: '8px', fontFamily: FONT_BODY, fontWeight: 600, fontSize: 13, color: COLORS.paper }}>
+                      {mv}<div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[MOVES[mv].type]), marginTop: 3 }}>{MOVES[mv].type.toUpperCase()} · {MOVES[mv].power}</div>
+                      <div style={{ position: 'absolute', top: 6, right: 7, fontFamily: FONT_MONO, fontSize: 8, letterSpacing: 0.5, color: isNew ? BLOOM_COLOR : COLORS.ash }}>{isNew ? '★ LEARNED' : 'START'}</div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ))}
-          <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash, lineHeight: 1.5 }}>New moves come from the skill paths (the gold star skills). Learning a move it already knows sharpens that type instead (+10% damage).</div>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, color: COLORS.ash, lineHeight: 1.5 }}>New moves come from the skill paths (the gold star skills). In Story Mode every Pokémon starts with lighter versions of its usual moves, so each move it learns on a path is stronger than any it started with. Learning a move twice sharpens that type instead (+10% damage).</div>
         </div>
       )}
     </div>
