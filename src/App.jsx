@@ -5062,6 +5062,96 @@ function storyEncounter(save, beat, chapter) {
   const roster = team.map(([f, l]) => storyFoeEntry(f, l, { share: 0.4, bonus: beat.bonus || 0 }));
   return { kind: 'wild', roster, catchable: !beat.noCatch && !beat.join, canRun: beat.t === 'explore', join: !!beat.join, catchBonus: beat.catchBonus || 0, title: beat.title, color: beat.color };
 }
+// What a story battle is fought for.
+function storyStake(T) {
+  const base = T.base ? getLeader(T.base) : null;
+  return T.stake ? T.stake : T.kind === 'gym' && base ? `the ${base.badge}` : T.kind === 'legend' ? "Hoenn's future" : ['rocket', 'admin', 'boss'].includes(T.kind) ? 'your Pokémon'
+    : /Indigo/.test(T.place) ? 'the Indigo League' : /Silver/.test(T.place) ? 'the Silver Conference' : /Ever Grande/.test(T.place) ? 'the Ever Grande Conference' : 'bragging rights';
+}
+// Important story battles (Gyms, rivals, villain bosses and admins, legends, League matches) open
+// with a SHOWDOWN card instead of a one-line panel: what kind of battle and where, the opponent's name
+// in huge lettering over speed lines in their color, their taunt, what's on the line, how many
+// Pokémon they carry and of which types, and a threat rating from their strongest Pokémon's level
+// against your best. Opponents are never drawn: only lettering, color, the badge and the lines.
+const SHOWDOWN_KINDS = { gym: 'GYM BATTLE', rival: 'RIVAL SHOWDOWN', boss: 'BOSS BATTLE', admin: 'ADMIN BATTLE', legend: 'LEGENDARY ENCOUNTER' };
+const THREAT_WORDS = ['', 'MANAGEABLE', 'TOUGH', 'DANGEROUS', 'BRUTAL', 'OVERWHELMING'];
+function storyIsShowdown(T) {
+  return !!T && (!!SHOWDOWN_KINDS[T.kind] || (T.kind === 'trainer' && /League|Conference|Plateau/i.test(T.place || '')));
+}
+// Threat reads your best level against the level the battle is tuned for (the chapter's pace): within
+// a level of it, it's DANGEROUS (you'll win about two times in three); every two levels further either
+// way moves it one step.
+function storyShowdown(save, T, pace) {
+  const team = T.team(save);
+  const topLv = Math.max(...team.map(t => t[1]));
+  const alive = storyMonsIn(save, save.party).filter(m => storyHp(m) > 0);
+  const best = Math.max(0, ...alive.map(m => m.level));
+  const threat = Math.max(1, Math.min(5, 3 + Math.trunc((pace - best) / 2)));
+  const base = T.base ? getLeader(T.base) : null;
+  const label = SHOWDOWN_KINDS[T.kind] || 'LEAGUE MATCH';
+  const gang = base && base.team ? `TEAM ${base.team.toUpperCase()} ` : '';
+  return {
+    label: T.kind === 'boss' || T.kind === 'admin' ? `${gang}${label}` : label,
+    name: T.name, place: T.place, color: T.color || (base && opponentColor(base)) || COLORS.jade,
+    taunt: storyFill(save, T.taunt || ''), stake: storyStake(T), badge: T.kind === 'gym' && base ? base.id : null,
+    count: team.length, types: [...new Set(team.flatMap(([f]) => (STORY_FORMS[f] ? STORY_FORMS[f].types : [])))].slice(0, 6),
+    topLv, best, threat, pace, you: save.name,
+  };
+}
+const showdownHeard = new Set();
+function ShowdownCard({ sd, grit, playKey }) {
+  const c = sd.color;
+  const glow = glowColor(c);
+  useEffect(() => {
+    if (showdownHeard.has(playKey)) return undefined;
+    showdownHeard.add(playKey);
+    const t = setTimeout(() => { try { BattleMusic.sfx('stamp'); BattleMusic.jingle('showdown'); if (navigator.vibrate) navigator.vibrate([20, 30, 60]); } catch (e) { /* sound is optional */ } }, 120);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const name = sd.name.toUpperCase();
+  return (
+    <div className="showdown" role="group" aria-label={`${sd.label}: ${sd.name}`} style={{ position: 'relative', flex: 1, minHeight: 330, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '14px 14px 12px', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `radial-gradient(circle at 50% 38%, ${hexA(c, 0.5)}, ${hexA(c, 0.12)} 60%, #0E0C0A 100%)`, backgroundClip: 'padding-box' }}>
+      <div aria-hidden="true" className="showdown-lines" style={{ position: 'absolute', left: '50%', top: '38%', width: '200vmax', height: '200vmax', marginLeft: '-100vmax', marginTop: '-100vmax', background: `repeating-conic-gradient(from 0deg, ${hexA(glow, 0.2)} 0deg 2deg, transparent 2deg 9deg)` }} />
+      <Screentone fade="to top" reach={70} alpha={0.16} />
+      <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+        <span className="showdown-label" style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.2em', color: COLORS.ink, background: glow, padding: '3px 8px', borderRadius: 3 }}>&#9733; {sd.label}</span>
+        <span style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.12em', color: COLORS.paper, textAlign: 'right' }}>{(sd.place || '').toUpperCase()}</span>
+      </div>
+      <div style={{ position: 'relative', textAlign: 'center', marginTop: 14 }}>
+        <div className="showdown-vs" style={{ fontFamily: FONT_MONO, fontSize: 11, letterSpacing: '0.3em', color: COLORS.paper }}>{sd.you.toUpperCase()} <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 22, letterSpacing: 0, color: BLOOM_COLOR, WebkitTextStroke: `1px ${FX_INK}`, margin: '0 6px' }}>VS</span></div>
+        <div className="showdown-name" style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: Math.min(62, Math.floor(340 / (name.length * 0.66))), lineHeight: 1, marginTop: 2, whiteSpace: 'nowrap', color: COLORS.paper, WebkitTextStroke: `2px ${FX_INK}`, textShadow: `4px 4px 0 ${FX_INK}, 0 0 28px ${hexA(glow, 0.85)}` }}>{name}</div>
+      </div>
+      {sd.taunt && (
+        <div className="showdown-taunt" style={{ position: 'relative', alignSelf: 'center', maxWidth: '92%', marginTop: 12, background: COLORS.paper, color: COLORS.ink, borderRadius: 14, padding: '8px 12px', fontFamily: FONT_BODY, fontWeight: 600, fontSize: 14, lineHeight: 1.35, textAlign: 'center', boxShadow: `3px 3px 0 ${FX_INK}` }}>
+          &ldquo;{sd.taunt}&rdquo;
+          <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: -8, marginLeft: -8, borderLeft: '8px solid transparent', borderRight: '8px solid transparent', borderBottom: `9px solid ${COLORS.paper}` }} />
+        </div>
+      )}
+      <div className="showdown-info" style={{ position: 'relative', marginTop: 14, background: 'rgba(14,12,10,0.78)', border: `1px solid ${hexA(glow, 0.55)}`, borderRadius: 8, padding: '9px 11px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {sd.badge && <BadgeIcon id={sd.badge} size={34} label={sd.stake} />}
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.16em', color: COLORS.ash }}>ON THE LINE</div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 17, color: COLORS.paper, textTransform: 'uppercase' }}>{sd.stake}</div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.16em', color: COLORS.ash }}>THEIR TEAM</span>
+          <span aria-label={`${sd.count} Pokémon`} style={{ display: 'flex', gap: 3 }}>{Array.from({ length: sd.count }, (_, i) => <span key={i} style={{ width: 11, height: 11, borderRadius: '50%', background: `linear-gradient(${glow} 0 45%, ${FX_INK} 45% 55%, ${COLORS.paper} 55%)`, border: `1.5px solid ${FX_INK}`, boxShadow: `0 0 0 1px ${hexA(COLORS.paper, 0.5)}` }} />)}</span>
+          <TypeStamps types={sd.types} size={18} />
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.16em', color: COLORS.ash }}>THREAT</span>
+          <span aria-label={`threat ${sd.threat} of 5`} style={{ display: 'flex', gap: 3 }}>{[1, 2, 3, 4, 5].map(i => <span key={i} className={i <= sd.threat ? 'showdown-pip' : undefined} style={{ width: 14, height: 8, borderRadius: 2, background: i <= sd.threat ? (sd.threat >= 4 ? COLORS.hpLow : BLOOM_COLOR) : COLORS.hairline, animationDelay: `${0.3 + i * 0.08}s` }} />)}</span>
+          <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 14, color: sd.threat >= 4 ? COLORS.hpLow : BLOOM_COLOR }}>{THREAT_WORDS[sd.threat]}</span>
+        </div>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.06em', color: COLORS.ash, marginTop: -3 }}>THEIR STRONGEST LV {sd.topLv} · READY AT LV {sd.pace} · YOUR BEST LV {sd.best}</div>
+        {grit > 0 && <div style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', color: BLOOM_COLOR }}>REMATCH · YOUR TEAM HAS GRIT +{grit}%</div>}
+      </div>
+    </div>
+  );
+}
 // The opponent as the battle screen sees it: an original-style card for a trainer, a Gym Leader's own
 // colors, badge and arena for a gym, Team Rocket's for Team Rocket.
 function storyLeader(save, enc, chapter) {
@@ -5084,8 +5174,7 @@ function storyLeader(save, enc, chapter) {
   const lines = {};
   for (const [k, v] of Object.entries(T.lines || {})) lines[k] = storyFill(save, v);
   const gang = base && base.team ? `TEAM ${base.team.toUpperCase()}` : '';
-  const stake = T.stake ? T.stake : T.kind === 'gym' ? `the ${base.badge}` : T.kind === 'legend' ? "Hoenn's future" : ['rocket', 'admin', 'boss'].includes(T.kind) ? 'your Pokémon'
-    : /Indigo/.test(T.place) ? 'the Indigo League' : /Silver/.test(T.place) ? 'the Silver Conference' : /Ever Grande/.test(T.place) ? 'the Ever Grande Conference' : 'bragging rights';
+  const stake = storyStake(T);
   return {
     ...(base || {}), id: T.base || T.arena || `story-${enc.trainerId}`, story: true, kind: base ? opponentKind(base) : 'story',
     name: T.name, color: T.color || (base && opponentColor(base)) || COLORS.jade, skill: T.skill, region: save.region, doubles: !!region.doubles,
@@ -8220,6 +8309,8 @@ const MUSIC_JINGLES = {
   victory: { bpm: 150, melody: 'C5:1 E5:1 G5:1 C6:5 G5:2 A5:2 B5:2 C6:10', chords: [['C', 8], ['G', 6], ['C', 10]], drums: [[0, 'k'], [8, 's'], [14, 'k'], [14, 'c']] },
   defeat:  { bpm: 96,  melody: 'E5:2 D5:2 C5:2 B4:2 A4:10', chords: [['Am', 8], ['E', 2], ['Am', 8]], drums: [[0, 'k'], [8, 'k']] },
   draw:    { bpm: 110, melody: 'C5:2 F5:2 E5:2 D5:2 G4:10', chords: [['C', 4], ['F', 4], ['G', 10]], drums: [[0, 'k'], [8, 's']] },
+  // A big story battle is about to start.
+  showdown: { bpm: 138, melody: 'A4:1 A4:1 .:1 A4:1 C5:2 E5:2 D5:1 C5:1 B4:2 E5:4', chords: [['Am', 8], ['F', 4], ['E', 4]], drums: [[0, 'k'], [1, 'k'], [3, 'k'], [4, 's'], [8, 'k'], [10, 's'], [12, 'k'], [12, 'c']] },
   // A side quest is complete.
   quest:   { bpm: 160, melody: 'E5:1 G5:1 C6:2 G5:1 C6:1 E6:6', chords: [['C', 4], ['G', 2], ['C', 6]], drums: [[0, 'k'], [4, 's'], [6, 'k'], [6, 'c']] },
   // A Pokémon joins your story team.
@@ -10055,7 +10146,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
 // ===================== APP =====================
 // ===================== STORY MODE: SCREENS =====================
 const STORY_ITEM_NAMES = { ball: 'Poké Ball', potion: 'Potion', tea: 'Reset Tea', hpup: 'HP Up', protein: 'Protein', iron: 'Iron', carbos: 'Carbos' };
-function StoryButton({ children, onClick, kind = 'primary', disabled = false, style = {} }) {
+function StoryButton({ children, onClick, kind = 'primary', disabled = false, style = {}, className }) {
   const look = {
     primary: { background: COLORS.jade, color: COLORS.paper, border: 'none' },
     ghost: { background: 'none', color: COLORS.paper, border: `1px solid ${COLORS.hairline}` },
@@ -10063,7 +10154,7 @@ function StoryButton({ children, onClick, kind = 'primary', disabled = false, st
     danger: { background: 'none', color: COLORS.hpLow, border: `1px solid ${COLORS.hpLow}` },
   }[kind];
   return (
-    <button onClick={disabled ? undefined : onClick} disabled={disabled} style={{
+    <button className={className} onClick={disabled ? undefined : onClick} disabled={disabled} style={{
       ...look, borderRadius: 4, padding: '12px 16px', fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 17, letterSpacing: '0.04em',
       cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.45 : 1, ...style,
     }}>{children}</button>
@@ -10338,6 +10429,10 @@ function StoryPanelView({ panel, latest }) {
         <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 40, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}`, marginTop: 6 }}>{panel.text}</div>
       </div>
     );
+  }
+  if (panel.kind === 'showdown') {
+    if (latest) return <ShowdownCard sd={panel.sd} grit={panel.grit} playKey={panel.playKey} />;
+    return <div style={{ fontFamily: FONT_BODY, fontSize: 15, color: COLORS.paper, opacity: 0.62 }}>{panel.text}</div>;
   }
   if (panel.kind === 'quest' || panel.kind === 'qdone') {
     const done = panel.kind === 'qdone';
@@ -11608,11 +11703,15 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
     );
   } else if (beat.t === 'wild' || beat.t === 'battle') {
     const T = beat.t === 'battle' ? region.trainers[beat.id] : null;
+    const big = storyIsShowdown(T);
     const text = T ? (T.kind === 'rocket' ? 'Team Rocket blocks the way!' : `${T.name} wants to battle!`) : fill(beat.text || `A wild ${beat.form} appears!`);
-    current = { key: `${save.chapter}:${save.beat}`, text };
+    current = big
+      ? { key: `${save.chapter}:${save.beat}`, kind: 'showdown', text, sd: storyShowdown(save, T, pace), grit: storyGrit(save, { kind: T.kind, trainerId: beat.id }), playKey: `${save.name}:${save.region}:${save.chapter}:${save.beat}` }
+      : { key: `${save.chapter}:${save.beat}`, text };
+    const col = T ? (T.color || opponentColor(getLeader(T.base))) : COLORS.jade;
     actions = (<>
       {alive === 0 && <StoryLabel color={COLORS.hpLow} style={{ marginBottom: 6 }}>YOUR TEAM NEEDS HEALING FIRST</StoryLabel>}
-      <StoryButton onClick={() => startBattle(beat, chapter)} disabled={alive === 0} style={{ width: '100%', fontSize: 20, background: T ? (T.color || opponentColor(getLeader(T.base))) : COLORS.jade, color: readableOn(T ? (T.color || opponentColor(getLeader(T.base))) : COLORS.jade) }}>
+      <StoryButton className={big && alive > 0 ? 'showdown-go' : undefined} onClick={() => startBattle(beat, chapter)} disabled={alive === 0} style={{ width: '100%', fontSize: big ? 26 : 20, padding: big ? '16px 12px' : undefined, letterSpacing: big ? '0.02em' : undefined, background: col, color: readableOn(col), '--go-glow': hexA(glowColor(col), 0.75) }}>
         {T ? `BATTLE ${T.name.toUpperCase()}!` : 'BATTLE!'}
       </StoryButton>
     </>);
@@ -11703,7 +11802,7 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
         </div>
       )}
       <div onClick={beat && beat.t === 'panel' && !showTitle ? () => { push(current); next(); } : undefined} style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 10, cursor: beat && beat.t === 'panel' ? 'pointer' : 'default' }}>
-        {history.map(p => <StoryPanelView key={p.key + (p.kind || '')} panel={p} latest={false} />)}
+        {!(current && current.kind === 'showdown') && history.map(p => <StoryPanelView key={p.key + (p.kind || '')} panel={p} latest={false} />)}
         {current && <StoryPanelView key={current.key + (current.kind || '')} panel={current} latest />}
       </div>
       <div style={{ flexShrink: 0 }}>{actions}</div>
@@ -11911,6 +12010,20 @@ export default function App() {
         @keyframes joinTapPulseKf { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
         @keyframes joinSparkKf { 0%, 60% { opacity: 0; transform: translate(0, 0) scale(0) rotate(0deg); } 70% { opacity: 1; transform: scale(1.4) rotate(60deg); } 100% { opacity: 0.9; transform: scale(1) rotate(120deg); } }
         @keyframes joinTwinkleKf { 0%, 100% { opacity: 0.9; transform: scale(1) rotate(120deg); } 50% { opacity: 0.3; transform: scale(0.6) rotate(160deg); } }
+        @keyframes showdownInKf { 0% { opacity: 0; transform: scale(1.18) rotate(-1.5deg); } 55% { opacity: 1; transform: scale(0.97) rotate(0.6deg); } 70% { transform: translate(-4px, 2px) scale(1.01); } 80% { transform: translate(4px, -2px); } 90% { transform: translate(-2px, 1px); } 100% { transform: none; } }
+        @keyframes showdownLinesKf { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes showdownNameKf { 0%, 25% { opacity: 0; transform: translateX(60%) skewX(-12deg); } 60% { opacity: 1; transform: translateX(-4%) skewX(-12deg); } 100% { opacity: 1; transform: none; } }
+        @keyframes showdownRiseKf { 0%, 45% { opacity: 0; transform: translateY(12px); } 100% { opacity: 1; transform: none; } }
+        @keyframes showdownPipKf { 0% { transform: scaleY(0.2); opacity: 0; } 100% { transform: none; opacity: 1; } }
+        @keyframes showdownGoKf { 0%, 100% { box-shadow: 0 0 0 0 var(--go-glow); } 50% { box-shadow: 0 0 18px 3px var(--go-glow); } }
+        .showdown { animation: showdownInKf 0.6s cubic-bezier(.2,.8,.3,1) both; }
+        .showdown-lines { animation: showdownLinesKf 60s linear infinite; }
+        .showdown-name { animation: showdownNameKf 0.8s cubic-bezier(.2,.8,.2,1) both; }
+        .showdown-vs, .showdown-label { animation: showdownRiseKf 0.7s ease-out both; }
+        .showdown-taunt { animation: showdownRiseKf 0.95s ease-out both; }
+        .showdown-info { animation: showdownRiseKf 1.15s ease-out both; }
+        .showdown-pip { animation: showdownPipKf 0.3s ease-out both; }
+        .showdown-go { animation: showdownGoKf 1.6s ease-in-out infinite; }
         .join-root { animation: joinRootKf 0.2s ease-out both; }
         .join-lines { opacity: 0.25; animation: joinLinesKf 2.6s ease-out both; }
         .join-rays { opacity: 0.55; animation: joinRaysKf 2.6s ease-out both, joinRaysIdleKf 40s 2.6s linear infinite; }
@@ -12030,6 +12143,7 @@ export default function App() {
           .evo-root, .evo-rays, .evo-orb, .evo-old, .evo-new, .evo-new-pop, .evo-flash, .evo-reveal, .evo-label, .evo-spark { animation: none; }
           .join-root, .join-lines, .join-rays, .join-burst, .join-name, .join-label, .join-band, .join-card, .join-bar, .join-tap, .join-spark { animation: none; }
           .join-ball, .join-flash, .join-pop { display: none; }
+          .showdown, .showdown-lines, .showdown-name, .showdown-vs, .showdown-label, .showdown-taunt, .showdown-info, .showdown-pip, .showdown-go { animation: none; }
           .screen, .finish-flash, .finish-pop, .loading-pulse, .sheet-rise, .badge-pop, .arena-layer, .vs-slide-r, .vs-slide-l, .vs-pop { animation: none; }
           .ace-sweep { animation: none; transform: skewY(-7deg); }
           .ace-fade { animation: none; }
