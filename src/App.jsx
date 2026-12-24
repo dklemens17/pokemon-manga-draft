@@ -1620,6 +1620,13 @@ const SYNERGY_DEFENSE_TEMPLATES = [
 const TANDEM_VERBS = ['slams into', 'tears into', 'crashes into', 'rips into', 'drives into'];
 
 // One hit inside a tandem Synergy strike. `i` is its place in the strike (both land together).
+const SPREAD_VERBS = ['is caught in it', 'takes it head-on', 'gets swept up in it', "can't get out of the way", 'is hammered by it'];
+function spreadHitText(h) {
+  if (h.dodged) return `${h.defender} leaps clear!`;
+  if (h.missed) return `It misses ${h.defender}.`;
+  const eff = h.effectiveness === 0 ? ' No effect!' : h.effectiveness > 1 ? ' Super effective!' : h.effectiveness < 1 ? ' Not very effective.' : '';
+  return `${h.defender} ${pickVaried('spread_verb', SPREAD_VERBS)}!${eff}${h.crit ? ' Critical hit!' : ''}`;
+}
 function tandemHitText(h, i, hits) {
   const sameTarget = i === 1 && hits[0].defender === h.defender;
   const who = `${h.attacker}'s ${h.move}`;
@@ -1719,6 +1726,10 @@ function narrate(event) {
       return fillTemplate(pickVaried(event.ok ? 'catch_ok' : 'catch_fail', CATCH_TEMPLATES[event.ok ? 'ok' : 'fail']), { name: event.name, shakes: event.shakes >= 2 ? 'twice' : 'once' });
     case 'perk':
       return fillTemplate(pickVaried(`perk_${event.perk}`, PERK_TEMPLATES[event.perk] || ['{name} shows its training!']), { name: event.name, amount: event.amount, fallen: event.fallen });
+    case 'spread': {
+      const announce = event.learnedFinishing ? `${fillTemplate(pickVaried('newmove', NEW_MOVE_TEMPLATES), { attacker: event.attacker, move: event.learnedFinishing })} ` : `${event.attacker} uses ${event.move}! `;
+      return `${announce}${SPREAD_MOVES[event.move] || 'It sweeps across the whole field!'} ${event.hits.map(spreadHitText).join(' ')}`;
+    }
     case 'synergy': {
       const intro = fillTemplate(event.defending ? pickVaried('synergy_def', SYNERGY_DEFENSE_TEMPLATES) : pickVaried('synergy', SYNERGY_TEMPLATES),
         { a: event.names[0], b: event.names[1], type: event.moveType });
@@ -2098,8 +2109,39 @@ function isTandemPlan(plan) {
   return MOVES[plan[0].move].type === MOVES[plan[1].move].type;
 }
 
+// Spread moves: in a double battle, these sweep the whole field and strike both foes at once, each
+// taking 75% of a normal hit. Picked from the big New Moves where hitting everyone makes sense:
+// a quake, a heat wave, an eruption, a blizzard, a sound blast, a blinding flash, a storm of
+// petals, a tide of sludge, a hurricane and a meteor shower. They spread when used to attack
+// (counters and dodge-strikes still answer one Pokémon).
+const SPREAD_MOVES = {
+  'Earthquake': 'The ground splits open under both foes!',
+  'Heat Wave': 'A wall of scorching air rolls over the whole field!',
+  'Eruption': 'Lava rains down across the whole field!',
+  'Blizzard': 'A howling blizzard buries the whole field!',
+  'Boomburst': 'A shockwave of sound blasts across the whole field!',
+  'Dazzling Gleam': 'A blinding flash floods the whole field!',
+  'Petal Blizzard': 'A storm of petals whips across the whole field!',
+  'Sludge Wave': 'A tide of sludge floods the whole field!',
+  'Hurricane': 'A hurricane tears across the whole field!',
+  'Draco Meteor': 'Meteors rain down on both foes!',
+};
+const SPREAD_MULT = 0.75;
+const isSpreadMove = m => Object.prototype.hasOwnProperty.call(SPREAD_MOVES, m);
+// Whether a planned attack aims at a defender slot (a spread move aims at every live one).
+function planAims(state, a, slot) {
+  if (a.move === 'Transform') return false;
+  if (!isSpreadMove(a.move)) return a.target === slot;
+  return liveSlots(state, state.initiator === 0 ? 1 : 0).includes(slot);
+}
 function targetedSlots(state) {
-  return [...new Set((state.plan || []).filter(a => a.move !== 'Transform').map(a => a.target))];
+  const D = state.initiator === 0 ? 1 : 0;
+  const out = [];
+  for (const a of state.plan || []) {
+    if (a.move === 'Transform') continue;
+    for (const slot of isSpreadMove(a.move) ? liveSlots(state, D) : [a.target]) if (!out.includes(slot)) out.push(slot);
+  }
+  return out;
 }
 
 // Resolves the exchange. `defenses` maps each targeted defender slot to its counter or dodge move.
@@ -2174,25 +2216,27 @@ function chooseDoublesDefense(state, defenses) {
   const pickVictim = (r, attackers) => attackers.reduce((best, x) => (doublesHitValue(r.defender, x, r.move, 1) > doublesHitValue(r.defender, best, r.move, 1) ? x : best));
 
   attacks.sort((x, y) => (y.attacker.stats.spd - x.attacker.stats.spd) || (Math.random() - 0.5));
+  const liveD = liveSlots({ ...state, teams, active }, D);
+  const hitsSlot = (a, slot) => (isSpreadMove(a.move) ? liveD.includes(slot) : a.target === slot);
   if (tandem) {
     // One dodge check per targeted defender, against the fastest of the attackers aiming at it.
     const evaded = {};
     for (const [slotKey, r] of Object.entries(responses)) {
-      const aimers = attacks.filter(a => a.target === Number(slotKey)).map(a => a.attacker);
+      const aimers = attacks.filter(a => hitsSlot(a, Number(slotKey))).map(a => a.attacker);
       if (r.isDodge && aimers.length) evaded[slotKey] = Math.random() < Math.min(...aimers.map(x => getDodgeChance(x, r.defender)));
     }
-    const hits = attacks.map(a => {
-      const target = at(D, a.target);
-      const note = { attacker: a.attacker.name, defender: target.name, move: a.move, learnedFinishing: a.learned };
-      if (evaded[a.target]) return { ...note, dodged: true };
-      const roll = rollMove(a.attacker, target, a.move, SYNERGY_MULT + perkOf(a.attacker, 'synergy') / 100);
+    const hits = attacks.flatMap(a => (isSpreadMove(a.move) && liveD.length > 1 ? liveD : [a.target]).map((tSlot, k) => {
+      const target = at(D, tSlot);
+      const note = { attacker: a.attacker.name, defender: target.name, move: a.move, learnedFinishing: k === 0 ? a.learned : null, spread: isSpreadMove(a.move) && liveD.length > 1 };
+      if (evaded[tSlot]) return { ...note, dodged: true };
+      const roll = rollMove(a.attacker, target, a.move, (SYNERGY_MULT + perkOf(a.attacker, 'synergy') / 100) * (note.spread ? SPREAD_MULT : 1));
       applyDamage(a.attacker, target, roll);
       return { ...note, ...roll, move: a.move };
-    });
+    }));
     for (const [slotKey, ok] of Object.entries(evaded)) if (ok) responses[slotKey].defender.battleRecord.dodgesSucceeded += 1;
     pushBeat({ type: 'synergy', side: A, names: attacks.map(a => a.attacker.name), moveType: typeOf(attacks[0].move), moves: attacks.map(a => a.move), hits });
     for (const [slotKey, r] of Object.entries(responses)) {
-      const aimers = attacks.filter(a => a.target === Number(slotKey)).map(a => a.attacker);
+      const aimers = attacks.filter(a => hitsSlot(a, Number(slotKey))).map(a => a.attacker);
       if (!aimers.length || (r.isDodge && !evaded[slotKey])) continue;
       returns.push({ r, victim: pickVictim(r, aimers), kind: r.isDodge ? 'dodge_punish' : 'counter' });
     }
@@ -2202,6 +2246,39 @@ function chooseDoublesDefense(state, defenses) {
     for (const a of attacks) {
       const attacker = a.attacker;
       if (down(attacker)) continue;
+      const learnedNote = (x) => { const v = x.learned; x.learned = null; return v; };
+      const field = liveSlots({ ...state, teams, active }, D).filter(sl => !down(at(D, sl)));
+      if (isSpreadMove(a.move) && field.length > 1) {
+        // A spread move: one sweep across the field. Each foe dodges or braces on its own, and
+        // anyone who prepared a counter or dodged hits back afterwards.
+        const hits = [], answers = [];
+        for (const sl of field) {
+          const target = at(D, sl);
+          const r = responses[sl];
+          if (r && r.isDodge && Math.random() < getDodgeChance(attacker, target)) {
+            target.battleRecord.dodgesSucceeded += 1;
+            hits.push({ attacker: attacker.name, defender: target.name, move: a.move, dodged: true });
+            answers.push({ r, target, kind: 'dodge_punish' });
+          } else {
+            const roll = rollMove(attacker, target, a.move, SPREAD_MULT);
+            if (r && r.isDodge && perkOf(target, 'afterimage') && !roll.missed) roll.damage = Math.max(1, Math.round(roll.damage * (1 - perkOf(target, 'afterimage') / 100)));
+            applyDamage(attacker, target, roll);
+            hits.push({ attacker: attacker.name, defender: target.name, dodgeFailed: !!(r && r.isDodge), ...roll, move: a.move });
+            if (r && !r.isDodge) answers.push({ r, target, kind: 'counter' });
+          }
+        }
+        pushBeat({ type: 'spread', side: A, attacker: attacker.name, move: a.move, learnedFinishing: learnedNote(a), hits });
+        for (const x of answers) {
+          if (deferReturns) { if (!x.r.queued) { x.r.queued = true; returns.push({ r: x.r, victim: attacker, kind: x.kind }); } continue; }
+          if (down(attacker) || down(x.target)) continue;
+          const back = rollMove(x.target, attacker, x.r.move, 1, x.kind === 'counter' ? 'counter' : 'punish');
+          applyDamage(x.target, attacker, back);
+          pushBeat({ type: x.kind, side: D, attacker: x.target.name, defender: attacker.name, learnedFinishing: x.r.announced ? null : x.r.learned, ...back });
+          x.r.announced = true;
+        }
+        if (!deferReturns) { field.forEach(sl => faintCheck(D, at(D, sl))); faintCheck(A, attacker); }
+        continue;
+      }
       let tSlot = a.target;
       let target = at(D, tSlot);
       if (!target || down(target)) {
@@ -2210,7 +2287,6 @@ function chooseDoublesDefense(state, defenses) {
         tSlot = other; target = at(D, tSlot);
       }
       const r = tSlot === a.target ? responses[tSlot] : null;
-      const learnedNote = (x) => { const v = x.learned; x.learned = null; return v; };
       if (r && r.isDodge && Math.random() < getDodgeChance(attacker, target)) {
         target.battleRecord.dodgesSucceeded += 1;
         pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, move: a.move, dodged: true, learnedFinishing: learnedNote(a) });
@@ -2319,7 +2395,7 @@ function cpuDoublesAttack(state, side, skill) {
   const optionsFor = (slot) => {
     const b = slotBattler(state, side, slot);
     const moves = [...b.movesByRole.attack, ...b.learnedFinishing];
-    return moves.flatMap(move => foes.map(target => ({ slot, move, target })));
+    return moves.flatMap(move => (isSpreadMove(move) && foes.length > 1 ? [{ slot, move, target: foes[0] }] : foes.map(target => ({ slot, move, target }))));
   };
   const lists = actions.map(optionsFor);
   if (Math.random() >= skill) return lists.map(l => l[Math.floor(Math.random() * l.length)]);
@@ -2328,6 +2404,7 @@ function cpuDoublesAttack(state, side, skill) {
       const user = slotBattler(state, side, o.slot), foe = slotBattler(state, other, o.target);
       return bestExpectedDamage(foe, user) > bestExpectedDamage(user, foe) * 1.2 ? 0.6 : 0.05;
     }
+    if (isSpreadMove(o.move) && foes.length > 1) return foes.reduce((t, f) => t + doublesHitValue(slotBattler(state, side, o.slot), slotBattler(state, other, f), o.move, mult * SPREAD_MULT), 0);
     return doublesHitValue(slotBattler(state, side, o.slot), slotBattler(state, other, o.target), o.move, mult);
   };
   if (lists.length === 1) return [lists[0].reduce((best, o) => (value(o, 1) > value(best, 1) ? o : best))];
@@ -2338,7 +2415,7 @@ function cpuDoublesAttack(state, side, skill) {
     const mult = same ? SYNERGY_MULT : 1;
     // Two hits on one target can't take more than it has left.
     let score;
-    if (o1.target === o2.target && o1.move !== 'Transform' && o2.move !== 'Transform') {
+    if (o1.target === o2.target && o1.move !== 'Transform' && o2.move !== 'Transform' && !isSpreadMove(o1.move) && !isSpreadMove(o2.move)) {
       const t = slotBattler(state, other, o1.target);
       const dmg = (expectedDamage(slotBattler(state, side, o1.slot), t, o1.move) + expectedDamage(slotBattler(state, side, o2.slot), t, o2.move)) * mult;
       score = Math.min(dmg, t.currentHp) / Math.max(1, t.currentHp) + (dmg >= t.currentHp ? 0.5 : 0);
@@ -2353,7 +2430,7 @@ function cpuDoublesDefense(state, side, skill) {
   const other = side === 0 ? 1 : 0;
   const slots = targetedSlots(state);
   if (slots.length === 0) return {};
-  const incomingFor = (slot) => state.plan.filter(a => a.move !== 'Transform' && a.target === slot).map(a => ({ attacker: slotBattler(state, other, a.slot), move: a.move }));
+  const incomingFor = (slot) => state.plan.filter(a => planAims(state, a, slot)).map(a => ({ attacker: slotBattler(state, other, a.slot), move: a.move }));
   const tandem = isTandemPlan(state.plan);
   const choicesFor = (slot) => { const d = slotBattler(state, side, slot); return [...d.movesByRole.counter, ...d.movesByRole.dodge]; };
   if (Math.random() >= skill) {
@@ -5944,7 +6021,7 @@ function SwitchPicker({ trainer, roster, onPick, title = null, only = null }) {
   );
 }
 
-function MoveButton({ move, onClick, finishing, synergy = false }) {
+function MoveButton({ move, onClick, finishing, synergy = false, spread = false }) {
   const data = MOVES[move];
   const isTransform = move === 'Transform';
   return (
@@ -5955,7 +6032,7 @@ function MoveButton({ move, onClick, finishing, synergy = false }) {
       borderRadius: 4, padding: '10px 8px', color: COLORS.paper, fontFamily: FONT_BODY,
       fontWeight: 600, fontSize: 13, cursor: 'pointer', textAlign: 'left',
     }}>
-      {finishing && <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.1em', marginBottom: 3 }}>★ NEW MOVE</div>}
+      {(finishing || spread) && <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.1em', marginBottom: 3 }}>{finishing ? '★ NEW MOVE' : ''}{finishing && spread ? ' · ' : ''}{spread ? '◎ HITS BOTH' : ''}</div>}
       <div>{move}</div>
       <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: finishing ? COLORS.paper : glowColor(TYPE_COLORS[data.type]), marginTop: 3 }}>
         {isTransform ? 'Copies your opponent!' : `${data.type.toUpperCase()} · ${data.power}`}{synergy && <SynergyTag type={data.type} />}
@@ -9132,7 +9209,8 @@ function DoublesAttackPicker({ battle, trainer, pending, onPending, onSubmit }) 
     if (plan.length === actions.length) onSubmit(plan);
     else onPending({ plan, move: null });
   };
-  const pickMove = (move) => (foes.length === 1 ? add({ slot, move, target: foes[0] }) : onPending({ plan: pending.plan, move }));
+  const pickMove = (move) => (foes.length === 1 || isSpreadMove(move) ? add({ slot, move, target: foes[0] }) : onPending({ plan: pending.plan, move }));
+  const spreads = foes.length > 1;
   const counterLabel = actions.length > 1 ? ` (${step + 1}/${actions.length})` : '';
   const header = (text, color = COLORS.jadeBright) => (
     <div style={{ fontFamily: FONT_MONO, fontSize: 10, color, letterSpacing: '0.1em', marginBottom: 6, textAlign: 'center' }}>{text}</div>
@@ -9175,10 +9253,10 @@ function DoublesAttackPicker({ battle, trainer, pending, onPending, onSubmit }) 
       )}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
         {b.movesByRole.attack.map(m => (
-          <MoveButton key={m} move={m} onClick={() => pickMove(m)} synergy={!!synergyType && m !== 'Transform' && MOVES[m].type === synergyType} />
+          <MoveButton key={m} move={m} onClick={() => pickMove(m)} synergy={!!synergyType && m !== 'Transform' && MOVES[m].type === synergyType} spread={spreads && isSpreadMove(m)} />
         ))}
         {b.learnedFinishing.map(m => (
-          <MoveButton key={m} move={m} finishing onClick={() => pickMove(m)} synergy={!!synergyType && MOVES[m].type === synergyType} />
+          <MoveButton key={m} move={m} finishing onClick={() => pickMove(m)} synergy={!!synergyType && MOVES[m].type === synergyType} spread={spreads && isSpreadMove(m)} />
         ))}
       </div>
       {step > 0 && back(`← REDO ${slotBattler(battle, A, first.slot).name.toUpperCase()}'S ATTACK`, () => onPending({ plan: [], move: null }))}
@@ -9194,7 +9272,7 @@ function DoublesDefensePicker({ battle, trainer, pending, onPending, onSubmit })
   const answered = Object.keys(pending.defs).map(Number);
   const slot = slots.find(s => !answered.includes(s));
   const d = slotBattler(battle, D, slot);
-  const incoming = battle.plan.filter(a => a.move !== 'Transform' && a.target === slot).map(a => slotBattler(battle, A, a.slot));
+  const incoming = battle.plan.filter(a => planAims(battle, a, slot)).map(a => slotBattler(battle, A, a.slot));
   const chance = Math.min(...incoming.map(att => getDodgeChance(att, d)));
   const firstMove = answered.length ? pending.defs[answered[0]] : null;
   const synergyType = firstMove ? MOVES[firstMove].type : null;
@@ -9249,7 +9327,7 @@ function IncomingAttacks({ battle }) {
         const type = MOVES[a.move] ? MOVES[a.move].type : null;
         return (
           <div key={i} style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.hpLow, letterSpacing: '0.06em', textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {att.name.toUpperCase()} <span style={{ color: type ? glowColor(TYPE_COLORS[type]) : COLORS.paper }}>{a.move.toUpperCase()}</span> → {tgt ? tgt.name.toUpperCase() : '?'}
+            {att.name.toUpperCase()} <span style={{ color: type ? glowColor(TYPE_COLORS[type]) : COLORS.paper }}>{a.move.toUpperCase()}</span> → {isSpreadMove(a.move) && liveSlots(battle, D).length > 1 ? 'BOTH FOES' : tgt ? tgt.name.toUpperCase() : '?'}
           </div>
         );
       })}
@@ -9267,6 +9345,11 @@ function autoPlanDoubles(state) {
     const b = slotBattler(state, A, slot);
     let best = null;
     for (const move of b.movesByRole.attack) {
+      if (isSpreadMove(move) && foes.length > 1) {
+        const e = foes.reduce((t, f) => t + getEffectiveness(MOVES[move].type, slotBattler(state, D, f).types), 0) * SPREAD_MULT;
+        if (!best || e > best.e) best = { slot, move, target: foes[0], e };
+        continue;
+      }
       for (const target of foes) {
         const e = getEffectiveness(MOVES[move].type, slotBattler(state, D, target).types);
         if (!best || e > best.e) best = { slot, move, target, e };
@@ -9664,7 +9747,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     fxSeenRef.current = log.length;
     for (let i = from; i < log.length; i++) {
       const entry = log[i], e = entry.event, latest = i === log.length - 1;
-      const hits = e.type === 'synergy' ? (e.hits || []).map(h => ({ ...h, side: e.side }))
+      const hits = e.type === 'synergy' || e.type === 'spread' ? (e.hits || []).map(h => ({ ...h, side: e.side }))
         : ['attack', 'counter', 'dodge_punish'].includes(e.type) ? [e] : [];
       for (const h of hits) if (!h.dodged && !h.missed) koRef.current.lastHit[`${h.side === 0 ? 1 : 0}:${h.defender}`] = `${h.side}:${h.attacker}`;
       if (e.type === 'faint') {
@@ -9684,7 +9767,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
       const struck = hits.filter(h => MOVES[h.move]).map(h => ({ side: h.side === 0 ? 1 : 0, name: h.defender, type: MOVES[h.move].type, crit: !!h.crit, eff: h.effectiveness, whiff: !!(h.dodged || h.missed) }));
       if (struck.length) {
         const showFx = () => { if (mountedRef.current) setHitFx({ key: entry.id, hits: struck }); };
-        if (e.learnedFinishing || e.type === 'synergy') setTimeout(showFx, 260); else showFx();
+        if (e.learnedFinishing || e.type === 'synergy' || e.type === 'spread') setTimeout(showFx, 260); else showFx();
         setTimeout(() => { if (mountedRef.current) setHitFx(cur => (cur && cur.key === entry.id ? null : cur)); }, 1100);
       }
       if (e.learnedFinishing && e.type !== 'synergy' && MOVES[e.learnedFinishing]) {
@@ -9700,6 +9783,13 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
         }
         if (isLegend && landed && e.side === 1) shake('jolt-shake', 380);
         if (isLegend && landed && e.side === 0) setBossJolt(n => n + 1);
+      } else if (e.type === 'spread') {
+        const h = (e.hits || []).find(x => !x.dodged && !x.missed);
+        if (h && MOVES[h.move]) {
+          setTimeout(() => BattleMusic.sfx('hit', { type: MOVES[h.move].type, crit: e.hits.some(x => x.crit), eff: h.effectiveness }), e.learnedFinishing ? 280 : 60);
+          setTimeout(() => shake('jolt-shake', 420), e.learnedFinishing ? 260 : 40);
+        } else BattleMusic.sfx('dodge');
+        if (isLegend && h && e.side === 0) setBossJolt(n => n + 1);
       } else if (e.type === 'synergy') {
         BattleMusic.sfx('synergy');
         const h = (e.hits || []).find(x => !x.dodged && !x.missed);
@@ -9876,6 +9966,24 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               <>
                 <div style={{ display: 'inline-block', background: pc, color: COLORS.ink, fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', padding: '3px 10px', borderRadius: 20, marginBottom: 6 }}>{tag}</div>
                 <div style={{ fontFamily: FONT_BODY, fontSize: isLatest ? 15 : 13, lineHeight: 1.55, color: COLORS.paper, fontWeight: isLatest ? 600 : 400 }}>{renderStoryText(entry.mechanicalText)}</div>
+              </>
+            );
+            return (
+              <div key={entry.id} className={isLatest ? 'finish-pop' : undefined} style={{ opacity: isLatest ? 1 : 0.55 }}>
+                {isLatest ? <MangaPanel>{body}</MangaPanel> : body}
+              </div>
+            );
+          }
+          if (entry.event.type === 'spread') {
+            const sc = glowColor(TYPE_COLORS[MOVES[entry.event.move] ? MOVES[entry.event.move].type : 'Normal'] || COLORS.jade);
+            const body = (
+              <>
+                <div style={{ display: 'inline-block', background: sc, color: COLORS.ink, fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', padding: '3px 10px', borderRadius: 20, marginBottom: 4 }}>
+                  ◎ {entry.event.move.toUpperCase()} · HITS BOTH FOES
+                </div>
+                <div style={{ fontFamily: FONT_BODY, fontSize: isLatest ? 15 : 13, lineHeight: 1.55, color: sc, fontWeight: isLatest ? 600 : 400 }}>
+                  {renderStoryText(entry.mechanicalText)}
+                </div>
               </>
             );
             return (
