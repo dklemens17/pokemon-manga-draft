@@ -3910,7 +3910,7 @@ const KANTO_CHAPTERS = [
       sS('gary', "Well, well. {name}. Still lagging behind? Come on, let's see what you've got."),
       sB('gary2'),
       sP('On the top floor, a Haunter tells you a joke. A bad one. It laughs at its own punchline, then decides to follow you.', { cond: notPartner('Gastly') }),
-      sGift('Haunter', 25, 'Haunter joined your team!', { cond: notPartner('Gastly') }),
+      sGift('Haunter', 25, 'Haunter floats down onto your shoulder, still giggling. It has made up its mind: it is coming with you.', { cond: notPartner('Gastly') }),
       sP('On the top floor, {partner} meets an old Haunter. They play tricks on each other until dawn.', { cond: isPartner('Gastly') }),
       sBond(2, '{partner} learned a few new tricks.', { cond: isPartner('Gastly') }),
       sH('Saffron City'),
@@ -7767,6 +7767,8 @@ const MUSIC_JINGLES = {
   victory: { bpm: 150, melody: 'C5:1 E5:1 G5:1 C6:5 G5:2 A5:2 B5:2 C6:10', chords: [['C', 8], ['G', 6], ['C', 10]], drums: [[0, 'k'], [8, 's'], [14, 'k'], [14, 'c']] },
   defeat:  { bpm: 96,  melody: 'E5:2 D5:2 C5:2 B4:2 A4:10', chords: [['Am', 8], ['E', 2], ['Am', 8]], drums: [[0, 'k'], [8, 'k']] },
   draw:    { bpm: 110, melody: 'C5:2 F5:2 E5:2 D5:2 G4:10', chords: [['C', 4], ['F', 4], ['G', 10]], drums: [[0, 'k'], [8, 's']] },
+  // A Pokémon joins your story team.
+  join:    { bpm: 152, melody: 'G4:1 C5:1 E5:1 G5:2 E5:1 G5:1 C6:4 A5:1 B5:1 C6:2 D6:2 E6:8', chords: [['C', 6], ['F', 4], ['G', 6], ['C', 9]], drums: [[0, 'k'], [4, 's'], [6, 'k'], [10, 's'], [12, 'k'], [14, 's'], [16, 'k'], [16, 'c']] },
 };
 
 const MUSIC_DRUMS = {
@@ -9751,6 +9753,126 @@ function PartnerPick({ name, onPick, onBack }) {
 }
 
 // ---- One manga panel of the story ----
+// A Pokémon joining your story team (a gift, your first partner, or one won over in a battle) gets a
+// big moment of its own: a Poké Ball drops onto the page, wobbles three times and bursts open in a
+// flash of light; the Pokémon's name slams in with a "JOINS THE TEAM!" banner, then its types, level,
+// stats and best move. It waits for a tap, so it never slips by (a tap during the intro jumps to the
+// end). The Pokémon itself is never drawn: only the ball, the light and the lettering.
+const JOIN_COPY = {
+  gift:    { label: '★ NEW TEAMMATE ★', band: 'JOINS THE TEAM!' },
+  friend:  { label: '★ NEW FRIEND ★', band: 'JOINS THE TEAM!' },
+  partner: { label: '★ YOUR PARTNER ★', band: 'YOUR JOURNEY BEGINS!' },
+};
+const JOIN_INTRO_MS = 2600;
+function storyJoinPanel(save, uid, kind = 'gift') {
+  const m = save.mons[uid];
+  return { key: `join-${uid}`, kind: 'join', sub: JOIN_COPY[kind].label, text: m.form.toUpperCase(), types: STORY_FORMS[m.form].types, level: m.level };
+}
+// The uid of the Pokémon that `after` has and `before` doesn't (a gift that just arrived).
+function storyNewUid(before, after) { return Object.keys(after.mons).find(u => !before.mons[u]) || null; }
+function StoryJoinMoment({ save, fx, onDone }) {
+  const m = save.mons[fx.uid];
+  const [ff, setFf] = useState(false);
+  const shownAt = useRef(Date.now());
+  const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => {
+    const at = (ms, fn) => setTimeout(() => { try { fn(); } catch (e) { /* a sound is never worth an error */ } }, ms);
+    const ts = reduce ? [at(150, () => BattleMusic.jingle('join'))] : [
+      at(520, () => BattleMusic.sfx('smack')),
+      at(1560, () => BattleMusic.sfx('finisher')),
+      at(1780, () => { BattleMusic.sfx('stamp'); if (navigator.vibrate) navigator.vibrate([25, 40, 70]); }),
+      at(2050, () => BattleMusic.jingle('join')),
+    ];
+    return () => ts.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!m) return null;
+  const f = STORY_FORMS[m.form];
+  const copy = JOIN_COPY[fx.kind] || JOIN_COPY.gift;
+  const c = TYPE_COLORS[f.types[0]] || COLORS.jade;
+  const glow = glowColor(c);
+  const c2 = glowColor(TYPE_COLORS[f.types[1] || f.types[0]] || c);
+  const stats = storyStats(m);
+  const top = Math.max(stats.hp, stats.atk, stats.def, stats.spd, 1);
+  const { moves } = storyMovesAndBonus(m);
+  const punch = mv => MOVES[mv].power * (f.types.includes(MOVES[mv].type) ? 1.5 : 1);
+  const best = [...moves.attack].sort((a, b) => punch(b) - punch(a))[0];
+  const slot = save.party.indexOf(m.uid);
+  const where = slot >= 0 ? `JOINS YOUR PARTY · ${slot + 1} OF 6` : 'YOUR PARTY IS FULL · CHOOSE WHERE IT GOES NEXT';
+  const name = m.form.toUpperCase();
+  const tap = () => {
+    if (!ff && !reduce && Date.now() - shownAt.current < JOIN_INTRO_MS) setFf(true);
+    else onDone();
+  };
+  const sparks = [[-128, -40, 0], [122, -58, 0.05], [-92, 56, 0.1], [104, 50, 0.03], [0, -100, 0.08], [-150, 10, 0.13], [150, -4, 0.07], [-50, -92, 0.11], [58, -88, 0.02], [30, -118, 0.09]];
+  return (
+    <div role="dialog" aria-label={`${m.form} joined your team!`} onClick={tap} className={`join-root${ff ? ' join-ff' : ''}`} style={{
+      position: 'fixed', inset: 0, zIndex: 58, overflow: 'hidden', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+      padding: '16px 18px max(16px, env(safe-area-inset-bottom))', boxSizing: 'border-box',
+      background: `radial-gradient(circle at 50% 28%, ${hexA(c, 0.42)}, transparent 60%), #0E0C0A`,
+    }}>
+      <div aria-hidden="true" className="join-lines" style={{ position: 'absolute', inset: '-20%', background: `repeating-conic-gradient(from 0deg at 50% 40%, rgba(242,232,213,0.16) 0deg 1deg, transparent 1deg 6deg)` }} />
+      <Screentone fade="to top" reach={70} alpha={0.12} />
+      {/* The ball, its burst of light and the confetti */}
+      <div style={{ position: 'relative', width: '100%', maxWidth: 420, height: 150, flexShrink: 0 }}>
+        <div aria-hidden="true" className="join-rays" style={{ position: 'absolute', left: '50%', top: '50%', width: '220vmax', height: '220vmax', marginLeft: '-110vmax', marginTop: '-110vmax', background: `repeating-conic-gradient(from 0deg, ${hexA(glow, 0.26)} 0deg 6deg, transparent 6deg 16deg)` }} />
+        <div aria-hidden="true" className="join-burst" style={{ position: 'absolute', left: '50%', top: '50%', width: 200, height: 200, marginLeft: -100, marginTop: -100, borderRadius: '50%', background: `radial-gradient(circle, #FFFFFF 0%, ${hexA(glow, 0.85)} 32%, ${hexA(c, 0)} 70%)` }} />
+        <div aria-hidden="true" className="join-ball" style={{ position: 'absolute', left: '50%', top: '50%', width: 92, height: 92, marginLeft: -46, marginTop: -46 }}>
+          <svg className="join-ball-top" viewBox="0 0 92 92" width="92" height="92" style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
+            <path d="M4 46 A42 42 0 0 1 88 46 Z" fill={c} stroke={FX_INK} strokeWidth="5" strokeLinejoin="round" />
+            <path d="M16 30 A32 32 0 0 1 40 12" fill="none" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="5" strokeLinecap="round" />
+          </svg>
+          <svg className="join-ball-bot" viewBox="0 0 92 92" width="92" height="92" style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
+            <path d="M4 46 A42 42 0 0 0 88 46 Z" fill={COLORS.paper} stroke={FX_INK} strokeWidth="5" strokeLinejoin="round" />
+            <rect x="3" y="42" width="86" height="8" fill={FX_INK} />
+            <circle cx="46" cy="46" r="12" fill={COLORS.paper} stroke={FX_INK} strokeWidth="5" />
+            <circle className="join-button" cx="46" cy="46" r="5" fill={glow} />
+          </svg>
+        </div>
+        <div aria-hidden="true" className="join-pop" style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: 34, marginTop: -64, fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 30, lineHeight: 1, color: '#F5C542', WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}`, transform: 'rotate(12deg)' }}>POP!</div>
+        {sparks.map(([x, y, d], i) => (
+          <span key={i} aria-hidden="true" className="join-spark" style={{ position: 'absolute', left: '50%', top: '50%', width: i % 3 ? 14 : 20, height: i % 3 ? 14 : 20, marginLeft: x - (i % 3 ? 7 : 10), marginTop: y - (i % 3 ? 7 : 10), animationDelay: `${d}s, ${2.6 + d * 4}s`, background: i % 2 ? COLORS.paper : (i % 3 ? glow : '#F5C542'), clipPath: 'polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%)' }} />
+        ))}
+      </div>
+      {/* Name, banner and the card */}
+      <div style={{ position: 'relative', width: '100%', maxWidth: 420, textAlign: 'center' }}>
+        <div className="join-label" style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.3em', color: BLOOM_COLOR }}>{copy.label}</div>
+        <div className="join-name" style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: Math.min(58, Math.floor(350 / (name.length * 0.74))), lineHeight: 1, marginTop: 4, whiteSpace: 'nowrap', color: COLORS.paper, WebkitTextStroke: `2px ${FX_INK}`, textShadow: `4px 4px 0 ${FX_INK}, 0 0 26px ${hexA(glow, 0.8)}`, overflowWrap: 'anywhere' }}>{name}</div>
+        <div className="join-band" style={{ position: 'relative', margin: '10px -18px 0', padding: '7px 0 8px', background: `linear-gradient(90deg, ${hexA(c, 0.2)} 0%, ${c} 20%, ${c} 80%, ${hexA(c, 0.2)} 100%)`, borderTop: `3px solid ${COLORS.paper}`, borderBottom: `3px solid ${COLORS.paper}`, boxShadow: `0 0 30px ${hexA(c, 0.6)}` }}>
+          <div style={{ transform: 'skewX(-8deg)', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 30, lineHeight: 1, letterSpacing: '0.02em', color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}` }}>{copy.band}</div>
+        </div>
+        <div className="join-card" style={{ marginTop: 14, background: 'rgba(14,12,10,0.86)', border: `1px solid ${hexA(glow, 0.6)}`, borderRadius: 12, padding: '12px 14px', textAlign: 'left' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {f.types.map(t => <StampBadge key={t} type={t} size={28} />)}
+            <div style={{ flex: 1 }} />
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 26, lineHeight: 1, color: COLORS.paper }}><span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, marginRight: 4 }}>LV</span>{m.level}</div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 14px', marginTop: 10 }}>
+            {[['hp', 'HP', COLORS.hpGood], ['atk', 'ATK', '#E0664F'], ['def', 'DEF', '#5B8FD9'], ['spd', 'SPD', '#E8C93A']].map(([k, label, col], i) => (
+              <div key={k}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash }}><span>{label}</span><span style={{ color: COLORS.paper, fontWeight: 700 }}>{stats[k]}</span></div>
+                <div style={{ height: 5, background: COLORS.hairline, borderRadius: 3, overflow: 'hidden', marginTop: 2 }}>
+                  <div className="join-bar" style={{ height: '100%', width: `${Math.round(100 * stats[k] / top)}%`, background: col, animationDelay: `${2.35 + i * 0.06}s` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          {best && (
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 10, fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash }}>
+              BEST MOVE <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 18, color: COLORS.paper }}>{best}</span>
+              <span style={{ color: glowColor(TYPE_COLORS[MOVES[best].type]) }}>{MOVES[best].type.toUpperCase()} · {MOVES[best].power}</span>
+            </div>
+          )}
+          {fx.note && <div style={{ fontFamily: FONT_BODY, fontStyle: 'italic', fontSize: 13.5, lineHeight: 1.45, color: COLORS.paper, opacity: 0.9, marginTop: 8 }}>{fx.note}</div>}
+          <div style={{ marginTop: 10, paddingTop: 8, borderTop: `1px solid ${COLORS.hairline}`, fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', color: slot >= 0 ? c2 : BLOOM_COLOR }}>{where}</div>
+        </div>
+        <div className="join-tap" style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.16em', color: COLORS.paper, marginTop: 14 }}>TAP TO CONTINUE ▸</div>
+      </div>
+      <div aria-hidden="true" className="join-flash" style={{ position: 'absolute', inset: 0, background: '#FFFFFF', pointerEvents: 'none' }} />
+    </div>
+  );
+}
+
 function StoryPanelView({ panel, latest }) {
   const cast = panel.who ? STORY_CAST[panel.who] : null;
   if (panel.kind === 'title') {
@@ -9759,6 +9881,20 @@ function StoryPanelView({ panel, latest }) {
         <Screentone fade="to top" reach={80} alpha={0.16} />
         <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 11, letterSpacing: '0.3em', color: COLORS.paper }}>{panel.sub}</div>
         <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 40, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}`, marginTop: 6 }}>{panel.text}</div>
+      </div>
+    );
+  }
+  if (panel.kind === 'join') {
+    const c = TYPE_COLORS[panel.types[0]] || COLORS.jade;
+    return (
+      <div className={latest ? 'finish-pop' : undefined} data-texture="result" style={{ position: 'relative', overflow: 'hidden', padding: latest ? '14px 12px' : '8px 10px', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA(c, 0.34)}`, backgroundClip: 'padding-box', textAlign: 'center', opacity: latest ? 1 : 0.72 }}>
+        <Screentone fade="to top" reach={80} alpha={0.16} />
+        <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.26em', color: BLOOM_COLOR }}>{panel.sub}</div>
+        <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: latest ? 38 : 26, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}`, marginTop: 4 }}>{panel.text}</div>
+        <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 6 }}>
+          {panel.types.map(t => <StampBadge key={t} type={t} size={latest ? 22 : 18} />)}
+          <span style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', color: COLORS.paper }}>LV {panel.level} · JOINED THE TEAM</span>
+        </div>
       </div>
     );
   }
@@ -10775,10 +10911,13 @@ function MatchPill({ color, glyph, text }) {
 }
 
 // ---- The story itself: panels, choices, encounters, and everything between ----
-function StoryPlayer({ initialSave, onExit }) {
+function StoryPlayer({ initialSave, onExit, fresh = false }) {
   const [save, setSave] = useState(() => storyCurrentBeat(initialSave).save);
   const [history, setHistory] = useState([]);
   const [view, setView] = useState(null);
+  // The big "joins the team" moment: { uid, kind: 'gift' | 'friend' | 'partner', note }.
+  const [joinFx, setJoinFx] = useState(() => (fresh ? { uid: initialSave.partnerUid, kind: 'partner', note: `${initialSave.name} and ${initialSave.mons[initialSave.partnerUid].form}: partners from day one. Your story starts now.` } : null));
+  const welcome = (uid, kind, note) => { if (!uid) return; BattleMusic.unlock(); setJoinFx({ uid, kind, note }); };
   const [titleSeen, setTitleSeen] = useState({});
   const commit = next => setSave(storyCurrentBeat(next).save);
   useEffect(() => {
@@ -10838,6 +10977,9 @@ function StoryPlayer({ initialSave, onExit }) {
   };
 
   // ---- Views over the story ----
+  if (joinFx && save.mons[joinFx.uid]) {
+    return <StoryJoinMoment key={joinFx.uid} save={save} fx={joinFx} onDone={() => setJoinFx(null)} />;
+  }
   if (view && view.type === 'lead') {
     return <StoryLeadPicker save={save} enc={view.enc} leader={view.leader} doubles={!!view.leader.doubles}
       canBack={view.beat.t !== 'explore'} onGo={sendOut} onBack={() => setView(null)} />;
@@ -10858,7 +11000,11 @@ function StoryPlayer({ initialSave, onExit }) {
     );
   }
   if (view && view.type === 'results') {
-    return <StoryResults save={save} report={view.report} blackout={view.blackout} place={view.place} onDone={afterResults} />;
+    const joined = view.report && view.report.joined;
+    return <StoryResults save={save} report={view.report} blackout={view.blackout} place={view.place} onDone={() => {
+      if (joined && save.mons[joined.uid]) { push(storyJoinPanel(save, joined.uid, 'friend')); welcome(joined.uid, 'friend', `You won ${joined.form} over in battle. It wants to see where your journey goes.`); }
+      afterResults();
+    }} />;
   }
   if (view && view.type === 'team') {
     return <StoryTeam save={save} onChange={commit} startUid={view.uid || null} onClose={() => (view.then === 'evolve' ? afterResults() : setView(null))} />;
@@ -10936,8 +11082,11 @@ function StoryPlayer({ initialSave, onExit }) {
           const short = o.cost && (save.items[o.cost[0]] || 0) < o.cost[1];
           return (
             <button key={i} onClick={short ? undefined : () => {
-              push(current, { key: `${current.key}r`, text: fill(o.reply), kind: 'reply' });
-              commit(storyAdvance(storyApplyChoice(save, o, pace), o.skip || 0, true));
+              const after = storyApplyChoice(save, o, pace);
+              const uid = o.gift ? storyNewUid(save, after) : null;
+              push(current, { key: `${current.key}r`, text: fill(o.reply), kind: 'reply' }, ...(uid ? [storyJoinPanel(after, uid)] : []));
+              commit(storyAdvance(after, o.skip || 0, true));
+              if (uid) welcome(uid, 'gift', fill(o.reply));
             }} disabled={short} style={{ textAlign: 'left', cursor: short ? 'default' : 'pointer', opacity: short ? 0.4 : 1, background: COLORS.panel, border: `1px solid ${COLORS.jadeBright}`, borderRadius: 4, padding: '11px 12px', color: COLORS.paper, fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 17 }}>
               {o.label}{o.cost ? <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}> · {o.cost[1]} {STORY_ITEM_NAMES[o.cost[0]].toUpperCase()}S</span> : null}
             </button>
@@ -10978,7 +11127,13 @@ function StoryPlayer({ initialSave, onExit }) {
     }} style={{ width: '100%' }}>HEAL &amp; SAVE &#9656;</StoryButton>;
   } else if (beat.t === 'gift') {
     current = { key: `${save.chapter}:${save.beat}`, text: fill(beat.text) };
-    actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance(storyGift(save, beat.form, beat.level), 0, true)); }} style={{ width: '100%' }}>WELCOME, {beat.form.toUpperCase()}!</StoryButton>;
+    actions = <StoryButton kind="gold" onClick={() => {
+      const after = storyGift(save, beat.form, beat.level);
+      const uid = storyNewUid(save, after);
+      push(current, ...(uid ? [storyJoinPanel(after, uid)] : []));
+      commit(storyAdvance(after, 0, true));
+      welcome(uid, 'gift', fill(beat.text));
+    }} style={{ width: '100%' }}>WELCOME, {beat.form.toUpperCase()}!</StoryButton>;
   } else if (beat.t === 'item') {
     current = { key: `${save.chapter}:${save.beat}`, text: fill(beat.text) };
     actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance({ ...save, items: { ...save.items, [beat.item]: (save.items[beat.item] || 0) + beat.n } }, 0, true)); }} style={{ width: '100%' }}>GOT IT &#9656;</StoryButton>;
@@ -11012,9 +11167,9 @@ function StoryPlayer({ initialSave, onExit }) {
 function StoryMode({ onHome }) {
   const [screen, setScreen] = useState({ type: 'lobby' });
   if (screen.type === 'partner') {
-    return <PartnerPick name={screen.name} onBack={() => setScreen({ type: 'lobby' })} onPick={form => { const s = newStorySave(screen.name, form); saveStory(s); setScreen({ type: 'play', save: s }); }} />;
+    return <PartnerPick name={screen.name} onBack={() => setScreen({ type: 'lobby' })} onPick={form => { BattleMusic.unlock(); const s = newStorySave(screen.name, form); saveStory(s); setScreen({ type: 'play', save: s, fresh: true }); }} />;
   }
-  if (screen.type === 'play') return <StoryPlayer key={screen.save.name} initialSave={screen.save} onExit={() => setScreen({ type: 'lobby' })} />;
+  if (screen.type === 'play') return <StoryPlayer key={screen.save.name} initialSave={screen.save} fresh={!!screen.fresh} onExit={() => setScreen({ type: 'lobby' })} />;
   return <StoryLobby onOpen={s => setScreen({ type: 'play', save: s })} onNew={name => setScreen({ type: 'partner', name })} onHome={onHome} />;
 }
 
@@ -11184,6 +11339,50 @@ export default function App() {
         @keyframes evoLabelKf { 0% { opacity: 0; } 8%, 100% { opacity: 1; } }
         @keyframes evoSparkKf { 0%, 63% { opacity: 0; transform: scale(0) rotate(0deg); } 72% { opacity: 1; transform: scale(1.3) rotate(45deg); } 86% { opacity: 0.8; transform: scale(0.8) rotate(90deg); } 100% { opacity: 0; transform: scale(0.4) rotate(120deg); } }
         .evo-root { animation: evoRootKf 3.6s linear both; }
+        @keyframes joinRootKf { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes joinLinesKf { 0% { opacity: 0; transform: scale(1.6); } 15% { opacity: 1; } 55% { opacity: 1; transform: scale(1); } 70%, 100% { opacity: 0.25; transform: scale(1); } }
+        @keyframes joinRaysKf { 0%, 58% { opacity: 0; transform: rotate(0deg) scale(0.4); } 66% { opacity: 1; transform: rotate(20deg) scale(1); } 100% { opacity: 0.55; transform: rotate(60deg) scale(1); } }
+        @keyframes joinRaysIdleKf { from { transform: rotate(60deg); } to { transform: rotate(420deg); } }
+        @keyframes joinBallKf {
+          0% { transform: translateY(-62vh) rotate(-200deg); } 20% { transform: translateY(0) rotate(0deg); } 24% { transform: translateY(-26px); } 28% { transform: translateY(0); } 30% { transform: translateY(-8px); } 32% { transform: translateY(0); }
+          38% { transform: rotate(-18deg); } 42% { transform: rotate(14deg); } 46% { transform: rotate(0deg); } 48% { transform: rotate(-18deg); } 52% { transform: rotate(14deg); } 56% { transform: rotate(0deg); }
+          57.5% { transform: scale(1.12); } 60%, 100% { transform: scale(1); }
+        }
+        @keyframes joinTopKf { 0%, 59% { transform: none; opacity: 1; } 70% { transform: translate(-10px, -70px) rotate(-38deg); opacity: 1; } 82%, 100% { transform: translate(-16px, -96px) rotate(-50deg); opacity: 0; } }
+        @keyframes joinBotKf { 0%, 59% { transform: none; opacity: 1; } 70% { transform: translate(8px, 50px) rotate(22deg); opacity: 1; } 82%, 100% { transform: translate(12px, 70px) rotate(30deg); opacity: 0; } }
+        @keyframes joinButtonKf { 0%, 34% { opacity: 1; } 36% { opacity: 0.3; } 46% { opacity: 1; } 48% { opacity: 0.3; } 56%, 100% { opacity: 1; } }
+        @keyframes joinBurstKf { 0%, 58% { opacity: 0; transform: scale(0.2); } 62% { opacity: 1; transform: scale(1.6); } 76% { opacity: 0.9; transform: scale(1.1); } 100% { opacity: 0.55; transform: scale(1.15); } }
+        @keyframes joinFlashKf { 0%, 59% { opacity: 0; } 62% { opacity: 0.95; } 74%, 100% { opacity: 0; } }
+        @keyframes joinPopKf { 0%, 59% { opacity: 0; transform: rotate(12deg) scale(0.2); } 64% { opacity: 1; transform: rotate(12deg) scale(1.35); } 72% { transform: rotate(12deg) scale(1); } 86% { opacity: 1; } 100% { opacity: 0; } }
+        @keyframes joinNameKf { 0%, 64% { opacity: 0; transform: scale(2.8) rotate(-8deg); } 71% { opacity: 1; transform: scale(0.9) rotate(-3deg); } 76% { transform: scale(1.07) rotate(-3deg); } 82%, 100% { opacity: 1; transform: scale(1) rotate(-3deg); } }
+        @keyframes joinLabelKf { 0%, 62% { opacity: 0; letter-spacing: 0.9em; } 74%, 100% { opacity: 1; letter-spacing: 0.3em; } }
+        @keyframes joinBandKf { 0%, 70% { transform: translateX(110%) skewY(-4deg); } 80% { transform: translateX(-3%) skewY(-4deg); } 86%, 100% { transform: translateX(0) skewY(-4deg); } }
+        @keyframes joinCardKf { 0%, 80% { opacity: 0; transform: translateY(18px); } 94%, 100% { opacity: 1; transform: translateY(0); } }
+        @keyframes joinBarKf { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+        @keyframes joinTapKf { 0%, 90% { opacity: 0; } 100% { opacity: 1; } }
+        @keyframes joinTapPulseKf { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        @keyframes joinSparkKf { 0%, 60% { opacity: 0; transform: translate(0, 0) scale(0) rotate(0deg); } 70% { opacity: 1; transform: scale(1.4) rotate(60deg); } 100% { opacity: 0.9; transform: scale(1) rotate(120deg); } }
+        @keyframes joinTwinkleKf { 0%, 100% { opacity: 0.9; transform: scale(1) rotate(120deg); } 50% { opacity: 0.3; transform: scale(0.6) rotate(160deg); } }
+        .join-root { animation: joinRootKf 0.2s ease-out both; }
+        .join-lines { opacity: 0.25; animation: joinLinesKf 2.6s ease-out both; }
+        .join-rays { opacity: 0.55; animation: joinRaysKf 2.6s ease-out both, joinRaysIdleKf 40s 2.6s linear infinite; }
+        .join-ball { animation: joinBallKf 2.6s cubic-bezier(.3,.7,.4,1) both; }
+        .join-ball-top { opacity: 0; animation: joinTopKf 2.6s ease-out both; }
+        .join-ball-bot { opacity: 0; animation: joinBotKf 2.6s ease-out both; }
+        .join-button { animation: joinButtonKf 2.6s step-end both; }
+        .join-burst { opacity: 0.55; animation: joinBurstKf 2.6s ease-out both; }
+        .join-flash { opacity: 0; animation: joinFlashKf 2.6s ease-out both; }
+        .join-pop { opacity: 0; animation: joinPopKf 2.6s ease-out both; }
+        .join-name { transform: rotate(-3deg); animation: joinNameKf 2.6s cubic-bezier(.2,.8,.3,1.2) both; }
+        .join-label { animation: joinLabelKf 2.6s ease-out both; }
+        .join-band { transform: skewY(-4deg); animation: joinBandKf 2.6s cubic-bezier(.2,.8,.2,1) both; }
+        .join-card { animation: joinCardKf 2.6s ease-out both; }
+        .join-bar { transform-origin: left; animation: joinBarKf 0.5s ease-out both; }
+        .join-tap { animation: joinTapKf 2.6s linear both, joinTapPulseKf 1.4s 2.6s ease-in-out infinite; }
+        .join-spark { opacity: 0.9; transform: rotate(120deg); animation: joinSparkKf 2.6s ease-out both, joinTwinkleKf 1.8s ease-in-out infinite; }
+        .join-ff .join-lines, .join-ff .join-rays, .join-ff .join-burst, .join-ff .join-name, .join-ff .join-label, .join-ff .join-band, .join-ff .join-card, .join-ff .join-bar, .join-ff .join-spark { animation: none; }
+        .join-ff .join-tap { animation: joinTapPulseKf 1.4s ease-in-out infinite; }
+        .join-ff .join-ball, .join-ff .join-flash, .join-ff .join-pop { display: none; }
         .evo-rays { animation: evoRaysKf 3.6s linear both; }
         .evo-orb { animation: evoOrbKf 3.6s ease-in-out both; }
         .evo-old { animation: evoOldKf 3.6s step-end both; }
@@ -11281,6 +11480,8 @@ export default function App() {
           .syn-shake, .syn-fade { animation: none; }
           .syn-slam { animation: none; transform: skewY(-6deg); }
           .evo-root, .evo-rays, .evo-orb, .evo-old, .evo-new, .evo-new-pop, .evo-flash, .evo-reveal, .evo-label, .evo-spark { animation: none; }
+          .join-root, .join-lines, .join-rays, .join-burst, .join-name, .join-label, .join-band, .join-card, .join-bar, .join-tap, .join-spark { animation: none; }
+          .join-ball, .join-flash, .join-pop { display: none; }
           .screen, .finish-flash, .finish-pop, .loading-pulse, .sheet-rise, .badge-pop, .arena-layer, .vs-slide-r, .vs-slide-l, .vs-pop { animation: none; }
           .ace-sweep { animation: none; transform: skewY(-7deg); }
           .ace-fade { animation: none; }
