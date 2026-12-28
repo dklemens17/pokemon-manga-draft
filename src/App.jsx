@@ -5434,12 +5434,12 @@ const ALOLA_TRAINERS = {
     team: () => [['Nihilego', 51]], acePerks: { seDmg: 15, dmgTaken: 10, secondWind: { below: 30, heal: 20 } },
     lines: { ace: 'Nihilego pulses with a cold, alien light!', last: 'Nihilego flickers, then flares again!', win: 'Nihilego drifts on, unbothered.', lose: 'Nihilego shudders and slides back through the wormhole. It seals shut behind it.' } },
   kiawe2: { name: 'Kiawe', kind: 'trainer', color: STORY_CAST.kiawe.color, place: 'Manalo Conference', skill: 0.8, bonus: 50, aceBonus: 50, ace: 2,
-    stake: 'the Manalo quarterfinal',
+    stake: 'the first round of the Manalo Conference',
     taunt: "First round, and it's you. Good. I've wanted a real battle with you since the volcano. Let's dance!",
     team: () => [['Alolan Marowak', 51], ['Turtonator', 51], ['Charizard', 53]], acePerks: { typeDmg: { Fire: 12 } },
     lines: { ace: 'Charizard! Fire up the stadium!', last: 'Charizard, keep burning!', win: 'The flame burns on!', lose: 'That was a battle worth dancing for. Win it all.' } },
   guzma2: { name: 'Guzma', kind: 'trainer', color: STORY_CAST.guzma.color, place: 'Manalo Conference', skill: 0.82, bonus: 36, aceBonus: 36, ace: 3,
-    stake: 'the Manalo semifinal',
+    stake: 'the Manalo quarterfinal',
     taunt: "Yeah, Guzma signed up. Got a problem with that? I'm done being the bad guy. Now I'm just the guy who beats you.",
     team: () => [['Ariados', 52], ['Scizor', 52], ['Yanmega', 52], ['Golisopod', 55]], acePerks: { firstHit: 25, counterDmg: 15 },
     lines: { ace: 'Golisopod! Last one standing!', last: "Golisopod, don't you dare fall!", win: "That's big bad Guzma!", lose: "...Heh. Fine. You're the real deal, kid." } },
@@ -5799,6 +5799,375 @@ function storyCrystalType(save, type) {
   return STORY_FORMS[m.form].types[0];
 }
 
+// ===================== STORY MODE: MORE STORY BETWEEN BATTLES =====================
+// Story revision 2: extra panels between the battles in every region, so the journey breathes:
+// aftermaths, travel, nights at camp, companions talking it over, and the lead-up to big fights.
+// Keyed by region, chapter and the index of the original beat each run of panels comes before (the
+// chapter's length puts them after its last beat, ahead of its side quest). Every added beat is
+// marked x: 2, so a save from before them is moved to the same place in the longer chapters
+// (storyMigrate). Nothing is ever added right after a choice that can skip a beat.
+const STORY_REV = 2;
+const xP = (text, opts = {}) => ({ t: 'panel', text, x: 2, ...opts });
+const xS = (who, text, opts = {}) => ({ t: 'panel', who, text, x: 2, ...opts });
+const STORY_EXTRA = {
+  kanto: {
+    pallet: {
+      8: [xS('gary', `Smell ya later, {name}! Try to keep up!`), xP(`He's gone in a cloud of dust. Professor Oak sighs the sigh of a grandfather who has heard "smell ya later" a thousand times.`)],
+      11: [xP(`You stuff the Poké Balls in your bag, wave to your mom at the gate, and take your first step out of Pallet Town. Then your second. {partner} is already ten steps ahead.`)],
+      13: [xP(`The Rattata dives back into the grass, tail a blur. {partner} looks very pleased with itself.`), xP(`Professor Oak's words are still rattling around your head: every Pokémon you meet out here is a story. Route 1 is full of them.`)],
+      14: [xP(`By afternoon the sky has turned the color of a bruise. Thunder grumbles somewhere behind the hills.`), xP(`You should probably find shelter. You do not find shelter.`)],
+      19: [xP(`When the storm finally passes, you are both soaked to the bone. {partner} leans against your leg, and for a while neither of you moves.`)],
+      21: [xP(`Viridian City is somewhere past the next hill. You pedal. The bike smokes. {partner} rides in the basket and watches the sky the whole way.`)],
+    },
+    viridian: {
+      3: [xP(`Nurse Joy comes back with good news: {partner} just needs a good night's rest. You let out a breath you didn't know you were holding.`)],
+      4: [xS('misty', `And don't think you can sneak off while I'm asleep. I'm a VERY light sleeper.`), xP(`Before you can answer, the lights flicker. Then every light in the building goes out at once.`)],
+      9: [xS('misty', `Who WERE those clowns?`), xP(`Nurse Joy shakes your hand three times. Officer Jenny promises to keep an eye out for a talking Meowth. You have a feeling you'll see them again. Soon.`)],
+      12: [xP(`The Caterpie inches away, deeply offended. Misty refuses to walk anywhere near the spot where it was sitting.`), xS('misty', `Can we PLEASE just get through this forest?`)],
+      13: [xP(`Hours later, every tree looks the same. You are not lost. You are just not completely sure where you are.`), xP(`Then a twig snaps behind you.`)],
+      15: [xP(`The Samurai bows low. He has been waiting in this forest for a worthy opponent for three weeks. He looks like he hasn't had a proper meal in two.`), xP(`You share your sandwiches. He tells you the quickest way out of the forest: straight past the Beedrill nests. Wait. What?`)],
+      17: [xP(`You run until the buzzing fades, collapse in a heap, and laugh until your sides hurt. Even Misty laughs.`)],
+    },
+    pewter: {
+      2: [xP(`That night you can't sleep. Everyone in town says Brock's Onix is as big as a building, and {partner} is... not. You lie awake running battle plans in your head.`)],
+      5: [xP(`Route 3 is all rocks and hard ground. Every boulder {partner} hops over feels like practice for what's coming.`)],
+      6: [xP(`The morning of the battle, {partner} is up before you are, pacing by the door.`), xS('misty', `Nervous? Don't be. Okay, be a LITTLE nervous. It's a Rock Gym.`)],
+      8: [xP(`Brock stares at the battlefield for a long moment. Then he smiles, and it's a real smile.`)],
+      10: [xP(`That night Brock makes stew over a campfire. It's the best thing you've ever eaten. Misty has seconds. Then thirds.`), xS('brock', `Mt. Moon's next. Get some sleep. Caves are no place for tired trainers.`)],
+    },
+    mtmoon: {
+      2: [xP(`The cave mouth breathes cold air at you. Somewhere inside, hundreds of wings rustle at once.`)],
+      3: [xS('brock', `If that Moon Stone is real, those thieves won't stop until they have it. Stay close.`)],
+      4: [xP(`Hours underground. Your flashlight is getting dim, and every tunnel looks like the last one. Then you hear it: soft, happy singing.`)],
+      7: [xP(`Team Rocket goes rocketing out through a hole in the cave roof. Moonlight pours in after them.`), xP(`The Clefairy stop dancing and stare at you. Then, one by one, they come closer.`)],
+      9: [xS('misty', `I'm never going in a cave again. Ever.`), xS('brock', `Cerulean City's just ahead. Hey, Misty, isn't that your...`), xS('misty', `Don't. Just don't.`)],
+    },
+    cerulean: {
+      2: [xP(`Misty walks a little ahead of you all the way to the gym, arms crossed, not saying a word.`)],
+      4: [xS('brock', `She's been waiting for this battle since the day you met. Don't go easy on her. She'd never forgive you.`)],
+      5: [xP(`At Cerulean Cape, you find Misty sitting on the rocks, watching the waves.`), xS('misty', `I left home to prove I could be a great trainer on my own. Today I find out if I am.`), xP(`She stands, brushes off her shorts, and walks back to the gym without looking back.`)],
+      7: [xP(`Misty sits at the edge of the pool for a long time after the battle. Her sisters hug her. She pretends to hate it.`), xS('misty', `...I'm still coming with you, you know. You STILL owe me a bike.`)],
+    },
+    runaways: {
+      1: [xP(`Brock spreads a map on the grass. Misty points at it. Brock turns it right side up. The road south, it says, is long.`)],
+      11: [xP(`Days blur together on the road south: long walks, camp food, {partner} asleep in your lap by the fire.`)],
+      12: [xS('brock', `Smell that? Salt water. We're close.`)],
+      13: [xP(`From the top of the last hill you see it: Vermilion City, its harbor full of ships, and one big gym with a lightning bolt painted on the roof.`)],
+    },
+    vermilion: {
+      2: [xP(`A trainer at the next table stares into his cup. "Lt. Surge doesn't battle," he mutters. "He just wins."`)],
+      7: [xS('misty', `Golden eggs. GOLDEN EGGS. Who falls for that?`), xP(`Brock, who very nearly fell for it, says nothing at all.`)],
+      8: [xP(`Diglett's Cave rumbles under your feet the whole way back to town. {partner} is covered in dirt and grinning.`), xP(`The gym doors are solid steel. A sign on them says: BABIES GO HOME.`), xS('brock', `Electric attacks are fast and they hit hard. Don't let Raichu set the pace.`)],
+      9: [xP(`Lt. Surge laughs so loud the windows rattle, then slaps you on the back hard enough to knock you over. Somehow, it feels like a compliment.`), xP(`That night the harbor lights glitter on the water. Three badges. {partner} curls up on the windowsill and watches the ships come in.`)],
+    },
+    saffron: {
+      2: [xS('misty', `Ghosts? Nope. No. Absolutely not. ...Fine. But I'm walking in the middle.`)],
+      4: [xP(`Lavender Town is so quiet you can hear your own footsteps. Even {partner} walks closer to you than usual.`)],
+      5: [xP(`Floor by floor, the tower creaks under you. A cold hand lands on your shoulder. It's Brock. You scream anyway.`), xP(`Footsteps on the stairs behind you. Someone else is climbing the tower.`)],
+      7: [xS('gary', `Hmph. Lucky. I'll see you at the Indigo League. Try not to get lost on the way, {name}.`), xP(`Gary's cheerleaders cheer for him anyway as he strides off down the stairs.`)],
+      11: [xP(`The road from Lavender to Saffron is short. It feels much longer when you know a psychic is waiting at the end of it.`)],
+      12: [xS('brock', `Whatever happens in there, remember: she can see your moves coming. So surprise her.`), xP(`The Saffron Gym is dark. Dolls line the walls. Some of them look like trainers. Some of them blink.`)],
+      14: [xP(`Sabrina lowers her hand. For the first time, she looks surprised.`), xS('sabrina', `I didn't see that coming. ...I think I like that.`)],
+      15: [xP(`Outside, the sun sets over the tallest buildings in Kanto. Five badges. Misty counts them twice, just to be sure.`)],
+    },
+    celadon: {
+      4: [xP(`The Celadon Department Store has five floors, and Misty wants to see every one of them. Brock wants to see the food court. {partner} wants a nap.`)],
+      6: [xP(`You're halfway back to the Pokémon Center when the alarms start.`)],
+      9: [xP(`The firefighters cheer. Erika runs out of the crowd, takes her Gloom in her arms and holds it for a long, long time.`)],
+      11: [xP(`The gym is a greenhouse full of sleepy sunlight. {partner} sneezes at the pollen. Erika giggles behind her sleeve.`)],
+      13: [xS('brock', `Two to go before the League. You know what that means?`), xS('misty', `Shopping?`), xS('brock', `Training.`)],
+    },
+    fuchsia: {
+      2: [xP(`Fuchsia City is full of hidden doors, fake walls and a zoo where the Pokémon seem to watch you more than you watch them.`)],
+      4: [xP(`By sunset your boots are full of sand and your bag is full of empty bait wrappers. The Safari Zone goes quiet as the moon comes up.`)],
+      9: [xP(`Back in town, a girl in purple watches you from a rooftop. When you look up, she's gone.`)],
+      10: [xS('misty', `Ninjas. Of course there are ninjas.`)],
+      11: [xP(`Trapdoors. Spinning walls. A floor that isn't a floor. By the time you reach the Leader, {partner} is ready to fight anything that moves.`)],
+      12: [xP(`Koga vanishes in a puff of smoke, but the Soul Badge is left on the floor where he stood. Six.`)],
+    },
+    cinnabar: {
+      0: [xP(`A ferry to Cinnabar Island. Brock is seasick. Misty is not. She tells everyone, loudly, for the entire trip.`)],
+      4: [xP(`The old man's eyes twinkle behind his sunglasses. "Not bad. Not bad at all."`)],
+      6: [xP(`The gym is inside an actual volcano. The floor is warm. The walls are warm. Your shoes are getting very warm.`), xS('brock', `Fire is wild. It won't wait for you. Hit first, or get burned.`)],
+      7: [xP(`Blaine pulls off his sunglasses and laughs. "Hah! You burn brighter than I thought!" Seven badges. Only one left, and it's back where it all started.`)],
+    },
+    earth: {
+      4: [xP(`Viridian City again, the Pokémon Center where your journey really began. Nurse Joy remembers the burning bike. Everyone remembers the burning bike.`)],
+      5: [xP(`You walk toward the gym. Your heart is pounding, and you can feel {partner}'s pounding too.`)],
+      8: [xS('misty', `This is it. The final badge. ...You okay?`), xP(`You nod. You're not okay. You're ready anyway.`)],
+      11: [xP(`Giovanni walks away without a word. The Earth Badge sits on the floor in a beam of light. Eight.`), xS('brock', `Eight badges. The Indigo League. We'll be in the stands for every single match.`)],
+    },
+    indigo: {
+      3: [xP(`The opening ceremony. Fireworks. Trainers from all over Kanto parade into the stadium, waving at a crowd that never stops cheering.`), xS('misty', `If you lose in the first round, I'm never letting you forget it. ...Good luck.`)],
+      5: [xP(`Your name goes up on the big board. Round two. Brock buys celebration snacks. Misty eats them.`)],
+      8: [xP(`Ritchie shakes your hand. "Win the whole thing, okay? Then I can say I lost to the Champion."`), xP(`That night you can't sleep. The final is tomorrow. You sit outside with {partner} and count the stars until the sky turns pink.`)],
+    },
+  },
+  johto: {
+    newbark: {
+      1: [xS('misty', `Hey! Wait for us!`), xP(`Misty and Brock come stumbling down the gangplank behind you, dragging three bags each. Of course they're coming. They were always coming.`)],
+      4: [xS('brock', `New region, new Pokémon, new Nurse Joy. ...Not that I noticed.`), xP(`Misty drags him off by the ear.`)],
+      6: [xS('gary', `Johto's going to be different, {name}. I'm not losing to you twice in a row.`), xP(`He walks off toward the mountains without looking back: Professor Oak's grandson, alone, looking for something to prove.`)],
+      8: [xP(`Route 29 winds west through forests and fields. For the first time in a long time, everything ahead of you is new.`)],
+    },
+    violet: {
+      3: [xS('brock', `The monks battle with balance. Move the way the tower moves, and you'll last longer.`)],
+      4: [xP(`On the way down the tower stairs, a very familiar laugh echoes up from the street.`)],
+      8: [xP(`Back at the Pokémon Center, {partner} curls up in your lap while Brock patches a scrape on its paw.`)],
+      9: [xP(`The Violet Gym sits on a tall platform. Wind howls across the battlefield, and the Leader's Pokémon ride it like a river.`)],
+      11: [xS('falkner', `Flying Pokémon never stop learning the wind. Neither should you.`), xP(`The Zephyr Badge. Your first in Johto.`)],
+    },
+    azalea: {
+      2: [xP(`Kurt makes Poké Balls out of Apricorns, and right now he is furious. Somebody has been cutting the tails off the Slowpoke and selling them.`)],
+      5: [xP(`The Slowpoke yawn, stretch, and slowly realize they've been rescued. It takes a while.`)],
+      9: [xP(`The Heracross stomps off to find a quieter tree. {partner} watches it go, a little proud and a little sticky with sap.`)],
+      10: [xP(`Deep in the forest, the old shrine is quiet. Whatever you saw is gone, but the air still feels like it's watching you.`)],
+      12: [xS('misty', `Bugs. A whole GYM of bugs. You're on your own for this one.`)],
+      13: [xS('bugsy', `Bugs are tougher than people think. So are you.`), xP(`The Hive Badge. Two. Misty finally comes out from behind the door.`)],
+    },
+    goldenrod: {
+      2: [xP(`The streets are packed. Somewhere a radio plays the same jingle over and over. By the third time, Brock is humming it.`)],
+      5: [xP(`The department store is having a sale. Misty disappears into it for three hours.`)],
+      7: [xP(`Everyone in town says the same thing about the Goldenrod Gym: "Whatever you do, watch out for the Miltank."`)],
+      9: [xP(`After the battle, Whitney bursts into tears. Big, loud, sobbing tears. Then she stops, sniffs, and hands you the badge with a smile. "That was fun! Come back soon!"`)],
+    },
+    ecruteak: {
+      2: [xS('brock', `They say a legendary Pokémon used to roost on top of the Bell Tower. Nobody's seen it in a hundred years.`)],
+      8: [xP(`At dusk, the city's lanterns come on one by one. A bell rings somewhere far away, deep and slow.`)],
+      9: [xP(`The Ecruteak Gym is pitch black. A voice speaks from everywhere at once.`)],
+      11: [xP(`The lights come back on. Morty smiles. "You see things others don't. Keep looking." The Fog Badge. Four.`)],
+    },
+    cianwood: {
+      3: [xS('misty', `Then we go to Cianwood. Right now. Who's with me?`), xP(`Jasmine looks at Amphy, then at you. "...Please. Hurry."`)],
+      5: [xP(`You wash up on Cianwood's beach soaked and sandy, the sea still roaring behind you. The pharmacy is the first door you knock on.`), xP(`The old pharmacist grinds the medicine in a stone bowl. "Tomorrow," he says. "It needs a night to settle."`)],
+      7: [xP(`The Gym Leader climbs out of the waterfall, still dripping.`), xS('chuck', `You crossed the sea for someone else's Pokémon? HA! I like you already. Now let's fight!`)],
+      9: [xP(`By morning the medicine is ready. You hold it tight the whole boat ride back.`)],
+    },
+    olivine: {
+      3: [xP(`Jasmine looks different now. She stands up straighter, like someone who just remembered who she is.`)],
+      4: [xP(`The Olivine Gym is quiet and spotless. Jasmine's voice is soft, but her Pokémon is made of steel.`), xS('jasmine', `I owe you everything. So I won't hold back. That would be rude.`)],
+      5: [xP(`The Mineral Badge. Six. Amphy's light sweeps across the harbor all night long, as if it's saying thank you.`)],
+    },
+    mahogany: {
+      1: [xP(`Something is wrong in Mahogany Town. The Pokémon are jumpy, and a strange hum hangs in the air that only {partner} seems to hear.`)],
+      5: [xS('lance', `Someone is hurting Pokémon on purpose. We stop them. Today.`)],
+      7: [xP(`You smash the machine. The hum stops. Every Pokémon in Mahogany Town lets out a breath at the same time.`), xS('lance', `Thank you. Johto needs trainers like you.`), xP(`Lance's Dragonite lifts him into the sky, and he's gone before you can say goodbye.`)],
+      8: [xP(`Winter comes early to Mahogany. Snow drifts down onto the rooftops as you walk.`)],
+      9: [xP(`The Mahogany Gym is all ice. Pryce has trained here for fifty years. He doesn't say a word when you walk in. He doesn't need to.`), xS('misty', `Careful. The floor's like glass.`)],
+      10: [xP(`Pryce finally smiles, just a little. "Hm. Ice melts. I'd forgotten." The Glacier Badge. Seven.`)],
+    },
+    blackthorn: {
+      1: [xS('brock', `One badge left. Clair's the strongest Leader in Johto. They say even Lance gets nervous around her.`)],
+      3: [xP(`You come out of the Ice Path shivering, frost on your eyebrows. {partner} shakes off the snow and sneezes three times.`)],
+      7: [xP(`The Blackthorn Gym is built over a pool of lava. Clair stands on the far side, arms crossed, her cape snapping in the heat.`), xS('clair', `So. The elder sent you. Let's see if you're worth his time.`)],
+      8: [xP(`Clair stares at you for a long time. Then she sighs and hands over the Rising Badge. "Fine. You're worth it." Eight.`)],
+    },
+    silver: {
+      3: [xP(`The opening ceremony is even bigger than the Indigo League's. Somewhere in the parade, a trainer with a flame-painted Poké Ball waves at you like an old friend.`), xS('misty', `You've got this. And if you don't, I'll yell at you until you do.`)],
+      5: [xP(`You win, and the crowd goes wild. Up in the stands, Brock is crying. He says it's the onions in his hot dog.`)],
+      8: [xS('gary', `...You know what, {name}? You're a better trainer than me. For now. Don't get used to it.`), xP(`He shakes your hand. It's the first time he's ever done that.`)],
+    },
+  },
+  hoenn: {
+    littleroot: {
+      3: [xP(`The Mightyena pack scatters into the woods. The professor slides down the tree trunk and lands on his backside.`)],
+      8: [xP(`Then a familiar voice from down the road: "Leave you alone in a brand-new region? Not a chance."`), xS('brock', `Brock, Pokémon Breeder, at your service! ...Is that the Pokémon Center over there? Does it have a Nurse Joy?`), xP(`May and Max look at Brock. Brock looks at the Pokémon Center. You decide not to explain.`)],
+      10: [xP(`The Swellow shoots back up into the sky, a little humbled. Max writes something in his notebook.`), xS('max', `Note: {partner} does NOT like birds diving at it.`)],
+      11: [xP(`That night you camp under stars you've never seen before. May asks about Kanto and Johto until she falls asleep in the middle of a sentence.`)],
+    },
+    rustboro: {
+      2: [xS('max', `Roxanne used to teach at the Trainer School. She knows EVERYTHING. We're doomed.`), xS('may', `Max!`)],
+      6: [xP(`Max is still cheering when you get back to the Pokémon Center. Brock has to remind him about his indoor voice. Twice.`)],
+      7: [xP(`Petalburg Woods is dark and damp and full of mushrooms that might be Pokémon.`)],
+      8: [xP(`The Rustboro Gym's floor is polished stone. A chalkboard stands beside the battlefield, covered in type charts.`), xS('may', `Two at a time, remember? Don't let her pick you apart one by one.`)],
+      9: [xS('roxanne', `Excellent work. You'd earn top marks in any class of mine.`), xP(`The Stone Badge. Your first in Hoenn. Max holds it up to the light for ten minutes straight.`)],
+    },
+    dewford: {
+      2: [xP(`While you wait for Brawly, you explore the island. It's small, sunny, and smells like coconut sunscreen.`)],
+      4: [xP(`You come out of Granite Cave blinking in the sunlight. Max swears a Sableye followed you halfway out.`)],
+      6: [xP(`The Corphish scuttles back into its pool, clacking its claws the whole way. {partner} glares right back.`)],
+      7: [xP(`Brawly is finally back from the beach: wet hair, huge grin. His gym is a cave by the ocean, and the sound of the waves echoes off the walls.`)],
+      8: [xS('brawly', `Wipeout! Ha! That's a big wave you're riding.`), xP(`The Knuckle Badge. Two. May insists on a celebration swim.`)],
+    },
+    mauville: {
+      0: [xP(`A boat ride north to Slateport City. The harbor is full of sailors, shops, and a market so big it has its own map.`)],
+      5: [xS('brock', `Two teams who want to change the whole world. Nothing good ever comes from that.`), xP(`Nobody says anything for a while.`)],
+      7: [xP(`Mauville City lives under one huge roof. It never rains here. It also never stops buzzing.`)],
+      8: [xP(`The Mauville Gym's floor is covered in electric switches. Step on the wrong one and the lights go out. Max steps on the wrong one.`), xS('max', `...That was a test. And I passed it.`)],
+      9: [xP(`Wattson laughs so hard he has to sit down. "Wahahahah! What a battle!" The Dynamo Badge. Three.`)],
+    },
+    lavaridge: {
+      0: [xP(`Smoke on the horizon. The road north climbs toward Mt. Chimney, and every wild Pokémon you meet seems nervous.`)],
+      2: [xP(`Team Magma grunts line the crater's edge. In the middle of them, a man in red glasses doesn't even look up.`)],
+      5: [xS('may', `That machine... what were they trying to do? Wake the volcano up?`), xS('brock', `Whatever it was, it isn't over.`)],
+      7: [xP(`The hot springs at Lavaridge are famous. Max falls asleep in one. Brock has to carry him out.`)],
+      8: [xP(`The Lavaridge Gym is all steam and sand. Flannery stands in the middle of it with her fists clenched, trying very hard to look tough.`), xS('max', `Flannery only became a Gym Leader last week. That makes her unpredictable. ...I read that somewhere.`)],
+      9: [xS('flannery', `I lost... but that was the best battle I've ever had. Thank you!`), xP(`The Heat Badge. Four. Next stop, Petalburg City. May hasn't said a word since you got the badge.`)],
+    },
+    petalburg: {
+      3: [xP(`That night May can't sleep either. You find her outside the Pokémon Center with her knees pulled up to her chin.`), xS('may', `Dad was always the strongest person I knew. I don't know who to cheer for tomorrow.`), xS('max', `...Cheer for both. That's what I'm doing.`)],
+      4: [xP(`The Petalburg Gym. Norman waits at the far end with his arms folded. He doesn't look like May's dad right now. He looks like a Gym Leader.`), xP(`May and Max sit in the front row. May is cheering for you. Max is cheering for his dad. Then they swap.`)],
+      6: [xP(`At dinner, Norman tells stories about May and Max when they were little. May wants to disappear. Max loves every second.`)],
+    },
+    fortree: {
+      2: [xP(`A Tropius flies over the treetops with a bunch of fruit hanging from its neck. A little boy waves at it from a rope bridge.`)],
+      4: [xP(`The invisible bridge-blocker turns pink, then green, then purple with embarrassment, and scurries off. The way to the gym is clear.`)],
+      5: [xP(`The Fortree Gym sits in the highest tree in the city. Wind howls through the branches, and the Leader's Pokémon ride it like they were born in it.`), xS('winona', `Do not fear the wind. Become it.`)],
+      6: [xP(`The Feather Badge. Six. That night a storm rolls in from the sea, and nobody at the Pokémon Center can stop looking out the window.`)],
+    },
+    mossdeep: {
+      2: [xP(`At the space center, a rocket is getting ready for launch. Max presses his face against the glass and refuses to leave.`)],
+      4: [xP(`The Mossdeep Gym. Two kids stand on two platforms, finishing each other's sentences.`), xS('tateliza', `Welcome! We knew... ...you'd come today!`)],
+      5: [xP(`The Mind Badge. Seven. As you walk out, the sky over the sea turns a strange, heavy gray.`)],
+    },
+    seafloor: {
+      2: [xP(`The Lilycove harbor master lends you a little research submarine. It's tiny, it's yellow, and it smells like old socks. Max calls it the best day of his life.`)],
+      3: [xP(`Down, down, down. The light fades from blue to black. Then, glowing on the sea floor: the mouth of a cave.`)],
+      5: [xS('shelly', `Ugh. Go on, then. See if you can stop him. I don't think anyone can.`)],
+      6: [xP(`At the heart of the cavern, Archie stands before a sleeping shape as big as an island. A blue orb glows in his hand.`), xS('archie', `You're too late, kid. The sea is waking up.`)],
+    },
+    skypillar: {
+      3: [xS('may', `We'll be right behind you the whole way up. Okay?`), xS('max', `Rayquaza is a legend. Legends are real. Legends are REALLY real. ...I'm fine.`)],
+      4: [xP(`Floor after crumbling floor. The wind screams through the cracks. Near the top the stairs simply end, and you climb the last stretch with your hands.`)],
+      8: [xP(`The sun comes out over Hoenn. In Sootopolis, people step out of their houses and stare at the sky like they've never seen it before.`)],
+    },
+    sootopolis: {
+      2: [xP(`The city is cleaning up after the storm. Everyone you pass thanks you. Word travels fast in a city built inside a crater.`)],
+      5: [xP(`The lake is calm again. Somewhere deep under it, the city's legends are sleeping.`)],
+      6: [xP(`Juan's gym is a palace of water and glass. He bows deeply before you even reach the battlefield.`), xS('juan', `A battle, like a dance, must be beautiful. Shall we?`)],
+      7: [xP(`The Rain Badge. Eight. Max holds out his hands, and you drop all eight Hoenn badges into them one at a time while he counts out loud.`)],
+    },
+    evergrande: {
+      2: [xS('may', `I can't believe it. You're really in the Hoenn League. ...We're really HERE.`)],
+      3: [xP(`The first round. Your opponent is a boy with a big grin and a lot of confidence. He waves at the crowd like he's already won.`), xS('may', `Go get 'em! ...Actually, get 'em NICELY. ...No. Get 'em!`)],
+      4: [xP(`Morrison shakes your hand so hard your arm aches. "Next year," he says. "I'll get you next year!"`)],
+      9: [xP(`That night you fall asleep in your clothes, still holding the trophy. Brock tucks a blanket over you. {partner} keeps watch until morning.`)],
+    },
+  },
+  alola: {
+    melemele: {
+      13: [xP(`Back in Iki Town, the whole village has come out to see the trainer Tapu Koko saved. Someone hangs a flower lei around your neck. Someone else hangs one on {partner}.`)],
+      16: [xS('hau', `Whoa, that was awesome! Your partner's so cool! Okay, malasadas. You have to try them. It's the law.`), xP(`It is not the law. You try them anyway. They are amazing.`)],
+      17: [xP(`Lillie hugs a big bag to her chest. Something inside it wiggles. She doesn't say what, and you don't ask.`)],
+      18: [xP(`Your first night in Alola. Kukui's lab sits right on the beach, and you fall asleep to the sound of waves. {partner} sleeps in the sand under the window.`)],
+    },
+    verdant: {
+      5: [xS('hau', `Team Skull! They're all talk. Mostly talk. ...Some talk.`)],
+      8: [xP(`Ilima hands you a little card with the trial rules. Rule one: respect the Totem. Rule two: have fun. Hau reads rule two three times.`)],
+      9: [xP(`The Yungoos in the cavern keep running deeper and deeper, all heading to the same place.`)],
+      12: [xS('ilima', `Splendid! The first trial, passed with style. Six more to go, and the kahuna is expecting you.`), xP(`Outside, the sun sets over Hau'oli City. {partner} can't stop looking at the crystal.`)],
+    },
+    iki: {
+      3: [xP(`The festival goes all night: drums, dancing, and roast fish on sticks. Hau eats four. Hala eats eight.`)],
+      4: [xP(`The battle stage stands in the middle of the village, ringed with torches. The whole island seems to be watching.`), xS('hau', `Grandpa's never lost a grand trial on his own stage. ...Make him lose!`)],
+      7: [xS('lillie', `{name}, wait! It's dangerous up there! ...Oh. You're already going.`), xP(`You climb the old stone steps in the dark, lightning flickering overhead, {partner} lit up white with every flash.`)],
+      9: [xS('kukui', `Woo! Tapu Koko battled you itself? That's never happened in my lifetime! Akala Island next, cousin!`)],
+    },
+    brooklet: {
+      2: [xP(`Heahea City is full of tourists. Half of them are taking pictures of {partner}. Three of them are wearing very familiar disguises.`)],
+      7: [xS('hau', `Was that... a Bewear? Carrying them? Where's it TAKING them?!`), xP(`Nobody knows. Nobody ever finds out.`)],
+      9: [xP(`Brooklet Hill's pools are clear as glass. In the biggest one, the water starts to ripple in circles, faster and faster.`), xS('lana', `There it is. ...Told you. Really big.`)],
+      10: [xS('lana', `You beat it. Hm. You fish the way you battle: patiently.`), xP(`Lana gives you a nod. From Lana, that's basically a parade.`)],
+    },
+    wela: {
+      3: [xP(`Royal Avenue has a battle dome where wrestlers in masks fight for a cheering crowd. Hau buys two masks. He wears both.`)],
+      5: [xS('hau', `She's scary. Like, actually scary. But we're scarier, right? ...Right?`)],
+      6: [xP(`At the crater's rim, the air shimmers with heat. Kiawe stands with his arms crossed, watching the smoke.`), xS('kiawe', `Something's moving in there. Something big. Be ready.`)],
+      8: [xP(`Crystal in hand, you walk back down the volcano at sunset. The whole island glows orange.`)],
+    },
+    lush: {
+      2: [xS('mallow', `Okay! We need a Mago Berry, a Tiny Mushroom, a Revival Herb and something sweet. Go, go, go!`)],
+      3: [xP(`You come back with three of the four ingredients and a lot of scratches. Mallow says that's "basically perfect" and starts chopping.`)],
+      5: [xS('mallow', `You did it! Okay, now everybody eats. The Totem too. ESPECIALLY the Totem.`), xP(`Lurantis accepts a polite little bowl. It seems to like the stew. You decide this is a good island.`)],
+      6: [xP(`{partner} walks into the ruins first, slowly, like it knows someone is there.`)],
+      8: [xS('lillie', `...Tapu Lele healed you? I've read that it does that. Sometimes. Only for people it likes.`)],
+    },
+    konikoni: {
+      2: [xP(`Lillie steps back behind you, very quietly, and doesn't look at him.`)],
+      4: [xS('hau', `What's his problem? ...Also, what WAS that Pokémon? I've never seen anything like it.`), xS('lillie', `...Neither have I.`)],
+      6: [xP(`Olivia's shop sells rings, necklaces and rocks that sparkle like stars. She winks at your Mega device. "Nice taste, hon."`)],
+      7: [xP(`The grand trial is held on a stone field high above the city. Olivia is already there, stretching like an athlete before a race.`), xS('hau', `Olivia's Rock Pokémon are super tough. Like, punch-a-mountain tough. Good luck!`)],
+      9: [xP(`That night Lillie tells you, very quietly, that she ran away from home. She doesn't say why. You don't push.`)],
+    },
+    hokulani: {
+      3: [xP(`At the Malie library, Lillie reads about the Tapus until closing time. Hau falls asleep on a book about malasadas.`)],
+      4: [xP(`The observatory dome opens to the stars. Sophocles flips a switch, the lights dance, and something up in the rafters wakes up very, very annoyed.`), xS('lillie', `The stars are so clear up here... Oh! Sorry. Go, go! I'll watch from the door.`)],
+      5: [xS('sophocles', `Whoa. My light show wasn't supposed to do THAT. ...But it was awesome, right? Right?`)],
+      8: [xP(`Three guardians down. Hau says the fourth lives on Poni, the wild island. Everyone goes quiet when he says it.`)],
+    },
+    megamart: {
+      2: [xP(`The Aether House is an orphanage beside the road. Kids and Pokémon play in the yard together, and Acerola is the loudest of all of them.`)],
+      3: [xP(`Rain starts falling on Route 14. The old Megamart's sign flickers. Half the letters are missing.`), xS('acerola', `Ehehe. Spooky, right? I love it.`)],
+      6: [xS('hau', `Did you hear? Team Skull's been hanging around the Aether House. Asking about Lillie.`), xP(`Lillie hugs her bag a little tighter.`)],
+    },
+    potown: {
+      3: [xP(`The officer at the police station is asleep at his desk. A Persian is asleep on his head. Neither of them wakes up when you ask for help.`)],
+      4: [xS('grunt', `Yo... you're the one who beat our whole crew back on Melemele? Aw, man.`), xP(`He gets out of your way. So do the next six.`)],
+      5: [xP(`Graffiti on every wall. Skull flags snapping in the rain. And in front of the big house at the top of the hill, a woman with pink hair, waiting.`), xS('plumeria', `I warned you, kid. I really did.`)],
+      6: [xS('plumeria', `...Fine. Go up. Just don't say I didn't warn you.`)],
+      9: [xP(`Guzma hasn't moved from his junk throne. "Big bad Guzma," he mutters to nobody. "Beaten by a tourist."`)],
+      12: [xS('lillie', `Thank you. All of you. Nebby... Nebby is all I have.`)],
+    },
+    vastponi: {
+      3: [xS('hau', `You think we'd let you go alone? Never! We're a team now.`), xP(`Lillie laughs, then cries a little, then laughs again.`)],
+      4: [xP(`Seafolk Village is made of old boats tied together in the bay. The people are quiet and kind, and they cook the best fish you've ever eaten.`)],
+      5: [xP(`The canyon walls rise higher with every step. At the bottom, the ground shakes in a steady rhythm. Clang. Clang. Clang.`), xS('hau', `That's a war drum. Something down there wants a fight.`)],
+      7: [xS('lillie', `This is the last ruin. The guardian of Poni. ...I'll wait right here.`)],
+      9: [xP(`At the top of the canyon, a cold wind blows in from the sea. Lillie stares at the horizon, where a white platform floats on the water.`)],
+    },
+    poni: {
+      3: [xP(`Hapu rides a Mudsdale everywhere. She offers you a ride. The Mudsdale offers you a glare.`)],
+      4: [xP(`Hapu's grand trial is held in an open field, with the whole island watching: wild Pokémon in the grass, in the trees, on the cliffs.`), xS('hapu', `Do not hold back for my sake. The island would know.`)],
+      8: [xS('hau', `Aw, man. Okay. You're the strongest. I knew it. ...Come on. Let's go find Lillie.`), xP(`But that night, Lillie is gone. So is Nebby. On your pillow is a note in neat handwriting: "I'm sorry. I have to talk to my mother."`)],
+    },
+    aether: {
+      2: [xS('gladion', `Lusamine is my mother. Lillie is my sister. This is my fight. ...Fine. It's ours.`)],
+      4: [xP(`In the Conservation Area, Pokémon rest behind glass walls. They're healthy and safe and spotless, and not one of them looks happy.`), xP(`A man in a lab coat blocks the elevator, adjusting his glasses with enormous importance.`)],
+      5: [xS('gladion', `Lowest floor. Hurry.`)],
+      7: [xS('lusamine', `No... no, no. You don't understand. I only wanted to keep them safe. Forever.`)],
+      11: [xS('gladion', `...Thanks. I mean it. Now go win the whole thing. Then I'll come and beat you.`)],
+    },
+    manalo: {
+      2: [xP(`The trainers' village is packed: captains, kahunas, kids from every island. Hau runs from table to table introducing you to everyone as "my rival!"`)],
+      3: [xP(`The opening ceremony. Fireworks over the bay. Every captain you've met is in the stands, and Kiawe's name is on the bracket right next to yours.`), xP(`Your first match is called. Your legs feel like jelly all the way out to the field. {partner} bumps your hand, and they stop shaking.`)],
+      5: [xP(`The quarterfinal. On the far side of the field, a familiar slouch. Guzma cracks his knuckles and grins.`)],
+      7: [xP(`The semifinal. Hau is bouncing on his toes before he even reaches the field. Hala sits in the front row, beaming.`)],
+      4: [xP(`Kiawe's family runs onto the field to hug him anyway. His little sister hugs {partner} too.`)],
+      6: [xP(`Guzma stands in the middle of the field for a long time after the battle. Then he laughs, a real laugh, and the crowd claps for him. Maybe for the first time ever.`)],
+      8: [xS('hau', `Promise me something. Win the final. Then we battle again. Every year. Forever.`), xP(`You promise.`)],
+      11: [xS('gladion', `...I'm glad it was you.`)],
+    },
+  },
+};
+for (const [rid, chapters] of Object.entries(STORY_EXTRA)) {
+  for (const [cid, at] of Object.entries(chapters)) {
+    const c = STORY_REGIONS[rid].chapters.find(ch => ch.id === cid);
+    for (const k of Object.keys(at).map(Number).sort((a, b) => b - a)) c.beats.splice(k, 0, ...at[k]);
+  }
+}
+// A save from before a story revision: move its place, its checkpoint and the beats it has done to
+// the same beats in the longer chapters.
+function storyMigrate(save) {
+  if (!save || (save.rev || 1) >= STORY_REV) return save;
+  const from = save.rev || 1;
+  const remap = (rid, ch, beat) => {
+    const c = STORY_REGIONS[rid] && STORY_REGIONS[rid].chapters[ch];
+    if (!c) return beat;
+    const kept = [];
+    c.beats.forEach((b, i) => { if (!b.x || b.x <= from) kept.push(i); });
+    return beat < kept.length ? kept[beat] : c.beats.length;
+  };
+  const once = {};
+  for (const [key, v] of Object.entries(save.once || {})) {
+    const p = key.split(':');
+    if (p.length === 3) once[`${p[0]}:${p[1]}:${remap(p[0], +p[1], +p[2])}`] = v;
+    else if (p.length === 2) once[`kanto:${p[0]}:${remap('kanto', +p[0], +p[1])}`] = v;
+    else once[key] = v;
+  }
+  const cp = save.checkpoint || { chapter: 0, beat: 0 };
+  return { ...save, rev: STORY_REV, once, beat: remap(save.region, save.chapter, save.beat), checkpoint: { ...cp, beat: remap(save.region, cp.chapter, cp.beat) } };
+}
+
 
 // ===================== STORY MODE: RUNNING A STORY =====================
 // Saves live under "story:<name>", one per trainer name, so any number of stories can run side by
@@ -5843,7 +6212,7 @@ async function deleteStory(name) {
 function newStorySave(name, partnerForm) {
   const p = newStoryMon(partnerForm, STORY_REGIONS.kanto.start, { partner: true });
   return {
-    v: 1, name: storyCleanName(name), region: 'kanto', chapter: 0, beat: 0,
+    v: 1, rev: STORY_REV, name: storyCleanName(name), region: 'kanto', chapter: 0, beat: 0,
     checkpoint: { chapter: 0, beat: 0, place: 'Pallet Town' },
     partnerUid: p.uid, partnerLine: p.line, party: [p.uid], box: [], mons: { [p.uid]: p },
     items: { ball: 0, potion: 2, tea: 0 }, badges: [], flags: {}, done: {},
@@ -12921,7 +13290,7 @@ function MatchPill({ color, glyph, text }) {
 
 // ---- The story itself: panels, choices, encounters, and everything between ----
 function StoryPlayer({ initialSave, onExit, fresh = false }) {
-  const [save, setSave] = useState(() => storyCurrentBeat(initialSave).save);
+  const [save, setSave] = useState(() => storyCurrentBeat(storyMigrate(initialSave)).save);
   const [history, setHistory] = useState([]);
   const [view, setView] = useState(null);
   // The big "joins the team" moment: { uid, kind: 'gift' | 'friend' | 'partner', note }.
