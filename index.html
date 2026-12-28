@@ -9,6 +9,18 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <script>
+      // Android, tablets and desktops can install the game as a standalone app. iPhones and iPads
+      // keep opening it in Safari from the home screen: a standalone home-screen app there gets its
+      // own separate storage, and story saves made in Safari wouldn't show up in it.
+      (function () {
+        var ua = navigator.userAgent || '';
+        var apple = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (!apple) return;
+        var link = document.querySelector('link[rel="manifest"]');
+        if (link) link.setAttribute('href', link.getAttribute('href').replace('site.webmanifest', 'site-ios.webmanifest'));
+      })();
+    </script>
     <meta name="apple-mobile-web-app-title" content="The Draft" />
     <style>html, body { margin: 0; background: #211D1A; }</style>
   </head>

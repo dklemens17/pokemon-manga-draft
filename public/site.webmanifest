@@ -1,9 +1,10 @@
 {
+  "id": "./",
   "name": "The Draft",
   "short_name": "The Draft",
   "start_url": "./",
   "scope": "./",
-  "display": "browser",
+  "display": "standalone",
   "background_color": "#211D1A",
   "theme_color": "#211D1A",
   "icons": [

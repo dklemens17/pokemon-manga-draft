@@ -195,7 +195,7 @@ The game was first built as a Claude artifact, which provides two things this re
 src/App.jsx      the whole game: data, battle engine, computer AI, narration, screens
 src/storage.js   localStorage stand-in for the artifact storage API
 src/main.jsx     mounts the app
-public/          app icon (home screen, browser tab) and web manifest
+public/          app icon (home screen, browser tab) and web manifests (site.webmanifest installs as a standalone app; site-ios.webmanifest keeps iPhone/iPad home-screen icons opening in Safari, so saves stay in one place)
 ```
 
 ## Disclaimer
