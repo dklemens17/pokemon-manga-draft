@@ -33,6 +33,17 @@ const MOVES = {
   'Heat Crash':{type:'Fire',power:75}, 'Flamethrower':{type:'Fire',power:80}, 'Heat Wave':{type:'Fire',power:85}, 'Inferno':{type:'Fire',power:85},
   'Fire Blast':{type:'Fire',power:90}, 'Flare Blitz':{type:'Fire',power:90}, 'Blast Burn':{type:'Fire',power:95}, 'Eruption':{type:'Fire',power:95},
   'Overheat':{type:'Fire',power:95}, 'Sacred Fire':{type:'Fire',power:100},
+  // Alola's own moves.
+  'Fire Lash':{type:'Fire',power:75}, 'Sparkling Aria':{type:'Water',power:90}, 'Ice Hammer':{type:'Ice',power:85}, 'Pollen Puff':{type:'Bug',power:70},
+  'Trop Kick':{type:'Grass',power:70}, 'First Impression':{type:'Bug',power:90}, 'Zing Zap':{type:'Electric',power:75}, 'Psychic Fangs':{type:'Psychic',power:75},
+  'Anchor Shot':{type:'Steel',power:75}, 'Clanging Scales':{type:'Dragon',power:95}, 'Shadow Bone':{type:'Ghost',power:80}, "Nature's Madness":{type:'Fairy',power:80},
+  // Z-Moves (Alola, partners only): power is worked out from the move they power up (Z_POWER).
+  'Breakneck Blitz':{type:'Normal',power:100,z:true}, 'All-Out Pummeling':{type:'Fighting',power:100,z:true}, 'Supersonic Skystrike':{type:'Flying',power:100,z:true},
+  'Acid Downpour':{type:'Poison',power:100,z:true}, 'Tectonic Rage':{type:'Ground',power:100,z:true}, 'Continental Crush':{type:'Rock',power:100,z:true},
+  'Savage Spin-Out':{type:'Bug',power:100,z:true}, 'Never-Ending Nightmare':{type:'Ghost',power:100,z:true}, 'Corkscrew Crash':{type:'Steel',power:100,z:true},
+  'Inferno Overdrive':{type:'Fire',power:100,z:true}, 'Hydro Vortex':{type:'Water',power:100,z:true}, 'Bloom Doom':{type:'Grass',power:100,z:true},
+  'Gigavolt Havoc':{type:'Electric',power:100,z:true}, 'Shattered Psyche':{type:'Psychic',power:100,z:true}, 'Subzero Slammer':{type:'Ice',power:100,z:true},
+  'Devastating Drake':{type:'Dragon',power:100,z:true}, 'Black Hole Eclipse':{type:'Dark',power:100,z:true}, 'Twinkle Tackle':{type:'Fairy',power:100,z:true},
   'Precipice Blades':{type:'Ground',power:100}, 'Origin Pulse':{type:'Water',power:100}, 'Dragon Ascent':{type:'Flying',power:100},
   // Water
   'Aqua Jet':{type:'Water',power:40}, 'Bubble':{type:'Water',power:40}, 'Water Gun':{type:'Water',power:40}, 'Whirlpool':{type:'Water',power:40},
@@ -282,6 +293,43 @@ const POKEMON_DB = [
   mon('Rowlet', ['Grass','Flying'], 68,55,55,42, ['Leafage','Peck'],['Astonish','Pluck'],['Razor Leaf','Spirit Shackle'], ['Brave Bird','Frenzy Plant'], {name:'Dartrix', types:['Grass','Flying'], mult:1.3, evolvesTo:{name:'Decidueye', types:['Grass','Ghost'], mult:1.4}}),
   mon('Litten', ['Fire'], 45,65,40,70, ['Ember','Fury Swipes'],['Lick','Fire Fang'],['Throat Chop','Flamethrower'], ['Darkest Lariat','Flare Blitz'], {name:'Torracat', types:['Fire'], mult:1.3, evolvesTo:{name:'Incineroar', types:['Fire','Dark'], mult:1.4}}),
   mon('Mimikyu', ['Ghost','Fairy'], 55,90,80,96, ['Shadow Sneak','Leech Life'],['Scratch','Shadow Claw'],['Play Rough','Drain Punch'], ['Phantom Force','Wood Hammer'], null),
+  // Alola: island natives and Alolan forms. They appear in every draft pool and in Alola's tall grass.
+  mon('Popplio', ['Water'], 50,69,54,40, ['Water Gun','Disarming Voice'],['Aqua Jet','Pound'],['Bubble Beam','Icy Wind'], ['Sparkling Aria'], {name:'Brionne', types:['Water'], stats:[60,91,69,50], evolvesTo:{name:'Primarina', types:['Water','Fairy'], stats:[80,120,74,60]}}),
+  mon('Pikipek', ['Normal','Flying'], 35,75,30,65, ['Peck','Rock Smash'],['Pluck','Fury Attack'],['Drill Peck','Bullet Seed'], ['Brave Bird'], {name:'Trumbeak', types:['Normal','Flying'], stats:[55,85,50,75], evolvesTo:{name:'Toucannon', types:['Normal','Flying'], stats:[80,120,75,60]}}),
+  mon('Yungoos', ['Normal'], 48,70,30,45, ['Tackle','Bite'],['Pursuit','Headbutt'],['Crunch','Take Down'], ['Giga Impact'], {name:'Gumshoos', types:['Normal'], stats:[88,110,60,45]}),
+  mon('Grubbin', ['Bug'], 47,62,45,46, ['Bug Bite','Spark'],['Struggle Bug','Thunder Shock'],['X-Scissor','Discharge'], ['Zap Cannon','Bug Buzz'], {name:'Charjabug', types:['Bug','Electric'], stats:[57,82,95,36], evolvesTo:{name:'Vikavolt', types:['Bug','Electric'], stats:[77,125,90,43]}}),
+  mon('Crabrawler', ['Fighting'], 47,82,57,63, ['Rock Smash','Bubble Beam'],['Mach Punch','Brick Break'],['Crabhammer','Ice Punch'], ['Ice Hammer','Close Combat'], {name:'Crabominable', types:['Fighting','Ice'], stats:[97,125,77,43]}),
+  mon('Oricorio', ['Fire','Flying'], 75,98,70,93, ['Air Cutter','Ember'],['Pluck','Fire Fang'],['Fiery Dance','Air Slash'], ['Hurricane'], null),
+  mon('Cutiefly', ['Bug','Fairy'], 40,55,40,84, ['Fairy Wind','Struggle Bug'],['Draining Kiss','Bug Bite'],['Dazzling Gleam','Pollen Puff'], ['Bug Buzz','Moonblast'], {name:'Ribombee', types:['Bug','Fairy'], stats:[60,95,60,124]}),
+  mon('Wishiwashi', ['Water'], 45,80,70,40, ['Water Gun','Brine'],['Aqua Jet','Bite'],['Dive','Aqua Tail'], ['Hydro Pump'], null),
+  mon('Mareanie', ['Poison','Water'], 50,53,62,45, ['Poison Sting','Bite'],['Venoshock','Brine'],['Liquidation','Poison Jab'], ['Sludge Wave'], {name:'Toxapex', types:['Poison','Water'], stats:[50,70,140,35]}),
+  mon('Mudbray', ['Ground'], 70,100,70,45, ['Mud Slap','Double Kick'],['Bulldoze','Stomp'],['High Horsepower','Rock Tomb'], ['Earthquake','Heavy Slam'], {name:'Mudsdale', types:['Ground'], stats:[100,125,100,35]}),
+  mon('Dewpider', ['Water','Bug'], 38,40,52,27, ['Bubble','Bug Bite'],['Infestation','Water Pulse'],['Leech Life','Bubble Beam'], ['Liquidation','Lunge'], {name:'Araquanid', types:['Water','Bug'], stats:[68,80,92,42]}),
+  mon('Fomantis', ['Grass'], 40,55,35,35, ['Leafage','Fury Cutter'],['Razor Leaf','Slash'],['Leaf Blade','X-Scissor'], ['Solar Beam'], {name:'Lurantis', types:['Grass'], stats:[70,105,90,45]}),
+  mon('Morelull', ['Grass','Fairy'], 40,65,55,15, ['Absorb','Fairy Wind'],['Mega Drain','Astonish'],['Giga Drain','Dazzling Gleam'], ['Moonblast'], {name:'Shiinotic', types:['Grass','Fairy'], stats:[60,90,80,30]}),
+  mon('Salandit', ['Poison','Fire'], 48,64,40,77, ['Smog','Ember'],['Poison Fang','Flame Burst'],['Flamethrower','Venoshock'], ['Fire Lash','Sludge Wave'], {name:'Salazzle', types:['Poison','Fire'], stats:[68,111,60,117]}),
+  mon('Stufful', ['Normal','Fighting'], 70,75,50,50, ['Tackle','Brutal Swing'],['Low Kick','Bite'],['Hammer Arm','Take Down'], ['Superpower','Double Edge'], {name:'Bewear', types:['Normal','Fighting'], stats:[120,125,80,60]}),
+  mon('Bounsweet', ['Grass'], 42,30,38,32, ['Rapid Spin','Magical Leaf'],['Razor Leaf','Double Slap'],['Trop Kick','Stomp'], ['High Jump Kick','Power Whip'], {name:'Steenee', types:['Grass'], stats:[52,40,48,62], evolvesTo:{name:'Tsareena', types:['Grass'], stats:[72,120,98,72]}}),
+  mon('Oranguru', ['Normal','Psychic'], 90,90,80,60, ['Confusion','Strength'],['Zen Headbutt','Feint Attack'],['Psychic','Foul Play'], ['Future Sight','Hyper Beam'], null),
+  mon('Passimian', ['Fighting'], 100,120,90,80, ['Rock Smash','Bite'],['Low Kick','U-turn'],['Brick Break','Gunk Shot'], ['Close Combat','Giga Impact'], null),
+  mon('Wimpod', ['Bug','Water'], 25,35,40,80, ['Struggle Bug','Water Gun'],['Bug Bite','Aqua Jet'],['Leech Life','Razor Shell'], ['First Impression','Liquidation'], {name:'Golisopod', types:['Bug','Water'], stats:[75,125,120,40]}),
+  mon('Sandygast', ['Ghost','Ground'], 55,70,80,15, ['Astonish','Sand Tomb'],['Mud Shot','Hex'],['Shadow Ball','Earth Power'], ['Scorching Sands','Phantom Force'], {name:'Palossand', types:['Ghost','Ground'], stats:[85,100,110,35]}),
+  mon('Minior', ['Rock','Flying'], 60,100,60,120, ['Tackle','Rock Throw'],['Acrobatics','Rollout'],['Power Gem','Take Down'], ['Stone Edge','Double Edge'], null),
+  mon('Komala', ['Normal'], 65,115,65,65, ['Rollout','Slam'],['Sucker Punch','Rapid Spin'],['Wood Hammer','Body Slam'], ['Giga Impact'], null),
+  mon('Turtonator', ['Fire','Dragon'], 60,91,135,36, ['Ember','Dragon Tail'],['Flame Burst','Breaking Swipe'],['Flamethrower','Dragon Pulse'], ['Overheat','Draco Meteor'], null),
+  mon('Togedemaru', ['Electric','Steel'], 65,98,63,96, ['Thunder Shock','Pin Missile'],['Nuzzle','Spark'],['Zing Zap','Iron Head'], ['Wild Charge'], null),
+  mon('Bruxish', ['Water','Psychic'], 68,105,70,92, ['Water Gun','Confusion'],['Aqua Jet','Bite'],['Psychic Fangs','Aqua Tail'], ['Liquidation','Psychic'], null),
+  mon('Drampa', ['Normal','Dragon'], 78,120,85,36, ['Dragon Breath','Headbutt'],['Dragon Tail','Body Slam'],['Dragon Pulse','Hyper Voice'], ['Draco Meteor','Hyper Beam'], null),
+  mon('Dhelmise', ['Ghost','Grass'], 70,120,100,40, ['Astonish','Mega Drain'],['Shadow Claw','Rapid Spin'],['Anchor Shot','Seed Bomb'], ['Phantom Force','Power Whip'], null),
+  mon('Alolan Vulpix', ['Ice'], 38,50,40,65, ['Powder Snow','Feint Attack'],['Ice Shard','Disarming Voice'],['Aurora Beam','Dazzling Gleam'], ['Blizzard','Moonblast'], {name:'Alolan Ninetales', types:['Ice','Fairy'], stats:[73,81,75,109]}),
+  mon('Alolan Sandshrew', ['Ice','Steel'], 50,75,90,40, ['Powder Snow','Metal Claw'],['Ice Shard','Rapid Spin'],['Icicle Crash','Iron Head'], ['Blizzard','Iron Tail'], {name:'Alolan Sandslash', types:['Ice','Steel'], stats:[75,100,120,65]}),
+  mon('Alolan Meowth', ['Dark'], 40,55,35,90, ['Bite','Fury Swipes'],['Feint Attack','Pay Day'],['Night Slash','Power Gem'], ['Dark Pulse','Foul Play'], {name:'Alolan Persian', types:['Dark'], stats:[65,75,60,115]}),
+  mon('Alolan Grimer', ['Poison','Dark'], 80,80,50,25, ['Poison Fang','Bite'],['Knock Off','Poison Jab'],['Crunch','Gunk Shot'], ['Sludge Wave'], {name:'Alolan Muk', types:['Poison','Dark'], stats:[105,105,75,50]}),
+  mon('Alolan Geodude', ['Rock','Electric'], 40,80,100,20, ['Rock Throw','Thunder Shock'],['Spark','Rollout'],['Rock Slide','Discharge'], ['Stone Edge','Wild Charge'], {name:'Alolan Graveler', types:['Rock','Electric'], stats:[55,95,115,35], evolvesTo:{name:'Alolan Golem', types:['Rock','Electric'], stats:[80,120,130,45]}}),
+  mon('Alolan Exeggutor', ['Grass','Dragon'], 95,125,85,45, ['Seed Bomb','Dragon Tail'],['Bullet Seed','Dragon Breath'],['Wood Hammer','Dragon Claw'], ['Draco Meteor','Leaf Storm'], null),
+  mon('Alolan Marowak', ['Fire','Ghost'], 60,80,110,45, ['Bone Club','Fire Spin'],['Bone Rush','Hex'],['Shadow Claw','Fire Punch'], ['Flare Blitz','Shadow Bone'], null),
+  mon('Alolan Rattata', ['Dark','Normal'], 30,56,35,72, ['Quick Attack','Bite'],['Pursuit','Tackle'],['Crunch','Hyper Fang'], ['Giga Impact'], {name:'Alolan Raticate', types:['Dark','Normal'], stats:[75,71,70,77]}),
+  mon('Alolan Diglett', ['Ground','Steel'], 10,55,30,90, ['Mud Slap','Metal Claw'],['Sucker Punch','Bulldoze'],['Iron Head','Dig'], ['Earthquake'], {name:'Alolan Dugtrio', types:['Ground','Steel'], stats:[35,100,60,110]}),
   mon('Comfey', ['Fairy'], 60,80,90,95, ['Draining Kiss','Magical Leaf'],['Leafage','Fairy Wind'],['Dazzling Gleam','Giga Drain'], ['Petal Blizzard'], null),
   // Galar
   mon('Dreepy', ['Dragon','Ghost'], 30,60,30,82, ['Dragon Breath','Quick Attack'],['Astonish','Sucker Punch'],['Dragon Darts','Hex'], ['Dragon Rush','Phantom Force'], {name:'Drakloak', types:['Dragon','Ghost'], mult:1.35, evolvesTo:{name:'Dragapult', types:['Dragon','Ghost'], stats:[88,120,75,142]}}),
@@ -846,7 +894,7 @@ const REGIONS = {
   hoenn: { id: 'hoenn', name: 'Hoenn', gyms: HOENN_GYM_LEADERS, league: HOENN_PATH, leagueName: 'MAGMA, AQUA & THE SKY PILLAR', rocket: 'rocket-hoenn', partnersFrom: ['oak', 'oak-johto'], doubles: true, leagueAces: ['maxie', 'archie'] },
 };
 const REGION_IDS = Object.keys(REGIONS);
-function regionOf(o) { return REGIONS[(o && o.region) || 'kanto']; }
+function regionOf(o) { return REGIONS[(o && o.region) || 'kanto'] || REGIONS.kanto; }
 const ALL_GYMS = [...GYM_LEADERS, ...JOHTO_GYM_LEADERS, ...HOENN_GYM_LEADERS];
 const ALL_LEAGUE = [...LEAGUE, ...SILVER_CONFERENCE, ...HOENN_PATH];
 const ALL_OPPONENTS = [...ALL_GYMS, ...ALL_LEAGUE, ...TEAM_ROCKET];
@@ -1235,8 +1283,40 @@ function makeBattler(p) {
     ...(p.dmgScale ? { dmgScale: p.dmgScale } : {}),
     ...(p.storyUid ? { storyUid: p.storyUid } : {}),
     ...(p.level ? { level: p.level } : {}),
+    // Alola partners: a Mega to unleash once per battle, and Z-Moves from slotted crystals.
+    ...(p.mega ? { mega: p.mega, megaActive: false } : {}),
+    ...(p.z ? { z: p.z, zUsed: 0 } : {}),
     ...(typeof p.startHp === 'number' ? { currentHp: Math.max(0, Math.min(p.stats.hp, p.startHp)), fainted: p.startHp <= 0 } : {}),
   };
+}
+// Mega Evolution, mid-battle: new name (and types for some), its stat boosts, and the device's and
+// Mega tree's extras for the rest of the battle.
+function applyMega(b) {
+  const spec = b.mega;
+  const from = b.name;
+  b.name = spec.name;
+  if (spec.types) b.types = [...spec.types];
+  b.stats = { ...b.stats };
+  for (const k of ['atk', 'def', 'spd']) b.stats[k] = Math.round(b.stats[k] * (1 + (spec.boost[k] || 0) / 100));
+  const before = b.currentHp;
+  if (spec.heal) b.currentHp = Math.min(b.maxHp, b.currentHp + Math.round(b.maxHp * spec.heal / 100));
+  const p = { ...(b.perks || {}) };
+  if (spec.crit) p.critChance = (p.critChance || 0) + spec.crit;
+  if (spec.dodge) p.dodge = (p.dodge || 0) + spec.dodge;
+  if (spec.armor) p.dmgTaken = (p.dmgTaken || 0) + spec.armor;
+  if (spec.counter) p.counterDmg = (p.counterDmg || 0) + spec.counter;
+  b.perks = p;
+  if (!b.perkState) b.perkState = freshPerkState();
+  b.megaActive = true;
+  b.evolvesTo = null;
+  return { from, to: spec.name, device: spec.device, types: [...b.types], boost: spec.boost, healed: b.currentHp - before };
+}
+// Whether a battler can still Mega Evolve / use a Z-Move this battle, and the Z-Moves it has now.
+const canMega = b => !!(b && b.mega && !b.megaActive);
+function zChoices(b) {
+  if (!b || !b.z || (b.zUsed || 0) >= b.z.uses) return [];
+  return [...b.movesByRole.attack, ...b.learnedFinishing].filter(m => m !== 'Transform' && MOVES[m] && !MOVES[m].z && b.z.types.includes(MOVES[m].type))
+    .map(base => ({ base, name: Z_MOVES[MOVES[base].type], type: MOVES[base].type, power: Math.round(zPowerFor(MOVES[base].power) * (1 + b.z.pct / 100)) }));
 }
 
 // kind is 'attack', 'counter' or 'punish' (a dodge's strike back), for perks that care.
@@ -1714,6 +1794,14 @@ function narrate(event) {
     }
     case 'faint':
       return fillTemplate(pickVaried('faint', FAINT_TEMPLATES), { name: event.name });
+    case 'mega': {
+      const dev = MEGA_DEVICES[event.device];
+      return `${dev ? `The Key Stone on the ${dev.name} blazes, and ` : ''}${event.from}'s Mega Stone answers! ${event.from} Mega Evolves into ${event.to}!${event.healed > 0 ? ` A wave of light heals ${event.healed} HP.` : ''}`;
+    }
+    case 'zmove': {
+      const eff = event.effectiveness === 0 ? ` It has no effect on ${event.defender}...` : event.effectiveness > 1 ? ' Super effective!' : event.effectiveness < 1 ? ' Not very effective, but it still shakes the field.' : '';
+      return `The ${event.crystal} blazes in the Z-Ring! ${event.attacker} pours everything into ${event.base} and unleashes ${event.move.toUpperCase()}!${event.dodgeFailed ? ` ${event.defender} tries to dodge, but there's no escaping a Z-Move!` : ''}${eff}${event.crit ? ' A critical hit!' : ''}${event.pierced ? ` ${event.defender} is too stunned to strike back.` : ''}${event.healed > 0 ? ` Island power restores ${event.healed} HP to ${event.attacker}.` : ''}`;
+    }
     case 'evolve': {
       const base = event.bloom
         ? fillTemplate(pickVaried('bloom', BLOOM_TEMPLATES), { from: event.from, to: event.to })
@@ -1750,9 +1838,13 @@ function makeSnapshot(teams, active) {
   });
 }
 
-function chooseAttack(state, moveName) {
+function chooseAttack(state, moveName, opts = {}) {
   if (moveName === 'Transform') return resolveTransform(state);
-  return { ...state, pendingAttackMove: moveName };
+  const attacker = state.teams[state.initiator][state.active[state.initiator]];
+  const mega = !!opts.mega && canMega(attacker);
+  const z = opts.z ? zChoices(attacker).find(c => c.base === moveName) : null;
+  if (z) return { ...state, pendingAttackMove: z.name, pendingZ: z, pendingMega: mega };
+  return { ...state, pendingAttackMove: moveName, pendingMega: mega, pendingZ: null };
 }
 
 function resolveTransform(state) {
@@ -1804,7 +1896,37 @@ function chooseDefense(state, defenseMoveName) {
     perkAfterHit(source, target, roll);
   };
 
-  if (isDodge) {
+  // Alola: the attacker Mega Evolves first (it lasts the battle), and the attack it does it with can
+  // hit harder (Mega Strike).
+  let atkMult = 1;
+  if (state.pendingMega && canMega(attacker)) {
+    const ev = applyMega(attacker);
+    pushBeat({ type: 'mega', side: attackerSide, ...ev });
+    if (attacker.mega.strike) atkMult = 1 + attacker.mega.strike / 100;
+  }
+  // A Z-Move: it can't be dodged, and with Z-Pierce it can't be countered either.
+  const zm = state.pendingZ;
+  if (zm && attacker.z) {
+    attacker.zUsed = (attacker.zUsed || 0) + 1;
+    const keepPerks = attacker.perks;
+    if (attacker.z.crit) attacker.perks = { ...(attacker.perks || {}), critChance: perkOf(attacker, 'critChance') + attacker.z.crit };
+    const roll = rollMove(attacker, defender, zm.name, (zm.power / 100) * atkMult);
+    attacker.perks = keepPerks;
+    roll.missed = false;
+    if (roll.damage === 0 && roll.effectiveness !== 0) roll.damage = 1;
+    applyDamage(attacker, defender, roll);
+    attacker.battleRecord.finishingMovesUsed += 1;
+    const healed = attacker.z.heal && attacker.currentHp > 0 ? Math.min(attacker.maxHp - attacker.currentHp, Math.round(attacker.maxHp * attacker.z.heal / 100)) : 0;
+    attacker.currentHp += healed;
+    pushBeat({ type: 'zmove', side: attackerSide, attacker: attacker.name, defender: defender.name, base: zm.base, power: zm.power, crystal: Z_CRYSTAL_NAMES[zm.type], dodgeFailed: isDodge, pierced: !isDodge && attacker.z.pierce, healed, ...roll, move: zm.name });
+    if (!isDodge && !attacker.z.pierce && defender.currentHp > 0) {
+      const { move: actualCounterMove, learnedFinishing: defenderLearned } = resolveActingMove(defender, defenseMoveName);
+      const counterRoll = rollMove(defender, attacker, actualCounterMove, 1, 'counter');
+      applyDamage(defender, attacker, counterRoll);
+      if (defenderLearned) defender.battleRecord.finishingMovesUsed += 1;
+      pushBeat({ type: 'counter', side: defenderSide, attacker: defender.name, defender: attacker.name, learnedFinishing: defenderLearned, ...counterRoll });
+    }
+  } else if (isDodge) {
     const dodgeChance = getDodgeChance(attacker, defender);
     const dodgeSuccess = Math.random() < dodgeChance;
     if (dodgeSuccess) {
@@ -1817,7 +1939,7 @@ function chooseDefense(state, defenseMoveName) {
       pushBeat({ type: 'dodge_punish', side: defenderSide, attacker: defender.name, defender: attacker.name, learnedFinishing, ...punishRoll });
     } else {
       const { move: actualAttackMove, learnedFinishing } = resolveActingMove(attacker, attackMoveName);
-      const attackRoll = rollMove(attacker, defender, actualAttackMove);
+      const attackRoll = rollMove(attacker, defender, actualAttackMove, atkMult);
       if (perkOf(defender, 'afterimage') && !attackRoll.missed) attackRoll.damage = Math.max(1, Math.round(attackRoll.damage * (1 - perkOf(defender, 'afterimage') / 100)));
       applyDamage(attacker, defender, attackRoll);
       if (learnedFinishing) attacker.battleRecord.finishingMovesUsed += 1;
@@ -1825,7 +1947,7 @@ function chooseDefense(state, defenseMoveName) {
     }
   } else {
     const { move: actualAttackMove, learnedFinishing: attackerLearned } = resolveActingMove(attacker, attackMoveName);
-    const attackRoll = rollMove(attacker, defender, actualAttackMove);
+    const attackRoll = rollMove(attacker, defender, actualAttackMove, atkMult);
     applyDamage(attacker, defender, attackRoll);
     if (attackerLearned) attacker.battleRecord.finishingMovesUsed += 1;
     pushBeat({ type: 'attack', side: attackerSide, attacker: attacker.name, defender: defender.name, learnedFinishing: attackerLearned, ...attackRoll });
@@ -1906,7 +2028,24 @@ function initBattle(roster0, roster1, trainerNames, gym) {
 
 // ===================== QUICK BATTLE (auto-resolve helpers) =====================
 function isKeyAttackMoment(attacker) {
-  return attacker.learnedFinishing.length > 0 || attacker.movesByRole.attack.includes('Transform');
+  return attacker.learnedFinishing.length > 0 || attacker.movesByRole.attack.includes('Transform') || canMega(attacker) || zChoices(attacker).length > 0;
+}
+// When an Alola partner on autopilot (the simulations) uses its powers: Mega Evolve on its first
+// attack, and save the Z-Move for the foe's last Pokémon or its ace, or for when it's in trouble.
+function cpuPickPowers(state, attacker, defender, skill) {
+  const out = {};
+  if (canMega(attacker)) out.mega = true;
+  const zs = zChoices(attacker);
+  if (zs.length) {
+    const foeSide = state.teams.findIndex(t => t.includes(defender));
+    const foesLeft = foeSide >= 0 ? state.teams[foeSide].filter(m => !m.fainted).length : 1;
+    const worth = foesLeft <= 1 || defender.aceOf || attacker.currentHp / attacker.maxHp < 0.4 || (attacker.z.uses > 1 && defender.currentHp / defender.maxHp > 0.7);
+    if (worth && Math.random() < skill + 0.1) {
+      const best = zs.map(c => ({ ...c, v: c.power * getEffectiveness(c.type, defender.types) })).sort((a, b) => b.v - a.v)[0];
+      if (best.v > 0) { out.z = true; out.move = best.base; }
+    }
+  }
+  return out;
 }
 function isKeyDefenseMoment(defender) {
   return defender.currentHp / defender.maxHp <= 0.4;
@@ -2016,7 +2155,8 @@ function cpuTakeTurn(state, side, skill) {
   const defender = state.teams[defenderSide][state.active[defenderSide]];
   if (state.pendingAttackMove === null) {
     if (attackerSide !== side) return null;
-    return chooseAttack(state, cpuPickAttack(attacker, defender, skill));
+    const pw = cpuPickPowers(state, attacker, defender, skill);
+    return chooseAttack(state, pw.move || cpuPickAttack(attacker, defender, skill), pw);
   }
   if (defenderSide !== side) return null;
   return chooseDefense(state, cpuPickDefense(defender, attacker, state.pendingAttackMove, skill));
@@ -3179,6 +3319,102 @@ const SIGNATURE_TREES = {
   ]],
 };
 
+// ---- Alola: Mega Evolution and Z-Power ----
+// Two trees only a partner on the Alola vacation can grow. The first node of each switches the power
+// on (either option does); the rest make it stronger. Mega Evolution needs a Mega device, Z-Moves
+// need a Z-Crystal slotted in the Z-Ring.
+const MEGA_TREE = { id: 'mega:alola', kind: 'mega', name: 'Mega Evolution', color: '#C77DFF', blurb: 'Your partner’s ultimate form, through the Key Stone.',
+  tiers: [
+    [nd('Mega Evolution', { megaOn: 1, megaPct: 5 }), nd('Mega Bond', { megaOn: 1, megaHeal: 15 })],
+    [nd('Mega Power', { megaPct: 8 }), nd('Mega Guard', { megaArmor: 8 })],
+    [nd('Mega Focus', { megaCrit: 10 }), nd('Mega Agility', { megaDodge: 15 })],
+    [nd('Mega Strike', { megaStrike: 30 }), nd('Mega Recovery', { megaHeal: 20 })],
+    [nd('Mega Fury', { megaPct: 10 }), nd('Mega Wall', { megaArmor: 10, megaCounter: 15 })],
+    [nd('Mega Surge', { megaPct: 8, megaCrit: 8 }), nd('Mega Aura', { megaHeal: 15, megaArmor: 8 })],
+    [nd('Mega Mastery', { megaPct: 12 }), nd('Unbreakable', { megaArmor: 12, megaDodge: 10 })],
+    [nd('Beyond Mega', { megaPct: 15, megaStrike: 30 }), nd('Eternal Bond', { megaHeal: 30, megaArmor: 12 })],
+  ] };
+const Z_TREE = { id: 'z:alola', kind: 'z', name: 'Z-Power', color: '#F5C542', blurb: 'Island power, channeled through crystals.',
+  tiers: [
+    [nd('Z-Power', { zOn: 1, zPct: 5 }), nd('Z-Focus', { zOn: 1, zCrit: 15 })],
+    [nd('Crystal Slot', { zSlots: 1 }), nd('Z-Heal', { zHeal: 15 })],
+    [nd('Z-Force', { zPct: 12 }), nd('Island Spirit', { zHeal: 20 })],
+    [nd('Twin Crystals', { zSlots: 1 }), nd('Z-Pierce', { zPierce: 1 })],
+    [nd('Z-Fury', { zPct: 15 }), nd('Z-Precision', { zCrit: 20 })],
+    [nd('Third Slot', { zSlots: 1, zPct: 5 }), nd('Z-Rally', { zHeal: 25, zPct: 5 })],
+    [nd('Second Wave', { zTwice: 1 }), nd('Z-Overdrive', { zPct: 25 })],
+    [nd('Ultimate Z', { zPct: 20, zTwice: 1 }), nd('Guardian Blessing', { zHeal: 30, zPierce: 1, zCrit: 15 })],
+  ] };
+// The Z-Move each type becomes, and the crystal that unlocks it.
+const Z_MOVES = {
+  Normal: 'Breakneck Blitz', Fighting: 'All-Out Pummeling', Flying: 'Supersonic Skystrike', Poison: 'Acid Downpour', Ground: 'Tectonic Rage',
+  Rock: 'Continental Crush', Bug: 'Savage Spin-Out', Ghost: 'Never-Ending Nightmare', Steel: 'Corkscrew Crash', Fire: 'Inferno Overdrive',
+  Water: 'Hydro Vortex', Grass: 'Bloom Doom', Electric: 'Gigavolt Havoc', Psychic: 'Shattered Psyche', Ice: 'Subzero Slammer',
+  Dragon: 'Devastating Drake', Dark: 'Black Hole Eclipse', Fairy: 'Twinkle Tackle',
+};
+const Z_CRYSTAL_NAMES = {
+  Normal: 'Normalium Z', Fighting: 'Fightinium Z', Flying: 'Flyinium Z', Poison: 'Poisonium Z', Ground: 'Groundium Z', Rock: 'Rockium Z',
+  Bug: 'Buginium Z', Ghost: 'Ghostium Z', Steel: 'Steelium Z', Fire: 'Firium Z', Water: 'Waterium Z', Grass: 'Grassium Z',
+  Electric: 'Electrium Z', Psychic: 'Psychium Z', Ice: 'Icium Z', Dragon: 'Dragonium Z', Dark: 'Darkinium Z', Fairy: 'Fairium Z',
+};
+// A Z-Move's power from the move it powers up: a 60-power move becomes 116, a 90 becomes 164.
+function zPowerFor(basePower) { return Math.max(100, Math.min(180, Math.round(basePower * 1.6 + 20))); }
+// Every partner can Mega Evolve on the vacation. Official Megas keep their names and type changes;
+// partners with no official Mega get an original one of their own (named, never drawn).
+const MEGA_FORMS = {
+  Venusaur: { boost: { atk: 15, def: 30, spd: 0 } },
+  Charizard: { boost: { atk: 30, def: 20, spd: 0 }, types: ['Fire', 'Dragon'], name: 'Mega Charizard X',
+    alt: { boost: { atk: 35, def: 5, spd: 10 }, types: ['Fire', 'Flying'], name: 'Mega Charizard Y' } },
+  Blastoise: { boost: { atk: 20, def: 25, spd: 0 } }, Sceptile: { boost: { atk: 25, def: 0, spd: 20 }, types: ['Grass', 'Dragon'] },
+  Blaziken: { boost: { atk: 30, def: 5, spd: 15 } }, Swampert: { boost: { atk: 30, def: 20, spd: 0 } },
+  Alakazam: { boost: { atk: 30, def: 5, spd: 15 } }, Gengar: { boost: { atk: 25, def: 15, spd: 10 } },
+  Tyranitar: { boost: { atk: 20, def: 25, spd: 5 } }, Garchomp: { boost: { atk: 30, def: 10, spd: 0 } },
+  Gardevoir: { boost: { atk: 30, def: 10, spd: 10 } }, Gallade: { boost: { atk: 30, def: 15, spd: 5 } },
+  Lucario: { boost: { atk: 30, def: 5, spd: 15 } }, Gyarados: { boost: { atk: 25, def: 20, spd: 0 }, types: ['Water', 'Dark'] },
+};
+const MEGA_DEFAULT_BOOST = { atk: 20, def: 15, spd: 10 };
+function megaFormFor(form, alt = false) {
+  const m = MEGA_FORMS[form];
+  const pick = m && alt && m.alt ? m.alt : m;
+  return { name: (pick && pick.name) || `Mega ${form}`, types: (pick && pick.types) || null, boost: (pick && pick.boost) || MEGA_DEFAULT_BOOST, official: !!m, hasAlt: !!(m && m.alt) };
+}
+// The five Mega devices: each has its own look and Mega Evolution sequence, and a small effect.
+const MEGA_DEVICES = {
+  glove:     { id: 'glove', name: 'Mega Glove', color: '#E0664F', accent: '#FFB199', fx: 'shards', effect: '+5% Attack while Mega Evolved', bonus: { atk: 5 },
+               blurb: 'A fighter’s glove with the Key Stone set over the knuckles. Mega Evolution bursts out in jagged sparks.' },
+  wristband: { id: 'wristband', name: 'Mega Wristband', color: '#4FA3D9', accent: '#A8D8FF', fx: 'streaks', effect: '+8% Speed while Mega Evolved', bonus: { spd: 8 },
+               blurb: 'A light band for a quick wrist. Mega Evolution rushes in on streaks of wind.' },
+  necklace:  { id: 'necklace', name: 'Mega Necklace', color: '#B57EDC', accent: '#E6C8FF', fx: 'orbit', effect: 'Heals 10% HP on Mega Evolving', heal: 10,
+               blurb: 'The Key Stone hangs close to the heart. Mega Evolution blooms in orbiting rings of light.' },
+  ring:      { id: 'ring', name: 'Mega Ring', color: '#F5C542', accent: '#FFE9A6', fx: 'helix', effect: '+4% to every Mega boost', all: 4,
+               blurb: 'The classic: a band with the Key Stone on top. Mega Evolution spirals up in a twisting helix.' },
+  glasses:   { id: 'glasses', name: 'Mega Glasses', color: '#3FB6A8', accent: '#A6F0E6', fx: 'grid', effect: '+8% critical hit chance while Mega Evolved', crit: 8,
+               blurb: 'The Key Stone sits on the bridge, right between the eyes. Mega Evolution locks on through a scanning grid.' },
+};
+// What the partner brings to a battle on the vacation: its Mega (with the device and its Mega tree)
+// and its Z-Power (the crystals slotted in the Z-Ring and its Z tree). Null when it has neither.
+function storyZSlots(m) { return 1 + (storyPerks(m).zSlots || 0); }
+function storyPartnerPowers(save, m) {
+  if (!m || !m.partner || !m.alola || !STORY_REGIONS[save.region] || !STORY_REGIONS[save.region].vacation) return {};
+  const perks = storyPerks(m);
+  const gear = save.gear || {};
+  const out = {};
+  const dev = MEGA_DEVICES[gear.device];
+  if (perks.megaOn && dev) {
+    const f = megaFormFor(m.form, gear.megaAlt);
+    // Mega tree and Ring boosts scale the form's own boosts (+13% turns +30% into +34%).
+    const extra = (perks.megaPct || 0) + (dev.all || 0);
+    const boost = {};
+    for (const k of ['atk', 'def', 'spd']) boost[k] = Math.round((f.boost[k] || 0) * (1 + extra / 100)) + ((dev.bonus || {})[k] || 0);
+    out.mega = { name: f.name, types: f.types, boost, device: dev.id, heal: (perks.megaHeal || 0) + (dev.heal || 0), crit: (perks.megaCrit || 0) + (dev.crit || 0),
+      dodge: perks.megaDodge || 0, armor: perks.megaArmor || 0, counter: perks.megaCounter || 0, strike: perks.megaStrike || 0 };
+  }
+  const slotted = (gear.slots || []).filter(t => (gear.crystals || []).includes(t)).slice(0, storyZSlots(m));
+  if (perks.zOn && slotted.length) {
+    out.z = { types: slotted, pct: perks.zPct || 0, heal: perks.zHeal || 0, crit: perks.zCrit || 0, pierce: !!perks.zPierce, uses: perks.zTwice ? 2 : 1 };
+  }
+  return out;
+}
 function signatureBranch(partnerSpecies) {
   const s = SIGNATURE_TREES[partnerSpecies];
   if (!s) return null;
@@ -3189,6 +3425,8 @@ function branchById(id) {
   if (kind === 'type') return TYPE_TREE_DATA[key] ? typeBranch(key) : null;
   if (kind === 'style') return STYLE_BRANCHES[key] || null;
   if (kind === 'sig') return signatureBranch(key);
+  if (kind === 'mega') return MEGA_TREE;
+  if (kind === 'z') return Z_TREE;
   return null;
 }
 // Give every node a stable id: "<branch>/<tier><a|b>".
@@ -3253,6 +3491,21 @@ function describePerk(p) {
       case 'synergy': out.push(`Synergy strikes ${pct(v)} in double battles`); break;
       case 'newMove': out.push(`${pct(v)} chance to unleash a new move`); break;
       case 'xp': out.push(`${pct(v)} XP`); break;
+      case 'megaOn': out.push('Unlocks Mega Evolution (once per battle)'); break;
+      case 'megaPct': out.push(`Mega boosts ${pct(v)} stronger`); break;
+      case 'megaHeal': out.push(`Heals ${v}% HP on Mega Evolving`); break;
+      case 'megaCrit': out.push(`${pct(v)} critical hit chance while Mega`); break;
+      case 'megaDodge': out.push(`${pct(v)} dodge while Mega`); break;
+      case 'megaArmor': out.push(`Takes ${v}% less damage while Mega`); break;
+      case 'megaCounter': out.push(`${pct(v)} counter damage while Mega`); break;
+      case 'megaStrike': out.push(`The attack it Mega Evolves with hits ${pct(v)} harder`); break;
+      case 'zOn': out.push('Unlocks Z-Moves (once per battle)'); break;
+      case 'zPct': out.push(`Z-Moves ${pct(v)} power`); break;
+      case 'zHeal': out.push(`Heals ${v}% HP after a Z-Move`); break;
+      case 'zCrit': out.push(`Z-Moves ${pct(v)} critical hit chance`); break;
+      case 'zSlots': out.push(`+${v} Z-Crystal slot in the Z-Ring`); break;
+      case 'zPierce': out.push('Z-Moves can’t be countered'); break;
+      case 'zTwice': out.push('A second Z-Move in every battle'); break;
       default: break;
     }
   }
@@ -3342,6 +3595,15 @@ const STORY_SPECIES = [
   mon('Cacnea', ['Grass'], 50,85,40,35, ['Absorb','Pin Missile'],['Bullet Seed','Feint Attack'],['Seed Bomb','Sucker Punch'], ['Petal Blizzard'], {name:'Cacturne', types:['Grass','Dark'], stats:[70,115,60,55]}),
   // The legend at the top of the Sky Pillar. It never wanders into the tall grass.
   mon('Rayquaza', ['Dragon','Flying'], 300,135,100,100, ['Dragon Pulse','Air Slash'],['Extreme Speed','Crunch'],['Dragon Claw','Fly'], ['Dragon Ascent','Outrage'], null),
+  // Alola's four guardian deities, an Ultra Beast and Gladion's partner: story-only, never drafted.
+  mon('Tapu Koko', ['Electric','Fairy'], 240,115,85,130, ['Thunder Shock','Fairy Wind'],['Spark','Brave Bird'],['Wild Charge',"Nature's Madness"], ['Thunder','Dazzling Gleam'], null),
+  mon('Tapu Lele', ['Psychic','Fairy'], 240,125,75,95, ['Psybeam','Draining Kiss'],['Zen Headbutt','Play Rough'],['Psychic',"Nature's Madness"], ['Future Sight','Moonblast'], null),
+  mon('Tapu Bulu', ['Grass','Fairy'], 240,125,115,75, ['Seed Bomb','Play Rough'],['Leaf Blade','Horn Attack'],['Wood Hammer',"Nature's Madness"], ['Superpower','Megahorn'], null),
+  mon('Tapu Fini', ['Water','Fairy'], 240,95,115,85, ['Water Pulse','Draining Kiss'],['Aqua Tail','Moonblast'],['Surf',"Nature's Madness"], ['Hydro Pump','Muddy Water'], null),
+  mon('Nihilego', ['Rock','Poison'], 260,120,60,103, ['Acid','Power Gem'],['Poison Jab','Rock Tomb'],['Sludge Bomb','Stone Edge'], ['Head Smash','Sludge Wave'], null),
+  // Clair's signature Kommo-o in the Gym Challenge keeps its line out of the draft pool.
+  mon('Jangmo-o', ['Dragon'], 45,55,65,45, ['Dragon Tail','Headbutt'],['Breaking Swipe','Low Kick'],['Dragon Claw','Sky Uppercut'], ['Clanging Scales','Close Combat'], {name:'Hakamo-o', types:['Dragon','Fighting'], stats:[55,75,90,65], evolvesTo:{name:'Kommo-o', types:['Dragon','Fighting'], stats:[75,110,125,85]}}),
+  mon('Type: Null', ['Normal'], 95,95,95,59, ['Tackle','Pursuit'],['Crush Claw','Iron Head'],['Take Down','X-Scissor'], ['Double Edge'], {name:'Silvally', types:['Normal'], stats:[95,100,95,95]}),
 ];
 resolveLateBloomers(STORY_SPECIES);
 
@@ -3400,6 +3662,10 @@ const STORY_EVO_LEVELS = {
   Slakoth: [18, 36], Makuhita: [24], Nosepass: [45], Aron: [32, 42], Electrike: [26], Numel: [33], Spoink: [32],
   Trapinch: [35, 45], Swablu: [35], Corphish: [30], Baltoy: [36], Feebas: [30], Shuppet: [37], Duskull: [37], Spheal: [32, 44],
   Bagon: [30, 50], Carvanha: [30], Wailmer: [40], Meditite: [37], Cacnea: [32], Poochyena: [18], Beldum: [20, 45], Snorunt: [42],
+  Rowlet: [17, 34], Litten: [17, 34], Popplio: [17, 34], Pikipek: [14, 28], Yungoos: [20], Grubbin: [20, 32], Crabrawler: [32],
+  Cutiefly: [25], Mareanie: [38], Mudbray: [30], Dewpider: [22], Fomantis: [34], Morelull: [24], Salandit: [33], Stufful: [27],
+  Bounsweet: [18, 29], Wimpod: [30], Sandygast: [32], 'Jangmo-o': [35, 45], 'Alolan Vulpix': [30], 'Alolan Sandshrew': [30],
+  'Alolan Meowth': [28], 'Alolan Grimer': [38], 'Alolan Geodude': [25, 40], 'Alolan Rattata': [20], 'Alolan Diglett': [26], 'Type: Null': [40],
 };
 function storyEvoLevel(form) {
   const f = STORY_FORMS[form];
@@ -3418,12 +3684,14 @@ function levelScale(level) { return 0.45 + 0.55 * level / 50; }
 function xpToNext(level) { return Math.round(4 * Math.pow(level, 1.5) + 12); }
 // A partner starts at level 5 with nothing to spend yet: its first training comes with its first level.
 function storyPointsTotal(level) { return 2 * Math.max(0, level - 5); }
-function storyApTotal(m) { return Math.max(0, m.level - 5) + (m.bond || 0); }
+function storyApTotal(m) { return Math.max(0, m.level - 5) + (m.bond || 0) + (m.bonusAp || 0); }
+// Stat points from levels, plus any bonus (the Alola vacation's head start).
+function storyPointsAll(m) { return storyPointsTotal(m.level) + (m.bonusPts || 0); }
 // Each stat point buys one unit (two HP). Units in one stat cost more past 16 and again past 32.
 function unitCost(unitsAlready) { return unitsAlready < 16 ? 1 : unitsAlready < 32 ? 2 : 3; }
 function pointsSpentOn(units) { let s = 0; for (let i = 0; i < units; i++) s += unitCost(i); return s; }
 function storyPointsSpent(m) { return ['hp', 'atk', 'def', 'spd'].reduce((a, k) => a + pointsSpentOn((m.alloc || {})[k] || 0), 0); }
-function storyPointsLeft(m) { return storyPointsTotal(m.level) - storyPointsSpent(m); }
+function storyPointsLeft(m) { return storyPointsAll(m) - storyPointsSpent(m); }
 function storyApSpent(m) { return (m.nodes || []).reduce((a, id) => { const n = nodeById(id); return a + (n ? TIER_COST[n.tier] : 0); }, 0); }
 function storyApLeft(m) { return storyApTotal(m) - storyApSpent(m); }
 
@@ -3441,17 +3709,21 @@ function storyBranchIds(m) {
   const ids = types.map(t => `type:${t}`);
   for (let i = 0; i < storyStyleSlots(m); i++) ids.push((m.styles || [])[i] ? `style:${m.styles[i]}` : `slot:${i}`);
   if (m.partner && SIGNATURE_TREES[m.line]) ids.push(`sig:${m.line}`);
+  if (m.partner && m.alola) ids.push('mega:alola', 'z:alola');
   return ids;
 }
 function storyNodes(m) { return (m.nodes || []).map(nodeById).filter(Boolean); }
 // Can this Pokémon learn option `opt` in tier `tier` of a branch? Returns a reason when it can't.
+// The Alola trees open faster: the whole vacation is one region, so their tiers come every few levels.
+const ALOLA_TIER_LEVEL = [5, 8, 12, 17, 22, 28, 35, 42];
+const tierLevel = (branchId, tier) => (/^(mega|z):/.test(branchId) ? ALOLA_TIER_LEVEL : TIER_LEVEL)[tier];
 function storyCanLearn(m, branchId, tier, opt) {
   const id = nodeId(branchId, tier, opt), other = nodeId(branchId, tier, 1 - opt);
   const nodes = m.nodes || [];
   if (nodes.includes(id)) return { ok: false, reason: 'Learned' };
   if (nodes.includes(other)) return { ok: false, reason: 'Other path chosen' };
   if (tier > 0 && !nodes.includes(nodeId(branchId, tier - 1, 0)) && !nodes.includes(nodeId(branchId, tier - 1, 1))) return { ok: false, reason: `Needs tier ${tier}` };
-  if (m.level < TIER_LEVEL[tier]) return { ok: false, reason: `Lv ${TIER_LEVEL[tier]}` };
+  if (m.level < tierLevel(branchId, tier)) return { ok: false, reason: `Lv ${tierLevel(branchId, tier)}` };
   if (storyApLeft(m) < TIER_COST[tier]) return { ok: false, reason: `${TIER_COST[tier]} AP` };
   return { ok: true };
 }
@@ -3478,7 +3750,7 @@ function storyBaseMoves(form, partner = false) {
     for (const mv of orig[role]) {
       if (MOVES[mv].power < floor[role]) { out[role].push(mv); continue; }
       const pick = type => Object.keys(MOVES)
-        .filter(k => MOVES[k].type === type && MOVES[k].power >= 30 && MOVES[k].power < floor[role] && !out[role].includes(k) && !orig[role].includes(k))
+        .filter(k => MOVES[k].type === type && !MOVES[k].z && MOVES[k].power >= 30 && MOVES[k].power < floor[role] && !out[role].includes(k) && !orig[role].includes(k))
         .sort((a, b) => MOVES[b].power - MOVES[a].power || a.localeCompare(b))[0];
       out[role].push(pick(MOVES[mv].type) || pick('Normal') || mv);
     }
@@ -3554,6 +3826,7 @@ function storyRewardLines(r, done = false) {
   if (r.bond) out.push(`+${r.bond} AP for {partner}`);
   if (r.gift) out.push(`${r.gift[0]} joins you`);
   if (r.rare && !done) out.push('A rare Pokémon');
+  if (r.crystal) out.push(Z_CRYSTAL_NAMES[r.crystal]);
   return out;
 }
 function storyQuestReward(save, beat, pace) {
@@ -3564,6 +3837,7 @@ function storyQuestReward(save, beat, pace) {
   if (r.bond) s = storyUpdateMon(s, s.partnerUid, m => ({ ...m, bond: (m.bond || 0) + r.bond }));
   if (r.xp) for (const uid of s.party) s = storyUpdateMon(s, uid, m => storyGainXp(m, r.xp, pace));
   if (r.gift) s = storyGift(s, r.gift[0], r.gift[1]);
+  if (r.crystal) s = storyGetCrystal(s, r.crystal);
   return s;
 }
 function storyCanEvolve(m) {
@@ -3582,7 +3856,7 @@ function storyFinishing(finishing, moves) {
   for (const mv of finishing) {
     if (!known.has(mv) && !out.includes(mv)) { out.push(mv); continue; }
     const { type, power } = MOVES[mv];
-    const pool = Object.keys(MOVES).filter(k => MOVES[k].type === type && MOVES[k].power > 0 && !known.has(k) && !out.includes(k) && !finishing.includes(k) && !NEW_MOVE_NO_SUB.has(k));
+    const pool = Object.keys(MOVES).filter(k => MOVES[k].type === type && MOVES[k].power > 0 && !MOVES[k].z && !known.has(k) && !out.includes(k) && !finishing.includes(k) && !NEW_MOVE_NO_SUB.has(k));
     const up = pool.filter(k => MOVES[k].power >= power).sort((a, b) => MOVES[a].power - MOVES[b].power || a.localeCompare(b));
     const down = pool.filter(k => MOVES[k].power < power).sort((a, b) => MOVES[b].power - MOVES[a].power || a.localeCompare(b));
     const pick = up[0] || down[0];
@@ -3646,7 +3920,7 @@ function storyAutoAllocate(m, weights = null) {
   const f = STORY_FORMS[m.form];
   const alloc = { ...m.alloc };
   const w = weights || { hp: f.stats.hp / 2, atk: f.stats.atk, def: f.stats.def, spd: f.stats.spd };
-  let left = storyPointsTotal(m.level) - ['hp', 'atk', 'def', 'spd'].reduce((a, k) => a + pointsSpentOn(alloc[k] || 0), 0);
+  let left = storyPointsAll(m) - ['hp', 'atk', 'def', 'spd'].reduce((a, k) => a + pointsSpentOn(alloc[k] || 0), 0);
   let guard = 0;
   while (left > 0 && guard++ < 500) {
     // The stat furthest below its share that this many points can still pay for.
@@ -3663,7 +3937,7 @@ function storyAutoAllocate(m, weights = null) {
 // more. Saved points can be spent any time from the team screen.
 function storyPointsPending(m) {
   const left = storyPointsLeft(m);
-  if (left <= 0 || m.ptsSaved === storyPointsTotal(m.level)) return false;
+  if (left <= 0 || m.ptsSaved === storyPointsAll(m)) return false;
   return ['hp', 'atk', 'def', 'spd'].some(k => unitCost((m.alloc || {})[k] || 0) <= left);
 }
 // The stats that cost more than the points left (what saving them is for).
@@ -3753,7 +4027,7 @@ const CATCH_TEMPLATES = {
 // ---- XP ----
 // Experience from one battle: the foes' levels times a factor for the kind of battle, a catch-up
 // boost for Pokémon behind the chapter's pace, full shares for those who fought and 60% for the bench.
-const STORY_XP_KIND = { wild: 7, trainer: 10, rocket: 11, gym: 15, rival: 14, admin: 12, boss: 15, legend: 22, quest: 11 };
+const STORY_XP_KIND = { wild: 7, trainer: 10, rocket: 11, gym: 15, rival: 14, admin: 12, boss: 15, legend: 22, quest: 11, trial: 13, kahuna: 15, grunt: 10 };
 function storyBattleXp(foes, kind) {
   return Math.round(foes.reduce((a, f) => a + f.level, 0) * (STORY_XP_KIND[kind] || 8));
 }
@@ -4992,6 +5266,539 @@ for (const [chapters, quests] of [[KANTO_CHAPTERS, KANTO_QUESTS], [JOHTO_CHAPTER
   for (const c of chapters) if (quests[c.id]) c.beats.push(...quests[c.id]);
 }
 
+// ===================== STORY MODE: ALOLA =====================
+// The vacation. After three regions the trainer is worn out, and Professor Kukui invites them to
+// Alola to rest. Only the partner comes along, back at level 5 (the reset is real: it keeps the level
+// it earns here), with a head start of AP and stat points and two paths found only on these islands:
+// Mega Evolution (a Key Stone in a device of your choice) and Z-Power (crystals slotted in a Z-Ring).
+// Island trials with Totem Pokémon, four Kahunas' grand trials, the four guardian deities, Team
+// Skull, the Aether Foundation, and the first Manalo Conference. Told in original words.
+Object.assign(STORY_CAST, {
+  kukui: { name: 'Professor Kukui', color: '#5FA65A' }, hau: { name: 'Hau', color: '#E0A040' }, lillie: { name: 'Lillie', color: '#E8E0D0' },
+  hala: { name: 'Kahuna Hala', color: '#C2405A' }, ilima: { name: 'Captain Ilima', color: '#E8C93A' }, lana: { name: 'Captain Lana', color: '#4C93C7' },
+  kiawe: { name: 'Captain Kiawe', color: '#E2703E' }, mallow: { name: 'Captain Mallow', color: '#5FA65A' }, olivia: { name: 'Kahuna Olivia', color: '#E86B98' },
+  sophocles: { name: 'Captain Sophocles', color: '#E8C93A' }, acerola: { name: 'Captain Acerola', color: '#9857A8' }, nanu: { name: 'Kahuna Nanu', color: '#6C6C80' },
+  hapu: { name: 'Kahuna Hapu', color: '#AE9257' }, gladion: { name: 'Gladion', color: '#7A5FB8' }, guzma: { name: 'Guzma', color: '#9C7BD9' },
+  plumeria: { name: 'Plumeria', color: '#D96BB8' }, grunt: { name: 'Team Skull Grunt', color: '#8A8A9A' }, lusamine: { name: 'Lusamine', color: '#F5E6A6' },
+  faba: { name: 'Faba', color: '#9CC4D9' }, wicke: { name: 'Wicke', color: '#B5A6E0' }, kahili: { name: 'Kahili', color: '#4FA3D9' }, molayne: { name: 'Molayne', color: '#78909C' },
+});
+const sDevice = (text, opts = {}) => ({ t: 'device', text, ...opts });
+const sCrystal = (type, text, opts = {}) => ({ t: 'crystal', type, text, ...opts });
+const sVacation = (opts = {}) => ({ t: 'vacation', ...opts });
+// The vacation's head start, on top of the partner's bond AP (which comes along).
+const ALOLA_BONUS = { ap: 6, pts: 10 };
+// Hau picks the starter that has the edge on the one you took from Professor Kukui.
+const HAU_STARTER = { Rowlet: 'Litten', Litten: 'Popplio', Popplio: 'Rowlet' };
+function hauStarter(s) {
+  const mine = ['Rowlet', 'Litten', 'Popplio'].find(l => s.flags && s.flags[`alola:${l}`]);
+  return mine ? HAU_STARTER[mine] : 'Popplio';
+}
+// The form a line has reached by a level, for rivals who grow up alongside you.
+function formAt(base, level) {
+  let f = base;
+  for (let i = 0; i < 3; i++) {
+    const lv = storyEvoLevel(f), F = STORY_FORMS[f];
+    if (lv === null || level < lv || !F.next.length) break;
+    f = F.next[0].name;
+  }
+  return f;
+}
+const SKULL = 'TEAM SKULL', AETHER = 'AETHER FOUNDATION';
+
+const ALOLA_TRAINERS = {
+  hau1: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Iki Town', skill: 0.45, bonus: 95, aceBonus: 95, ace: 1,
+    taunt: "Alola! You're the trainer everyone's talking about? Grandpa says I should battle you. I say that sounds fun!",
+    team: s => [['Pikachu', 5], [hauStarter(s), 6]],
+    lines: { ace: "Let's go, partner!", win: 'Woo! Again, again!', lose: "Aw, man! That was so much fun though. Malasadas after?" } },
+  skull1: { name: 'Team Skull', kind: 'grunt', gang: SKULL, color: STORY_CAST.grunt.color, place: "Hau'oli City", skill: 0.3, bonus: 101, song: 'skull',
+    taunt: "Yo yo yo! This beach is Skull turf now. Hand over your Pokémon, tourist!", team: () => [['Zubat', 8], ['Alolan Rattata', 9]],
+    lines: { last: 'Yo, this is not how it was supposed to go!', win: 'Skull wins, yo!', lose: "Man, whatever. We'll be back, yo!" } },
+  totemGumshoos: { name: 'Totem Gumshoos', kind: 'trial', color: '#C9A15E', place: 'Verdant Cavern', skill: 0.55, bonus: 76, aceBonus: 76, ace: 1, crystal: 'Normal',
+    stake: 'Normalium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
+    taunt: 'A Gumshoos twice the size of any other blocks the den. It glows with a strange aura, and it calls for help!',
+    team: () => [['Yungoos', 9], ['Gumshoos', 12]], acePerks: { firstHit: 20, dmgTaken: 8 },
+    lines: { ace: 'Totem Gumshoos stamps the ground! Its aura flares!', last: 'Totem Gumshoos stands its ground!', win: 'Totem Gumshoos guards its den.', lose: 'Totem Gumshoos backs down. The trial is passed!' } },
+  hala: { name: 'Hala', kind: 'kahuna', color: STORY_CAST.hala.color, place: 'Iki Town', skill: 0.6, bonus: 123, aceBonus: 123, ace: 2, crystal: 'Fighting', stamp: 'melemele',
+    stake: 'the Melemele grand trial', title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
+    taunt: 'Hoh! I am Hala, kahuna of Melemele Island. Show me the bond between you and your Pokémon, with everything you have!',
+    team: () => [['Mankey', 12], ['Makuhita', 12], ['Crabrawler', 14]], acePerks: { counterDmg: 20, endure: true },
+    lines: { ace: 'Crabrawler! Show them the strength of the island!', last: 'Crabrawler, hold fast!', win: 'Hoh! Train with your heart and come back.', lose: 'Hoh hoh! A fine battle! Melemele salutes you.' } },
+  tapuKoko: { name: 'Tapu Koko', kind: 'legend', color: '#F5C542', place: 'Ruins of Conflict', skill: 0.6, bonus: 0, aceBonus: 0, ace: 0, crystal: 'Fairy',
+    stake: "Tapu Koko's respect", title: 'GUARDIAN DEITY', showLabel: 'GUARDIAN OF MELEMELE', song: 'tapu',
+    startLine: 'Thunder cracks over the Ruins of Conflict. Tapu Koko descends to test {name}!',
+    taunt: "Lightning splits the sky over the ruins. Melemele's guardian has come to see what you're made of.",
+    team: () => [['Tapu Koko', 15]], acePerks: { dodge: 10, firstHit: 15 },
+    lines: { ace: 'Tapu Koko crackles with lightning!', last: 'Tapu Koko will not fall so easily!', win: 'Tapu Koko vanishes in a flash. It will be back.', lose: 'Tapu Koko lets out a cry that rolls across the whole island, then streaks away.' } },
+  rocketA: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-kanto', place: 'Heahea City', skill: 0.35, bonus: 26,
+    taunt: "Prepare for trouble, in a Hawaiian shirt! Alola has rare Pokémon, and rare means ours, twerp!",
+    team: () => [['Mimikyu', 16], ['Mareanie', 16], ['Meowth', 15]],
+    lines: { last: "Meowth, it's all on you!", win: 'Team Rocket takes the tropics!', lose: "We're blasting off agaaain! ...At least the view is nice!" } },
+  totemWishiwashi: { name: 'Totem Wishiwashi', kind: 'trial', color: '#4C93C7', place: 'Brooklet Hill', skill: 0.6, bonus: 157, aceBonus: 157, ace: 2, crystal: 'Water',
+    stake: 'Waterium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
+    taunt: 'The pond goes still. Then hundreds of tiny fish swirl together into one enormous school, and the school looks right at you.',
+    team: () => [['Dewpider', 15], ['Wingull', 15], ['Wishiwashi', 18]], acePerks: { dmgTaken: 12, secondWind: { below: 35, heal: 25 } },
+    lines: { ace: 'The school surges into one giant Wishiwashi!', last: 'Totem Wishiwashi pulls its school tight!', win: 'The school scatters and reforms. Not yet.', lose: 'The school breaks apart into a hundred tiny fish. The trial is passed!' } },
+  totemSalazzle: { name: 'Totem Salazzle', kind: 'trial', color: '#E2703E', place: 'Wela Volcano Park', skill: 0.65, bonus: 87, aceBonus: 87, ace: 2, crystal: 'Fire',
+    stake: 'Firium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
+    taunt: 'Smoke curls up from the crater rim. A Salazzle twice the usual size slinks out of it, trailing sparks and allies.',
+    team: () => [['Salandit', 18], ['Alolan Marowak', 19], ['Salazzle', 21]], acePerks: { typeDmg: { Fire: 12, Poison: 12 }, thorns: 8 },
+    lines: { ace: 'Totem Salazzle hisses, and the air turns to poison!', last: 'Totem Salazzle flicks its tail. It is not done.', win: 'Totem Salazzle laughs a hissing laugh.', lose: 'Totem Salazzle slinks back into the smoke. The trial is passed!' } },
+  totemLurantis: { name: 'Totem Lurantis', kind: 'trial', color: '#5FA65A', place: 'Lush Jungle', skill: 0.65, bonus: 108, aceBonus: 108, ace: 2, crystal: 'Grass',
+    stake: 'Grassium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
+    taunt: "In a clearing full of flowers, one flower isn't a flower. It's a Lurantis, pink and enormous, and its blades are already raised.",
+    team: () => [['Shiinotic', 21], ['Steenee', 21], ['Lurantis', 24]], acePerks: { critChance: 8, drain: 12 },
+    lines: { ace: 'Totem Lurantis sharpens its petal blades!', last: 'Totem Lurantis strikes a pose. It wants more.', win: 'Totem Lurantis returns to the flowers.', lose: 'Totem Lurantis lowers its blades and bows. The trial is passed!' } },
+  tapuLele: { name: 'Tapu Lele', kind: 'legend', color: '#E89CC6', place: 'Ruins of Life', skill: 0.65, bonus: 8, aceBonus: 8, ace: 0, crystal: 'Psychic',
+    stake: "Tapu Lele's blessing", title: 'GUARDIAN DEITY', showLabel: 'GUARDIAN OF AKALA', song: 'tapu',
+    startLine: 'Glittering scales drift through the Ruins of Life. Tapu Lele appears before {name}!',
+    taunt: 'A shower of glowing scales fills the ruins. They heal every scrape on your Pokémon, and then the guardian attacks.',
+    team: () => [['Tapu Lele', 24]], acePerks: { seDmg: 12, secondWind: { below: 30, heal: 20 } },
+    lines: { ace: 'Tapu Lele laughs like a bell!', last: "Tapu Lele's scales shimmer brighter!", win: 'Tapu Lele drifts away, giggling.', lose: 'Tapu Lele circles {partner} once, scatters its scales over you, and is gone.' } },
+  gladion1: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Route 8', skill: 0.65, bonus: 71, aceBonus: 71, ace: 1,
+    taunt: "You're the one everyone keeps talking about. Tch. Let's see if you're worth it.",
+    team: () => [['Golbat', 24], ['Type: Null', 26]], acePerks: { dmgTaken: 10 },
+    lines: { ace: 'Null. Do it.', last: "Null, we don't lose here.", win: 'Hmph. As I thought.', lose: "...Not bad. Don't get used to it." } },
+  olivia: { name: 'Olivia', kind: 'kahuna', color: STORY_CAST.olivia.color, place: 'Ruins of Life', skill: 0.7, bonus: 98, aceBonus: 98, ace: 2, crystal: 'Rock', stamp: 'akala',
+    stake: 'the Akala grand trial', title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
+    taunt: "I'm Olivia, kahuna of Akala. Rocks are like people: tough on the outside, and you never know what's sparkling inside. Let's find out!",
+    team: () => [['Nosepass', 25], ['Alolan Graveler', 25], ['Lycanroc', 27]], acePerks: { endure: true, dmgTaken: 10 },
+    lines: { ace: 'Lycanroc! Let them have it!', last: 'Lycanroc, stand like a mountain!', win: 'Tougher than you looked. Come again!', lose: "You've got a gem in you. Akala is yours!" } },
+  totemVikavolt: { name: 'Totem Vikavolt', kind: 'trial', color: '#E8C93A', place: 'Hokulani Observatory', skill: 0.7, bonus: 79, aceBonus: 79, ace: 2, crystal: 'Electric',
+    stake: 'Electrium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
+    taunt: 'The observatory lights flicker. Something humming and huge drops from the ceiling: Vikavolt, wired like a lightning rod.',
+    team: () => [['Charjabug', 27], ['Togedemaru', 27], ['Vikavolt', 30]], acePerks: { typeDmg: { Electric: 15 }, critChance: 6 },
+    lines: { ace: 'Totem Vikavolt charges its jaws!', last: 'Totem Vikavolt crackles and hovers higher!', win: 'Totem Vikavolt buzzes back to the rafters.', lose: 'The lights steady. Totem Vikavolt powers down. The trial is passed!' } },
+  tapuBulu: { name: 'Tapu Bulu', kind: 'legend', color: '#C2405A', place: 'Ruins of Abundance', skill: 0.7, bonus: 12, aceBonus: 12, ace: 0, crystal: 'Steel',
+    stake: "Tapu Bulu's trust", title: 'GUARDIAN DEITY', showLabel: "GUARDIAN OF ULA'ULA", song: 'tapu',
+    startLine: "The ground of the Ruins of Abundance splits with roots. Tapu Bulu rises before {name}!",
+    taunt: "The ruins smell like rain and cut grass. A low bell rings, and roots rip up through the stones. Ula'ula's guardian is awake.",
+    team: () => [['Tapu Bulu', 32]], acePerks: { dmgTaken: 12, counterDmg: 20 },
+    lines: { ace: 'Tapu Bulu swings its great horns!', last: 'Tapu Bulu roots itself in place!', win: 'Tapu Bulu sinks back into the vines.', lose: 'Tapu Bulu rings its bell once, softly, and lumbers into the forest.' } },
+  totemMimikyu: { name: 'Totem Mimikyu', kind: 'trial', color: '#9857A8', place: 'Thrifty Megamart', skill: 0.7, bonus: 129, aceBonus: 129, ace: 2, crystal: 'Ghost',
+    stake: 'Ghostium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
+    taunt: "In the abandoned Megamart, the shelves rattle on their own. Something in a ragged costume waits by the old registers. It wants to play.",
+    team: () => [['Haunter', 31], ['Sandygast', 31], ['Mimikyu', 34]], acePerks: { endure: true, dodge: 12 },
+    lines: { ace: "Totem Mimikyu's disguise flops over, and it keeps coming!", last: 'Totem Mimikyu tilts its head. It is still playing.', win: 'Totem Mimikyu giggles somewhere in the dark.', lose: 'Totem Mimikyu bows its crooked head. The trial is passed!' } },
+  skull2: { name: 'Team Skull', kind: 'grunt', gang: SKULL, color: STORY_CAST.grunt.color, place: 'Po Town', skill: 0.4, bonus: 83, song: 'skull',
+    taunt: "Yo! You can't just walk into Po Town! This is our house, yo!", team: () => [['Golbat', 33], ['Alolan Raticate', 33], ['Salandit', 33]],
+    lines: { last: 'Yo, back me up, Salandit!', win: 'Get outta our house, yo!', lose: "Big Bro Guzma's gonna be so mad, yo..." } },
+  plumeria: { name: 'Plumeria', kind: 'admin', gang: SKULL, color: STORY_CAST.plumeria.color, place: 'Po Town', skill: 0.7, bonus: 51, aceBonus: 51, ace: 2, crystal: 'Poison',
+    stake: 'the way into the Shady House', title: 'TEAM SKULL ADMIN', song: 'skull',
+    taunt: "So you're the one who keeps beating up my grunts. They're idiots, but they're MY idiots.",
+    team: () => [['Golbat', 34], ['Alolan Muk', 34], ['Salazzle', 36]], acePerks: { typeDmg: { Poison: 12 }, thorns: 10 },
+    lines: { ace: 'Salazzle. Melt them.', last: "Salazzle, don't you dare lose.", win: 'Go home, kid.', lose: 'Fine. Go see Guzma. He deserves you.' } },
+  guzma: { name: 'Guzma', kind: 'boss', gang: SKULL, color: STORY_CAST.guzma.color, place: 'Shady House', skill: 0.75, bonus: 37, aceBonus: 37, ace: 3, crystal: 'Bug',
+    stake: "Team Skull's stolen Pokémon", title: 'TEAM SKULL BOSS', song: 'skull',
+    taunt: "Guzma! What is wrong with you?! Oh wait, that's what everyone says about ME. Big bad Guzma is the hurt that won't go away!",
+    team: () => [['Ariados', 35], ['Yanmega', 35], ['Scizor', 36], ['Golisopod', 38]], acePerks: { firstHit: 25, counterDmg: 15 },
+    lines: { ace: 'Golisopod! Smash them flat!', last: 'Golisopod, show them who the boss is!', win: "Ha! Destruction in human form, that's me!", lose: "...Guzma! What is WRONG with you?!" } },
+  nanu: { name: 'Nanu', kind: 'kahuna', color: STORY_CAST.nanu.color, place: 'Po Town', skill: 0.75, bonus: 84, aceBonus: 84, ace: 2, crystal: 'Dark', stamp: 'ulaula',
+    stake: "the Ula'ula grand trial", title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
+    taunt: "...I'm Nanu. A cop, technically. A kahuna, unfortunately. Let's get this over with, kid.",
+    team: () => [['Sableye', 35], ['Alolan Raticate', 35], ['Alolan Persian', 38]], acePerks: { critChance: 10, dodge: 10 },
+    lines: { ace: 'Persian. Look bored and win.', last: "Persian, don't make me get up.", win: "Go take a nap, kid. I'm going to.", lose: "...Huh. Fine. Ula'ula's yours." } },
+  totemKommoo: { name: 'Totem Kommo-o', kind: 'trial', color: '#D9B54A', place: 'Vast Poni Canyon', skill: 0.75, bonus: 94, aceBonus: 94, ace: 2, crystal: 'Dragon',
+    stake: 'Dragonium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
+    taunt: "At the bottom of the canyon, scales clang together like a war drum. Kommo-o rears up, shaking its armor at you.",
+    team: () => [['Hakamo-o', 39], ['Sliggoo', 39], ['Kommo-o', 42]], acePerks: { dmgTaken: 12, typeDmg: { Dragon: 12, Fighting: 12 } },
+    lines: { ace: 'Totem Kommo-o clangs its scales! The canyon shakes!', last: 'Totem Kommo-o roars and clangs again!', win: 'Totem Kommo-o stamps, unbroken.', lose: 'Totem Kommo-o lowers its head and steps aside. The trial is passed!' } },
+  tapuFini: { name: 'Tapu Fini', kind: 'legend', color: '#7FB6E0', place: 'Ruins of Hope', skill: 0.75, bonus: 4, aceBonus: 4, ace: 0, crystal: 'Ice',
+    stake: "Tapu Fini's blessing", title: 'GUARDIAN DEITY', showLabel: 'GUARDIAN OF PONI', song: 'tapu',
+    startLine: 'A cold mist rolls through the Ruins of Hope. Tapu Fini emerges before {name}!',
+    taunt: "A cool mist fills the ruins, so thick you can't see your own hands. When it clears, the guardian of Poni is floating right in front of you.",
+    team: () => [['Tapu Fini', 44]], acePerks: { dodge: 12, secondWind: { below: 35, heal: 25 } },
+    lines: { ace: 'Tapu Fini wraps itself in mist!', last: 'Tapu Fini draws the mist in tight!', win: 'Tapu Fini fades into the mist.', lose: 'The mist lifts. Tapu Fini touches the water once and is gone.' } },
+  hapu: { name: 'Hapu', kind: 'kahuna', color: STORY_CAST.hapu.color, place: 'Exeggutor Island', skill: 0.8, bonus: 72, aceBonus: 72, ace: 3, crystal: 'Ground', stamp: 'poni',
+    stake: 'the Poni grand trial', title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
+    taunt: "I am Hapu, the new kahuna of Poni. I am young, and I have been told so. Often. My Pokémon have not.",
+    team: () => [['Alolan Dugtrio', 43], ['Flygon', 43], ['Palossand', 43], ['Mudsdale', 46]], acePerks: { dmgTaken: 12, firstHit: 20 },
+    lines: { ace: 'Mudsdale! Stand like the island itself!', last: 'Mudsdale, hold your ground!', win: 'Poni does not bend. Come back stronger.', lose: 'You have earned Poni. And my respect, which is harder.' } },
+  hau3: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Poni Plains', skill: 0.8, bonus: 17, aceBonus: 17, ace: 3,
+    taunt: "I've been training super hard. Like, SUPER hard. I even skipped malasadas. Twice! Let's battle for real this time!",
+    team: s => [['Raichu', 43], ['Tauros', 43], ['Komala', 43], [formAt(hauStarter(s), 46), 46]], acePerks: { secondWind: { below: 35, heal: 25 } },
+    lines: { ace: "Here we go, buddy! Everything we've got!", last: "We're not done yet!", win: "I did it! Grandpa's gonna flip!", lose: "Aw, man. You're amazing, you know that? Malasadas. My treat." } },
+  faba: { name: 'Faba', kind: 'admin', gang: AETHER, color: STORY_CAST.faba.color, place: 'Aether Paradise', skill: 0.75, bonus: 62, aceBonus: 62, ace: 2,
+    stake: 'the way to the President', title: 'AETHER BRANCH CHIEF', song: 'teams',
+    taunt: "You will address me as Branch Chief Faba! The President is very busy, and you are very much not on her schedule.",
+    team: () => [['Hypno', 47], ['Claydol', 47], ['Slowbro', 49]], acePerks: { seDmg: 12, dodge: 10 },
+    lines: { ace: 'Slowbro! Defend my brilliance!', last: 'Slowbro, do something!', win: 'Out! Security! Out!', lose: "Gah! The President will hear about this. From someone else. Not me." } },
+  lusamine: { name: 'Lusamine', kind: 'boss', gang: AETHER, color: STORY_CAST.lusamine.color, place: 'Aether Paradise', skill: 0.8, bonus: 44, aceBonus: 44, ace: 3,
+    stake: 'Lillie, and the wormhole', title: 'AETHER PRESIDENT', song: 'teams',
+    taunt: "I love Pokémon. I love them so much I want to keep them safe forever, where nothing can ever change them. Why won't anyone understand?",
+    team: () => [['Clefable', 48], ['Milotic', 48], ['Alolan Ninetales', 48], ['Bewear', 50]], acePerks: { dmgTaken: 10, secondWind: { below: 35, heal: 25 } },
+    lines: { ace: 'Bewear. Hold them. Tightly.', last: 'Beautiful. Keep going.', win: 'You see? Love always wins.', lose: '...It was all for them. All of it.' } },
+  nihilego: { name: 'Nihilego', kind: 'legend', color: '#B9D7F0', place: 'Ultra Wormhole', skill: 0.8, bonus: 22, aceBonus: 22, ace: 0,
+    stake: 'Alola itself', title: 'ULTRA BEAST', showLabel: 'ULTRA BEAST', song: 'teams',
+    startLine: 'The wormhole tears wider. Nihilego drifts out of it toward {name}!',
+    taunt: "The air rips open like paper. Something glassy and wrong drifts through: a creature from another world, and it does not care about yours.",
+    team: () => [['Nihilego', 51]], acePerks: { seDmg: 15, dmgTaken: 10, secondWind: { below: 30, heal: 20 } },
+    lines: { ace: 'Nihilego pulses with a cold, alien light!', last: 'Nihilego flickers, then flares again!', win: 'Nihilego drifts on, unbothered.', lose: 'Nihilego shudders and slides back through the wormhole. It seals shut behind it.' } },
+  kiawe2: { name: 'Kiawe', kind: 'trainer', color: STORY_CAST.kiawe.color, place: 'Manalo Conference', skill: 0.8, bonus: 50, aceBonus: 50, ace: 2,
+    stake: 'the Manalo quarterfinal',
+    taunt: "First round, and it's you. Good. I've wanted a real battle with you since the volcano. Let's dance!",
+    team: () => [['Alolan Marowak', 51], ['Turtonator', 51], ['Charizard', 53]], acePerks: { typeDmg: { Fire: 12 } },
+    lines: { ace: 'Charizard! Fire up the stadium!', last: 'Charizard, keep burning!', win: 'The flame burns on!', lose: 'That was a battle worth dancing for. Win it all.' } },
+  guzma2: { name: 'Guzma', kind: 'trainer', color: STORY_CAST.guzma.color, place: 'Manalo Conference', skill: 0.82, bonus: 36, aceBonus: 36, ace: 3,
+    stake: 'the Manalo semifinal',
+    taunt: "Yeah, Guzma signed up. Got a problem with that? I'm done being the bad guy. Now I'm just the guy who beats you.",
+    team: () => [['Ariados', 52], ['Scizor', 52], ['Yanmega', 52], ['Golisopod', 55]], acePerks: { firstHit: 25, counterDmg: 15 },
+    lines: { ace: 'Golisopod! Last one standing!', last: "Golisopod, don't you dare fall!", win: "That's big bad Guzma!", lose: "...Heh. Fine. You're the real deal, kid." } },
+  hau4: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Manalo Conference', skill: 0.84, bonus: 76, aceBonus: 76, ace: 3,
+    stake: 'a place in the Manalo final',
+    taunt: "We said we'd meet here, remember? The whole island is watching. Grandpa's in the front row! Let's make it the best battle ever!",
+    team: s => [['Raichu', 53], ['Tauros', 53], ['Komala', 53], [formAt(hauStarter(s), 56), 56]], acePerks: { secondWind: { below: 35, heal: 30 } },
+    lines: { ace: "This is it, partner! Everything!", last: "Not yet! We're not done!", win: 'We did it! We actually did it!', lose: "...That was the most fun I've ever had losing. Go win it, {name}!" } },
+  gladion2: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Manalo Conference', skill: 0.86, bonus: 77, aceBonus: 77, ace: 3,
+    stake: 'the Manalo Conference',
+    taunt: "The final. Of course it's you. Silvally and I stopped running from what we are. Now we fight for it. Don't you dare hold back.",
+    team: () => [['Crobat', 54], ['Lucario', 54], ['Sneasel', 54], ['Silvally', 57]], acePerks: { dmgTaken: 10, critChance: 8 },
+    lines: { ace: 'Silvally. Show them who we are.', last: 'Silvally, together. To the end.', win: '...I won. We won.', lose: "...You earned it. Take care of them. All of them." } },
+  kukui: { name: 'Professor Kukui', kind: 'trainer', color: STORY_CAST.kukui.color, place: 'Manalo Conference', skill: 0.88, bonus: -19, aceBonus: -19, ace: 4,
+    stake: "the title of Alola's first Champion", title: 'THE MASKED CHALLENGER', showLabel: 'EXHIBITION MATCH',
+    taunt: "Woo! I built this league for one reason: to battle the strongest trainer in Alola. Looks like that's you, cousin. Let's make it a battle for the ages!",
+    team: () => [['Lycanroc', 55], ['Alolan Ninetales', 55], ['Snorlax', 55], ['Magnezone', 55], ['Incineroar', 58]], acePerks: { counterDmg: 20, secondWind: { below: 35, heal: 25 } },
+    lines: { ace: 'Incineroar! Bring the whole stadium down!', last: "Woo! Incineroar, one more!", win: "Woo! That's how you battle, yeah!", lose: "Woo! Alola, meet your first Champion!" } },
+};
+
+const ALOLA_CHAPTERS = [
+  { id: 'melemele', title: 'Melemele Island', place: 'Route 1', pace: 7, color: '#F5A65B',
+    wild: [['Pikipek', 4, 7, 2], ['Yungoos', 4, 7, 2], ['Alolan Rattata', 4, 7, 2], ['Grubbin', 4, 6, 2], ['Cutiefly', 5, 7, 1], ['Rockruff', 5, 7, 1]],
+    beats: [
+      sP("Three regions. Twenty-four badges. You slept for two days straight after the last one, and you still feel tired."),
+      sP("Then a letter arrives with a plane ticket inside. \"Come to Alola and rest, cousin! Bring your partner. Just your partner. Professor Kukui.\""),
+      sP("The plane door opens on warm wind, blue water and the smell of flowers. {partner} hops down the steps and shakes itself, and something changes."),
+      sVacation(),
+      sS('kukui', "Alola! Woo, that partner of yours looks like it's starting fresh. That's what this place does. Every trainer here starts a new journey."),
+      sS('kukui', "Here's a welcome present. Every kid on the islands gets a Pokémon to start out. Pick one!"),
+      sC('Which one will you take?', [
+        { label: 'Rowlet, the grass quill', reply: 'Rowlet spins its head all the way around, then lands on yours. Decided.', gift: ['Rowlet', 5], flag: 'alola:Rowlet', cond: notPartner('Rowlet') },
+        { label: 'Litten, the fire cat', reply: 'Litten sniffs your hand, turns away... then sits on your foot. That means yes.', gift: ['Litten', 5], flag: 'alola:Litten', cond: notPartner('Litten') },
+        { label: 'Popplio, the sea lion', reply: 'Popplio blows a bubble, bounces it on its nose, and claps for itself. It is coming.', gift: ['Popplio', 5], flag: 'alola:Popplio', cond: notPartner('Popplio') },
+        { label: 'Just {partner}', reply: 'Professor Kukui grins. "A real team of two. I love it!"', bond: 1 },
+      ]),
+      sP("Kukui opens a little wooden case. Inside sits a round stone with a swirl of color in it, like a tiny galaxy. \"A Key Stone. And this...\""),
+      sP("He holds up a second stone that washed up on the beach this morning. It started glowing the moment {partner} stepped off the plane. \"A Mega Stone. It picked your partner.\""),
+      sDevice("\"A Key Stone needs something to sit in. Pick whatever feels like you. You can always switch later.\""),
+      sP("Up on the Mahalo Trail, the old rope bridge snaps. Before you can fall, a flash of yellow and orange swoops under you and sets you down on the far side."),
+      sP("Tapu Koko, the guardian of Melemele. It drops something shiny at your feet, cries out, and is gone."),
+      sCrystal('partner', "Kukui's friend Hala, the island kahuna, turns the sparkling stone into a Z-Ring. \"Tapu Koko chose you. Take this crystal too. It already hums with {partner}'s power.\"", { ring: true }),
+      sH('Iki Town', { label: "Professor Kukui's beach-side lab" }),
+      sS('hau', "Alola! I'm Hau, Hala's grandson! You're battling me. Right now. I've been waiting all morning!"),
+      sB('hau1'),
+      sS('lillie', "Um... hello. I'm Lillie. I help the professor. Please be careful out there. Not every Pokémon on Alola is friendly."),
+      sX('Explore Route 1'),
+    ] },
+  { id: 'verdant', title: 'Verdant Cavern', place: 'Route 2', pace: 10, color: '#C9A15E',
+    wild: [['Alolan Diglett', 8, 10, 2], ['Zubat', 8, 10, 2], ['Alolan Geodude', 8, 10, 2], ['Yungoos', 8, 10, 2], ['Pikipek', 8, 10, 1], ['Crabrawler', 9, 10, 1], ['Alolan Meowth', 8, 10, 2]],
+    beats: [
+      sP("Hau'oli City: shops, surfers, and a malasada stand with a line around the block."),
+      sP("Two kids in skull bandanas are shaking down a tourist on the beach. They see you and grin."),
+      sS('grunt', "Yo yo yo! Fresh meat, yo! Team Skull runs this beach!"),
+      sB('skull1'),
+      sP("The grunts run off, yelling something about Big Bro. Hau laughs so hard he has to sit down."),
+      sH("Hau'oli City"),
+      sS('ilima', "Alola! I'm Ilima, trial captain. Alola has no Gyms. We have trials. Finish all seven and beat four kahunas, and you're the real deal."),
+      sS('ilima', "My trial is in the Verdant Cavern. Find the Totem Pokémon in the den, and defeat it. Simple! Well, simple to say."),
+      sX('Explore the Verdant Cavern'),
+      sP("Deep in the cavern, a Gumshoos twice the normal size is waiting, glowing with an aura you can feel on your skin."),
+      sB('totemGumshoos'),
+      sP("At the back of the den, on a little stone pedestal: a crystal shaped like a diamond, warm in your hand."),
+    ] },
+  { id: 'iki', title: "Hala's Grand Trial", place: 'Ten Carat Hill', pace: 13, color: '#C2405A',
+    wild: [['Crabrawler', 11, 13, 2], ['Mankey', 11, 13, 2], ['Makuhita', 11, 13, 2], ['Trumbeak', 12, 13, 1], ['Rockruff', 11, 13, 2], ['Stufful', 12, 13, 1], ['Cutiefly', 11, 13, 1]],
+    beats: [
+      sP('Iki Town is having a festival, and the kahuna has decided the main event is you.'),
+      sS('hala', "Hoh! The grand trial is not about winning, young one. It is about showing the island who you are. Now! Show me!"),
+      sH('Iki Town'),
+      sX('Train on Ten Carat Hill'),
+      sB('hala'),
+      sP("Hala presses a stamp into a little card. \"The first of four. The island guardian is watching you. It may want a word.\""),
+      sP("That night, thunder rolls in from a clear sky. Up at the Ruins of Conflict, something is waiting."),
+      sB('tapuKoko'),
+      sP("Where Tapu Koko stood, a pink crystal glitters on the stones. The guardian left you a gift."),
+      sP("The next morning, a ferry leaves for Akala Island. Hau is already on it, eating a malasada."),
+    ] },
+  { id: 'brooklet', title: 'Akala Island', place: 'Brooklet Hill', pace: 16, color: '#4C93C7',
+    wild: [['Dewpider', 14, 16, 2], ['Wishiwashi', 14, 16, 2], ['Psyduck', 14, 16, 2], ['Wingull', 14, 16, 2], ['Mudbray', 14, 16, 2], ['Wimpod', 15, 16, 1], ['Mareanie', 15, 16, 1]],
+    beats: [
+      sP("Akala Island: a volcano at its heart, ranches on its slopes, and waterfalls everywhere you look."),
+      sH('Heahea City'),
+      sS('jessie', "Prepare for trouble, island-style!"),
+      sS('james', "And make it double, with a lei!"),
+      sS('meowth', "Alola, twerp! Rare Pokémon, rare snacks, rare chances to grab both!"),
+      sB('rocketA'),
+      sP("Team Rocket blasts off over the palm trees. A Bewear appears out of nowhere, catches them, and carries them off. You decide not to ask."),
+      sS('lana', "Hi. I'm Lana. Captain. My trial is at Brooklet Hill. There's something big in the water. Really big. Bring a fishing rod. Or don't."),
+      sX('Explore Brooklet Hill'),
+      sB('totemWishiwashi'),
+    ] },
+  { id: 'wela', title: 'Wela Volcano', place: 'Wela Volcano Park', pace: 19, color: '#E2703E',
+    wild: [['Salandit', 17, 19, 2], ['Cubone', 17, 19, 2], ['Alolan Geodude', 17, 19, 2], ['Oricorio', 17, 19, 2], ['Kangaskhan', 18, 19, 1], ['Alolan Marowak', 19, 19, 1]],
+    beats: [
+      sP("Paniola Ranch. Mudsdale haul carts, Tauros stampede the far fence, and a Miltank stares you down from the barn."),
+      sS('kiawe', "I'm Kiawe. My trial is at Wela Volcano. The fire there is hot, and it doesn't care how tired you are. Neither do I. Let's go."),
+      sH('Royal Avenue'),
+      sS('plumeria', "So you're the tourist who keeps embarrassing my grunts. Don't get comfortable, kid. Alola isn't as friendly as it looks."),
+      sP("Plumeria walks off. Two grunts scramble after her, holding her bag."),
+      sX('Climb Wela Volcano Park'),
+      sB('totemSalazzle'),
+      sP("Kiawe nods once. Then he does a full fire dance to celebrate. It goes on for a while."),
+    ] },
+  { id: 'lush', title: 'Lush Jungle', place: 'Lush Jungle', pace: 22, color: '#5FA65A',
+    wild: [['Fomantis', 20, 22, 2], ['Morelull', 20, 22, 2], ['Bounsweet', 20, 22, 2], ['Steenee', 21, 22, 1], ['Paras', 20, 22, 2], ['Comfey', 21, 22, 1], ['Passimian', 21, 22, 1], ['Oranguru', 21, 22, 1]],
+    beats: [
+      sS('mallow', "Alola! I'm Mallow! My trial is a cooking trial. Well, it's a battle. But there's cooking first. Help me find four ingredients in the jungle?"),
+      sH('Lush Jungle', { label: 'The trailhead of the Lush Jungle' }),
+      sX('Gather ingredients in the Lush Jungle'),
+      sP("The stew bubbles. The smell drifts into the trees. And something big and pink comes out of them to see who's cooking."),
+      sB('totemLurantis'),
+      sP("The Ruins of Life, high on the mountain. The air sparkles. Someone, or something, has been waiting for you."),
+      sB('tapuLele'),
+      sP("Tapu Lele leaves a crystal on the altar: pink, warm, and humming with something like laughter."),
+    ] },
+  { id: 'konikoni', title: 'Konikoni City', place: 'Route 9', pace: 25, color: '#E86B98',
+    wild: [['Alolan Diglett', 23, 25, 2], ['Rockruff', 23, 25, 2], ['Mudbray', 23, 25, 2], ['Alolan Geodude', 23, 25, 2], ['Minior', 24, 25, 1], ['Trapinch', 23, 25, 1], ['Lycanroc', 25, 25, 1]],
+    beats: [
+      sP("Route 8. A boy in a torn hoodie leans on a fence with his arm across his face. His Pokémon wears a heavy iron helmet."),
+      sS('gladion', "Gladion. Remember it, or don't. I'm looking for strong trainers. Strong. Not lucky."),
+      sB('gladion1'),
+      sP("Gladion walks off without a word. Lillie watches him go and says nothing at all."),
+      sP("Konikoni City is full of lanterns, jewelry stalls, and a shop run by the kahuna herself."),
+      sH('Konikoni City'),
+      sX('Explore Route 9'),
+      sB('olivia'),
+      sP("Olivia stamps your card with a flourish. \"Two down. Ula'ula next. Stay away from Po Town, hon. I mean it.\""),
+    ] },
+  { id: 'hokulani', title: "Ula'ula Island", place: 'Mount Hokulani', pace: 28, color: '#E8C93A',
+    wild: [['Charjabug', 26, 28, 2], ['Magnemite', 26, 28, 2], ['Alolan Sandshrew', 26, 28, 2], ['Togedemaru', 26, 28, 2], ['Trumbeak', 26, 28, 2], ['Alolan Vulpix', 26, 28, 1], ['Alolan Meowth', 26, 28, 1]],
+    beats: [
+      sP("Malie City has a library, a tea garden, and a giant observatory at the top of Mount Hokulani."),
+      sS('sophocles', "Oh! Hi! I'm Sophocles. My trial is a light show at the observatory. Mostly light show. Partly being attacked. Is that okay?"),
+      sH('Malie City'),
+      sX('Ride the bus up Mount Hokulani'),
+      sB('totemVikavolt'),
+      sP("On the way down, a bell rings somewhere in the jungle, deep and slow. The Ruins of Abundance."),
+      sB('tapuBulu'),
+      sP("Tapu Bulu leaves a gray crystal on the stones, heavy as an anvil. It glints like polished metal."),
+    ] },
+  { id: 'megamart', title: 'The Abandoned Megamart', place: 'Route 14', pace: 31, color: '#9857A8',
+    wild: [['Haunter', 29, 31, 2], ['Drifloon', 29, 31, 2], ['Sandygast', 29, 31, 2], ['Shuppet', 29, 31, 2], ['Alolan Grimer', 29, 31, 2], ['Mimikyu', 30, 31, 1], ['Honedge', 29, 31, 1]],
+    beats: [
+      sS('acerola', "Ehehe! I'm Acerola. Captain, and also a royal, sort of, it's a long story. My trial is in the old Megamart. Nobody shops there anymore. Something else does."),
+      sH('Aether House', { label: 'The Aether House on Route 14' }),
+      sX('Explore Route 14'),
+      sP("The automatic doors open by themselves. The shelves are empty except for one spot where something giggles."),
+      sB('totemMimikyu'),
+      sP("Acerola claps. \"It likes you! It never likes anyone!\" She hands you a dark, cold crystal."),
+    ] },
+  { id: 'potown', title: 'Po Town', place: 'Route 17', pace: 35, color: '#6C6C80',
+    wild: [['Alolan Grimer', 33, 35, 2], ['Alolan Raticate', 33, 35, 2], ['Alolan Persian', 34, 35, 1], ['Golbat', 33, 35, 2], ['Salandit', 33, 35, 2], ['Mareanie', 33, 35, 1], ['Absol', 34, 35, 1]],
+    beats: [
+      sP("News comes running down Route 17: Team Skull grabbed a whole box of Pokémon from the Aether House. Including Lillie's little cloud-like friend."),
+      sP("Po Town. A wall of rain, graffiti on everything, and a gate with a skull on it."),
+      sH('Route 17', { label: 'The police station at the edge of Po Town' }),
+      sB('skull2'),
+      sX('Search the streets of Po Town'),
+      sB('plumeria'),
+      sP("The Shady House at the top of town. Up the stairs, past the grunts, there's a throne made of junk. And a man slumped in it."),
+      sB('guzma'),
+      sP("The stolen Pokémon tumble out of a cage, and Lillie's little friend floats straight into her arms. Guzma just sits there."),
+      sP("Back at the police station, the officer who's been napping the whole time finally opens one eye."),
+      sB('nanu'),
+      sP("Nanu yawns and stamps your card. \"Three. Go away now, kid. Some of us have naps to finish.\""),
+    ] },
+  { id: 'vastponi', title: 'Vast Poni Canyon', place: 'Vast Poni Canyon', pace: 39, color: '#D9B54A',
+    wild: [['Jangmo-o', 37, 39, 2], ['Sliggoo', 37, 39, 2], ['Alolan Exeggutor', 37, 39, 2], ['Mudsdale', 37, 39, 2], ['Lycanroc', 37, 39, 2], ['Gabite', 38, 39, 1], ['Hakamo-o', 39, 39, 1]],
+    beats: [
+      sP("Poni Island. Wild, quiet, and almost empty. The last island, and the last trial."),
+      sS('lillie', "{name}... my mother runs the Aether Foundation. She wants Nebby. I think she wants to open something with it. Something that should stay shut."),
+      sS('lillie', "Will you come with me? To the top of the canyon? I can't do this alone."),
+      sH('Seafolk Village', { label: 'The houseboats of Seafolk Village' }),
+      sX('Descend into Vast Poni Canyon'),
+      sB('totemKommoo'),
+      sP("Past the Totem's den, deep in the canyon, the Ruins of Hope lie silent under a heavy mist."),
+      sB('tapuFini'),
+      sP("Where Tapu Fini floated, a crystal like a chip of glacier glitters on the stones."),
+    ] },
+  { id: 'poni', title: "Hapu's Grand Trial", place: 'Poni Plains', pace: 43, color: '#AE9257',
+    wild: [['Mudsdale', 41, 43, 2], ['Alolan Dugtrio', 41, 43, 2], ['Gligar', 41, 43, 2], ['Palossand', 41, 43, 2], ['Piloswine', 41, 43, 1], ['Flygon', 42, 43, 1], ['Tauros', 41, 43, 2]],
+    beats: [
+      sP("Exeggutor Island. Very tall trees. Some of them are Pokémon. One of them sneezes on you."),
+      sS('hapu', "You seek the final grand trial. Good. I have waited a long time for someone worth giving it to."),
+      sH('Poni Plains', { label: 'The ranger cabin on the Poni Plains' }),
+      sX('Explore the Poni Plains'),
+      sB('hapu'),
+      sP("Four stamps. Hapu nods. \"Alola's trials are done. But I do not think your trouble is.\""),
+      sS('hau', "{name}! Wait up! Before anything else happens, I want a real battle. Just you and me. No festivals, no grandpa. Okay?"),
+      sB('hau3'),
+    ] },
+  { id: 'aether', title: 'Aether Paradise', place: 'The Conservation Area', pace: 47, color: '#B9D7F0',
+    wild: [['Alolan Ninetales', 45, 47, 2], ['Alolan Sandslash', 45, 47, 2], ['Alolan Persian', 45, 47, 2], ['Alolan Muk', 45, 47, 2], ['Bewear', 45, 47, 1], ['Drampa', 45, 47, 1]],
+    beats: [
+      sP("Aether Paradise: a gleaming white platform floating on the sea. Everything is spotless. Everything is too quiet."),
+      sS('wicke', "Please, hurry. The President has taken Nebby down to the lowest floor. She means to open the wormhole. Lillie went after her alone."),
+      sH('Aether Paradise', { label: 'The Aether Paradise entry hall' }),
+      sX('Search the Conservation Area'),
+      sB('faba'),
+      sP("At the very bottom, Lusamine stands in front of a crackling machine. Nebby glows in a glass case beside her. Lillie is shouting her name."),
+      sB('lusamine'),
+      sP("Too late. Nebby screams. The air above the machine tears open into a hole full of strange colors, and something glides through."),
+      sB('nihilego'),
+      sP("The wormhole seals with a sound like a door slamming. Lusamine sinks to her knees. Lillie holds her hand and doesn't let go."),
+      sS('lillie', "Thank you. For everything. Now go, {name}. There's a stadium waiting for you on Mount Lanakila."),
+    ] },
+  { id: 'manalo', title: 'Manalo Conference', place: 'Mount Lanakila', pace: 51, color: '#D9B54A',
+    wild: [['Crabominable', 48, 51, 2], ['Alolan Sandslash', 48, 51, 2], ['Alolan Ninetales', 48, 51, 1], ['Absol', 48, 51, 2], ['Glalie', 48, 51, 2], ['Drampa', 49, 51, 1], ['Kommo-o', 50, 51, 1]],
+    beats: [
+      sP("The Manalo Conference: Alola's very first league, built by Professor Kukui on an island in the bay. Fireworks go off before the first match even starts."),
+      sH('Manalo Stadium', { label: "The trainers' village at Manalo Stadium" }),
+      sX('Train on Mount Lanakila'),
+      sB('kiawe2'),
+      sH('Manalo Stadium'),
+      sB('guzma2'),
+      sH('Manalo Stadium'),
+      sB('hau4'),
+      sH('Manalo Stadium'),
+      sP("The final. The stadium goes silent as your opponent walks out. Torn hoodie. Arm across his face. Of course."),
+      sB('gladion2'),
+      sP("Confetti. Screaming. Your name on every screen. And then the lights go down, and a masked trainer in a lab coat steps into the spotlight."),
+      sS('kukui', "Woo! A league needs a Champion. And a Champion needs to beat the guy who built the league. Ready, cousin?"),
+      sB('kukui'),
+      sP("The Masked Royal pulls off his mask. It's Professor Kukui, laughing, crying a little, and shaking your hand with both of his."),
+      sP("Alola's first Champion. You came here to rest, and somehow you climbed a mountain. {partner} doesn't look tired at all."),
+      sP("Your whole team is waiting at home, in the PC, for the trip back. {partner} keeps every level it earned here. It always will."),
+    ] },
+];
+
+// Alola's side quests, with the trainers met on them.
+Object.assign(ALOLA_TRAINERS, {
+  q_kaimana: qT('Youngster Kaimana', 'Route 1', '#F5A65B', 0.35, 36, [['Pikipek', 7], ['Grubbin', 7], ['Yungoos', 8]],
+    `Everyone says the berry thief is a Pikipek. It's not. It's me. I mean, my Pikipek. Okay, it's both of us!`,
+    { win: `Berries for everyone! Mostly me!`, lose: `Okay, okay, I'll pay for the berries...` }),
+  q_lei: qT('Surfer Lei', "Hau'oli Beach", '#4FA3D9', 0.45, 103, [['Wingull', 14], ['Psyduck', 14], ['Wimpod', 15]],
+    `That Wimpod hides under my board every morning. If you want it, you have to beat me first. Surfer rules.`,
+    { win: `Wipeout, dude.`, lose: `Righteous. The Wimpod's yours to find.` }),
+  q_kahili: qT('Kahili', 'Malie Garden', STORY_CAST.kahili.color, 0.65, 30, [['Skarmory', 26], ['Crobat', 26], ['Toucannon', 28]],
+    `A crystal of the sky goes to someone who can handle the wind. I'm a golfer, so I know wind. Show me you do too.`,
+    { ace: `Toucannon! Fore!`, win: `Not quite a hole in one.`, lose: `A hole in one. The Flyinium Z is yours.` }, { ace: 2 }),
+  q_molayne: qT('Molayne', 'Hokulani Observatory', STORY_CAST.molayne.color, 0.6, 48, [['Alolan Sandslash', 30], ['Magneton', 30], ['Alolan Dugtrio', 31]],
+    `My cousin Sophocles says you're good. I run the observatory. I also run tests. You're my next one.`,
+    { win: `Back to the drawing board for you.`, lose: `Very good data. Here, take something for the road.` }),
+  q_kiana: qT('Hiker Kiana', 'Mount Lanakila', '#7FB6E0', 0.7, 48, [['Crabominable', 40], ['Glalie', 40], ['Alolan Sandslash', 41]],
+    `The trail to the summit closes for snow tonight. One battle, then we both get down before we freeze.`,
+    { win: `Down you go!`, lose: `Strong legs, strong team. Here, take these.` }),
+});
+const ALOLA_QUESTS = {
+  melemele: sQuest('a_berry', 'The Berry Thief', 'the berry farmer',
+    `The berry farmer outside Iki Town is furious: every morning, a row of her berries is gone, and there are little beak marks on the fence.`,
+    [
+      sP(`You hide behind the fence at dawn. A Pikipek lands, pecks a berry loose, and flies it straight to a boy hiding behind a tree.`),
+      sB('q_kaimana'),
+      sP(`Kaimana and his Pikipek apologize to the farmer. She makes them pick berries for a week. They seem kind of happy about it.`),
+    ],
+    { items: { ball: 4, hpup: 1 }, xp: 20, text: `The farmer gives you four Poké Balls and an HP Up she won at the festival. "Keep the fence-sitters away from my berries, will you?"` }),
+  brooklet: sQuest('a_wimpod', 'The Wimpod Under the Board', 'a surfer on the beach',
+    `A surfer on Hau'oli Beach says a Wimpod has been hiding under his surfboard every morning. It runs if anyone gets close.`,
+    [
+      sB('q_lei'),
+      sP(`Lei points at his board, leaning on a rock. Two tiny eyes blink out from underneath it.`),
+      sW('Wimpod', 16, { catchBonus: 15, text: `The Wimpod skitters out from under the board!` }),
+    ],
+    { items: { iron: 1 }, xp: 50, rare: true, text: `Lei tosses you an Iron. "Found it in the sand. Surfer luck."` }),
+  lush: sQuest('a_dance', 'Four Colors of Nectar', 'a dancer in Royal Avenue',
+    `A dancer in Royal Avenue says the Oricorio of Alola change their dance with the nectar they drink. She wants to see a wild one dance, just once.`,
+    [
+      sP(`In a meadow full of red, yellow, pink and purple flowers, a small bird is dancing like nobody is watching.`),
+      sW('Oricorio', 22, { catchBonus: 20, text: `The Oricorio notices you and dances faster, angrier!` }),
+      sP(`The dancer watches the whole battle with her hands over her mouth.`),
+    ],
+    { items: { carbos: 1 }, xp: 70, rare: true, text: `"That was the most beautiful thing I've ever seen," she says, and gives you a Carbos.` }),
+  konikoni: sQuest('a_minior', 'Shooting Stars', 'a stargazer on Route 9',
+    `A stargazer on Route 9 says Minior fall from the sky over Konikoni on clear nights. "They crack open when they land. Inside is every color you can imagine."`,
+    [
+      sP(`That night, a streak of light falls into the hills. Then another. You run toward the closest one.`),
+      sW('Minior', 26, { catchBonus: 20, text: `A Minior tumbles out of the sky and bounces right at you!` }),
+    ],
+    { items: { protein: 1 }, xp: 80, rare: true, text: `The stargazer hands you a Protein. "For the one who caught a falling star."` }),
+  hokulani: sQuest('a_kahili', 'The Crystal of the Sky', 'Kahili, the golfer',
+    `At Malie Garden, a golfer named Kahili is practicing her swing. She has a crystal on a string around her neck, the color of the sky.`,
+    [
+      sP(`"The Flyinium Z," she says. "It only goes to a trainer who has earned it. I decide who's earned it."`),
+      sB('q_kahili'),
+    ],
+    { crystal: 'Flying', xp: 100, text: `Kahili takes the crystal off its string and presses it into your hand. "Fly high, kid."` }),
+  megamart: sQuest('a_molayne', 'The Observatory Test', 'Molayne, at the observatory',
+    `Sophocles' cousin Molayne runs the Hokulani Observatory. He's been testing every trainer who passes the trial. "Science," he says. "And fun."`,
+    [
+      sB('q_molayne'),
+      sP(`Molayne writes down the results. Then he writes some more. Then he looks up and smiles.`),
+    ],
+    { items: { iron: 1, carbos: 1 }, xp: 110, text: `"Excellent data!" Molayne gives you an Iron and a Carbos from his supply cabinet.` }),
+  vastponi: sQuest('a_lanakila', 'Snow on the Summit', 'a hiker at the trailhead',
+    `At the base of Mount Lanakila, a hiker named Kiana is packing up. "The trail closes for snow tonight. Want to see the top before it does?"`,
+    [
+      sP(`The climb takes all afternoon. At the top, the whole of Alola is spread out below you, tiny and blue.`),
+      sB('q_kiana'),
+      sP(`You both race down the mountain as the first snow starts to fall.`),
+    ],
+    { items: { hpup: 1, protein: 1 }, xp: 140, text: `Kiana gives you an HP Up and a Protein. "Mountain rations. You earned them."` }),
+  aether: sQuest('a_null', 'The Beast Without a Name', 'Wicke of the Aether Foundation',
+    `Wicke stops you on the way out. "There's one more Pokémon down here. A Type: Null, like Gladion's. It was made to be a weapon. It doesn't want to be one."`,
+    [
+      sP(`In a quiet room at the back of the lab, a Pokémon in a heavy helmet stands perfectly still. When you walk in, it turns its head toward {partner}.`),
+      sP(`It doesn't growl. It doesn't move. It just watches you, for a long time. Then it takes one step closer.`),
+    ],
+    { gift: ['Type: Null', 46], xp: 160, text: `"It chose you," Wicke whispers. "Please, take care of it. Let it be whatever it wants to be."` }),
+};
+for (const c of ALOLA_CHAPTERS) if (ALOLA_QUESTS[c.id]) c.beats.push(...ALOLA_QUESTS[c.id]);
+const ALOLA_ISLANDS = {
+  melemele: { name: 'Melemele', color: '#F5A65B' }, akala: { name: 'Akala', color: '#E86B98' },
+  ulaula: { name: "Ula'ula", color: '#E8C93A' }, poni: { name: 'Poni', color: '#AE9257' },
+};
+STORY_REGIONS.alola = { id: 'alola', name: 'Alola', chapters: ALOLA_CHAPTERS, trainers: ALOLA_TRAINERS, start: 5, startPlace: 'Iki Town', xpMult: 1, xpLate: [30, 0.85], vacation: true };
+STORY_REGIONS.hoenn.next = 'alola';
+// Off to Alola: the partner flies alone, back to level 5 (it keeps its form, bond and vitamins), with
+// a head start of AP and stat points. The rest of the team waits at home until the vacation ends.
+function storyStartVacation(save) {
+  const p = save.mons[save.partnerUid];
+  const home = [...save.party.filter(u => u !== save.partnerUid), ...save.box];
+  const reset = { ...p, level: 5, xp: 0, alloc: { hp: 0, atk: 0, def: 0, spd: 0 }, nodes: [], styles: [], hp: null, hold: false,
+    bonusAp: ALOLA_BONUS.ap, bonusPts: ALOLA_BONUS.pts, alola: true };
+  // Training waits until the story has explained the fresh start (the vacation beat clears these).
+  reset.apSaved = storyApTotal(reset); reset.ptsSaved = storyPointsAll(reset);
+  return {
+    ...save, mons: { ...save.mons, [p.uid]: reset }, party: [p.uid], box: [], home, arrivals: [],
+    vacation: { from: p.level }, gear: save.gear || { device: null, megaAlt: false, crystals: [], slots: [] }, stamps: save.stamps || [],
+  };
+}
+// The vacation is over: the team comes home to the PC box.
+function storyEndVacation(save) {
+  if (!save.home || !save.home.length) return save;
+  return { ...save, box: [...save.box, ...save.home.filter(u => !save.box.includes(u) && !save.party.includes(u))], home: [] };
+}
+// Z-Crystals: a new one goes into the case, and straight into a free slot of the Z-Ring when the
+// partner can use it (it knows a move of that type).
+function storyPartnerMoveTypes(save) {
+  const m = save.mons[save.partnerUid];
+  if (!m) return [];
+  const { moves } = storyMovesAndBonus(m);
+  return [...new Set(moves.attack.filter(mv => MOVES[mv] && MOVES[mv].power > 0).map(mv => MOVES[mv].type))];
+}
+function storyGetCrystal(save, type) {
+  const gear = save.gear || { device: null, megaAlt: false, crystals: [], slots: [] };
+  const crystals = gear.crystals.includes(type) ? gear.crystals : [...gear.crystals, type];
+  let slots = gear.slots.filter(t => crystals.includes(t));
+  const m = save.mons[save.partnerUid];
+  const max = m ? storyZSlots(m) : 1;
+  if (!slots.includes(type) && slots.length < max && storyPartnerMoveTypes(save).includes(type)) slots = [...slots, type];
+  return { ...save, gear: { ...gear, crystals, slots } };
+}
+function storyCrystalType(save, type) {
+  if (type !== 'partner') return type;
+  const m = save.mons[save.partnerUid];
+  return STORY_FORMS[m.form].types[0];
+}
+
 
 // ===================== STORY MODE: RUNNING A STORY =====================
 // Saves live under "story:<name>", one per trainer name, so any number of stories can run side by
@@ -5074,7 +5881,10 @@ function storyAdvance(save, skip = 0, once = false) {
   const ch = storyChapter(s);
   if (ch && s.beat >= ch.beats.length) {
     const next = { ...s, chapter: s.chapter + 1, beat: 0 };
-    if (!storyChapter(next)) return { ...next, done: { ...(s.done || {}), [s.region]: true } };
+    if (!storyChapter(next)) {
+      const fin = { ...next, done: { ...(s.done || {}), [s.region]: true } };
+      return storyRegionOf(s).vacation ? storyEndVacation(fin) : fin;
+    }
     return next;
   }
   return s;
@@ -5142,7 +5952,7 @@ function storyEncounter(save, beat, chapter) {
 // What a story battle is fought for.
 function storyStake(T) {
   const base = T.base ? getLeader(T.base) : null;
-  return T.stake ? T.stake : T.kind === 'gym' && base ? `the ${base.badge}` : T.kind === 'legend' ? "Hoenn's future" : ['rocket', 'admin', 'boss'].includes(T.kind) ? 'your Pokémon'
+  return T.stake ? T.stake : T.kind === 'gym' && base ? `the ${base.badge}` : T.kind === 'legend' ? "Hoenn's future" : ['rocket', 'admin', 'boss', 'grunt'].includes(T.kind) ? 'your Pokémon'
     : /Indigo/.test(T.place) ? 'the Indigo League' : /Silver/.test(T.place) ? 'the Silver Conference' : /Ever Grande/.test(T.place) ? 'the Ever Grande Conference' : 'bragging rights';
 }
 // Important story battles (Gyms, rivals, villain bosses and admins, legends, League matches) open
@@ -5150,7 +5960,7 @@ function storyStake(T) {
 // in huge lettering over speed lines in their color, their taunt, what's on the line, how many
 // Pokémon they carry and of which types, and a threat rating from their strongest Pokémon's level
 // against your best. Opponents are never drawn: only lettering, color, the badge and the lines.
-const SHOWDOWN_KINDS = { gym: 'GYM BATTLE', rival: 'RIVAL SHOWDOWN', boss: 'BOSS BATTLE', admin: 'ADMIN BATTLE', legend: 'LEGENDARY ENCOUNTER' };
+const SHOWDOWN_KINDS = { gym: 'GYM BATTLE', rival: 'RIVAL SHOWDOWN', boss: 'BOSS BATTLE', admin: 'ADMIN BATTLE', legend: 'LEGENDARY ENCOUNTER', trial: 'ISLAND TRIAL', kahuna: 'GRAND TRIAL' };
 const THREAT_WORDS = ['', 'MANAGEABLE', 'TOUGH', 'DANGEROUS', 'BRUTAL', 'OVERWHELMING'];
 function storyIsShowdown(T) {
   return !!T && (!!SHOWDOWN_KINDS[T.kind] || (T.kind === 'trainer' && /League|Conference|Plateau/i.test(T.place || '')));
@@ -5165,10 +5975,10 @@ function storyShowdown(save, T, pace) {
   const best = Math.max(0, ...alive.map(m => m.level));
   const threat = Math.max(1, Math.min(5, 3 + Math.trunc((pace - best) / 2)));
   const base = T.base ? getLeader(T.base) : null;
-  const label = SHOWDOWN_KINDS[T.kind] || 'LEAGUE MATCH';
-  const gang = base && base.team ? `TEAM ${base.team.toUpperCase()} ` : '';
+  const label = SHOWDOWN_KINDS[T.kind] || (/Manalo/.test(T.place || '') ? 'MANALO CONFERENCE' : 'LEAGUE MATCH');
+  const gang = T.gang ? `${T.gang} ` : base && base.team ? `TEAM ${base.team.toUpperCase()} ` : '';
   return {
-    label: T.kind === 'boss' || T.kind === 'admin' ? `${gang}${label}` : label,
+    label: T.showLabel || (T.kind === 'boss' || T.kind === 'admin' ? `${gang}${label}` : label),
     name: T.name, place: T.place, color: T.color || (base && opponentColor(base)) || COLORS.jade,
     taunt: storyFill(save, T.taunt || ''), stake: storyStake(T), badge: T.kind === 'gym' && base ? base.id : null,
     count: team.length, types: [...new Set(team.flatMap(([f]) => (STORY_FORMS[f] ? STORY_FORMS[f].types : [])))].slice(0, 6),
@@ -5233,7 +6043,8 @@ function ShowdownCard({ sd, grit, playKey }) {
 // colors, badge and arena for a gym, Team Rocket's for Team Rocket.
 function storyLeader(save, enc, chapter) {
   const region = storyRegionOf(save);
-  const songs = { rival: 'rival', trainer: save.region === 'johto' ? 'silver' : 'league', wild: 'gym', quest: 'rival' };
+  const songs = { rival: 'rival', trainer: save.region === 'johto' ? 'silver' : save.region === 'alola' ? 'manalo' : 'league', wild: save.region === 'alola' ? 'trial' : 'gym', quest: 'rival',
+    trial: 'trial', kahuna: 'kahuna', grunt: 'skull', legend: 'tapu', admin: 'teams', boss: 'teams' };
   if (enc.kind === 'wild') {
     const f = enc.roster[0];
     const flock = enc.roster.length > 1;
@@ -5250,16 +6061,17 @@ function storyLeader(save, enc, chapter) {
   const ace = team[T.ace === undefined ? team.length - 1 : T.ace];
   const lines = {};
   for (const [k, v] of Object.entries(T.lines || {})) lines[k] = storyFill(save, v);
-  const gang = base && base.team ? `TEAM ${base.team.toUpperCase()}` : '';
+  const gang = T.gang ? T.gang : base && base.team ? `TEAM ${base.team.toUpperCase()}` : '';
   const stake = storyStake(T);
   return {
     ...(base || {}), id: T.base || T.arena || `story-${enc.trainerId}`, story: true, kind: base ? opponentKind(base) : 'story',
     name: T.name, color: T.color || (base && opponentColor(base)) || COLORS.jade, skill: T.skill, region: save.region, doubles: !!region.doubles,
-    song: base ? undefined : songs[T.kind], taunt: storyFill(save, T.taunt), ...(T.lines ? { lines } : {}),
-    startLine: T.kind === 'legend' ? `${T.name} looms over {name} at the top of the ${T.place}!` : `${T.name} ${['rocket', 'admin', 'boss'].includes(T.kind) ? 'strikes' : 'challenges {name}'} at ${T.place}!`,
+    song: T.song || (base ? undefined : songs[T.kind]), taunt: storyFill(save, T.taunt), ...(T.lines ? { lines } : {}),
+    startLine: T.startLine || (T.kind === 'legend' ? `${T.name} looms over {name} at the top of the ${T.place}!` : T.kind === 'trial' ? `${T.name} rises up in ${T.place}!`
+      : `${T.name} ${['rocket', 'admin', 'boss', 'grunt'].includes(T.kind) ? 'strikes' : 'challenges {name}'} at ${T.place}!`),
     splash: {
-      title: { gym: 'GYM LEADER', rival: 'YOUR RIVAL', rocket: 'TEAM ROCKET', trainer: 'TRAINER', quest: 'SIDE QUEST', admin: `${gang} ADMIN`, boss: `${gang} LEADER`, legend: 'LEGENDARY POKÉMON' }[T.kind], venue: T.place,
-      stake, duo: ['rocket', 'legend'].includes(T.kind) ? null : (T.duo || ace[0]),
+      title: T.title || { gym: 'GYM LEADER', rival: 'YOUR RIVAL', rocket: 'TEAM ROCKET', trainer: 'TRAINER', quest: 'SIDE QUEST', admin: `${gang} ADMIN`, boss: `${gang} LEADER`, legend: 'LEGENDARY POKÉMON', grunt: gang, trial: 'TOTEM POKÉMON', kahuna: 'ISLAND KAHUNA' }[T.kind], venue: T.place,
+      stake, duo: ['rocket', 'legend', 'grunt'].includes(T.kind) ? null : (T.duo || ace[0]),
     },
   };
 }
@@ -5279,7 +6091,7 @@ function storyRoster(save, leads = [], grit = 0) {
   const first = leads.map(uid => alive.find(m => m.uid === uid)).filter(Boolean);
   const rest = alive.filter(m => !first.includes(m));
   const fire = st => (grit ? { ...st, atk: Math.round(st.atk * (1 + grit / 100)), def: Math.round(st.def * (1 + grit / 100)), spd: Math.round(st.spd * (1 + grit / 100)) } : st);
-  return [...first, ...rest, ...down].map(m => { const e = storyBattlerEntry(m); return { ...e, stats: fire(e.stats), startHp: storyHp(m) }; });
+  return [...first, ...rest, ...down].map(m => { const e = storyBattlerEntry(m); return { ...e, stats: fire(e.stats), startHp: storyHp(m), ...storyPartnerPowers(save, m) }; });
 }
 // How a party Pokémon matches up with the foe(s) it would face first: its best attack against them,
 // and their best attack against it.
@@ -5340,20 +6152,32 @@ function storyApplyBattle(save, battle, enc, pace) {
       s = storyUpdateMon(s, s.partnerUid, m => ({ ...m, bond: (m.bond || 0) + 1 }));
       report.badge = enc.trainer.base; report.bond = 1;
     }
+    // Alola: a trial, a grand trial or a guardian leaves a Z-Crystal; a grand trial stamps the island.
+    const T = enc.trainer;
+    if (!lost && T && T.crystal && !((s.gear || {}).crystals || []).includes(T.crystal)) { s = storyGetCrystal(s, T.crystal); report.crystal = T.crystal; }
+    if (!lost && T && T.stamp && !(s.stamps || []).includes(T.stamp)) {
+      s = { ...s, stamps: [...(s.stamps || []), T.stamp] };
+      s = storyUpdateMon(s, s.partnerUid, m => ({ ...m, bond: (m.bond || 0) + 1 }));
+      report.stamp = T.stamp; report.bond = 1;
+    }
   }
   return { save: s, report };
 }
 // On to the next region with the whole team, healed and restocked.
 function storyEnterRegion(save, regionId) {
   const r = STORY_REGIONS[regionId];
+  const base = r.vacation ? storyStartVacation(save) : save;
   return {
-    ...storyHealAll(save), region: regionId, chapter: 0, beat: 0, checkpoint: { chapter: 0, beat: 0, place: r.startPlace },
+    ...storyHealAll(base), region: regionId, chapter: 0, beat: 0, checkpoint: { chapter: 0, beat: 0, place: r.startPlace },
     items: { ...save.items, ball: Math.max(save.items.ball, 5), potion: Math.max(save.items.potion, 2) },
   };
 }
+// Badges earned in a region (in Alola, the four island stamps).
 function storyRegionBadges(save, regionId = save.region) {
+  if (!REGIONS[regionId]) return (save.stamps || []).length;
   return REGIONS[regionId].gyms.filter(l => (save.badges || []).includes(l.id)).length;
 }
+const storyRegionBadgeMax = regionId => (REGIONS[regionId] ? REGIONS[regionId].gyms.length : 4);
 function storyBlackout(save) {
   const cp = save.checkpoint;
   return { ...storyHealAll(save), chapter: cp.chapter, beat: cp.beat, stats: { ...save.stats, blackouts: save.stats.blackouts + 1 } };
@@ -7085,6 +7909,296 @@ function EvolutionOverlay({ evo, onDone }) {
   );
 }
 
+// ---- Alola gear art ----
+// All original drawings: a swirled sphere for the Key Stone, plain shapes for the five devices,
+// faceted gems in each type's color for the Z-Crystals, an ink stamp for each island. No item art
+// from the games, and no Pokémon.
+function KeyStoneIcon({ size = 22, className, style }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" className={className} style={style}>
+      <defs>
+        <radialGradient id="ks-fill" cx="34%" cy="30%" r="78%">
+          <stop offset="0" stopColor="#FFFFFF" /><stop offset="0.3" stopColor="#CFEFFF" /><stop offset="0.7" stopColor="#8A7BE0" /><stop offset="1" stopColor="#3A2C7A" />
+        </radialGradient>
+      </defs>
+      <circle cx="12" cy="12" r="10.2" fill="url(#ks-fill)" stroke="#1A1430" strokeWidth="1.1" />
+      <path d="M12.4 12.2 a1.2 1.2 0 1 1 -1.6 -1.2 a3 3 0 1 1 -1.6 4.6 a5.2 5.2 0 1 1 8.6 -5.4" fill="none" stroke="#FFFFFF" strokeOpacity="0.9" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="8.2" cy="7.4" r="1.6" fill="#FFFFFF" fillOpacity="0.85" />
+    </svg>
+  );
+}
+// The Key Stone set into each device, as a little gem with a bezel.
+function StoneIn({ x, y, r }) {
+  return (<g>
+    <circle cx={x} cy={y} r={r + 1.3} fill="#1A1430" />
+    <circle cx={x} cy={y} r={r} fill="url(#ks-fill)" />
+    <path d={`M${x - r * 0.45} ${y + r * 0.2} q${r * 0.5} ${-r * 0.9} ${r * 0.9} 0`} fill="none" stroke="#FFFFFF" strokeOpacity="0.9" strokeWidth={Math.max(0.8, r * 0.22)} strokeLinecap="round" />
+  </g>);
+}
+function MegaDeviceIcon({ id, size = 40 }) {
+  const d = MEGA_DEVICES[id] || MEGA_DEVICES.ring;
+  const c = d.color, ink = '#1A1430';
+  const art = {
+    glove: <>
+      <path d="M11 35 L11 19 Q11 13 15 13 L15 9 Q15 7 17 7 Q19 7 19 9 L19 12.5 L21 12.5 L21 8 Q21 6 23 6 Q25 6 25 8 L25 12.5 L27 12.5 L27 10 Q27 8 29 8 Q31 8 31 10 L31 23 Q31 31 25 35 Z" fill={c} stroke={ink} strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M11 23 Q6 21 6 17 Q6 15 8 15 Q10 15 11 18" fill={c} stroke={ink} strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M11 31 L31 31" stroke={ink} strokeWidth="1.2" opacity="0.5" />
+      <StoneIn x={21} y={22} r={4.4} />
+    </>,
+    wristband: <>
+      <ellipse cx="20" cy="25" rx="14" ry="7" fill="none" stroke={ink} strokeWidth="8.6" />
+      <ellipse cx="20" cy="25" rx="14" ry="7" fill="none" stroke={c} strokeWidth="6" />
+      <path d="M7.5 21 L32.5 21" stroke={d.accent} strokeWidth="1" opacity="0.7" />
+      <rect x="14" y="13" width="12" height="9" rx="2.5" fill={c} stroke={ink} strokeWidth="1.4" />
+      <StoneIn x={20} y={17.5} r={3.6} />
+    </>,
+    necklace: <>
+      <path d="M6 5 Q20 30 34 5" fill="none" stroke={ink} strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M6 5 Q20 30 34 5" fill="none" stroke={c} strokeWidth="2" strokeDasharray="2.2 1.8" strokeLinecap="round" />
+      <path d="M20 16 Q27.5 24.5 20 36 Q12.5 24.5 20 16 Z" fill={c} stroke={ink} strokeWidth="1.4" strokeLinejoin="round" />
+      <StoneIn x={20} y={26.5} r={4} />
+    </>,
+    ring: <>
+      <circle cx="20" cy="26" r="9.5" fill="none" stroke={ink} strokeWidth="6.2" />
+      <circle cx="20" cy="26" r="9.5" fill="none" stroke={c} strokeWidth="3.8" />
+      <path d="M14.5 15.5 L25.5 15.5 L23.5 19.5 L16.5 19.5 Z" fill={c} stroke={ink} strokeWidth="1.3" strokeLinejoin="round" />
+      <StoneIn x={20} y={11} r={4.6} />
+    </>,
+    glasses: <>
+      <path d="M3 20 L8 18 M37 20 L32 18" stroke={ink} strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="12" cy="23" r="7" fill={hexA(d.accent, 0.35)} stroke={ink} strokeWidth="4.2" />
+      <circle cx="28" cy="23" r="7" fill={hexA(d.accent, 0.35)} stroke={ink} strokeWidth="4.2" />
+      <circle cx="12" cy="23" r="7" fill="none" stroke={c} strokeWidth="2.2" />
+      <circle cx="28" cy="23" r="7" fill="none" stroke={c} strokeWidth="2.2" />
+      <path d="M18.5 21 Q20 18.5 21.5 21" fill="none" stroke={c} strokeWidth="2.4" />
+      <StoneIn x={20} y={14.5} r={3.4} />
+    </>,
+  }[d.id];
+  return <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden="true"><defs><radialGradient id="ks-fill" cx="34%" cy="30%" r="78%"><stop offset="0" stopColor="#FFFFFF" /><stop offset="0.3" stopColor="#CFEFFF" /><stop offset="0.7" stopColor="#8A7BE0" /><stop offset="1" stopColor="#3A2C7A" /></radialGradient></defs>{art}</svg>;
+}
+function ZCrystalIcon({ type, size = 22, dim = false, className, style }) {
+  const c = TYPE_COLORS[type] || '#F5C542';
+  return (
+    <svg viewBox="0 0 24 28" width={size} height={size * 28 / 24} aria-hidden="true" className={className} style={style}>
+      {dim ? (
+        <polygon points="12,1.5 21.5,8 21.5,20 12,26.5 2.5,20 2.5,8" fill="none" stroke={COLORS.hairline} strokeWidth="1.3" strokeDasharray="2.5 2" />
+      ) : (<>
+        <polygon points="12,1.5 21.5,8 21.5,20 12,26.5 2.5,20 2.5,8" fill={c} stroke="#14100C" strokeWidth="1.3" strokeLinejoin="round" />
+        <polygon points="12,1.5 21.5,8 12,11.5 2.5,8" fill="#FFFFFF" fillOpacity="0.42" />
+        <polygon points="12,11.5 21.5,8 21.5,20 12,16.5" fill="#000000" fillOpacity="0.14" />
+        <polygon points="12,16.5 21.5,20 12,26.5 2.5,20" fill="#000000" fillOpacity="0.28" />
+        <polygon points="12,11.5 12,16.5 2.5,20 2.5,8" fill="#FFFFFF" fillOpacity="0.12" />
+        <path d="M6 9.5 L9 7.5" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" opacity="0.9" />
+      </>)}
+    </svg>
+  );
+}
+function ZRingIcon({ size = 30 }) {
+  return (
+    <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden="true">
+      <ellipse cx="20" cy="25" rx="14" ry="7" fill="none" stroke="#14100C" strokeWidth="8" />
+      <ellipse cx="20" cy="25" rx="14" ry="7" fill="none" stroke="#E8E0D0" strokeWidth="5.4" />
+      <ellipse cx="20" cy="25" rx="14" ry="7" fill="none" stroke="#F5C542" strokeWidth="1.4" strokeDasharray="3 3" />
+      <polygon points="20,9 27,13.5 27,21 20,25.5 13,21 13,13.5" fill="#F5C542" stroke="#14100C" strokeWidth="1.4" />
+      <polygon points="20,12 24.5,14.8 24.5,19.8 20,22.6 15.5,19.8 15.5,14.8" fill="#14100C" opacity="0.35" />
+    </svg>
+  );
+}
+// An island's grand-trial stamp: an inked ring with the island's initial.
+function IslandStampIcon({ island, size = 20, earned = true }) {
+  const I = ALOLA_ISLANDS[island];
+  const c = earned ? I.color : COLORS.hairline;
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} role="img" aria-label={`${I.name} stamp${earned ? '' : ' (not yet)'}`}>
+      <circle cx="12" cy="12" r="10.5" fill={earned ? hexA(I.color, 0.18) : 'none'} stroke={c} strokeWidth="1.8" strokeDasharray={earned ? '0' : '2 2'} />
+      <circle cx="12" cy="12" r="7.6" fill="none" stroke={c} strokeWidth="0.9" />
+      <text x="12" y="15.6" textAnchor="middle" fontFamily={FONT_DISPLAY} fontWeight="900" fontSize="10" fill={c}>{I.name[0]}</text>
+    </svg>
+  );
+}
+
+// ---- Mega Evolution ----
+// Each device has its own sequence: the Glove bursts in jagged shards, the Wristband rushes in on
+// streaks of wind, the Necklace blooms in orbiting rings, the Ring spirals up in a helix, and the
+// Glasses lock on through a scanning grid. Lettering, color and light only.
+function MegaOverlay({ ev, onDone }) {
+  const skip = useSkipAfter(onDone, 700);
+  useEffect(() => {
+    const t = setTimeout(onDone, 3500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const dev = MEGA_DEVICES[ev.device] || MEGA_DEVICES.ring;
+  const c = dev.color, a = dev.accent;
+  const boosts = ['atk', 'def', 'spd'].filter(k => ev.boost && ev.boost[k] > 0).map(k => `${STAT_LOOK[k].name.toUpperCase()} +${ev.boost[k]}%`);
+  const fx = [];
+  if (dev.fx === 'shards') for (let i = 0; i < 12; i++) { const ang = (i / 12) * Math.PI * 2 + 0.2; fx.push(<span key={i} className="mega-shard" style={{ position: 'absolute', left: '50%', top: '36%', width: 26, height: 40, marginLeft: -13, marginTop: -20, background: i % 2 ? c : a, clipPath: 'polygon(50% 0, 100% 100%, 0 70%)', '--dx': `${Math.cos(ang) * 46}vmin`, '--dy': `${Math.sin(ang) * 46}vmin`, '--rot': `${i * 47}deg`, animationDelay: `${0.9 + (i % 3) * 0.05}s` }} />); }
+  if (dev.fx === 'streaks') for (let i = 0; i < 14; i++) fx.push(<span key={i} className="mega-streak" style={{ position: 'absolute', left: 0, top: `${6 + i * 6.6}%`, width: '70vw', height: i % 3 ? 3 : 6, borderRadius: 3, background: `linear-gradient(90deg, transparent, ${i % 2 ? c : a}, transparent)`, animationDelay: `${(i * 0.137) % 0.9}s` }} />);
+  if (dev.fx === 'orbit') [0, 1, 2].forEach(i => fx.push(<span key={i} className="mega-orbit" style={{ position: 'absolute', left: '50%', top: '36%', width: 150 + i * 70, height: (150 + i * 70) * 0.42, marginLeft: -(75 + i * 35), marginTop: -(150 + i * 70) * 0.21, border: `2px solid ${i % 2 ? a : c}`, borderRadius: '50%', boxShadow: `0 0 14px ${hexA(c, 0.6)}`, '--tilt': `${-20 + i * 22}deg`, animationDelay: `${i * 0.15}s` }} />));
+  if (dev.fx === 'helix') for (let i = 0; i < 18; i++) fx.push(<span key={i} className="mega-helix" style={{ position: 'absolute', left: '50%', bottom: -20, width: 12, height: 12, marginLeft: -6, borderRadius: '50%', background: i % 2 ? c : a, boxShadow: `0 0 10px ${c}`, '--sway': `${i % 2 ? 70 : -70}px`, animationDelay: `${(i >> 1) * 0.12}s` }} />);
+  if (dev.fx === 'grid') fx.push(
+    <span key="g" className="mega-grid" style={{ position: 'absolute', inset: 0, backgroundImage: `linear-gradient(${hexA(c, 0.28)} 1px, transparent 1px), linear-gradient(90deg, ${hexA(c, 0.28)} 1px, transparent 1px)`, backgroundSize: '28px 28px' }} />,
+    <span key="s" className="mega-scan" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 6, background: a, boxShadow: `0 0 22px ${c}` }} />,
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y], i) => <span key={`r${i}`} className="mega-lock" style={{ position: 'absolute', left: '50%', top: '36%', width: 26, height: 26, marginLeft: x * 66 - 13, marginTop: y * 66 - 13, borderTop: y < 0 ? `3px solid ${a}` : 'none', borderBottom: y > 0 ? `3px solid ${a}` : 'none', borderLeft: x < 0 ? `3px solid ${a}` : 'none', borderRight: x > 0 ? `3px solid ${a}` : 'none' }} />),
+  );
+  const longest = Math.max(ev.from.length, ev.to.length);
+  return (
+    <div role="status" aria-label={`${ev.from} Mega Evolved into ${ev.to}`} onClick={skip} className="mega-root" style={{
+      position: 'fixed', inset: 0, zIndex: 58, overflow: 'hidden', cursor: 'pointer',
+      background: `radial-gradient(circle at 50% 36%, ${hexA(c, 0.45)}, transparent 60%), #0E0C0A`,
+    }}>
+      <div aria-hidden="true" className="mega-rays" style={{ position: 'absolute', left: '50%', top: '36%', width: '220vmax', height: '220vmax', marginLeft: '-110vmax', marginTop: '-110vmax', background: `repeating-conic-gradient(from 0deg, ${hexA(c, 0.22)} 0deg 5deg, transparent 5deg 15deg)` }} />
+      <div aria-hidden="true">{fx}</div>
+      <div aria-hidden="true" className="mega-stone" style={{ position: 'absolute', left: '50%', top: '36%', width: 96, height: 96, marginLeft: -48, marginTop: -48, borderRadius: '50%', boxShadow: `0 0 40px ${c}, 0 0 90px ${hexA(a, 0.8)}` }}>
+        <KeyStoneIcon size={96} />
+      </div>
+      <div aria-hidden="true" className="mega-burst" style={{ position: 'absolute', left: '50%', top: '36%', width: 260, height: 260, marginLeft: -130, marginTop: -130, borderRadius: '50%', background: `radial-gradient(circle, #FFFFFF 0%, ${hexA(a, 0.9)} 30%, transparent 70%)` }} />
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 'calc(36% + 70px)', margin: '0 auto', maxWidth: 440, padding: '0 18px', boxSizing: 'border-box', textAlign: 'center' }}>
+        <div className="mega-label" style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.3em', color: a }}>◈ MEGA EVOLUTION ◈</div>
+        <div className="mega-label" style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.18em', color: COLORS.paper, opacity: 0.75, marginTop: 4 }}>{dev.name.toUpperCase()}</div>
+        <div className="mega-from" style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 22, color: COLORS.paper, opacity: 0.55, marginTop: 8, textDecoration: 'line-through', textDecorationColor: c }}>{ev.from.toUpperCase()}</div>
+        <div className="mega-name" style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: longest > 14 ? 34 : 42, lineHeight: 1.02, color: COLORS.paper, overflowWrap: 'anywhere', WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}, 0 0 24px ${c}` }}>{ev.to.toUpperCase()}</div>
+        <div className="mega-reveal" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginTop: 12 }}>
+          {(ev.types || []).map(t => <StampBadge key={t} type={t} size={26} />)}
+          {boosts.map(b => <span key={b} style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: FX_INK, background: a, borderRadius: 10, padding: '4px 9px' }}>{b}</span>)}
+          {ev.healed > 0 && <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: FX_INK, background: '#7FD38A', borderRadius: 10, padding: '4px 9px' }}>+{ev.healed} HP</span>}
+        </div>
+        <div className="mega-reveal" style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', color: COLORS.ash, marginTop: 14 }}>TAP TO CONTINUE</div>
+      </div>
+      <div aria-hidden="true" className="mega-flash" style={{ position: 'absolute', inset: 0, background: '#FFFFFF', pointerEvents: 'none' }} />
+    </div>
+  );
+}
+
+// ---- Z-Move ----
+// The crystal flares in the Z-Ring, then the move's name slams in over speed lines in its type's
+// color, with the move it was powered up from underneath.
+function ZOverlay({ ev, onDone }) {
+  const skip = useSkipAfter(onDone, 600);
+  useEffect(() => {
+    const t = setTimeout(onDone, 2900);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const type = MOVES[ev.move] ? MOVES[ev.move].type : 'Normal';
+  const c = glowColor(TYPE_COLORS[type] || '#F5C542');
+  const words = ev.move.toUpperCase().split(' ');
+  return (
+    <div role="status" aria-label={`${ev.attacker} unleashed ${ev.move}`} onClick={skip} className="z-root" style={{
+      position: 'fixed', inset: 0, zIndex: 58, overflow: 'hidden', cursor: 'pointer',
+      background: `radial-gradient(circle at 50% 40%, ${hexA(c, 0.5)}, transparent 62%), #0E0C0A`,
+    }}>
+      <div aria-hidden="true" className="z-lines" style={{ position: 'absolute', left: '50%', top: '40%', width: '240vmax', height: '240vmax', marginLeft: '-120vmax', marginTop: '-120vmax', background: `repeating-conic-gradient(from 3deg, ${hexA('#F5C542', 0.35)} 0deg 2deg, transparent 2deg 9deg, ${hexA(c, 0.3)} 9deg 11deg, transparent 11deg 18deg)` }} />
+      <div aria-hidden="true" className="z-crystal" style={{ position: 'absolute', left: '50%', top: '22%', width: 70, marginLeft: -35, filter: `drop-shadow(0 0 18px ${c}) drop-shadow(0 0 40px #F5C542)` }}>
+        <ZCrystalIcon type={type} size={70} />
+      </div>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 'calc(22% + 96px)', margin: '0 auto', maxWidth: 460, padding: '0 14px', boxSizing: 'border-box', textAlign: 'center' }}>
+        <div className="z-label" style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.3em', color: '#F5C542' }}>✦ Z-MOVE ✦</div>
+        <div className="z-name" style={{ marginTop: 6, transform: 'skewX(-10deg)' }}>
+          {words.map((w, i) => (
+            <div key={i} style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: w.length > 9 ? 40 : 50, lineHeight: 0.98, color: i === words.length - 1 ? '#F5C542' : COLORS.paper, WebkitTextStroke: `2px ${FX_INK}`, textShadow: `4px 4px 0 ${FX_INK}, 0 0 26px ${c}` }}>{w}</div>
+          ))}
+        </div>
+        <div className="z-info" style={{ display: 'inline-flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 14 }}>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: FX_INK, background: c, borderRadius: 10, padding: '4px 9px' }}>{ev.base.toUpperCase()} → Z</span>
+          {ev.power ? <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: FX_INK, background: '#F5C542', borderRadius: 10, padding: '4px 9px' }}>POWER {ev.power}</span> : null}
+          <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: COLORS.paper, border: `1px solid ${c}`, borderRadius: 10, padding: '3px 9px' }}>CAN'T BE DODGED</span>
+        </div>
+        <div className="z-info" style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', color: COLORS.ash, marginTop: 14 }}>{(ev.crystal || '').toUpperCase()} · TAP TO CONTINUE</div>
+      </div>
+      <div aria-hidden="true" className="z-flash" style={{ position: 'absolute', inset: 0, background: '#FFFFFF', pointerEvents: 'none' }} />
+    </div>
+  );
+}
+
+// ---- The Alola gear screen: device, Mega form, Z-Ring slots and the crystal case ----
+function StoryGear({ save, onChange, onBack }) {
+  const m = save.mons[save.partnerUid];
+  const gear = save.gear || { device: null, megaAlt: false, crystals: [], slots: [] };
+  const powers = storyPartnerPowers(save, m);
+  const perks = storyPerks(m);
+  const f = megaFormFor(m.form, gear.megaAlt);
+  const known = storyPartnerMoveTypes(save);
+  const max = storyZSlots(m);
+  const slots = gear.slots.filter(t => gear.crystals.includes(t)).slice(0, max);
+  const set = patch => onChange({ ...save, gear: { ...gear, ...patch } });
+  const toggle = t => {
+    if (slots.includes(t)) set({ slots: slots.filter(x => x !== t) });
+    else if (slots.length < max) set({ slots: [...slots, t] });
+    else set({ slots: [...slots.slice(1), t] });
+  };
+  const Head = ({ children, color = BLOOM_COLOR }) => <div style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.18em', color, margin: '16px 0 8px' }}>{children}</div>;
+  const allTypes = Object.keys(Z_MOVES);
+  return (
+    <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '14px 14px 28px', boxSizing: 'border-box' }}>
+      <button onClick={onBack} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.08em', cursor: 'pointer', padding: '4px 0' }}>&larr; BACK TO YOUR TEAM</button>
+      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 32, lineHeight: 1, color: COLORS.paper, marginTop: 6 }}>MEGA &amp; Z GEAR</div>
+      <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash, marginTop: 4, lineHeight: 1.45 }}>Only {m.form} can use these, once each per battle: tap MEGA EVOLVE or Z-MOVE when you choose its attack.</div>
+
+      <Head>◈ MEGA EVOLUTION</Head>
+      <MangaPanel>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <KeyStoneIcon size={34} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 21, color: COLORS.paper, lineHeight: 1.05 }}>{f.name.toUpperCase()}</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: powers.mega ? BLOOM_COLOR : COLORS.ash, marginTop: 3 }}>
+              {powers.mega ? ['atk', 'def', 'spd'].filter(k => powers.mega.boost[k] > 0).map(k => `${STAT_LOOK[k].name.toUpperCase()} +${powers.mega.boost[k]}%`).join(' · ')
+                : !perks.megaOn ? `LEARN THE FIRST MEGA EVOLUTION SKILL TO UNLOCK` : 'PICK A DEVICE TO UNLOCK'}
+            </div>
+            {f.types && <div style={{ display: 'flex', gap: 4, marginTop: 5 }}>{f.types.map(t => <StampBadge key={t} type={t} size={18} />)}</div>}
+          </div>
+        </div>
+        {f.hasAlt && (
+          <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+            {[false, true].map(alt => { const x = megaFormFor(m.form, alt); const on = !!gear.megaAlt === alt; return (
+              <button key={String(alt)} onClick={() => set({ megaAlt: alt })} style={{ flex: 1, padding: '8px 6px', borderRadius: 4, cursor: 'pointer', background: on ? BLOOM_COLOR : 'transparent', color: on ? COLORS.ink : COLORS.paper, border: `1px solid ${on ? BLOOM_COLOR : COLORS.hairline}`, fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 14 }}>{x.name.replace('Mega ', '').toUpperCase()}</button>
+            ); })}
+          </div>
+        )}
+      </MangaPanel>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 8 }}>
+        {Object.values(MEGA_DEVICES).map(d => { const on = gear.device === d.id; return (
+          <button key={d.id} onClick={() => set({ device: d.id })} aria-pressed={on} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 8px', borderRadius: 6, cursor: 'pointer', textAlign: 'left', background: on ? hexA(d.color, 0.22) : COLORS.panel, border: `${on ? 2 : 1}px solid ${on ? d.color : COLORS.hairline}`, color: COLORS.paper }}>
+            <MegaDeviceIcon id={d.id} size={38} />
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: 'block', fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15 }}>{d.name}</span>
+              <span style={{ display: 'block', fontFamily: FONT_MONO, fontSize: 9, lineHeight: 1.3, color: on ? d.accent : COLORS.ash, marginTop: 2 }}>{d.effect}</span>
+            </span>
+          </button>
+        ); })}
+      </div>
+
+      <Head color="#F5C542">✦ Z-RING · {slots.length}/{max} SLOTS</Head>
+      <MangaPanel>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <ZRingIcon size={38} />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {Array.from({ length: max }, (_, i) => slots[i]
+              ? <button key={i} onClick={() => toggle(slots[i])} aria-label={`Remove ${Z_CRYSTAL_NAMES[slots[i]]}`} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}><ZCrystalIcon type={slots[i]} size={30} /></button>
+              : <ZCrystalIcon key={i} type="Normal" size={30} dim />)}
+          </div>
+        </div>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: perks.zOn ? COLORS.paper : COLORS.ash, marginTop: 8, lineHeight: 1.5 }}>
+          {!perks.zOn ? 'LEARN THE FIRST Z-POWER SKILL TO UNLOCK Z-MOVES'
+            : slots.length ? slots.map(t => `${Z_MOVES[t].toUpperCase()}${known.includes(t) ? '' : ` (NEEDS A ${t.toUpperCase()} MOVE)`}`).join(' · ') : 'SLOT A CRYSTAL FROM YOUR CASE'}
+        </div>
+      </MangaPanel>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash, margin: '10px 0 6px' }}>CRYSTAL CASE · {gear.crystals.length}/18 · TAP ONE TO SLOT IT{max < 4 ? ' · MORE SLOTS ON THE Z-POWER PATH' : ''}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6 }}>
+        {allTypes.map(t => {
+          const have = gear.crystals.includes(t), on = slots.includes(t);
+          return (
+            <button key={t} onClick={have ? () => toggle(t) : undefined} disabled={!have} aria-label={have ? Z_CRYSTAL_NAMES[t] : `${Z_CRYSTAL_NAMES[t]} (not found yet)`} aria-pressed={on} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 2px', borderRadius: 6, cursor: have ? 'pointer' : 'default', background: on ? hexA('#F5C542', 0.2) : 'transparent', border: `1px solid ${on ? '#F5C542' : have ? COLORS.hairline : 'transparent'}`, opacity: have ? (known.includes(t) ? 1 : 0.6) : 0.5 }}>
+              <ZCrystalIcon type={t} size={24} dim={!have} />
+              <span style={{ fontFamily: FONT_MONO, fontSize: 7.5, letterSpacing: '0.02em', color: have ? COLORS.paper : COLORS.ash }}>{t.toUpperCase()}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function AceChip({ label, color, active, disabled, onClick }) {
   const accent = color || COLORS.jadeBright;
   return (
@@ -8369,6 +9483,61 @@ const MUSIC_SONGS = {
       'D6:4 F6:4 Bb6:4 A6:2 F6:2', 'E6:4 G6:4 A6:4 G6:2 E6:2', 'A6:4 G6:2 F6:2 D6:4 F6:4', 'A6:2 G6:2 E6:2 C#6:2 A5:2 C#6:2 E6:2 G6:2',
     ],
   },
+  // Alola's island trials: "Island Trial" -- bright and breezy, a plucked ukulele-style lead over rolling bass, G major.
+  trial: {
+    title: 'Island Trial', bpm: 168, drums: 'light', bass: 'roll', harm: 'arp', lead: { duty: 0.125, gate: 0.6, vib: 0.008 },
+    chords: ['G', 'D', 'Em', 'C', 'G', 'D', 'C', 'D', 'Em', 'C', 'G', 'D', 'C', 'D', 'G', 'G'],
+    melody: [
+      'G5:2 B5:2 D6:4 B5:2 G5:2 A5:4', 'F#5:2 A5:2 D6:4 C6:2 B5:2 A5:4', 'E5:2 G5:2 B5:4 A5:2 G5:2 E5:4', 'C5:2 E5:2 G5:4 E5:2 D5:2 C5:4',
+      'D5:1 G5:1 B5:2 D6:4 E6:2 D6:2 B5:4', 'A5:2 F#5:2 D5:4 F#5:2 A5:2 D6:4', 'E6:4 D6:2 C6:2 G5:4 C6:4', 'D6:6 C6:2 B5:2 A5:2 F#5:4',
+      'B5:2 E6:2 G6:4 F#6:2 E6:2 B5:4', 'C6:2 E6:2 G6:4 E6:2 C6:2 G5:4', 'B5:4 D6:2 B5:2 G5:4 B5:4', 'A5:2 D6:2 F#6:4 E6:2 D6:2 A5:4',
+      'G5:2 C6:2 E6:4 D6:2 C6:2 E6:4', 'F#6:4 E6:2 D6:2 A5:4 D6:4', 'G6:4 D6:2 B5:2 G5:4 B5:4', 'D6:2 B5:2 G5:2 B5:2 G5:8',
+    ],
+  },
+  // A kahuna's grand trial: "Grand Trial" -- pounding taiko and power chords, C minor.
+  kahuna: {
+    title: 'Grand Trial', bpm: 172, drums: 'taiko', crash: true, bass: 'boss', harm: 'power', lead: { duty: 0.25, vib: 0.006 },
+    chords: ['Cm', 'Cm', 'Ab', 'Bb', 'Cm', 'Eb', 'Ab', 'G', 'Ab', 'Bb', 'Cm', 'Eb', 'Fm', 'G', 'Cm', 'G'],
+    melody: [
+      'C5:2 .:2 C5:2 Eb5:2 G5:4 F5:2 Eb5:2', 'D5:2 Eb5:2 C5:4 G4:4 C5:4', 'Eb5:2 .:2 Eb5:2 Ab5:2 C6:4 Bb5:2 Ab5:2', 'F5:2 Bb5:2 D6:4 C6:2 Bb5:2 F5:4',
+      'G5:4 Ab5:2 G5:2 Eb5:4 C5:4', 'Bb5:2 G5:2 Eb5:4 G5:2 Bb5:2 Eb6:4', 'C6:4 Bb5:2 Ab5:2 Eb5:4 Ab5:4', 'B5:6 D6:2 G5:8',
+      'C6:2 Eb6:2 Ab6:4 G6:2 F6:2 C6:4', 'D6:2 F6:2 Bb6:4 Ab6:2 G6:2 D6:4', 'Eb6:4 D6:2 C6:2 G5:4 C6:4', 'G5:2 Bb5:2 Eb6:4 D6:2 Eb6:2 G6:4',
+      'F6:4 Eb6:2 C6:2 Ab5:4 C6:4', 'D6:2 B5:2 G5:2 B5:2 D6:4 F6:4', 'Eb6:4 D6:2 C6:2 G5:4 Eb6:4', 'D6:2 B5:2 G5:2 D5:2 G5:4 .:4',
+    ],
+  },
+  // The four guardian deities: "Guardian of the Isle" -- thundering taiko under a soaring lead, E minor.
+  tapu: {
+    title: 'Guardian of the Isle', bpm: 180, drums: 'taiko', crash: true, bass: 'drive', harm: 'mixed', arpBars: [8, 16], lead: { duty: 0.25, vib: 0.01 },
+    chords: ['Em', 'D', 'C', 'D', 'Em', 'D', 'C', 'B', 'C', 'D', 'Em', 'Em', 'C', 'D', 'B', 'B'],
+    melody: [
+      'E5:2 G5:2 A5:2 B5:6 A5:2 G5:2', 'F#5:4 A5:2 D6:4 C6:2 B5:2 A5:2', 'G5:2 E5:2 C5:4 E5:2 G5:2 C6:4', 'A5:4 F#5:2 D5:2 F#5:4 A5:4',
+      'B5:2 E6:2 G6:4 F#6:2 E6:2 B5:4', 'A5:2 D6:2 F#6:4 E6:2 D6:2 A5:4', 'G5:2 C6:2 E6:4 D6:2 C6:2 G5:4', 'D#6:6 F#6:2 B5:8',
+      'E6:3 D6:1 C6:4 G5:4 C6:4', 'F#6:3 E6:1 D6:4 A5:4 D6:4', 'G6:2 F#6:2 E6:4 B5:4 E6:4', 'B5:2 D6:2 E6:2 G6:2 F#6:4 E6:4',
+      'E6:2 G6:2 C7:4 B6:2 G6:2 E6:4', 'F#6:2 A6:2 D7:4 C7:2 A6:2 F#6:4', 'D#6:4 F#6:4 B6:4 A6:2 F#6:2', 'B6:2 A6:2 F#6:2 D#6:2 B5:2 D#6:2 F#6:2 A6:2',
+    ],
+  },
+  // Team Skull: "Skull Swagger" -- a slouching half-time strut with clipped stabs, A minor.
+  skull: {
+    title: 'Skull Swagger', bpm: 112, drums: 'halftime', bass: 'pulse', harm: 'stab', lead: { duty: 0.25, gate: 0.6, vib: 0 },
+    chords: ['Am', 'Am', 'F', 'G', 'Am', 'Am', 'Dm', 'E', 'F', 'G', 'Am', 'Am', 'Dm', 'E', 'Am', 'E'],
+    melody: [
+      'A4:2 .:1 A4:1 C5:2 .:1 A4:1 E5:4 D5:2 C5:2', 'B4:2 .:1 B4:1 C5:2 D5:2 E5:4 .:4', 'A4:2 .:1 A4:1 F5:2 .:1 E5:1 D5:4 C5:2 A4:2', 'G4:2 B4:2 D5:2 G5:2 F5:4 D5:4',
+      'E5:2 .:1 E5:1 G5:2 .:1 E5:1 A5:4 G5:2 E5:2', 'C5:2 .:1 C5:1 E5:2 D5:2 C5:4 .:4', 'D5:2 F5:2 A5:4 G5:2 F5:2 D5:4', 'E5:2 G#5:2 B5:4 .:2 G#5:2 E5:4',
+      'F5:2 .:1 F5:1 A5:2 C6:2 A5:4 F5:4', 'G5:2 .:1 G5:1 B5:2 D6:2 B5:4 G5:4', 'A5:2 .:2 E5:2 .:2 C5:2 E5:2 A5:4', 'C6:2 B5:2 A5:2 G5:2 E5:4 .:4',
+      'D5:2 .:1 D5:1 F5:2 A5:2 D6:4 C6:4', 'B5:2 G#5:2 E5:2 G#5:2 B5:4 E6:4', 'C6:2 .:1 C6:1 B5:2 A5:2 E5:4 C5:4', 'B4:2 D5:2 E5:2 G#5:2 B5:4 .:4',
+    ],
+  },
+  // The Manalo Conference: "Manalo Finale" -- a sunlit stadium anthem, driving and big, D major.
+  manalo: {
+    title: 'Manalo Finale', bpm: 186, drums: 'drive', crash: true, bass: 'drive', harm: 'mixed', arpBars: [8, 16],
+    chords: ['D', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A', 'D', 'A'],
+    melody: [
+      'D5:2 F#5:2 A5:4 D6:4 C#6:2 A5:2', 'C#6:4 E6:2 C#6:2 A5:4 E5:4', 'B5:2 D6:2 F#6:4 E6:2 D6:2 B5:4', 'G5:2 B5:2 D6:4 C#6:2 B5:2 G5:4',
+      'A5:4 F#5:2 A5:2 D6:4 F#6:4', 'E6:2 C#6:2 A5:2 C#6:2 E6:4 A6:4', 'G6:4 F#6:2 E6:2 D6:4 B5:4', 'C#6:6 D6:2 E6:8',
+      'F#6:3 E6:1 D6:4 B5:4 F#6:4', 'G6:3 F#6:1 E6:4 D6:4 B5:4', 'A6:4 F#6:2 D6:2 A5:4 D6:4', 'E6:2 F#6:2 G6:2 A6:2 E6:4 C#6:4',
+      'D6:2 G6:2 B6:4 A6:2 G6:2 D6:4', 'E6:2 A6:2 C#7:4 B6:2 A6:2 E6:4', 'F#6:4 A6:4 D7:4 A6:2 F#6:2', 'E6:2 C#6:2 A5:2 C#6:2 E6:4 A6:4',
+    ],
+  },
   // Team Rocket: "Rocket Scheme" -- a sneaky, tiptoeing villain march with a clipped lead, A minor.
   rocket: {
     title: 'Rocket Scheme', bpm: 160, drums: 'march', bass: 'drive', harm: 'stab', lead: { duty: 0.25, gate: 0.55, vib: 0 },
@@ -8612,6 +9781,20 @@ const SFX = {
   quake: (c, o, k, t) => { sfxNoise(c, o, k, t, { dur: 1.4, freq: 180, type: 'lowpass', gain: 0.75, attack: 0.25 }); sfxTone(c, o, t, { wave: 'sine', from: 62, to: 34, dur: 1.3, gain: 0.5, attack: 0.2 }); },
   surge: (c, o, k, t) => { sfxNoise(c, o, k, t, { dur: 1.6, freq: 260, q: 0.8, sweepTo: 1400, gain: 0.55, attack: 0.6 }); sfxTone(c, o, t + 0.2, { wave: 'sine', from: 90, to: 55, dur: 1.2, gain: 0.3, attack: 0.3 }); },
   thunder: (c, o, k, t) => sfxNoise(c, o, k, t, { dur: 1.1, freq: 900, type: 'lowpass', sweepTo: 120, gain: 0.45, attack: 0.01 }),
+  // Mega Evolution: a rising shimmer that swells into a bright major chord and a low boom.
+  mega: (c, o, k, t) => {
+    sfxNoise(c, o, k, t, { dur: 1.6, freq: 500, q: 1.4, sweepTo: 7000, gain: 0.32, attack: 1.2 });
+    [261.63, 329.63, 392, 523.25, 659.25, 783.99].forEach((f, i) => sfxTone(c, o, t + 0.15 + i * 0.16, { wave: 'triangle', from: f, dur: 0.5, gain: 0.14, attack: 0.02 }));
+    sfxTone(c, o, t + 1.75, { wave: 'sine', from: 110, to: 36, dur: 0.7, gain: 0.7 });
+    [523.25, 659.25, 783.99, 1046.5].forEach(f => sfxTone(c, o, t + 1.75, { wave: 'triangle', from: f, dur: 1.1, gain: 0.1, attack: 0.01 }));
+  },
+  // A Z-Move: a gathering roar, a gong-like hit and a crash of noise.
+  zmove: (c, o, k, t) => {
+    sfxNoise(c, o, k, t, { dur: 0.9, freq: 300, q: 0.9, sweepTo: 3200, gain: 0.45, attack: 0.7 });
+    sfxTone(c, o, t + 0.9, { wave: 'sine', from: 196, to: 98, dur: 1.2, gain: 0.45 });
+    sfxTone(c, o, t + 0.9, { wave: 'triangle', from: 587.33, to: 560, dur: 1.2, gain: 0.16 });
+    sfxNoise(c, o, k, t + 0.9, { dur: 0.7, freq: 2400, type: 'highpass', gain: 0.4 });
+  },
 };
 
 const BattleMusic = (() => {
@@ -9385,6 +10568,10 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const [aceBanner, setAceBanner] = useState(null);
   const [evolution, setEvolution] = useState(null);
   const evolutionsShownRef = useRef(new Set());
+  // Alola: the Mega Evolution and Z-Move sequences, and the attack picker's MEGA / Z-MOVE toggles.
+  const [megaFx, setMegaFx] = useState(null);
+  const [zFx, setZFx] = useState(null);
+  const [power, setPower] = useState({ mega: false, z: false });
   const announcedRef = useRef({ ace: false, last: false });
   const aceIndex1 = gym ? rosters[1].findIndex(p => p.aceOf) : -1;
   const aceIndices = [rosters[0].map((p, i) => (p.earnedAce ? i : -1)).filter(i => i >= 0), aceIndex1 >= 0 ? [aceIndex1] : []];
@@ -9616,7 +10803,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showWinner]);
 
-  const handleAttack = (moveName) => setBattle(prev => chooseAttack(prev, moveName));
+  const handleAttack = (moveName, opts = {}) => { setBattle(prev => chooseAttack(prev, moveName, opts)); setPower({ mega: false, z: false }); };
   // Story wild battles: throwing a Poké Ball takes your attack turn. A catch ends the battle.
   const throwStoryBall = () => {
     if (!story || ballsLeft <= 0) return;
@@ -9642,7 +10829,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const handleContinue = () => setBattle(prev => revealNextBeat(prev));
 
   useEffect(() => {
-    if (!quickBattle || (!showAttackChoice && !showDefenseChoice) || splashOpen || aceBanner || evolution) return;
+    if (!quickBattle || (!showAttackChoice && !showDefenseChoice) || splashOpen || aceBanner || evolution || megaFx || zFx) return;
     let timer;
     if (isDoubles) {
       if (showAttackChoice && attackerSide !== cpuSide && !isKeyDoublesAttack(battle)) {
@@ -9672,11 +10859,11 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     }
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quickBattle, showAttackChoice, showDefenseChoice, attackerBattler, defenderBattler, splashOpen, aceBanner, evolution, battle.beatCounter]);
+  }, [quickBattle, showAttackChoice, showDefenseChoice, attackerBattler, defenderBattler, splashOpen, aceBanner, evolution, megaFx, zFx, battle.beatCounter]);
 
   // VS Computer: whenever side 1 owes an action (switch in, attack, or defend), the leader takes it
   // after a short pause so it reads like they're thinking. Story beats still wait on CONTINUE.
-  const cpuOwesAction = cpuSide !== null && !hasMoreBeats && battle.winner === null && !splashOpen && !aceBanner && !evolution && (
+  const cpuOwesAction = cpuSide !== null && !hasMoreBeats && battle.winner === null && !splashOpen && !aceBanner && !evolution && !megaFx && !zFx && (
     battle.needsSwitch.length > 0 ? switchSide === cpuSide
       : !awaitingDefense ? attackerSide === cpuSide
       : defenderSide === cpuSide);
@@ -9735,6 +10922,14 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     if (!latest || latest.event.type !== 'evolve' || evolutionsShownRef.current.has(latest.id)) return;
     evolutionsShownRef.current.add(latest.id);
     setEvolution({ ...latest.event, key: latest.id });
+  }, [battle.log.length]);
+  // Mega Evolution and Z-Moves get their own full-screen sequences too.
+  useEffect(() => {
+    const latest = battle.log[battle.log.length - 1];
+    if (!latest || !['mega', 'zmove'].includes(latest.event.type) || evolutionsShownRef.current.has(latest.id)) return;
+    evolutionsShownRef.current.add(latest.id);
+    if (latest.event.type === 'mega') setMegaFx({ ...latest.event, key: latest.id });
+    else setZFx({ ...latest.event, key: latest.id });
   }, [battle.log.length]);
 
   // Every new line of the story: its sound, a New Move's cut-in, Rayquaza's jolts, and the KO
@@ -9797,6 +10992,12 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
         if (isLegend && h && e.side === 0) setBossJolt(n => n + 1);
       } else if (e.type === 'faint') BattleMusic.sfx('ko');
       else if (e.type === 'evolve') BattleMusic.sfx('evolve');
+      else if (e.type === 'mega') BattleMusic.sfx('mega');
+      else if (e.type === 'zmove') {
+        BattleMusic.sfx('zmove');
+        if (!e.missed && MOVES[e.move]) setTimeout(() => BattleMusic.sfx('hit', { type: MOVES[e.move].type, crit: e.crit, eff: e.effectiveness }), 950);
+        setTimeout(() => shake('quake-shake', 800), 900);
+      }
       else if (e.type === 'perk') BattleMusic.sfx('synergy');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -9884,6 +11085,8 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     {callout && <CalloutStamp key={callout.key} fx={callout} onDone={() => setCallout(null)} />}
     {newBadge && !stampDone && !callout && <BadgeStamp leader={gym.leader} badges={gymResult.badges} onDone={() => setStampDone(true)} />}
     {evolution && <EvolutionOverlay key={evolution.key} evo={evolution} onDone={() => setEvolution(null)} />}
+    {megaFx && <MegaOverlay key={megaFx.key} ev={megaFx} onDone={() => setMegaFx(null)} />}
+    {zFx && <ZOverlay key={zFx.key} ev={zFx} onDone={() => setZFx(null)} />}
     {synergyFx && <SynergyBanner key={synergyFx.key} fx={synergyFx} onDone={() => setSynergyFx(null)} />}
     {/* While battling, the screen is exactly one viewport tall (screen-fit = 100dvh): the header and
         the controls stay put and only the story scrolls between them, so the move buttons are always
@@ -10188,13 +11391,45 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, letterSpacing: '0.1em', marginBottom: 6, textAlign: 'center' }}>
             {trainers[attackerSide].name.toUpperCase()}, CHOOSE YOUR ATTACK
           </div>
+          {(() => {
+            // Alola partners: MEGA EVOLVE (lasts the battle) and Z-MOVE, each once per battle.
+            const canM = canMega(attackerBattler), zs = zChoices(attackerBattler);
+            if (!canM && !zs.length) return null;
+            const dev = attackerBattler.mega ? MEGA_DEVICES[attackerBattler.mega.device] : null;
+            const chip = (on, color, label, sub, onClick, key) => (
+              <button key={key} onClick={onClick} aria-pressed={on} className={on ? undefined : 'power-pulse'} style={{
+                flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '8px 6px', borderRadius: 6, cursor: 'pointer',
+                background: on ? color : 'transparent', color: on ? FX_INK : COLORS.paper, border: `2px solid ${color}`,
+                fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 15, letterSpacing: '0.03em',
+              }}>{label}<span style={{ fontFamily: FONT_MONO, fontSize: 8.5, fontWeight: 700 }}>{sub}</span></button>
+            );
+            return (
+              <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
+                {canM && chip(power.mega, dev ? dev.color : BLOOM_COLOR, <><KeyStoneIcon size={18} />MEGA</>, power.mega ? 'ON' : 'EVOLVE', () => setPower(p => ({ ...p, mega: !p.mega })), 'mega')}
+                {zs.length > 0 && chip(power.z, '#F5C542', <><ZCrystalIcon type={zs[0].type} size={15} />Z-MOVE</>, power.z ? 'PICK ONE' : `${attackerBattler.z.uses - (attackerBattler.zUsed || 0)} LEFT`, () => setPower(p => ({ ...p, z: !p.z })), 'z')}
+              </div>
+            );
+          })()}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-            {attackerBattler.movesByRole.attack.map(m => (
-              <MoveButton key={m} move={m} onClick={() => handleAttack(m)} />
-            ))}
-            {attackerBattler.learnedFinishing.map(m => (
-              <MoveButton key={m} move={m} finishing onClick={() => handleAttack(m)} />
-            ))}
+            {power.z && zChoices(attackerBattler).length > 0
+              ? zChoices(attackerBattler).map(z => (
+                <button key={z.base} onClick={() => handleAttack(z.base, { z: true, mega: power.mega })} style={{
+                  gridColumn: zChoices(attackerBattler).length === 1 ? 'span 2' : undefined, textAlign: 'left', cursor: 'pointer', borderRadius: 4, padding: '9px 9px',
+                  background: `linear-gradient(135deg, ${hexA('#F5C542', 0.28)}, ${hexA(TYPE_COLORS[z.type], 0.35)})`, border: '2px solid #F5C542', color: COLORS.paper,
+                }}>
+                  <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.1em', color: '#F5C542', marginBottom: 2 }}>✦ Z-MOVE · FROM {z.base.toUpperCase()}</div>
+                  <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 16, lineHeight: 1.05 }}>{z.name}</div>
+                  <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[z.type]), marginTop: 3 }}>{z.type.toUpperCase()} · {z.power} · CAN'T BE DODGED</div>
+                </button>
+              ))
+              : (<>
+                {attackerBattler.movesByRole.attack.map(m => (
+                  <MoveButton key={m} move={m} onClick={() => handleAttack(m, { mega: power.mega })} />
+                ))}
+                {attackerBattler.learnedFinishing.map(m => (
+                  <MoveButton key={m} move={m} finishing onClick={() => handleAttack(m, { mega: power.mega })} />
+                ))}
+              </>)}
           </div>
           {story && (story.catchable || story.canRun) && (() => {
             const foe = battle.teams[1][battle.active[1]];
@@ -10335,16 +11570,18 @@ function StoryLobby({ onOpen, onNew, onHome }) {
           const reg = STORY_REGIONS[s.region] || STORY_REGIONS.kanto;
           const ch = reg.chapters[s.chapter];
           const done = s.done && s.done[s.region];
-          const master = s.done && s.done.hoenn;
+          const master = s.done && (s.done.alola || (s.done.hoenn && !STORY_REGIONS.hoenn.next));
           return (
             <div key={s.name} style={{ background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 6, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
               <button onClick={() => onOpen(s)} style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', padding: 0, color: COLORS.paper }}>
                 <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 22, lineHeight: 1 }}>{s.name}</div>
                 <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, marginTop: 4, letterSpacing: '0.06em' }}>
-                  {p ? `${p.form.toUpperCase()} LV ${p.level}` : ''} · {master ? 'POKÉMON MASTER ★' : done ? `${reg.name.toUpperCase()} COMPLETE ★` : `${reg.name.toUpperCase()} ${s.chapter + 1} · ${ch ? ch.title.toUpperCase() : ''}`}
+                  {p ? `${p.form.toUpperCase()} LV ${p.level}` : ''} · {master ? (s.done.alola ? 'ALOLA CHAMPION ★' : 'POKÉMON MASTER ★') : done ? `${reg.name.toUpperCase()} COMPLETE ★` : `${reg.name.toUpperCase()} ${s.chapter + 1} · ${ch ? ch.title.toUpperCase() : ''}`}
                 </div>
                 <div style={{ display: 'flex', gap: 3, marginTop: 6 }}>
-                  {REGIONS[s.region || 'kanto'].gyms.map(l => <BadgeIcon key={l.id} id={l.id} size={16} earned={(s.badges || []).includes(l.id)} label={l.badge} />)}
+                  {REGIONS[s.region || 'kanto']
+                    ? REGIONS[s.region || 'kanto'].gyms.map(l => <BadgeIcon key={l.id} id={l.id} size={16} earned={(s.badges || []).includes(l.id)} label={l.badge} />)
+                    : Object.keys(ALOLA_ISLANDS).map(id => <IslandStampIcon key={id} island={id} size={16} earned={(s.stamps || []).includes(id)} />)}
                 </div>
               </button>
               {confirmDelete === s.name ? (
@@ -10561,6 +11798,29 @@ function StoryPanelView({ panel, latest }) {
       </div>
     );
   }
+  if (panel.kind === 'vacation' || panel.kind === 'crystal') {
+    const crystal = panel.kind === 'crystal';
+    const c = crystal ? (TYPE_COLORS[panel.type] || '#F5C542') : '#F5A65B';
+    const chips = crystal ? [`Z-MOVE: ${Z_MOVES[panel.type].toUpperCase()}`, ...(panel.ring ? ['+ THE Z-RING'] : [])]
+      : [`+${panel.ap} AP HEAD START`, `+${panel.pts} STAT POINTS`, ...(panel.bond ? [`BOND KEPT: +${panel.bond} AP`] : []), 'NEW PATH: MEGA EVOLUTION', 'NEW PATH: Z-POWER'];
+    return (
+      <div className={latest ? 'finish-pop' : undefined} data-texture="result" style={{ position: 'relative', overflow: 'hidden', padding: latest ? '14px 12px' : '8px 10px', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA(c, 0.34)}`, backgroundClip: 'padding-box', textAlign: 'center', opacity: latest ? 1 : 0.72 }}>
+        <Screentone fade="to top" reach={80} alpha={0.16} />
+        <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.26em', color: crystal ? '#F5C542' : BLOOM_COLOR }}>{crystal ? (panel.ring ? '✦ Z-RING & Z-CRYSTAL ✦' : '✦ Z-CRYSTAL ✦') : '✦ ALOLA VACATION ✦'}</div>
+        {latest && crystal && <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, margin: '8px 0 2px' }}>
+          {panel.ring && <ZRingIcon size={46} />}<ZCrystalIcon type={panel.type} size={44} />
+        </div>}
+        <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: latest ? 36 : 24, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}`, marginTop: 4 }}>
+          {crystal ? Z_CRYSTAL_NAMES[panel.type].toUpperCase() : `${panel.form.toUpperCase()} · LV 5`}
+        </div>
+        {!crystal && panel.from && <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: COLORS.paper, marginTop: 6 }}>LV {panel.from} → LV 5 · A BRAND-NEW JOURNEY</div>}
+        {latest && <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 5, marginTop: 8 }}>
+          {chips.map(x => <span key={x} style={{ fontFamily: FONT_MONO, fontSize: 9.5, fontWeight: 700, color: COLORS.ink, background: crystal ? '#F5C542' : BLOOM_COLOR, borderRadius: 10, padding: '3px 8px' }}>{x}</span>)}
+        </div>}
+        {latest && panel.text && <div style={{ position: 'relative', fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.45, color: COLORS.paper, marginTop: 10, textAlign: 'left' }}>{panel.text}</div>}
+      </div>
+    );
+  }
   if (panel.kind === 'join') {
     const c = TYPE_COLORS[panel.types[0]] || COLORS.jade;
     return (
@@ -10642,6 +11902,24 @@ function StoryResults({ save, report, blackout, place, onDone }) {
           </div>
         </div>
       )}
+      {report && report.stamp && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: COLORS.panel, border: `1px solid ${ALOLA_ISLANDS[report.stamp].color}`, borderRadius: 6, padding: 12, marginBottom: 10 }}>
+          <IslandStampIcon island={report.stamp} size={46} />
+          <div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 22, color: COLORS.paper }}>{ALOLA_ISLANDS[report.stamp].name.toUpperCase()} STAMP</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: BLOOM_COLOR, letterSpacing: '0.08em' }}>GRAND TRIAL CLEARED · {storyPartner(save).form.toUpperCase()} +1 BOND AP</div>
+          </div>
+        </div>
+      )}
+      {report && report.crystal && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: COLORS.panel, border: '1px solid #F5C542', borderRadius: 6, padding: 12, marginBottom: 10 }}>
+          <ZCrystalIcon type={report.crystal} size={40} />
+          <div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 22, color: COLORS.paper }}>{Z_CRYSTAL_NAMES[report.crystal].toUpperCase()}</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: '#F5C542', letterSpacing: '0.08em' }}>Z-MOVE: {Z_MOVES[report.crystal].toUpperCase()} · {((save.gear || {}).slots || []).includes(report.crystal) ? 'SLOTTED IN THE Z-RING' : 'IN YOUR CRYSTAL CASE'}</div>
+          </div>
+        </div>
+      )}
       {report && (report.caught || report.joined) && (
         <MangaPanel><div style={{ fontFamily: FONT_BODY, fontSize: 15, lineHeight: 1.5 }}>
           {(report.caught || report.joined).form} (Lv {(report.caught || report.joined).level}) {(report.caught || report.joined).boxed ? "wants to join, but your party is full. Next, you'll choose who it replaces, or keep it in your PC box." : 'joined your team!'}
@@ -10710,6 +11988,9 @@ function StoryEvolvePrompt({ mon, onEvolve, onHold }) {
 function StoryTeam({ save, onChange, onClose, startUid = null }) {
   const [focus, setFocus] = useState(startUid);
   const [pc, setPc] = useState(null);
+  const [gearOpen, setGearOpen] = useState(false);
+  const vacation = !!(STORY_REGIONS[save.region] && STORY_REGIONS[save.region].vacation);
+  if (gearOpen && vacation) return <StoryGear save={save} onChange={onChange} onBack={() => setGearOpen(false)} />;
   if (focus && save.mons[focus]) return <StoryMonBuild save={save} uid={focus} onChange={onChange} onBack={() => setFocus(null)} />;
   if (pc) return <StoryPC save={save} onChange={onChange} onDone={() => setPc(null)} startUid={pc.uid} title="SWAP POKÉMON" subtitle="Tap a Pokémon, then one on the other side, and they trade places." doneLabel="BACK TO TEAM" />;
   const move = (uid, dir) => {
@@ -10764,6 +12045,20 @@ function StoryTeam({ save, onChange, onClose, startUid = null }) {
       <div style={{ display: 'flex', gap: 12, fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, letterSpacing: '0.06em', margin: '4px 0 12px', flexWrap: 'wrap' }}>
         {Object.entries(STORY_ITEM_NAMES).filter(([k]) => !STORY_VITAMINS[k] || save.items[k] > 0).map(([k, n]) => <span key={k} style={STORY_VITAMINS[k] ? { color: BLOOM_COLOR } : undefined}>{n.toUpperCase()} ×{save.items[k] || 0}</span>)}
       </div>
+      {vacation && (() => {
+        const g = save.gear || {};
+        const dev = MEGA_DEVICES[g.device];
+        return (
+          <button onClick={() => setGearOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', marginBottom: 12, padding: '9px 12px', borderRadius: 6, cursor: 'pointer', textAlign: 'left', background: `linear-gradient(120deg, ${hexA(dev ? dev.color : BLOOM_COLOR, 0.25)}, ${hexA('#F5C542', 0.18)})`, border: '1px solid #F5C542', color: COLORS.paper }}>
+            {dev ? <MegaDeviceIcon id={dev.id} size={34} /> : <KeyStoneIcon size={30} />}
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 18 }}>MEGA &amp; Z GEAR</span>
+              <span style={{ display: 'block', fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash, marginTop: 2 }}>{dev ? dev.name.toUpperCase() : 'NO DEVICE YET'} · {(g.crystals || []).length} Z-CRYSTALS · {(g.slots || []).length} SLOTTED</span>
+            </span>
+            <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: '#F5C542' }}>&#9656;</span>
+          </button>
+        );
+      })()}
       <StoryLabel color={COLORS.jadeBright} style={{ marginBottom: 6 }}>PARTY · {save.party.length}/6 · THE LEAD BATTLES FIRST</StoryLabel>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{save.party.map((u, i) => card(save.mons[u], true, i))}</div>
       {save.box.length > 0 && (<>
@@ -10858,13 +12153,13 @@ function StoryMonBuild({ save, uid, onChange, onBack }) {
               return (
                 <div key={id} style={{ background: COLORS.panel, border: `1px solid ${mine ? glowColor(b.color) : COLORS.hairline}`, borderRadius: 10, padding: '10px 12px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 19, color: COLORS.paper }}>{b.kind === 'sig' ? '★ ' : ''}{b.name.toUpperCase()}</span>
+                    <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 19, color: COLORS.paper }}>{b.kind === 'sig' ? '★ ' : b.kind === 'mega' ? '◈ ' : b.kind === 'z' ? '✦ ' : ''}{b.name.toUpperCase()}</span>
                     <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: glowColor(b.color) }}>{count}/{b.tiers.length}</span>
                   </div>
                   <BranchTrack m={m} branchId={id} selected={sel} onSelect={x => setSel(sel === x ? null : x)} height={64} />
                   {node && (
                     <div style={{ marginTop: 8 }}>
-                      <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.1em', color: COLORS.ash, marginBottom: 5 }}>{TIER_NAMES[node.tier]} · {TIER_COST[node.tier]} AP · LV {TIER_LEVEL[node.tier]}</div>
+                      <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.1em', color: COLORS.ash, marginBottom: 5 }}>{TIER_NAMES[node.tier]} · {TIER_COST[node.tier]} AP · LV {tierLevel(id, node.tier)}</div>
                       <SkillChoiceCard n={node} selected={learned} disabled={!learned && !check.ok} reason={learned ? 'LEARNED' : check.ok ? null : check.reason.toUpperCase()} />
                       {check.ok && <StoryButton onClick={() => { update({ ...m, nodes: [...(m.nodes || []), sel] }); setSel(null); }} style={{ width: '100%', marginTop: 8, fontSize: 16 }}>LEARN {node.name.toUpperCase()} · {TIER_COST[node.tier]} AP</StoryButton>}
                     </div>
@@ -11158,7 +12453,7 @@ function branchNext(m, branchId) {
   const check = [0, 1].map(o => storyCanLearn(m, branchId, tier, o));
   const ok = check.some(c => c.ok);
   let why = null;
-  if (!ok) why = m.level < TIER_LEVEL[tier] ? `Opens at level ${TIER_LEVEL[tier]}` : `Needs ${TIER_COST[tier]} AP. Save up for it`;
+  if (!ok) why = m.level < tierLevel(branchId, tier) ? `Opens at level ${tierLevel(branchId, tier)}` : `Needs ${TIER_COST[tier]} AP. Save up for it`;
   return { tier, ok, why, pair: b.tiers[tier] };
 }
 
@@ -11267,7 +12562,7 @@ function StoryTraining({ save, onChange, onDone }) {
       <div style={{ display: 'flex', gap: 8 }}>
         <StoryButton kind="ghost" onClick={undo} disabled={!history.length} style={{ flex: 1 }}>UNDO</StoryButton>
         {short.length > 0
-          ? <StoryButton kind="gold" onClick={() => { setHistory([]); update({ ...m, ptsSaved: storyPointsTotal(m.level) }); }} style={{ flex: 2, fontSize: 15 }}>SAVE {left} FOR {short.length === 1 ? STAT_LOOK[short[0]].name.toUpperCase() : 'LATER'} ▸</StoryButton>
+          ? <StoryButton kind="gold" onClick={() => { setHistory([]); update({ ...m, ptsSaved: storyPointsAll(m) }); }} style={{ flex: 2, fontSize: 15 }}>SAVE {left} FOR {short.length === 1 ? STAT_LOOK[short[0]].name.toUpperCase() : 'LATER'} ▸</StoryButton>
           : <StoryButton disabled style={{ flex: 2, fontSize: 15 }}>{left} POINT{left === 1 ? '' : 'S'} TO GO</StoryButton>}
       </div>,
     );
@@ -11768,16 +13063,20 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
   const next = (extra = {}) => commit(storyAdvance(save, extra.skip || 0, !!extra.once));
   if (!chapter) {
     const next = region.next ? STORY_REGIONS[region.next] : null;
-    current = { key: `end-${save.region}`, kind: 'title', sub: `${region.name.toUpperCase()} COMPLETE`, text: next ? 'THE CHAMPION' : 'POKÉMON MASTER', color: '#D9B54A' };
+    current = { key: `end-${save.region}`, kind: 'title', sub: `${region.name.toUpperCase()} COMPLETE`, text: region.vacation ? 'ALOLA CHAMPION' : next ? 'THE CHAMPION' : 'POKÉMON MASTER', color: '#D9B54A' };
     const last = region.chapters[region.chapters.length - 1];
     actions = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <MangaPanel><div style={{ fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.5 }}>
-          {next
+          {next && next.vacation
+            ? `${save.name} and ${partner.form} did it: ${save.badges.length} badges across Kanto, Johto and Hoenn. Everyone is worn out. Then a letter arrives from Professor Kukui in Alola: a vacation, just for you and ${partner.form}. ${partner.form} goes back to level 5 for a fresh start (with a head start), and learns two powers found only on the islands: Mega Evolution and Z-Moves. Your team waits safely in the PC until you're home.`
+            : next
             ? `${save.name} and ${partner.form} conquered ${region.name}: ${storyRegionBadges(save)} badges, ${save.stats.caught} Pokémon caught so far, ${save.stats.wins} battles won, ${save.stats.quests || 0} side quests done. ${next.name} is waiting, and your whole team is coming with you.`
+            : region.vacation
+            ? `${save.name} and ${partner.form} did it: ${save.badges.length} badges across Kanto, Johto and Hoenn, four island stamps, ${((save.gear || {}).crystals || []).length} Z-Crystals, and the very first Manalo Conference. Alola's first Champion. Your whole team is back in the PC, and ${partner.form} keeps every level it earned here. Keep training as long as you like.`
             : `${save.name} and ${partner.form} did it: ${save.badges.length} badges across Kanto, Johto and Hoenn, ${save.stats.caught} Pokémon caught, ${save.stats.wins} battles won. Pokémon Masters. Keep training as long as you like.`}
         </div></MangaPanel>
-        {next && <StoryButton kind="gold" onClick={() => { setHistory([]); commit(storyEnterRegion(save, next.id)); }} style={{ fontSize: 20 }}>ON TO {next.name.toUpperCase()} &#9656;</StoryButton>}
+        {next && <StoryButton kind="gold" onClick={() => { setHistory([]); commit(storyEnterRegion(save, next.id)); }} style={{ fontSize: 20 }}>{next.vacation ? 'TAKE THE VACATION' : `ON TO ${next.name.toUpperCase()}`} &#9656;</StoryButton>}
         <StoryButton kind={next ? 'ghost' : 'primary'} onClick={() => startBattle({ t: 'explore', wild: last.wild }, last)} disabled={alive === 0}>TRAIN ON {last.place.toUpperCase()}</StoryButton>
         {save.party.some(u => storyHp(save.mons[u]) < storyMaxHp(save.mons[u])) && <StoryButton kind="ghost" onClick={() => commit(storyHealAll(save))}>REST AT THE POKÉMON CENTER</StoryButton>}
       </div>
@@ -11883,6 +13182,39 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
   } else if (beat.t === 'item') {
     current = { key: `${save.chapter}:${save.beat}`, text: fill(beat.text) };
     actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance({ ...save, items: { ...save.items, [beat.item]: (save.items[beat.item] || 0) + beat.n } }, 0, true)); }} style={{ width: '100%' }}>GOT IT &#9656;</StoryButton>;
+  } else if (beat.t === 'vacation') {
+    current = { key: `${save.chapter}:${save.beat}`, kind: 'vacation', form: partner.form, from: save.vacation ? save.vacation.from : null, bond: partner.bond || 0, ap: ALOLA_BONUS.ap, pts: ALOLA_BONUS.pts,
+      text: `${partner.form} feels light, like the day you met. It's back to level 5, and every skill path is fresh. It keeps its form, its bond and everything it's learned about you. Your team waits safely at home in the PC.` };
+    actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance(storyUpdateMon(save, save.partnerUid, m => { const x = { ...m }; delete x.apSaved; delete x.ptsSaved; return x; }), 0, true)); BattleMusic.unlock(); try { BattleMusic.jingle('quest'); } catch (e) { /* sound is optional */ } }} style={{ width: '100%', fontSize: 19 }}>&#9733; A FRESH START &#9656;</StoryButton>;
+  } else if (beat.t === 'device') {
+    current = { key: `${save.chapter}:${save.beat}`, text: fill(beat.text) };
+    const gear = save.gear || { device: null, megaAlt: false, crystals: [], slots: [] };
+    actions = (
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+        {Object.values(MEGA_DEVICES).map((d, i) => (
+          <button key={d.id} onClick={() => {
+            push(current, { key: `${current.key}r`, kind: 'reply', text: `You set the Key Stone into the ${d.name}. ${partner.form}'s Mega Stone flickers in answer. ${d.effect}.` });
+            commit(storyAdvance({ ...save, gear: { ...gear, device: d.id } }, 0, true));
+          }} style={{ gridColumn: i === 4 ? 'span 2' : undefined, display: 'flex', alignItems: 'center', gap: 8, padding: '7px 8px', borderRadius: 6, cursor: 'pointer', textAlign: 'left', background: COLORS.panel, border: `1px solid ${d.color}`, color: COLORS.paper }}>
+            <MegaDeviceIcon id={d.id} size={34} />
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: 'block', fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15 }}>{d.name}</span>
+              <span style={{ display: 'block', fontFamily: FONT_MONO, fontSize: 8.5, lineHeight: 1.3, color: d.accent, marginTop: 1 }}>{d.effect}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    );
+  } else if (beat.t === 'crystal') {
+    const type = storyCrystalType(save, beat.type);
+    current = { key: `${save.chapter}:${save.beat}`, kind: 'crystal', type, ring: !!beat.ring, text: fill(beat.text) };
+    actions = <StoryButton kind="gold" onClick={() => {
+      const after = storyGetCrystal(save, type);
+      const slotted = after.gear.slots.includes(type);
+      push(current, { key: `${current.key}r`, kind: 'reply', text: `${slotted ? `${Z_CRYSTAL_NAMES[type]} clicks into the Z-Ring.` : `${Z_CRYSTAL_NAMES[type]} goes in your crystal case.`}${beat.ring ? ` Learn Z-Power on ${partner.form}'s skill paths, and its ${type} moves can become ${Z_MOVES[type]}.` : ''}` });
+      commit(storyAdvance(after, 0, true));
+      BattleMusic.unlock(); try { BattleMusic.jingle('quest'); } catch (e) { /* sound is optional */ }
+    }} style={{ width: '100%', fontSize: 19 }}>&#10022; GOT IT &#9656;</StoryButton>;
   } else if (beat.t === 'bond') {
     current = { key: `${save.chapter}:${save.beat}`, text: `${fill(beat.text)} ${partner.form} +${beat.n} AP!` };
     actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance(storyUpdateMon(save, save.partnerUid, m => ({ ...m, bond: (m.bond || 0) + beat.n })), 0, true)); }} style={{ width: '100%' }}>&#9733; NICE &#9656;</StoryButton>;
@@ -11895,7 +13227,9 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
           &larr; {chapter ? `${region.name.toUpperCase()} ${save.chapter + 1} · ${chapter.title.toUpperCase()}` : `${region.name.toUpperCase()} COMPLETE`}
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: FONT_MONO, fontSize: 10, color: COLORS.paper, flexShrink: 0 }}>
-          <span title={`${region.name} badges`}>◆ {storyRegionBadges(save)}/8</span>
+          {region.vacation
+            ? <><span title="Island stamps">◆ {storyRegionBadges(save)}/4</span><span title="Z-Crystals" style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><ZCrystalIcon type="Electric" size={9} />{((save.gear || {}).crystals || []).length}</span></>
+            : <span title={`${region.name} badges`}>◆ {storyRegionBadges(save)}/8</span>}
           <span title="Poké Balls" style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><PokeBallIcon size={12} dim />{save.items.ball}</span>
           <button onClick={() => setView({ type: 'team' })} style={{ position: 'relative', background: teamReady ? BLOOM_COLOR : 'none', color: teamReady ? COLORS.ink : COLORS.paper, border: `1px solid ${teamReady ? BLOOM_COLOR : COLORS.hairline}`, borderRadius: 12, padding: '4px 10px', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 600, cursor: 'pointer' }}>TEAM</button>
         </div>
@@ -12161,6 +13495,48 @@ export default function App() {
         .evo-reveal { animation: evoRevealKf 3.6s ease-out both; }
         .evo-label { animation: evoLabelKf 3.6s ease-out both; }
         .evo-spark { animation: evoSparkKf 3.6s ease-out both; }
+        .mega-root { animation: evoRootKf 3.5s linear both; }
+        @keyframes megaStoneKf { 0% { transform: scale(0.2); opacity: 0; } 14% { transform: scale(1); opacity: 1; } 22% { transform: scale(0.85); } 30% { transform: scale(1.1); } 38% { transform: scale(0.9); } 46% { transform: scale(1.25); } 52% { transform: scale(2.2); opacity: 1; } 60% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(0.9); opacity: 0.85; } }
+        .mega-stone { animation: megaStoneKf 3.5s ease-in-out both; }
+        @keyframes megaBurstKf { 0%, 48% { transform: scale(0); opacity: 0; } 54% { transform: scale(1.6); opacity: 1; } 75%, 100% { transform: scale(2.4); opacity: 0; } }
+        .mega-burst { animation: megaBurstKf 3.5s ease-out both; }
+        .mega-rays { animation: evoRaysKf 3.5s linear both; }
+        @keyframes megaShardKf { 0% { transform: translate(0, 0) rotate(0deg) scale(0.2); opacity: 0; } 8% { opacity: 1; } 60% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1.1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.6); opacity: 0; } }
+        .mega-shard { opacity: 0; animation: megaShardKf 1.6s cubic-bezier(.15,.8,.3,1) both; }
+        @keyframes megaStreakKf { 0% { transform: translateX(-80vw); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateX(140vw); opacity: 0.2; } }
+        .mega-streak { animation: megaStreakKf 0.9s linear 3 both; }
+        @keyframes megaOrbitKf { 0% { transform: rotate(var(--tilt)) scale(0.3); opacity: 0; } 20% { opacity: 1; } 100% { transform: rotate(calc(var(--tilt) + 360deg)) scale(1); opacity: 0.7; } }
+        .mega-orbit { animation: megaOrbitKf 2.4s ease-out both; }
+        @keyframes megaHelixKf { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 25% { transform: translate(var(--sway), -25vh); } 50% { transform: translate(calc(var(--sway) * -1), -50vh); } 75% { transform: translate(var(--sway), -75vh); } 100% { transform: translate(0, -105vh); opacity: 0.3; } }
+        .mega-helix { animation: megaHelixKf 2.2s ease-in-out both; }
+        @keyframes megaScanKf { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(100vh); opacity: 0.3; } }
+        .mega-scan { animation: megaScanKf 1.1s linear 2 both; }
+        @keyframes megaGridKf { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 0.8; } 100% { opacity: 0.25; } }
+        .mega-grid { animation: megaGridKf 3.5s linear both; }
+        @keyframes megaLockKf { 0%, 30% { transform: scale(2.2); opacity: 0; } 45% { transform: scale(1); opacity: 1; } 50% { opacity: 0.3; } 55% { opacity: 1; } 100% { transform: scale(1); opacity: 0.8; } }
+        .mega-lock { animation: megaLockKf 3.5s ease-out both; }
+        @keyframes megaFromKf { 0%, 10% { opacity: 0; } 18%, 48% { opacity: 0.6; } 54%, 100% { opacity: 0.35; } }
+        .mega-from { animation: megaFromKf 3.5s linear both; }
+        @keyframes megaNameKf { 0%, 50% { opacity: 0; transform: scale(2.4); } 56% { opacity: 1; transform: scale(0.94); } 64%, 100% { opacity: 1; transform: scale(1); } }
+        .mega-name { animation: megaNameKf 3.5s ease-out both; }
+        .mega-reveal { animation: evoRevealKf 3.5s ease-out both; }
+        .mega-label { animation: evoLabelKf 3.5s ease-out both; }
+        @keyframes megaFlashKf { 0%, 50% { opacity: 0; } 54% { opacity: 1; } 66%, 100% { opacity: 0; } }
+        .mega-flash { animation: megaFlashKf 3.5s ease-out both; }
+        .z-root { animation: evoRootKf 2.9s linear both; }
+        @keyframes zLinesKf { 0% { opacity: 0; transform: rotate(0deg) scale(1.4); } 20% { opacity: 1; } 100% { opacity: 0.6; transform: rotate(40deg) scale(1); } }
+        .z-lines { animation: zLinesKf 2.9s ease-out both; }
+        @keyframes zCrystalKf { 0% { transform: translateY(40px) scale(0.3) rotate(-30deg); opacity: 0; } 18% { transform: translateY(0) scale(1.25) rotate(8deg); opacity: 1; } 28% { transform: scale(1) rotate(0deg); } 100% { transform: scale(1.05); opacity: 1; } }
+        .z-crystal { animation: zCrystalKf 2.9s ease-out both; }
+        @keyframes zNameKf { 0%, 26% { opacity: 0; transform: skewX(-10deg) scale(3); } 34% { opacity: 1; transform: skewX(-10deg) scale(0.92); } 40%, 100% { opacity: 1; transform: skewX(-10deg) scale(1); } }
+        .z-name { animation: zNameKf 2.9s ease-out both; }
+        .z-label { animation: evoLabelKf 2.9s ease-out both; }
+        @keyframes zInfoKf { 0%, 42% { opacity: 0; transform: translateY(8px); } 52%, 100% { opacity: 1; transform: translateY(0); } }
+        .z-info { animation: zInfoKf 2.9s ease-out both; }
+        @keyframes zFlashKf { 0%, 30% { opacity: 0; } 34% { opacity: 0.95; } 46%, 100% { opacity: 0; } }
+        .z-flash { animation: zFlashKf 2.9s ease-out both; }
+        @keyframes powerPulseKf { 0%, 100% { box-shadow: 0 0 0 rgba(245,197,66,0); } 50% { box-shadow: 0 0 14px rgba(245,197,66,0.85); } }
+        .power-pulse { animation: powerPulseKf 1.4s ease-in-out infinite; }
         @keyframes synShakeKf { 0%, 100% { transform: translate(0, 0); } 10% { transform: translate(-7px, 3px) rotate(-0.6deg); } 20% { transform: translate(6px, -4px) rotate(0.5deg); } 30% { transform: translate(-5px, 4px); } 40% { transform: translate(5px, -2px) rotate(-0.4deg); } 50% { transform: translate(-4px, 2px); } 60% { transform: translate(3px, -2px); } 70% { transform: translate(-2px, 1px); } 80% { transform: translate(2px, -1px); } 90% { transform: translate(-1px, 0); } }
         .syn-shake { animation: synShakeKf 0.55s linear; }
         @keyframes synSlamKf { 0% { transform: skewY(-6deg) scale(2.4); opacity: 0; } 16% { transform: skewY(-6deg) scale(0.94); opacity: 1; } 26% { transform: skewY(-6deg) scale(1.05); } 34%, 100% { transform: skewY(-6deg) scale(1); opacity: 1; } }
@@ -12249,6 +13625,8 @@ export default function App() {
           .syn-shake, .syn-fade { animation: none; }
           .syn-slam { animation: none; transform: skewY(-6deg); }
           .evo-root, .evo-rays, .evo-orb, .evo-old, .evo-new, .evo-new-pop, .evo-flash, .evo-reveal, .evo-label, .evo-spark { animation: none; }
+          .mega-root, .mega-stone, .mega-rays, .mega-orbit, .mega-grid, .mega-lock, .mega-from, .mega-name, .mega-reveal, .mega-label, .z-root, .z-lines, .z-crystal, .z-name, .z-label, .z-info, .power-pulse { animation: none; }
+          .mega-shard, .mega-streak, .mega-helix, .mega-scan, .mega-burst, .mega-flash, .z-flash { display: none; }
           .join-root, .join-lines, .join-rays, .join-burst, .join-name, .join-label, .join-band, .join-card, .join-bar, .join-tap, .join-spark { animation: none; }
           .join-ball, .join-flash, .join-pop { display: none; }
           .showdown, .showdown-lines, .showdown-name, .showdown-vs, .showdown-label, .showdown-taunt, .showdown-info, .showdown-pip, .showdown-go { animation: none; }
