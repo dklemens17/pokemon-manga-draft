@@ -3400,7 +3400,7 @@ function storyPartnerPowers(save, m) {
   const gear = save.gear || {};
   const out = {};
   const dev = MEGA_DEVICES[gear.device];
-  if (perks.megaOn && dev) {
+  if (perks.megaOn && dev && m.megaOpen) {
     const f = megaFormFor(m.form, gear.megaAlt);
     // Mega tree and Ring boosts scale the form's own boosts (+13% turns +30% into +34%).
     const extra = (perks.megaPct || 0) + (dev.all || 0);
@@ -3410,7 +3410,7 @@ function storyPartnerPowers(save, m) {
       dodge: perks.megaDodge || 0, armor: perks.megaArmor || 0, counter: perks.megaCounter || 0, strike: perks.megaStrike || 0 };
   }
   const slotted = (gear.slots || []).filter(t => (gear.crystals || []).includes(t)).slice(0, storyZSlots(m));
-  if (perks.zOn && slotted.length) {
+  if (perks.zOn && slotted.length && gear.ring) {
     out.z = { types: slotted, pct: perks.zPct || 0, heal: perks.zHeal || 0, crit: perks.zCrit || 0, pierce: !!perks.zPierce, uses: perks.zTwice ? 2 : 1 };
   }
   return out;
@@ -3709,7 +3709,9 @@ function storyBranchIds(m) {
   const ids = types.map(t => `type:${t}`);
   for (let i = 0; i < storyStyleSlots(m); i++) ids.push((m.styles || [])[i] ? `style:${m.styles[i]}` : `slot:${i}`);
   if (m.partner && SIGNATURE_TREES[m.line]) ids.push(`sig:${m.line}`);
-  if (m.partner && m.alola) ids.push('mega:alola', 'z:alola');
+  // Alola's paths open during the story: Z-Power with the Z-Ring, Mega Evolution with the Key Stone.
+  if (m.partner && m.alola && m.zOpen) ids.push('z:alola');
+  if (m.partner && m.alola && m.megaOpen) ids.push('mega:alola');
   return ids;
 }
 function storyNodes(m) { return (m.nodes || []).map(nodeById).filter(Boolean); }
@@ -5285,6 +5287,7 @@ Object.assign(STORY_CAST, {
 const sDevice = (text, opts = {}) => ({ t: 'device', text, ...opts });
 const sCrystal = (type, text, opts = {}) => ({ t: 'crystal', type, text, ...opts });
 const sVacation = (opts = {}) => ({ t: 'vacation', ...opts });
+const sUnlock = (tree, ap, opts = {}) => ({ t: 'unlock', tree, ap, ...opts });
 // The vacation's head start, on top of the partner's bond AP (which comes along).
 const ALOLA_BONUS = { ap: 6, pts: 10 };
 // Hau picks the starter that has the edge on the one you took from Professor Kukui.
@@ -5306,24 +5309,24 @@ function formAt(base, level) {
 const SKULL = 'TEAM SKULL', AETHER = 'AETHER FOUNDATION';
 
 const ALOLA_TRAINERS = {
-  hau1: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Iki Town', skill: 0.45, bonus: 95, aceBonus: 95, ace: 1,
+  hau1: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Iki Town', skill: 0.45, bonus: 63, aceBonus: 63, ace: 1,
     taunt: "Alola! You're the trainer everyone's talking about? Grandpa says I should battle you. I say that sounds fun!",
     team: s => [['Pikachu', 5], [hauStarter(s), 6]],
     lines: { ace: "Let's go, partner!", win: 'Woo! Again, again!', lose: "Aw, man! That was so much fun though. Malasadas after?" } },
   skull1: { name: 'Team Skull', kind: 'grunt', gang: SKULL, color: STORY_CAST.grunt.color, place: "Hau'oli City", skill: 0.3, bonus: 101, song: 'skull',
     taunt: "Yo yo yo! This beach is Skull turf now. Hand over your Pokémon, tourist!", team: () => [['Zubat', 8], ['Alolan Rattata', 9]],
     lines: { last: 'Yo, this is not how it was supposed to go!', win: 'Skull wins, yo!', lose: "Man, whatever. We'll be back, yo!" } },
-  totemGumshoos: { name: 'Totem Gumshoos', kind: 'trial', color: '#C9A15E', place: 'Verdant Cavern', skill: 0.55, bonus: 76, aceBonus: 76, ace: 1, crystal: 'Normal',
+  totemGumshoos: { name: 'Totem Gumshoos', kind: 'trial', color: '#C9A15E', place: 'Verdant Cavern', skill: 0.55, bonus: 50, aceBonus: 50, ace: 1, crystal: 'Normal',
     stake: 'Normalium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: 'A Gumshoos twice the size of any other blocks the den. It glows with a strange aura, and it calls for help!',
     team: () => [['Yungoos', 9], ['Gumshoos', 12]], acePerks: { firstHit: 20, dmgTaken: 8 },
     lines: { ace: 'Totem Gumshoos stamps the ground! Its aura flares!', last: 'Totem Gumshoos stands its ground!', win: 'Totem Gumshoos guards its den.', lose: 'Totem Gumshoos backs down. The trial is passed!' } },
-  hala: { name: 'Hala', kind: 'kahuna', color: STORY_CAST.hala.color, place: 'Iki Town', skill: 0.6, bonus: 123, aceBonus: 123, ace: 2, crystal: 'Fighting', stamp: 'melemele',
+  hala: { name: 'Hala', kind: 'kahuna', color: STORY_CAST.hala.color, place: 'Iki Town', skill: 0.6, bonus: 106, aceBonus: 106, ace: 2, crystal: 'Fighting', stamp: 'melemele',
     stake: 'the Melemele grand trial', title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
     taunt: 'Hoh! I am Hala, kahuna of Melemele Island. Show me the bond between you and your Pokémon, with everything you have!',
     team: () => [['Mankey', 12], ['Makuhita', 12], ['Crabrawler', 14]], acePerks: { counterDmg: 20, endure: true },
     lines: { ace: 'Crabrawler! Show them the strength of the island!', last: 'Crabrawler, hold fast!', win: 'Hoh! Train with your heart and come back.', lose: 'Hoh hoh! A fine battle! Melemele salutes you.' } },
-  tapuKoko: { name: 'Tapu Koko', kind: 'legend', color: '#F5C542', place: 'Ruins of Conflict', skill: 0.6, bonus: 0, aceBonus: 0, ace: 0, crystal: 'Fairy',
+  tapuKoko: { name: 'Tapu Koko', kind: 'legend', color: '#F5C542', place: 'Ruins of Conflict', skill: 0.6, bonus: -14, aceBonus: -14, ace: 0, crystal: 'Fairy',
     stake: "Tapu Koko's respect", title: 'GUARDIAN DEITY', showLabel: 'GUARDIAN OF MELEMELE', song: 'tapu',
     startLine: 'Thunder cracks over the Ruins of Conflict. Tapu Koko descends to test {name}!',
     taunt: "Lightning splits the sky over the ruins. Melemele's guardian has come to see what you're made of.",
@@ -5333,48 +5336,48 @@ const ALOLA_TRAINERS = {
     taunt: "Prepare for trouble, in a Hawaiian shirt! Alola has rare Pokémon, and rare means ours, twerp!",
     team: () => [['Mimikyu', 16], ['Mareanie', 16], ['Meowth', 15]],
     lines: { last: "Meowth, it's all on you!", win: 'Team Rocket takes the tropics!', lose: "We're blasting off agaaain! ...At least the view is nice!" } },
-  totemWishiwashi: { name: 'Totem Wishiwashi', kind: 'trial', color: '#4C93C7', place: 'Brooklet Hill', skill: 0.6, bonus: 157, aceBonus: 157, ace: 2, crystal: 'Water',
+  totemWishiwashi: { name: 'Totem Wishiwashi', kind: 'trial', color: '#4C93C7', place: 'Brooklet Hill', skill: 0.6, bonus: 136, aceBonus: 136, ace: 2, crystal: 'Water',
     stake: 'Waterium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: 'The pond goes still. Then hundreds of tiny fish swirl together into one enormous school, and the school looks right at you.',
     team: () => [['Dewpider', 15], ['Wingull', 15], ['Wishiwashi', 18]], acePerks: { dmgTaken: 12, secondWind: { below: 35, heal: 25 } },
     lines: { ace: 'The school surges into one giant Wishiwashi!', last: 'Totem Wishiwashi pulls its school tight!', win: 'The school scatters and reforms. Not yet.', lose: 'The school breaks apart into a hundred tiny fish. The trial is passed!' } },
-  totemSalazzle: { name: 'Totem Salazzle', kind: 'trial', color: '#E2703E', place: 'Wela Volcano Park', skill: 0.65, bonus: 87, aceBonus: 87, ace: 2, crystal: 'Fire',
+  totemSalazzle: { name: 'Totem Salazzle', kind: 'trial', color: '#E2703E', place: 'Wela Volcano Park', skill: 0.65, bonus: 79, aceBonus: 79, ace: 2, crystal: 'Fire',
     stake: 'Firium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: 'Smoke curls up from the crater rim. A Salazzle twice the usual size slinks out of it, trailing sparks and allies.',
     team: () => [['Salandit', 18], ['Alolan Marowak', 19], ['Salazzle', 21]], acePerks: { typeDmg: { Fire: 12, Poison: 12 }, thorns: 8 },
     lines: { ace: 'Totem Salazzle hisses, and the air turns to poison!', last: 'Totem Salazzle flicks its tail. It is not done.', win: 'Totem Salazzle laughs a hissing laugh.', lose: 'Totem Salazzle slinks back into the smoke. The trial is passed!' } },
-  totemLurantis: { name: 'Totem Lurantis', kind: 'trial', color: '#5FA65A', place: 'Lush Jungle', skill: 0.65, bonus: 108, aceBonus: 108, ace: 2, crystal: 'Grass',
+  totemLurantis: { name: 'Totem Lurantis', kind: 'trial', color: '#5FA65A', place: 'Lush Jungle', skill: 0.65, bonus: 101, aceBonus: 101, ace: 2, crystal: 'Grass',
     stake: 'Grassium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: "In a clearing full of flowers, one flower isn't a flower. It's a Lurantis, pink and enormous, and its blades are already raised.",
     team: () => [['Shiinotic', 21], ['Steenee', 21], ['Lurantis', 24]], acePerks: { critChance: 8, drain: 12 },
     lines: { ace: 'Totem Lurantis sharpens its petal blades!', last: 'Totem Lurantis strikes a pose. It wants more.', win: 'Totem Lurantis returns to the flowers.', lose: 'Totem Lurantis lowers its blades and bows. The trial is passed!' } },
-  tapuLele: { name: 'Tapu Lele', kind: 'legend', color: '#E89CC6', place: 'Ruins of Life', skill: 0.65, bonus: 8, aceBonus: 8, ace: 0, crystal: 'Psychic',
+  tapuLele: { name: 'Tapu Lele', kind: 'legend', color: '#E89CC6', place: 'Ruins of Life', skill: 0.65, bonus: 3, aceBonus: 3, ace: 0, crystal: 'Psychic',
     stake: "Tapu Lele's blessing", title: 'GUARDIAN DEITY', showLabel: 'GUARDIAN OF AKALA', song: 'tapu',
     startLine: 'Glittering scales drift through the Ruins of Life. Tapu Lele appears before {name}!',
     taunt: 'A shower of glowing scales fills the ruins. They heal every scrape on your Pokémon, and then the guardian attacks.',
     team: () => [['Tapu Lele', 24]], acePerks: { seDmg: 12, secondWind: { below: 30, heal: 20 } },
     lines: { ace: 'Tapu Lele laughs like a bell!', last: "Tapu Lele's scales shimmer brighter!", win: 'Tapu Lele drifts away, giggling.', lose: 'Tapu Lele circles {partner} once, scatters its scales over you, and is gone.' } },
-  gladion1: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Route 8', skill: 0.65, bonus: 71, aceBonus: 71, ace: 1,
+  gladion1: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Route 8', skill: 0.65, bonus: 58, aceBonus: 58, ace: 1,
     taunt: "You're the one everyone keeps talking about. Tch. Let's see if you're worth it.",
     team: () => [['Golbat', 24], ['Type: Null', 26]], acePerks: { dmgTaken: 10 },
     lines: { ace: 'Null. Do it.', last: "Null, we don't lose here.", win: 'Hmph. As I thought.', lose: "...Not bad. Don't get used to it." } },
-  olivia: { name: 'Olivia', kind: 'kahuna', color: STORY_CAST.olivia.color, place: 'Ruins of Life', skill: 0.7, bonus: 98, aceBonus: 98, ace: 2, crystal: 'Rock', stamp: 'akala',
+  olivia: { name: 'Olivia', kind: 'kahuna', color: STORY_CAST.olivia.color, place: 'Ruins of Life', skill: 0.7, bonus: 106, aceBonus: 106, ace: 2, crystal: 'Rock', stamp: 'akala',
     stake: 'the Akala grand trial', title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
     taunt: "I'm Olivia, kahuna of Akala. Rocks are like people: tough on the outside, and you never know what's sparkling inside. Let's find out!",
     team: () => [['Nosepass', 25], ['Alolan Graveler', 25], ['Lycanroc', 27]], acePerks: { endure: true, dmgTaken: 10 },
     lines: { ace: 'Lycanroc! Let them have it!', last: 'Lycanroc, stand like a mountain!', win: 'Tougher than you looked. Come again!', lose: "You've got a gem in you. Akala is yours!" } },
-  totemVikavolt: { name: 'Totem Vikavolt', kind: 'trial', color: '#E8C93A', place: 'Hokulani Observatory', skill: 0.7, bonus: 79, aceBonus: 79, ace: 2, crystal: 'Electric',
+  totemVikavolt: { name: 'Totem Vikavolt', kind: 'trial', color: '#E8C93A', place: 'Hokulani Observatory', skill: 0.7, bonus: 87, aceBonus: 87, ace: 2, crystal: 'Electric',
     stake: 'Electrium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: 'The observatory lights flicker. Something humming and huge drops from the ceiling: Vikavolt, wired like a lightning rod.',
     team: () => [['Charjabug', 27], ['Togedemaru', 27], ['Vikavolt', 30]], acePerks: { typeDmg: { Electric: 15 }, critChance: 6 },
     lines: { ace: 'Totem Vikavolt charges its jaws!', last: 'Totem Vikavolt crackles and hovers higher!', win: 'Totem Vikavolt buzzes back to the rafters.', lose: 'The lights steady. Totem Vikavolt powers down. The trial is passed!' } },
-  tapuBulu: { name: 'Tapu Bulu', kind: 'legend', color: '#C2405A', place: 'Ruins of Abundance', skill: 0.7, bonus: 12, aceBonus: 12, ace: 0, crystal: 'Steel',
+  tapuBulu: { name: 'Tapu Bulu', kind: 'legend', color: '#C2405A', place: 'Ruins of Abundance', skill: 0.7, bonus: 18, aceBonus: 18, ace: 0, crystal: 'Steel',
     stake: "Tapu Bulu's trust", title: 'GUARDIAN DEITY', showLabel: "GUARDIAN OF ULA'ULA", song: 'tapu',
     startLine: "The ground of the Ruins of Abundance splits with roots. Tapu Bulu rises before {name}!",
     taunt: "The ruins smell like rain and cut grass. A low bell rings, and roots rip up through the stones. Ula'ula's guardian is awake.",
     team: () => [['Tapu Bulu', 32]], acePerks: { dmgTaken: 12, counterDmg: 20 },
     lines: { ace: 'Tapu Bulu swings its great horns!', last: 'Tapu Bulu roots itself in place!', win: 'Tapu Bulu sinks back into the vines.', lose: 'Tapu Bulu rings its bell once, softly, and lumbers into the forest.' } },
-  totemMimikyu: { name: 'Totem Mimikyu', kind: 'trial', color: '#9857A8', place: 'Thrifty Megamart', skill: 0.7, bonus: 129, aceBonus: 129, ace: 2, crystal: 'Ghost',
+  totemMimikyu: { name: 'Totem Mimikyu', kind: 'trial', color: '#9857A8', place: 'Thrifty Megamart', skill: 0.7, bonus: 126, aceBonus: 126, ace: 2, crystal: 'Ghost',
     stake: 'Ghostium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: "In the abandoned Megamart, the shelves rattle on their own. Something in a ragged costume waits by the old registers. It wants to play.",
     team: () => [['Haunter', 31], ['Sandygast', 31], ['Mimikyu', 34]], acePerks: { endure: true, dodge: 12 },
@@ -5392,28 +5395,28 @@ const ALOLA_TRAINERS = {
     taunt: "Guzma! What is wrong with you?! Oh wait, that's what everyone says about ME. Big bad Guzma is the hurt that won't go away!",
     team: () => [['Ariados', 35], ['Yanmega', 35], ['Scizor', 36], ['Golisopod', 38]], acePerks: { firstHit: 25, counterDmg: 15 },
     lines: { ace: 'Golisopod! Smash them flat!', last: 'Golisopod, show them who the boss is!', win: "Ha! Destruction in human form, that's me!", lose: "...Guzma! What is WRONG with you?!" } },
-  nanu: { name: 'Nanu', kind: 'kahuna', color: STORY_CAST.nanu.color, place: 'Po Town', skill: 0.75, bonus: 84, aceBonus: 84, ace: 2, crystal: 'Dark', stamp: 'ulaula',
+  nanu: { name: 'Nanu', kind: 'kahuna', color: STORY_CAST.nanu.color, place: 'Po Town', skill: 0.75, bonus: 78, aceBonus: 78, ace: 2, crystal: 'Dark', stamp: 'ulaula',
     stake: "the Ula'ula grand trial", title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
     taunt: "...I'm Nanu. A cop, technically. A kahuna, unfortunately. Let's get this over with, kid.",
     team: () => [['Sableye', 35], ['Alolan Raticate', 35], ['Alolan Persian', 38]], acePerks: { critChance: 10, dodge: 10 },
     lines: { ace: 'Persian. Look bored and win.', last: "Persian, don't make me get up.", win: "Go take a nap, kid. I'm going to.", lose: "...Huh. Fine. Ula'ula's yours." } },
-  totemKommoo: { name: 'Totem Kommo-o', kind: 'trial', color: '#D9B54A', place: 'Vast Poni Canyon', skill: 0.75, bonus: 94, aceBonus: 94, ace: 2, crystal: 'Dragon',
+  totemKommoo: { name: 'Totem Kommo-o', kind: 'trial', color: '#D9B54A', place: 'Vast Poni Canyon', skill: 0.75, bonus: 96, aceBonus: 96, ace: 2, crystal: 'Dragon',
     stake: 'Dragonium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: "At the bottom of the canyon, scales clang together like a war drum. Kommo-o rears up, shaking its armor at you.",
     team: () => [['Hakamo-o', 39], ['Sliggoo', 39], ['Kommo-o', 42]], acePerks: { dmgTaken: 12, typeDmg: { Dragon: 12, Fighting: 12 } },
     lines: { ace: 'Totem Kommo-o clangs its scales! The canyon shakes!', last: 'Totem Kommo-o roars and clangs again!', win: 'Totem Kommo-o stamps, unbroken.', lose: 'Totem Kommo-o lowers its head and steps aside. The trial is passed!' } },
-  tapuFini: { name: 'Tapu Fini', kind: 'legend', color: '#7FB6E0', place: 'Ruins of Hope', skill: 0.75, bonus: 4, aceBonus: 4, ace: 0, crystal: 'Ice',
+  tapuFini: { name: 'Tapu Fini', kind: 'legend', color: '#7FB6E0', place: 'Ruins of Hope', skill: 0.75, bonus: 7, aceBonus: 7, ace: 0, crystal: 'Ice',
     stake: "Tapu Fini's blessing", title: 'GUARDIAN DEITY', showLabel: 'GUARDIAN OF PONI', song: 'tapu',
     startLine: 'A cold mist rolls through the Ruins of Hope. Tapu Fini emerges before {name}!',
     taunt: "A cool mist fills the ruins, so thick you can't see your own hands. When it clears, the guardian of Poni is floating right in front of you.",
     team: () => [['Tapu Fini', 44]], acePerks: { dodge: 12, secondWind: { below: 35, heal: 25 } },
     lines: { ace: 'Tapu Fini wraps itself in mist!', last: 'Tapu Fini draws the mist in tight!', win: 'Tapu Fini fades into the mist.', lose: 'The mist lifts. Tapu Fini touches the water once and is gone.' } },
-  hapu: { name: 'Hapu', kind: 'kahuna', color: STORY_CAST.hapu.color, place: 'Exeggutor Island', skill: 0.8, bonus: 72, aceBonus: 72, ace: 3, crystal: 'Ground', stamp: 'poni',
+  hapu: { name: 'Hapu', kind: 'kahuna', color: STORY_CAST.hapu.color, place: 'Exeggutor Island', skill: 0.8, bonus: 67, aceBonus: 67, ace: 3, crystal: 'Ground', stamp: 'poni',
     stake: 'the Poni grand trial', title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
     taunt: "I am Hapu, the new kahuna of Poni. I am young, and I have been told so. Often. My Pokémon have not.",
     team: () => [['Alolan Dugtrio', 43], ['Flygon', 43], ['Palossand', 43], ['Mudsdale', 46]], acePerks: { dmgTaken: 12, firstHit: 20 },
     lines: { ace: 'Mudsdale! Stand like the island itself!', last: 'Mudsdale, hold your ground!', win: 'Poni does not bend. Come back stronger.', lose: 'You have earned Poni. And my respect, which is harder.' } },
-  hau3: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Poni Plains', skill: 0.8, bonus: 17, aceBonus: 17, ace: 3,
+  hau3: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Poni Plains', skill: 0.8, bonus: 18, aceBonus: 18, ace: 3,
     taunt: "I've been training super hard. Like, SUPER hard. I even skipped malasadas. Twice! Let's battle for real this time!",
     team: s => [['Raichu', 43], ['Tauros', 43], ['Komala', 43], [formAt(hauStarter(s), 46), 46]], acePerks: { secondWind: { below: 35, heal: 25 } },
     lines: { ace: "Here we go, buddy! Everything we've got!", last: "We're not done yet!", win: "I did it! Grandpa's gonna flip!", lose: "Aw, man. You're amazing, you know that? Malasadas. My treat." } },
@@ -5422,12 +5425,12 @@ const ALOLA_TRAINERS = {
     taunt: "You will address me as Branch Chief Faba! The President is very busy, and you are very much not on her schedule.",
     team: () => [['Hypno', 47], ['Claydol', 47], ['Slowbro', 49]], acePerks: { seDmg: 12, dodge: 10 },
     lines: { ace: 'Slowbro! Defend my brilliance!', last: 'Slowbro, do something!', win: 'Out! Security! Out!', lose: "Gah! The President will hear about this. From someone else. Not me." } },
-  lusamine: { name: 'Lusamine', kind: 'boss', gang: AETHER, color: STORY_CAST.lusamine.color, place: 'Aether Paradise', skill: 0.8, bonus: 44, aceBonus: 44, ace: 3,
+  lusamine: { name: 'Lusamine', kind: 'boss', gang: AETHER, color: STORY_CAST.lusamine.color, place: 'Aether Paradise', skill: 0.8, bonus: 47, aceBonus: 47, ace: 3,
     stake: 'Lillie, and the wormhole', title: 'AETHER PRESIDENT', song: 'teams',
     taunt: "I love Pokémon. I love them so much I want to keep them safe forever, where nothing can ever change them. Why won't anyone understand?",
     team: () => [['Clefable', 48], ['Milotic', 48], ['Alolan Ninetales', 48], ['Bewear', 50]], acePerks: { dmgTaken: 10, secondWind: { below: 35, heal: 25 } },
     lines: { ace: 'Bewear. Hold them. Tightly.', last: 'Beautiful. Keep going.', win: 'You see? Love always wins.', lose: '...It was all for them. All of it.' } },
-  nihilego: { name: 'Nihilego', kind: 'legend', color: '#B9D7F0', place: 'Ultra Wormhole', skill: 0.8, bonus: 22, aceBonus: 22, ace: 0,
+  nihilego: { name: 'Nihilego', kind: 'legend', color: '#B9D7F0', place: 'Ultra Wormhole', skill: 0.8, bonus: 17, aceBonus: 17, ace: 0,
     stake: 'Alola itself', title: 'ULTRA BEAST', showLabel: 'ULTRA BEAST', song: 'teams',
     startLine: 'The wormhole tears wider. Nihilego drifts out of it toward {name}!',
     taunt: "The air rips open like paper. Something glassy and wrong drifts through: a creature from another world, and it does not care about yours.",
@@ -5448,12 +5451,12 @@ const ALOLA_TRAINERS = {
     taunt: "We said we'd meet here, remember? The whole island is watching. Grandpa's in the front row! Let's make it the best battle ever!",
     team: s => [['Raichu', 53], ['Tauros', 53], ['Komala', 53], [formAt(hauStarter(s), 56), 56]], acePerks: { secondWind: { below: 35, heal: 30 } },
     lines: { ace: "This is it, partner! Everything!", last: "Not yet! We're not done!", win: 'We did it! We actually did it!', lose: "...That was the most fun I've ever had losing. Go win it, {name}!" } },
-  gladion2: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Manalo Conference', skill: 0.86, bonus: 77, aceBonus: 77, ace: 3,
+  gladion2: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Manalo Conference', skill: 0.86, bonus: 85, aceBonus: 85, ace: 3,
     stake: 'the Manalo Conference',
     taunt: "The final. Of course it's you. Silvally and I stopped running from what we are. Now we fight for it. Don't you dare hold back.",
     team: () => [['Crobat', 54], ['Lucario', 54], ['Sneasel', 54], ['Silvally', 57]], acePerks: { dmgTaken: 10, critChance: 8 },
     lines: { ace: 'Silvally. Show them who we are.', last: 'Silvally, together. To the end.', win: '...I won. We won.', lose: "...You earned it. Take care of them. All of them." } },
-  kukui: { name: 'Professor Kukui', kind: 'trainer', color: STORY_CAST.kukui.color, place: 'Manalo Conference', skill: 0.88, bonus: -19, aceBonus: -19, ace: 4,
+  kukui: { name: 'Professor Kukui', kind: 'trainer', color: STORY_CAST.kukui.color, place: 'Manalo Conference', skill: 0.88, bonus: -13, aceBonus: -13, ace: 4,
     stake: "the title of Alola's first Champion", title: 'THE MASKED CHALLENGER', showLabel: 'EXHIBITION MATCH',
     taunt: "Woo! I built this league for one reason: to battle the strongest trainer in Alola. Looks like that's you, cousin. Let's make it a battle for the ages!",
     team: () => [['Lycanroc', 55], ['Alolan Ninetales', 55], ['Snorlax', 55], ['Magnezone', 55], ['Incineroar', 58]], acePerks: { counterDmg: 20, secondWind: { below: 35, heal: 25 } },
@@ -5476,12 +5479,12 @@ const ALOLA_CHAPTERS = [
         { label: 'Popplio, the sea lion', reply: 'Popplio blows a bubble, bounces it on its nose, and claps for itself. It is coming.', gift: ['Popplio', 5], flag: 'alola:Popplio', cond: notPartner('Popplio') },
         { label: 'Just {partner}', reply: 'Professor Kukui grins. "A real team of two. I love it!"', bond: 1 },
       ]),
-      sP("Kukui opens a little wooden case. Inside sits a round stone with a swirl of color in it, like a tiny galaxy. \"A Key Stone. And this...\""),
-      sP("He holds up a second stone that washed up on the beach this morning. It started glowing the moment {partner} stepped off the plane. \"A Mega Stone. It picked your partner.\""),
-      sDevice("\"A Key Stone needs something to sit in. Pick whatever feels like you. You can always switch later.\""),
+      // Retired in story revision 3 (the Key Stone now comes from Olivia in Konikoni City); kept so
+      // older saves keep their place.
+      sP('', { gone: 3 }), sP('', { gone: 3 }), sDevice('', { gone: 3 }),
       sP("Up on the Mahalo Trail, the old rope bridge snaps. Before you can fall, a flash of yellow and orange swoops under you and sets you down on the far side."),
       sP("Tapu Koko, the guardian of Melemele. It drops something shiny at your feet, cries out, and is gone."),
-      sCrystal('partner', "Kukui's friend Hala, the island kahuna, turns the sparkling stone into a Z-Ring. \"Tapu Koko chose you. Take this crystal too. It already hums with {partner}'s power.\"", { ring: true }),
+      sCrystal('partner', '', { ring: true, gone: 3 }),   // retired in revision 3: the Z-Ring now comes after the first trial
       sH('Iki Town', { label: "Professor Kukui's beach-side lab" }),
       sS('hau', "Alola! I'm Hau, Hala's grandson! You're battling me. Right now. I've been waiting all morning!"),
       sB('hau1'),
@@ -5790,9 +5793,24 @@ function storyGetCrystal(save, type) {
   let slots = gear.slots.filter(t => crystals.includes(t));
   const m = save.mons[save.partnerUid];
   const max = m ? storyZSlots(m) : 1;
-  if (!slots.includes(type) && slots.length < max && storyPartnerMoveTypes(save).includes(type)) slots = [...slots, type];
+  if (gear.ring && !slots.includes(type) && slots.length < max && storyPartnerMoveTypes(save).includes(type)) slots = [...slots, type];
   return { ...save, gear: { ...gear, crystals, slots } };
 }
+// The Z-Ring: the crystal it comes with goes straight into a slot, ahead of any found before it.
+function storyGetRing(save, type) {
+  const gear = save.gear || { device: null, megaAlt: false, crystals: [], slots: [] };
+  const crystals = gear.crystals.includes(type) ? gear.crystals : [...gear.crystals, type];
+  const m = save.mons[save.partnerUid];
+  const known = storyPartnerMoveTypes(save);
+  const slots = [type, ...crystals.filter(t => t !== type && known.includes(t))].slice(0, m ? storyZSlots(m) : 1);
+  return { ...save, gear: { ...gear, ring: true, crystals, slots } };
+}
+// A new skill path opens for the partner, with some AP to spend on it.
+const ALOLA_UNLOCK = { z: { tree: Z_TREE, key: 'zOpen' }, mega: { tree: MEGA_TREE, key: 'megaOpen' } };
+function storyUnlock(save, tree, ap = 0) {
+  return storyUpdateMon(save, save.partnerUid, m => ({ ...m, [ALOLA_UNLOCK[tree].key]: true, bonusAp: (m.bonusAp || 0) + ap }));
+}
+const storyPartnerOpen = key => s => !(s.mons[s.partnerUid] || {})[key];
 function storyCrystalType(save, type) {
   if (type !== 'partner') return type;
   const m = save.mons[save.partnerUid];
@@ -5806,9 +5824,13 @@ function storyCrystalType(save, type) {
 // chapter's length puts them after its last beat, ahead of its side quest). Every added beat is
 // marked x: 2, so a save from before them is moved to the same place in the longer chapters
 // (storyMigrate). Nothing is ever added right after a choice that can skip a beat.
-const STORY_REV = 2;
+const STORY_REV = 3;
 const xP = (text, opts = {}) => ({ t: 'panel', text, x: 2, ...opts });
 const xS = (who, text, opts = {}) => ({ t: 'panel', who, text, x: 2, ...opts });
+// Revision 3: Alola's Z-Power and Mega Evolution paths unlock during the story instead of at the start.
+const x3 = (beat, opts = {}) => ({ ...beat, x: 3, ...opts });
+const noRing = s => !((s.gear || {}).ring);
+const noMega = storyPartnerOpen('megaOpen');
 const STORY_EXTRA = {
   kanto: {
     pallet: {
@@ -6046,7 +6068,9 @@ const STORY_EXTRA = {
   },
   alola: {
     melemele: {
-      13: [xP(`Back in Iki Town, the whole village has come out to see the trainer Tapu Koko saved. Someone hangs a flower lei around your neck. Someone else hangs one on {partner}.`)],
+      13: [x3(sP(`You pick up the shiny thing. It's a smooth stone that sparkles like sunlight on water, and it's warm in your hand.`), { cond: noRing }),
+        x3(sS('kukui', `A sparkling stone, straight from Tapu Koko? Hala will want to see that. Hang on to it, cousin!`), { cond: noRing }),
+        xP(`Back in Iki Town, the whole village has come out to see the trainer Tapu Koko saved. Someone hangs a flower lei around your neck. Someone else hangs one on {partner}.`)],
       16: [xS('hau', `Whoa, that was awesome! Your partner's so cool! Okay, malasadas. You have to try them. It's the law.`), xP(`It is not the law. You try them anyway. They are amazing.`)],
       17: [xP(`Lillie hugs a big bag to her chest. Something inside it wiggles. She doesn't say what, and you don't ask.`)],
       18: [xP(`Your first night in Alola. Kukui's lab sits right on the beach, and you fall asleep to the sound of waves. {partner} sleeps in the sand under the window.`)],
@@ -6055,7 +6079,12 @@ const STORY_EXTRA = {
       5: [xS('hau', `Team Skull! They're all talk. Mostly talk. ...Some talk.`)],
       8: [xP(`Ilima hands you a little card with the trial rules. Rule one: respect the Totem. Rule two: have fun. Hau reads rule two three times.`)],
       9: [xP(`The Yungoos in the cavern keep running deeper and deeper, all heading to the same place.`)],
-      12: [xS('ilima', `Splendid! The first trial, passed with style. Six more to go, and the kahuna is expecting you.`), xP(`Outside, the sun sets over Hau'oli City. {partner} can't stop looking at the crystal.`)],
+      12: [xS('ilima', `Splendid! The first trial, passed with style. Six more to go, and the kahuna is expecting you.`), xP(`Outside, the sun sets over Hau'oli City. {partner} can't stop looking at the crystal.`),
+        x3(sP(`Back at Kukui's lab, a big man in a bright shirt is waiting on the porch: Hala, the kahuna of Melemele. He holds out one huge hand.`), { cond: noRing }),
+        x3(sS('hala', `Hoh! The sparkling stone Tapu Koko gave you. May I? ...Yes. The guardian chose well. A crystal is no use without a ring to hold it.`), { cond: noRing }),
+        x3(sCrystal('partner', "With a few taps of a tiny hammer, Hala shapes the stone into a bracelet: a Z-Ring. Then he presses a crystal into your palm. \"This one already hums with {partner}'s power. Your Normalium Z fits too.\"", { ring: true }), { cond: noRing }),
+        x3(sUnlock('z', 3), { cond: storyPartnerOpen('zOpen') }),
+        x3(sS('hala', `Z-Moves are not tricks, young one. They are the bond between you and your partner, given a shape. Use them well, and use them once.`))],
     },
     iki: {
       3: [xP(`The festival goes all night: drums, dancing, and roast fish on sticks. Hau eats four. Hala eats eight.`)],
@@ -6073,7 +6102,9 @@ const STORY_EXTRA = {
       3: [xP(`Royal Avenue has a battle dome where wrestlers in masks fight for a cheering crowd. Hau buys two masks. He wears both.`)],
       5: [xS('hau', `She's scary. Like, actually scary. But we're scarier, right? ...Right?`)],
       6: [xP(`At the crater's rim, the air shimmers with heat. Kiawe stands with his arms crossed, watching the smoke.`), xS('kiawe', `Something's moving in there. Something big. Be ready.`)],
-      8: [xP(`Crystal in hand, you walk back down the volcano at sunset. The whole island glows orange.`)],
+      8: [xP(`Crystal in hand, you walk back down the volcano at sunset. The whole island glows orange.`),
+        x3(sP(`Halfway down, {partner} stops and paws at a crack in the cooling lava rock. Inside is a stone the size of a marble, swirling with color. It flickers every time {partner} touches it.`), { cond: noMega }),
+        x3(sS('kiawe', `Huh. Never seen a stone do that. Olivia in Konikoni knows rocks better than anyone. Ask her.`), { cond: noMega })],
     },
     lush: {
       2: [xS('mallow', `Okay! We need a Mago Berry, a Tiny Mushroom, a Revival Herb and something sweet. Go, go, go!`)],
@@ -6085,7 +6116,13 @@ const STORY_EXTRA = {
     konikoni: {
       2: [xP(`Lillie steps back behind you, very quietly, and doesn't look at him.`)],
       4: [xS('hau', `What's his problem? ...Also, what WAS that Pokémon? I've never seen anything like it.`), xS('lillie', `...Neither have I.`)],
-      6: [xP(`Olivia's shop sells rings, necklaces and rocks that sparkle like stars. She winks at your Mega device. "Nice taste, hon."`)],
+      6: [xP(`Olivia's shop sells rings, necklaces and rocks that sparkle like stars. She looks up from her workbench and smiles at {partner}.`),
+        x3(sS('olivia', `Oh, hon. That stone in your pocket is glowing right through the fabric. Let me see it under the lamp.`), { cond: noMega }),
+        x3(sP(`She turns the swirling stone in her fingers, then laughs out loud. "A Mega Stone! And it's tuned to {partner}. Stones like this don't just turn up in Alola. They FIND someone."`), { cond: noMega }),
+        x3(sP(`From a drawer she takes a second stone, round and clear with a swirl of color inside. "A Key Stone. One holds the power, the other wakes it up. You need both, and you need a bond. Looks like you've got all three."`), { cond: noMega }),
+        x3(sDevice(`"Now, a Key Stone needs a setting. I've got five. Pick whatever feels like you. You can always switch later."`), { cond: noMega }),
+        x3(sUnlock('mega', 6), { cond: noMega }),
+        x3(sS('olivia', `Mega Evolution isn't about power, hon. It's about trust. Show me some at the grand trial.`))],
       7: [xP(`The grand trial is held on a stone field high above the city. Olivia is already there, stretching like an athlete before a race.`), xS('hau', `Olivia's Rock Pokémon are super tough. Like, punch-a-mountain tough. Good luck!`)],
       9: [xP(`That night Lillie tells you, very quietly, that she ran away from home. She doesn't say why. You don't push.`)],
     },
@@ -6165,7 +6202,18 @@ function storyMigrate(save) {
     else once[key] = v;
   }
   const cp = save.checkpoint || { chapter: 0, beat: 0 };
-  return { ...save, rev: STORY_REV, once, beat: remap(save.region, save.chapter, save.beat), checkpoint: { ...cp, beat: remap(save.region, cp.chapter, cp.beat) } };
+  let out = { ...save, rev: STORY_REV, once, beat: remap(save.region, save.chapter, save.beat), checkpoint: { ...cp, beat: remap(save.region, cp.chapter, cp.beat) } };
+  // Revision 3: a vacation already under way keeps the paths it had (the old opening handed out the
+  // Key Stone and the Z-Ring at once).
+  const p = out.mons && out.mons[out.partnerUid];
+  if (from < 3 && p && p.alola) {
+    const gear = out.gear || { device: null, megaAlt: false, crystals: [], slots: [] };
+    const has = pre => (p.nodes || []).some(n => n.startsWith(pre));
+    const zOpen = (gear.crystals || []).length > 0 || has('z:alola');
+    const megaOpen = !!gear.device || has('mega:alola');
+    out = { ...out, gear: { ...gear, ring: zOpen }, mons: { ...out.mons, [p.uid]: { ...p, zOpen, megaOpen } } };
+  }
+  return out;
 }
 
 
@@ -6234,7 +6282,7 @@ function storyCurrentBeat(save) {
     if (!ch) return { save: s, beat: null, chapter: null };
     const beat = ch.beats[s.beat];
     if (!beat) { s = { ...s, chapter: s.chapter + 1, beat: 0 }; continue; }
-    if (beat.cond && !beat.cond(s)) { s = { ...s, beat: s.beat + 1 }; continue; }
+    if (beat.gone || (beat.cond && !beat.cond(s))) { s = { ...s, beat: s.beat + 1 }; continue; }
     // After a blackout the story replays from the last Pokémon Center, but choices, gifts, items and
     // battles already won stay done (a choice keeps the path it took).
     const once = s.once || {};
@@ -8491,6 +8539,7 @@ function StoryGear({ save, onChange, onBack }) {
   const max = storyZSlots(m);
   const slots = gear.slots.filter(t => gear.crystals.includes(t)).slice(0, max);
   const set = patch => onChange({ ...save, gear: { ...gear, ...patch } });
+  const Locked = ({ children }) => <MangaPanel><div style={{ fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.45, color: COLORS.ash }}>{children}</div></MangaPanel>;
   const toggle = t => {
     if (slots.includes(t)) set({ slots: slots.filter(x => x !== t) });
     else if (slots.length < max) set({ slots: [...slots, t] });
@@ -8502,9 +8551,10 @@ function StoryGear({ save, onChange, onBack }) {
     <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '14px 14px 28px', boxSizing: 'border-box' }}>
       <button onClick={onBack} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.08em', cursor: 'pointer', padding: '4px 0' }}>&larr; BACK TO YOUR TEAM</button>
       <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 32, lineHeight: 1, color: COLORS.paper, marginTop: 6 }}>MEGA &amp; Z GEAR</div>
-      <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash, marginTop: 4, lineHeight: 1.45 }}>Only {m.form} can use these, once each per battle: tap MEGA EVOLVE or Z-MOVE when you choose its attack.</div>
+      <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash, marginTop: 4, lineHeight: 1.45 }}>Only {m.form} can use these, once each per battle: tap MEGA or Z-MOVE when you choose its attack. Both are found on the journey.</div>
 
       <Head>◈ MEGA EVOLUTION</Head>
+      {!m.megaOpen ? <Locked>Not found yet. Somewhere on the islands, a stone is waiting for {m.form}.</Locked> : (<>
       <MangaPanel>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <KeyStoneIcon size={34} />
@@ -8536,9 +8586,11 @@ function StoryGear({ save, onChange, onBack }) {
           </button>
         ); })}
       </div>
+      </>)}
 
-      <Head color="#F5C542">✦ Z-RING · {slots.length}/{max} SLOTS</Head>
-      <MangaPanel>
+      <Head color="#F5C542">✦ Z-RING{gear.ring ? ` · ${slots.length}/${max} SLOTS` : ''}</Head>
+      {!gear.ring && <Locked>No Z-Ring yet. Crystals you find wait in your case until you have one.</Locked>}
+      {gear.ring && <MangaPanel>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <ZRingIcon size={38} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -8551,13 +8603,13 @@ function StoryGear({ save, onChange, onBack }) {
           {!perks.zOn ? 'LEARN THE FIRST Z-POWER SKILL TO UNLOCK Z-MOVES'
             : slots.length ? slots.map(t => `${Z_MOVES[t].toUpperCase()}${known.includes(t) ? '' : ` (NEEDS A ${t.toUpperCase()} MOVE)`}`).join(' · ') : 'SLOT A CRYSTAL FROM YOUR CASE'}
         </div>
-      </MangaPanel>
-      <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash, margin: '10px 0 6px' }}>CRYSTAL CASE · {gear.crystals.length}/18 · TAP ONE TO SLOT IT{max < 4 ? ' · MORE SLOTS ON THE Z-POWER PATH' : ''}</div>
+      </MangaPanel>}
+      <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash, margin: '10px 0 6px' }}>CRYSTAL CASE · {gear.crystals.length}/18{gear.ring ? ` · TAP ONE TO SLOT IT${max < 4 ? ' · MORE SLOTS ON THE Z-POWER PATH' : ''}` : ''}</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6 }}>
         {allTypes.map(t => {
           const have = gear.crystals.includes(t), on = slots.includes(t);
           return (
-            <button key={t} onClick={have ? () => toggle(t) : undefined} disabled={!have} aria-label={have ? Z_CRYSTAL_NAMES[t] : `${Z_CRYSTAL_NAMES[t]} (not found yet)`} aria-pressed={on} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 2px', borderRadius: 6, cursor: have ? 'pointer' : 'default', background: on ? hexA('#F5C542', 0.2) : 'transparent', border: `1px solid ${on ? '#F5C542' : have ? COLORS.hairline : 'transparent'}`, opacity: have ? (known.includes(t) ? 1 : 0.6) : 0.5 }}>
+            <button key={t} onClick={have && gear.ring ? () => toggle(t) : undefined} disabled={!have || !gear.ring} aria-label={have ? Z_CRYSTAL_NAMES[t] : `${Z_CRYSTAL_NAMES[t]} (not found yet)`} aria-pressed={on} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 2px', borderRadius: 6, cursor: have ? 'pointer' : 'default', background: on ? hexA('#F5C542', 0.2) : 'transparent', border: `1px solid ${on ? '#F5C542' : have ? COLORS.hairline : 'transparent'}`, opacity: have ? (known.includes(t) ? 1 : 0.6) : 0.5 }}>
               <ZCrystalIcon type={t} size={24} dim={!have} />
               <span style={{ fontFamily: FONT_MONO, fontSize: 7.5, letterSpacing: '0.02em', color: have ? COLORS.paper : COLORS.ash }}>{t.toUpperCase()}</span>
             </button>
@@ -12167,11 +12219,32 @@ function StoryPanelView({ panel, latest }) {
       </div>
     );
   }
+  if (panel.kind === 'unlock') {
+    const U = ALOLA_UNLOCK[panel.tree];
+    const mega = panel.tree === 'mega';
+    const c = U.tree.color;
+    return (
+      <div className={latest ? 'finish-pop' : undefined} data-texture="result" style={{ position: 'relative', overflow: 'hidden', padding: latest ? '16px 12px' : '8px 10px', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA(c, 0.38)}`, backgroundClip: 'padding-box', textAlign: 'center', opacity: latest ? 1 : 0.72 }}>
+        <Screentone fade="to top" reach={80} alpha={0.16} />
+        <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.26em', color: mega ? '#E6C8FF' : '#F5C542' }}>{mega ? '◈' : '✦'} NEW SKILL PATH UNLOCKED {mega ? '◈' : '✦'}</div>
+        {latest && <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', margin: '10px 0 4px' }}>{mega ? <KeyStoneIcon size={54} /> : <ZRingIcon size={58} />}</div>}
+        <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: latest ? 40 : 24, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}`, marginTop: 4 }}>{U.tree.name.toUpperCase()}</div>
+        <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: COLORS.paper, marginTop: 6 }}>FOR {panel.form.toUpperCase()} ONLY</div>
+        {latest && <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 5, marginTop: 8 }}>
+          {[`+${panel.ap} AP`, `8 TIERS · LV ${ALOLA_TIER_LEVEL[0]} TO ${ALOLA_TIER_LEVEL[7]}`, mega ? 'MEGA EVOLVE ONCE PER BATTLE' : 'ONE Z-MOVE PER BATTLE'].map(x => <span key={x} style={{ fontFamily: FONT_MONO, fontSize: 9.5, fontWeight: 700, color: COLORS.ink, background: mega ? '#E6C8FF' : '#F5C542', borderRadius: 10, padding: '3px 8px' }}>{x}</span>)}
+        </div>}
+        {latest && <div style={{ position: 'relative', fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.45, color: COLORS.paper, marginTop: 10, textAlign: 'left' }}>
+          {mega ? `${U.tree.blurb} The first skill on the path wakes the Mega Stone. After that, every tier makes ${panel.form}'s Mega stronger: bigger boosts, armor, healing, critical hits. In battle, tap MEGA before you choose an attack.`
+            : `${U.tree.blurb} The first skill on the path lets ${panel.form} use Z-Moves. After that: stronger Z-Moves, more crystal slots, healing, and more. In battle, tap Z-MOVE and pick one of its moves.`}
+        </div>}
+      </div>
+    );
+  }
   if (panel.kind === 'vacation' || panel.kind === 'crystal') {
     const crystal = panel.kind === 'crystal';
     const c = crystal ? (TYPE_COLORS[panel.type] || '#F5C542') : '#F5A65B';
     const chips = crystal ? [`Z-MOVE: ${Z_MOVES[panel.type].toUpperCase()}`, ...(panel.ring ? ['+ THE Z-RING'] : [])]
-      : [`+${panel.ap} AP HEAD START`, `+${panel.pts} STAT POINTS`, ...(panel.bond ? [`BOND KEPT: +${panel.bond} AP`] : []), 'NEW PATH: MEGA EVOLUTION', 'NEW PATH: Z-POWER'];
+      : [`+${panel.ap} AP HEAD START`, `+${panel.pts} STAT POINTS`, ...(panel.bond ? [`BOND KEPT: +${panel.bond} AP`] : []), 'TWO NEW PATHS TO FIND ON THE ISLANDS'];
     return (
       <div className={latest ? 'finish-pop' : undefined} data-texture="result" style={{ position: 'relative', overflow: 'hidden', padding: latest ? '14px 12px' : '8px 10px', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA(c, 0.34)}`, backgroundClip: 'padding-box', textAlign: 'center', opacity: latest ? 1 : 0.72 }}>
         <Screentone fade="to top" reach={80} alpha={0.16} />
@@ -12416,13 +12489,15 @@ function StoryTeam({ save, onChange, onClose, startUid = null }) {
       </div>
       {vacation && (() => {
         const g = save.gear || {};
+        const pm = save.mons[save.partnerUid] || {};
+        if (!g.ring && !pm.megaOpen && !(g.crystals || []).length) return null;
         const dev = MEGA_DEVICES[g.device];
         return (
           <button onClick={() => setGearOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', marginBottom: 12, padding: '9px 12px', borderRadius: 6, cursor: 'pointer', textAlign: 'left', background: `linear-gradient(120deg, ${hexA(dev ? dev.color : BLOOM_COLOR, 0.25)}, ${hexA('#F5C542', 0.18)})`, border: '1px solid #F5C542', color: COLORS.paper }}>
             {dev ? <MegaDeviceIcon id={dev.id} size={34} /> : <KeyStoneIcon size={30} />}
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 18 }}>MEGA &amp; Z GEAR</span>
-              <span style={{ display: 'block', fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash, marginTop: 2 }}>{dev ? dev.name.toUpperCase() : 'NO DEVICE YET'} · {(g.crystals || []).length} Z-CRYSTALS · {(g.slots || []).length} SLOTTED</span>
+              <span style={{ display: 'block', fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash, marginTop: 2 }}>{dev ? dev.name.toUpperCase() : 'NO KEY STONE YET'} · {(g.crystals || []).length} Z-CRYSTALS{g.ring ? ` · ${(g.slots || []).length} SLOTTED` : ' · NO Z-RING YET'}</span>
             </span>
             <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: '#F5C542' }}>&#9656;</span>
           </button>
@@ -13553,7 +13628,7 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
     actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance({ ...save, items: { ...save.items, [beat.item]: (save.items[beat.item] || 0) + beat.n } }, 0, true)); }} style={{ width: '100%' }}>GOT IT &#9656;</StoryButton>;
   } else if (beat.t === 'vacation') {
     current = { key: `${save.chapter}:${save.beat}`, kind: 'vacation', form: partner.form, from: save.vacation ? save.vacation.from : null, bond: partner.bond || 0, ap: ALOLA_BONUS.ap, pts: ALOLA_BONUS.pts,
-      text: `${partner.form} feels light, like the day you met. It's back to level 5, and every skill path is fresh. It keeps its form, its bond and everything it's learned about you. Your team waits safely at home in the PC.` };
+      text: `${partner.form} feels light, like the day you met. It's back to level 5, and every skill path is fresh. It keeps its form, its bond and everything it's learned about you. Somewhere on these islands, two new powers are waiting for it. Your team waits safely at home in the PC.` };
     actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance(storyUpdateMon(save, save.partnerUid, m => { const x = { ...m }; delete x.apSaved; delete x.ptsSaved; return x; }), 0, true)); BattleMusic.unlock(); try { BattleMusic.jingle('quest'); } catch (e) { /* sound is optional */ } }} style={{ width: '100%', fontSize: 19 }}>&#9733; A FRESH START &#9656;</StoryButton>;
   } else if (beat.t === 'device') {
     current = { key: `${save.chapter}:${save.beat}`, text: fill(beat.text) };
@@ -13574,13 +13649,21 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
         ))}
       </div>
     );
+  } else if (beat.t === 'unlock') {
+    const U = ALOLA_UNLOCK[beat.tree];
+    current = { key: `${save.chapter}:${save.beat}`, kind: 'unlock', tree: beat.tree, ap: beat.ap || 0, form: partner.form };
+    actions = <StoryButton kind="gold" onClick={() => {
+      push(current, { key: `${current.key}r`, kind: 'reply', text: `${partner.form} can learn ${U.tree.name} now: a new skill path, with ${beat.ap} AP to spend on it.` });
+      commit(storyAdvance(storyUnlock(save, beat.tree, beat.ap || 0), 0, true));
+      BattleMusic.unlock(); try { BattleMusic.jingle('quest'); } catch (e) { /* sound is optional */ }
+    }} style={{ width: '100%', fontSize: 19 }}>{beat.tree === 'mega' ? '◈' : '✦'} LEARN IT &#9656;</StoryButton>;
   } else if (beat.t === 'crystal') {
     const type = storyCrystalType(save, beat.type);
     current = { key: `${save.chapter}:${save.beat}`, kind: 'crystal', type, ring: !!beat.ring, text: fill(beat.text) };
     actions = <StoryButton kind="gold" onClick={() => {
-      const after = storyGetCrystal(save, type);
+      const after = beat.ring ? storyGetRing(save, type) : storyGetCrystal(save, type);
       const slotted = after.gear.slots.includes(type);
-      push(current, { key: `${current.key}r`, kind: 'reply', text: `${slotted ? `${Z_CRYSTAL_NAMES[type]} clicks into the Z-Ring.` : `${Z_CRYSTAL_NAMES[type]} goes in your crystal case.`}${beat.ring ? ` Learn Z-Power on ${partner.form}'s skill paths, and its ${type} moves can become ${Z_MOVES[type]}.` : ''}` });
+      push(current, { key: `${current.key}r`, kind: 'reply', text: `${slotted ? `${Z_CRYSTAL_NAMES[type]} clicks into the Z-Ring.` : `${Z_CRYSTAL_NAMES[type]} goes in your crystal case.`}${beat.ring ? ` Once ${partner.form} learns Z-Power, its ${type} moves can become ${Z_MOVES[type]}.` : ''}` });
       commit(storyAdvance(after, 0, true));
       BattleMusic.unlock(); try { BattleMusic.jingle('quest'); } catch (e) { /* sound is optional */ }
     }} style={{ width: '100%', fontSize: 19 }}>&#10022; GOT IT &#9656;</StoryButton>;
