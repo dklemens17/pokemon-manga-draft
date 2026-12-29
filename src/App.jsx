@@ -1053,6 +1053,25 @@ function leaderLine(leader, moment, vars = {}) {
   return fillTemplate(text || '', vars);
 }
 
+// The Pokémon a line names, if any (longest names first, so "Tapu Koko" beats "Koko").
+let SPECIES_RE = null;
+function namedSpecies(text) {
+  if (!SPECIES_RE) {
+    const all = [...new Set([...POKEMON_DB.map(p => p.name), ...Object.keys(STORY_FORMS)])].sort((a, b) => b.length - a.length);
+    SPECIES_RE = new RegExp(`(^|[^A-Za-z])(${all.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![A-Za-z])`, 'g');
+  }
+  return [...text.matchAll(SPECIES_RE)].map(m => m[2]);
+}
+// The trainer's "down to the last one" line. Teams don't always come out in the same order, so a
+// line that names a Pokémon is only used when that's the one actually left; otherwise the trainer
+// calls out whoever it is.
+function lastStandLine(leader, lastMon, kind) {
+  const text = leaderLine(leader, 'last', { last: lastMon.name });
+  const named = namedSpecies(text);
+  if (named.every(n => n === lastMon.name)) return text;
+  if (kind === 'trial') return `Even with the Totem down, ${lastMon.name} won't back down!`;
+  return `${lastMon.name}, it's all on you now!`;
+}
 function getLeader(id) { return ALL_OPPONENTS.find(l => l.id === id) || null; }
 function gymIndex(id) { return ALL_GYMS.findIndex(l => l.id === id); }
 function sortBadges(badges) { return [...new Set(badges || [])].filter(id => gymIndex(id) >= 0).sort((a, b) => gymIndex(a) - gymIndex(b)); }
@@ -6478,7 +6497,7 @@ function storyLeader(save, enc, chapter) {
   const gang = T.gang ? T.gang : base && base.team ? `TEAM ${base.team.toUpperCase()}` : '';
   const stake = storyStake(T);
   return {
-    ...(base || {}), id: T.base || T.arena || `story-${enc.trainerId}`, story: true, kind: base ? opponentKind(base) : 'story',
+    ...(base || {}), id: T.base || T.arena || `story-${enc.trainerId}`, story: true, kind: base ? opponentKind(base) : 'story', storyKind: T.kind,
     name: T.name, color: T.color || (base && opponentColor(base)) || COLORS.jade, skill: T.skill, region: save.region, doubles: !!region.doubles,
     song: T.song || (base ? undefined : songs[T.kind]), taunt: storyFill(save, T.taunt), ...(T.lines ? { lines } : {}),
     startLine: T.startLine || (T.kind === 'legend' ? `${T.name} looms over {name} at the top of the ${T.place}!` : T.kind === 'trial' ? `${T.name} rises up in ${T.place}!`
@@ -11462,14 +11481,16 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
       const text = leaderLine(gym.leader, 'ace', { ace: team[aceIndex1].name });
       if (text) lines.push(['ace', text]);
       setAceBanner(team[aceIndex1].name);
-      if (alive.length === 1 && !isLegend) said.last = true;
+      if (alive.length === 1 && !isLegend && team.length > 1) said.last = true;
     }
-    // Rayquaza fights alone, so its "last stand" comes when it's badly hurt instead.
-    const lastStand = isLegend ? alive.length === 1 && alive[0].currentHp / alive[0].maxHp <= 0.35 : alive.length === 1 && team.length > 1;
+    // Legends and anything fighting alone (the guardian deities) get their "last stand" when badly
+    // hurt instead.
+    const solo = isLegend || team.length === 1;
+    const lastStand = solo ? alive.length === 1 && alive[0].currentHp / alive[0].maxHp <= 0.35 : alive.length === 1 && team.length > 1;
     if (!said.last && lastStand) {
       said.last = true;
       const onlyAceLeftUnseen = aceIndex1 >= 0 && alive[0] === team[aceIndex1] && !said.ace;
-      const lastText = onlyAceLeftUnseen ? '' : leaderLine(gym.leader, 'last');
+      const lastText = onlyAceLeftUnseen ? '' : lastStandLine(gym.leader, alive[0], gym.leader.storyKind);
       if (lastText) lines.push(['last', lastText]);
     }
     if (lines.length > 0) setBattle(prev => lines.reduce((s, [moment, text]) => appendLeaderBeat(s, gym.leader.name, moment, text), prev));
