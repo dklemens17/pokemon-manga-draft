@@ -8236,15 +8236,23 @@ function AceBanner({ leader, aceName, onDone }) {
   const color = opponentColor(leader);
   const fg = readableOn(color);
   const lines = ARENA_PATTERNS.speedlines(hexA(fg === COLORS.ink ? '#FFFFFF' : '#000000', 0.25));
+  // When the opponent IS the Pokémon (a guardian deity, an Ultra Beast, a Totem), there's no trainer
+  // whose ace it is: name the encounter instead.
+  const wild = leader.storyKind === 'legend' || leader.storyKind === 'trial';
+  const label = leader.solo ? 'THE LEGENDARY POKÉMON'
+    : leader.storyKind === 'legend' ? ((leader.splash && leader.splash.title) || 'THE LEGENDARY POKÉMON')
+    : leader.storyKind === 'trial' ? 'ISLAND TRIAL'
+    : `${leader.name.toUpperCase()}'S ${leader.story ? 'PARTNER' : 'ACE'}`;
+  const shown = leader.storyKind === 'trial' ? `Totem ${aceName}` : aceName;
   return (
-    <div role="status" aria-label={`${leader.name}'s ace, ${aceName}`} onClick={skip} className="ace-fade" style={{ position: 'fixed', inset: 0, zIndex: 55, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', cursor: 'pointer' }}>
+    <div role="status" aria-label={wild ? `${label}: ${shown}` : `${leader.name}'s ace, ${aceName}`} onClick={skip} className="ace-fade" style={{ position: 'fixed', inset: 0, zIndex: 55, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', cursor: 'pointer' }}>
       <div className="ace-sweep" style={{ width: '150%', padding: '24px 0', position: 'relative', background: `linear-gradient(90deg, transparent, ${color} 20%, ${color} 80%, transparent)` }}>
         <div aria-hidden="true" style={{ position: 'absolute', inset: 0, backgroundImage: lines.image }} />
         <div style={{ position: 'relative', transform: 'skewY(7deg)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
           <BadgeIcon id={leader.id} size={58} label={leader.badge || leader.name} />
           <div>
-            <div style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 600, letterSpacing: '0.2em', color: fg }}>{leader.solo ? 'THE LEGENDARY POKÉMON' : `${leader.name.toUpperCase()}'S ${leader.story ? 'PARTNER' : 'ACE'}`}</div>
-            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 46, lineHeight: 1, color: fg }}>{aceName.toUpperCase()}</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 600, letterSpacing: '0.2em', color: fg }}>{label}</div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: shown.length > 12 ? 38 : 46, lineHeight: 1, color: fg }}>{shown.toUpperCase()}</div>
           </div>
         </div>
       </div>
