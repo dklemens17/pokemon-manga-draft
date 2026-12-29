@@ -36,7 +36,7 @@ const MOVES = {
   // Alola's own moves.
   'Fire Lash':{type:'Fire',power:75}, 'Sparkling Aria':{type:'Water',power:90}, 'Ice Hammer':{type:'Ice',power:85}, 'Pollen Puff':{type:'Bug',power:70},
   'Trop Kick':{type:'Grass',power:70}, 'First Impression':{type:'Bug',power:90}, 'Zing Zap':{type:'Electric',power:75}, 'Psychic Fangs':{type:'Psychic',power:75},
-  'Anchor Shot':{type:'Steel',power:75}, 'Clanging Scales':{type:'Dragon',power:95}, 'Shadow Bone':{type:'Ghost',power:80}, "Nature's Madness":{type:'Fairy',power:80},
+  'Multi-Attack':{type:'Normal',power:80,sig:true}, 'Anchor Shot':{type:'Steel',power:75}, 'Clanging Scales':{type:'Dragon',power:95}, 'Shadow Bone':{type:'Ghost',power:80}, "Nature's Madness":{type:'Fairy',power:80},
   // Z-Moves (Alola, partners only): power is worked out from the move they power up (Z_POWER).
   'Breakneck Blitz':{type:'Normal',power:100,z:true}, 'All-Out Pummeling':{type:'Fighting',power:100,z:true}, 'Supersonic Skystrike':{type:'Flying',power:100,z:true},
   'Acid Downpour':{type:'Poison',power:100,z:true}, 'Tectonic Rage':{type:'Ground',power:100,z:true}, 'Continental Crush':{type:'Rock',power:100,z:true},
@@ -220,7 +220,10 @@ const POKEMON_DB = [
   mon('Shellder', ['Water'], 35,65,100,40, ['Chilling Water','Aurora Beam'],['Bite','Icicle Spear'],['Razor Shell','Ice Shard'], ['Hydro Pump'], {name:'Cloyster', types:['Water','Ice'], stats:[58,92,135,70]}),
   mon('Krabby', ['Water'], 35,105,90,50, ['Bubble','Ice Punch'],['Whirlpool','Knock Off'],['Razor Shell','Bubble Beam'], ['Crabhammer'], {name:'Kingler', types:['Water'], stats:[65,125,105,72]}),
   mon('Voltorb', ['Electric'], 40,30,50,100, ['Charge Beam','Rollout'],['Tackle','Spark'],['Supercell Slam','Discharge'], ['Zap Cannon'], {name:'Electrode', types:['Electric'], stats:[70,82,72,140]}),
-  mon('Cubone', ['Ground'], 50,50,95,35, ['Bone Club','Rock Tomb'],['Mud Slap','Bone Rush'],['Rock Slide','Headbutt'], ['High Horsepower'], {name:'Marowak', types:['Ground'], mult:1.3}),
+  mon('Cubone', ['Ground'], 50,50,95,35, ['Bone Club','Rock Tomb'],['Mud Slap','Bone Rush'],['Rock Slide','Headbutt'], ['High Horsepower'], {branch:[
+    {name:'Marowak', types:['Ground'], stats:[65,65,124,46], note:'It grips its bone club tighter than ever.'},
+    {name:'Alolan Marowak', types:['Fire','Ghost'], stats:[60,80,110,45], note:'Under an Alolan night sky, its bone bursts into ghostly flame.'},
+  ]}),
   mon('Koffing', ['Poison'], 40,65,95,35, ['Clear Smog','Flamethrower'],['Tackle','Smog'],['Gunk Shot','Fire Punch'], ['Sludge Bomb'], {name:'Weezing', types:['Poison'], mult:1.3}),
   mon('Rhyhorn', ['Ground','Rock'], 80,85,95,25, ['Smack Down','Mud Bomb'],['Mud Slap','Rock Tomb'],['Rock Blast','Bulldoze'], ['Earth Power'], {name:'Rhydon', types:['Ground','Rock'], mult:1.3}),
   mon('Goldeen', ['Water'], 45,67,60,63, ['Whirlpool','Icy Wind'],['Horn Attack','Chilling Water'],['Waterfall','Water Pulse'], ['Hydro Pump'], {name:'Seaking', types:['Water'], stats:[80,92,70,70]}),
@@ -326,8 +329,6 @@ const POKEMON_DB = [
   mon('Alolan Meowth', ['Dark'], 40,55,35,90, ['Bite','Fury Swipes'],['Feint Attack','Pay Day'],['Night Slash','Power Gem'], ['Dark Pulse','Foul Play'], {name:'Alolan Persian', types:['Dark'], stats:[65,75,60,115]}),
   mon('Alolan Grimer', ['Poison','Dark'], 80,80,50,25, ['Poison Fang','Bite'],['Knock Off','Poison Jab'],['Crunch','Gunk Shot'], ['Sludge Wave'], {name:'Alolan Muk', types:['Poison','Dark'], stats:[105,105,75,50]}),
   mon('Alolan Geodude', ['Rock','Electric'], 40,80,100,20, ['Rock Throw','Thunder Shock'],['Spark','Rollout'],['Rock Slide','Discharge'], ['Stone Edge','Wild Charge'], {name:'Alolan Graveler', types:['Rock','Electric'], stats:[55,95,115,35], evolvesTo:{name:'Alolan Golem', types:['Rock','Electric'], stats:[80,120,130,45]}}),
-  mon('Alolan Exeggutor', ['Grass','Dragon'], 95,125,85,45, ['Seed Bomb','Dragon Tail'],['Bullet Seed','Dragon Breath'],['Wood Hammer','Dragon Claw'], ['Draco Meteor','Leaf Storm'], null),
-  mon('Alolan Marowak', ['Fire','Ghost'], 60,80,110,45, ['Bone Club','Fire Spin'],['Bone Rush','Hex'],['Shadow Claw','Fire Punch'], ['Flare Blitz','Shadow Bone'], null),
   mon('Alolan Rattata', ['Dark','Normal'], 30,56,35,72, ['Quick Attack','Bite'],['Pursuit','Tackle'],['Crunch','Hyper Fang'], ['Giga Impact'], {name:'Alolan Raticate', types:['Dark','Normal'], stats:[75,71,70,77]}),
   mon('Alolan Diglett', ['Ground','Steel'], 10,55,30,90, ['Mud Slap','Metal Claw'],['Sucker Punch','Bulldoze'],['Iron Head','Dig'], ['Earthquake'], {name:'Alolan Dugtrio', types:['Ground','Steel'], stats:[35,100,60,110]}),
   mon('Comfey', ['Fairy'], 60,80,90,95, ['Draining Kiss','Magical Leaf'],['Leafage','Fairy Wind'],['Dazzling Gleam','Giga Drain'], ['Petal Blizzard'], null),
@@ -1346,7 +1347,8 @@ function zChoices(b, opts = {}) {
 
 // kind is 'attack', 'counter' or 'punish' (a dodge's strike back), for perks that care.
 function rollMove(attacker, defender, moveName, powerMult = 1, kind = 'attack') {
-  const move = MOVES[moveName];
+  // Silvally's Multi-Attack takes the type of its Memory (Silvally's own type).
+  const move = moveName === 'Multi-Attack' && attacker.types ? { ...MOVES[moveName], type: attacker.types[0] } : MOVES[moveName];
   if (Math.random() < 0.05) return { move: moveName, missed: true, damage: 0, effectiveness: 1, crit: false };
   const eff = getEffectiveness(move.type, defender.types);
   const crit = Math.random() < 1 / 16 + perkOf(attacker, 'critChance') / 100;
@@ -3565,7 +3567,12 @@ const STORY_SPECIES = [
   mon('Venonat', ['Bug','Poison'], 60,55,50,45, ['Confusion','Bug Bite'],['Poison Fang','Struggle Bug'],['Psybeam','Signal Beam'], ['Bug Buzz','Sludge Bomb'], {name:'Venomoth', types:['Bug','Poison'], stats:[70,90,60,90]}),
   mon('Ponyta', ['Fire'], 50,85,55,90, ['Ember','Stomp'],['Flame Charge','Tackle'],['Flame Wheel','Take Down'], ['Flare Blitz'], {name:'Rapidash', types:['Fire'], stats:[65,100,70,105]}),
   mon('Tauros', ['Normal'], 75,100,95,110, ['Horn Attack','Headbutt'],['Take Down','Zen Headbutt'],['Body Slam','Stomping Tantrum'], ['Giga Impact'], null),
-  mon('Exeggcute', ['Grass','Psychic'], 60,40,80,40, ['Bullet Seed','Confusion'],['Mega Drain','Psybeam'],['Seed Bomb','Extrasensory'], ['Solar Beam','Psychic'], {name:'Exeggutor', types:['Grass','Psychic'], stats:[95,120,85,55]}),
+  // Exeggcute (story only: Exeggutor is Erika's signature in the Gym Challenge) can grow into
+  // Kanto's Exeggutor or the towering Alolan one.
+  mon('Exeggcute', ['Grass','Psychic'], 60,40,80,40, ['Bullet Seed','Confusion'],['Mega Drain','Psybeam'],['Seed Bomb','Extrasensory'], ['Solar Beam','Psychic'], {branch:[
+    {name:'Exeggutor', types:['Grass','Psychic'], stats:[95,120,85,55], note:'A Leaf Stone makes its heads sprout and multiply.'},
+    {name:'Alolan Exeggutor', types:['Grass','Dragon'], stats:[95,125,85,45], note:'Endless Alolan sunshine stretches it to an incredible height.'},
+  ]}),
   mon('Kangaskhan', ['Normal'], 105,95,80,90, ['Mega Punch','Bite'],['Double Hit','Crunch'],['Body Slam','Drain Punch'], ['Giga Impact','Hammer Arm'], null),
   mon('Nidoran', ['Poison'], 46,57,40,50, ['Poison Sting','Horn Attack'],['Double Kick','Peck'],['Poison Jab','Bulldoze'], ['Earth Power','Megahorn'], {name:'Nidorino', types:['Poison'], stats:[61,72,57,65], evolvesTo:{name:'Nidoking', types:['Poison','Ground'], stats:[81,102,77,85]}}),
   mon('Onix', ['Rock','Ground'], 35,45,160,70, ['Rock Throw','Rock Tomb'],['Slam','Smack Down'],['Dig','Rock Slide'], ['Stone Edge','Iron Tail'], {name:'Steelix', types:['Steel','Ground'], stats:[75,85,200,30]}),
@@ -3782,7 +3789,7 @@ function storyBaseMoves(form, partner = false) {
     for (const mv of orig[role]) {
       if (MOVES[mv].power < floor[role]) { out[role].push(mv); continue; }
       const pick = type => Object.keys(MOVES)
-        .filter(k => MOVES[k].type === type && !MOVES[k].z && MOVES[k].power >= 30 && MOVES[k].power < floor[role] && !out[role].includes(k) && !orig[role].includes(k))
+        .filter(k => MOVES[k].type === type && !MOVES[k].z && !MOVES[k].sig && MOVES[k].power >= 30 && MOVES[k].power < floor[role] && !out[role].includes(k) && !orig[role].includes(k))
         .sort((a, b) => MOVES[b].power - MOVES[a].power || a.localeCompare(b))[0];
       out[role].push(pick(MOVES[mv].type) || pick('Normal') || mv);
     }
@@ -3794,6 +3801,16 @@ function storyBaseMoves(form, partner = false) {
 // to four attacks, three counters and three dodge-strikes. A move it already knows turns into +10%
 // damage of that type instead. `original` uses the Pokémon's usual moves (for the draft).
 const STORY_MOVE_CAP = { attack: 4, counter: 3, dodge: 3 };
+// ---- Silvally's Memories ----
+// Slot a Memory disc and Silvally becomes that type, and so does its signature Multi-Attack.
+const MEMORY_TYPES = ['Normal', 'Fire', 'Water', 'Grass', 'Electric', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
+function storyTypes(m) { return m.form === 'Silvally' && m.memory ? [m.memory] : STORY_FORMS[m.form].types; }
+// Silvally always carries Multi-Attack, in place of its weakest attack.
+function withMultiAttack(form, moves) {
+  if (form !== 'Silvally' || moves.attack.includes('Multi-Attack')) return moves;
+  const weakest = [...moves.attack].sort((a, b) => MOVES[a].power - MOVES[b].power)[0];
+  return { ...moves, attack: moves.attack.length >= STORY_MOVE_CAP.attack ? moves.attack.map(x => (x === weakest ? 'Multi-Attack' : x)) : [...moves.attack, 'Multi-Attack'] };
+}
 function storyMovesAndBonus(m, original = false) {
   const base = original ? STORY_FORMS[m.form].base.moves : storyBaseMoves(m.form, m.partner);
   const learned = { attack: [], counter: [], dodge: [] };
@@ -3813,7 +3830,7 @@ function storyMovesAndBonus(m, original = false) {
     const keepBase = [...base[role]].sort((a, b) => MOVES[b].power - MOVES[a].power).slice(0, Math.max(0, cap - keepLearned.length));
     moves[role] = [...base[role].filter(x => keepBase.includes(x)), ...keepLearned];
   }
-  return { moves, typeBonus, learned };
+  return { moves: withMultiAttack(m.form, moves), typeBonus, learned };
 }
 function storyPerks(m) {
   const perks = aggregatePerks(storyNodes(m));
@@ -3888,7 +3905,7 @@ function storyFinishing(finishing, moves) {
   for (const mv of finishing) {
     if (!known.has(mv) && !out.includes(mv)) { out.push(mv); continue; }
     const { type, power } = MOVES[mv];
-    const pool = Object.keys(MOVES).filter(k => MOVES[k].type === type && MOVES[k].power > 0 && !MOVES[k].z && !known.has(k) && !out.includes(k) && !finishing.includes(k) && !NEW_MOVE_NO_SUB.has(k));
+    const pool = Object.keys(MOVES).filter(k => MOVES[k].type === type && MOVES[k].power > 0 && !MOVES[k].z && !MOVES[k].sig && !known.has(k) && !out.includes(k) && !finishing.includes(k) && !NEW_MOVE_NO_SUB.has(k));
     const up = pool.filter(k => MOVES[k].power >= power).sort((a, b) => MOVES[a].power - MOVES[b].power || a.localeCompare(b));
     const down = pool.filter(k => MOVES[k].power < power).sort((a, b) => MOVES[b].power - MOVES[a].power || a.localeCompare(b));
     const pick = up[0] || down[0];
@@ -3905,7 +3922,7 @@ function storyBattlerEntry(m) {
   const { moves } = storyMovesAndBonus(m);
   const evolve = storyCanEvolve(m) && !m.hold && f.next.length === 1 ? { ...f.next[0], evolvesTo: null } : null;
   return {
-    name: m.form, types: [...f.types], stats, moves, finishing: storyFinishing(f.base.finishing, moves), evolvesTo: evolve,
+    name: m.form, types: [...storyTypes(m)], stats, moves, finishing: storyFinishing(f.base.finishing, moves), evolvesTo: evolve,
     perks, dmgScale: levelScale(m.level), storyUid: m.uid, level: m.level, startHp: m.hp === null || m.hp === undefined ? stats.hp : m.hp,
   };
 }
@@ -3924,7 +3941,7 @@ function storyFoeEntry(form, level, opts = {}) {
   const stats = storyStats(fake, {});
   if (opts.bonus) for (const k of Object.keys(stats)) stats[k] = Math.round(stats[k] * (1 + opts.bonus / 100));
   return {
-    name: form, types: [...f.types], stats, moves: opts.original ? { ...f.base.moves } : storyBaseMoves(form), finishing: storyFinishing(f.base.finishing, opts.original ? f.base.moves : storyBaseMoves(form)),
+    name: form, types: [...f.types], stats, moves: withMultiAttack(form, opts.original ? { ...f.base.moves } : storyBaseMoves(form)), finishing: storyFinishing(f.base.finishing, opts.original ? f.base.moves : storyBaseMoves(form)),
     evolvesTo: opts.canEvolve && f.next.length === 1 ? { ...f.next[0], evolvesTo: null } : null,
     perks: opts.perks || {}, dmgScale: levelScale(level), level,
     ...(opts.ace ? { aceOf: opts.ace } : {}),
@@ -5339,14 +5356,14 @@ function formAt(base, level) {
 const SKULL = 'TEAM SKULL', AETHER = 'AETHER FOUNDATION';
 
 const ALOLA_TRAINERS = {
-  hau1: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Iki Town', skill: 0.45, bonus: 63, aceBonus: 63, ace: 1,
+  hau1: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Iki Town', skill: 0.45, bonus: 62, aceBonus: 62, ace: 1,
     taunt: "Alola! You're the trainer everyone's talking about? Grandpa says I should battle you. I say that sounds fun!",
     team: s => [['Pikachu', 5], [hauStarter(s), 6]],
     lines: { ace: "Let's go, partner!", win: 'Woo! Again, again!', lose: "Aw, man! That was so much fun though. Malasadas after?" } },
   skull1: { name: 'Team Skull', kind: 'grunt', gang: SKULL, color: STORY_CAST.grunt.color, place: "Hau'oli City", skill: 0.3, bonus: 101, song: 'skull',
     taunt: "Yo yo yo! This beach is Skull turf now. Hand over your Pokémon, tourist!", team: () => [['Zubat', 8], ['Alolan Rattata', 9]],
     lines: { last: 'Yo, this is not how it was supposed to go!', win: 'Skull wins, yo!', lose: "Man, whatever. We'll be back, yo!" } },
-  totemGumshoos: { name: 'Totem Gumshoos', kind: 'trial', color: '#C9A15E', place: 'Verdant Cavern', skill: 0.55, bonus: 49, aceBonus: 49, ace: 1, crystal: 'Normal',
+  totemGumshoos: { name: 'Totem Gumshoos', kind: 'trial', color: '#C9A15E', place: 'Verdant Cavern', skill: 0.55, bonus: 48, aceBonus: 48, ace: 1, crystal: 'Normal',
     stake: 'Normalium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: 'A Gumshoos twice the size of any other blocks the den. It glows with a strange aura, and it calls for help!',
     team: () => [['Yungoos', 9], ['Gumshoos', 12]], acePerks: { firstHit: 20, dmgTaken: 8 },
@@ -5356,7 +5373,7 @@ const ALOLA_TRAINERS = {
     taunt: 'Hoh! I am Hala, kahuna of Melemele Island. Show me the bond between you and your Pokémon, with everything you have!',
     team: () => [['Mankey', 12], ['Makuhita', 12], ['Crabrawler', 14]], acePerks: { counterDmg: 20, endure: true },
     lines: { ace: 'Crabrawler! Show them the strength of the island!', last: 'Crabrawler, hold fast!', win: 'Hoh! Train with your heart and come back.', lose: 'Hoh hoh! A fine battle! Melemele salutes you.' } },
-  tapuKoko: { name: 'Tapu Koko', kind: 'legend', color: '#F5C542', place: 'Ruins of Conflict', skill: 0.6, bonus: -16, aceBonus: -16, ace: 0, crystal: 'Fairy',
+  tapuKoko: { name: 'Tapu Koko', kind: 'legend', color: '#F5C542', place: 'Ruins of Conflict', skill: 0.6, bonus: 27, aceBonus: 27, ace: 0, crystal: 'Fairy',
     stake: "Tapu Koko's respect", title: 'GUARDIAN DEITY', showLabel: 'GUARDIAN OF MELEMELE', song: 'tapu',
     startLine: 'Thunder cracks over the Ruins of Conflict. Tapu Koko descends to test {name}!',
     taunt: "Lightning splits the sky over the ruins. Melemele's guardian has come to see what you're made of.",
@@ -5366,42 +5383,42 @@ const ALOLA_TRAINERS = {
     taunt: "Prepare for trouble, in a Hawaiian shirt! Alola has rare Pokémon, and rare means ours, twerp!",
     team: () => [['Mimikyu', 16], ['Mareanie', 16], ['Meowth', 15]],
     lines: { last: "Meowth, it's all on you!", win: 'Team Rocket takes the tropics!', lose: "We're blasting off agaaain! ...At least the view is nice!" } },
-  totemWishiwashi: { name: 'Totem Wishiwashi', kind: 'trial', color: '#4C93C7', place: 'Brooklet Hill', skill: 0.6, bonus: 136, aceBonus: 136, ace: 2, crystal: 'Water',
+  totemWishiwashi: { name: 'Totem Wishiwashi', kind: 'trial', color: '#4C93C7', place: 'Brooklet Hill', skill: 0.6, bonus: 147, aceBonus: 147, ace: 2, crystal: 'Water',
     stake: 'Waterium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: 'The pond goes still. Then hundreds of tiny fish swirl together into one enormous school, and the school looks right at you.',
     team: () => [['Dewpider', 15], ['Wingull', 15], ['Wishiwashi', 18]], acePerks: { dmgTaken: 12, secondWind: { below: 35, heal: 25 } },
     lines: { ace: 'The school surges into one giant Wishiwashi!', last: 'Totem Wishiwashi pulls its school tight!', win: 'The school scatters and reforms. Not yet.', lose: 'The school breaks apart into a hundred tiny fish. The trial is passed!' } },
-  totemSalazzle: { name: 'Totem Salazzle', kind: 'trial', color: '#E2703E', place: 'Wela Volcano Park', skill: 0.65, bonus: 79, aceBonus: 79, ace: 2, crystal: 'Fire',
+  totemSalazzle: { name: 'Totem Salazzle', kind: 'trial', color: '#E2703E', place: 'Wela Volcano Park', skill: 0.65, bonus: 72, aceBonus: 72, ace: 2, crystal: 'Fire',
     stake: 'Firium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: 'Smoke curls up from the crater rim. A Salazzle twice the usual size slinks out of it, trailing sparks and allies.',
     team: () => [['Salandit', 18], ['Alolan Marowak', 19], ['Salazzle', 21]], acePerks: { typeDmg: { Fire: 12, Poison: 12 }, thorns: 8 },
     lines: { ace: 'Totem Salazzle hisses, and the air turns to poison!', last: 'Totem Salazzle flicks its tail. It is not done.', win: 'Totem Salazzle laughs a hissing laugh.', lose: 'Totem Salazzle slinks back into the smoke. The trial is passed!' } },
-  totemLurantis: { name: 'Totem Lurantis', kind: 'trial', color: '#5FA65A', place: 'Lush Jungle', skill: 0.65, bonus: 104, aceBonus: 104, ace: 2, crystal: 'Grass',
+  totemLurantis: { name: 'Totem Lurantis', kind: 'trial', color: '#5FA65A', place: 'Lush Jungle', skill: 0.65, bonus: 100, aceBonus: 100, ace: 2, crystal: 'Grass',
     stake: 'Grassium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: "In a clearing full of flowers, one flower isn't a flower. It's a Lurantis, pink and enormous, and its blades are already raised.",
     team: () => [['Shiinotic', 21], ['Steenee', 21], ['Lurantis', 24]], acePerks: { critChance: 8, drain: 12 },
     lines: { ace: 'Totem Lurantis sharpens its petal blades!', last: 'Totem Lurantis strikes a pose. It wants more.', win: 'Totem Lurantis returns to the flowers.', lose: 'Totem Lurantis lowers its blades and bows. The trial is passed!' } },
-  tapuLele: { name: 'Tapu Lele', kind: 'legend', color: '#E89CC6', place: 'Ruins of Life', skill: 0.65, bonus: 4, aceBonus: 4, ace: 0, crystal: 'Psychic',
+  tapuLele: { name: 'Tapu Lele', kind: 'legend', color: '#E89CC6', place: 'Ruins of Life', skill: 0.65, bonus: 48, aceBonus: 48, ace: 0, crystal: 'Psychic',
     stake: "Tapu Lele's blessing", title: 'GUARDIAN DEITY', showLabel: 'GUARDIAN OF AKALA', song: 'tapu',
     startLine: 'Glittering scales drift through the Ruins of Life. Tapu Lele appears before {name}!',
     taunt: 'A shower of glowing scales fills the ruins. They heal every scrape on your Pokémon, and then the guardian attacks.',
     team: () => [['Tapu Lele', 24]], acePerks: { seDmg: 12, secondWind: { below: 30, heal: 20 } },
     lines: { ace: 'Tapu Lele laughs like a bell!', last: "Tapu Lele's scales shimmer brighter!", win: 'Tapu Lele drifts away, giggling.', lose: 'Tapu Lele circles {partner} once, scatters its scales over you, and is gone.' } },
-  gladion1: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Route 8', skill: 0.65, bonus: 57, aceBonus: 57, ace: 1,
+  gladion1: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Route 8', skill: 0.65, bonus: 101, aceBonus: 101, ace: 1,
     taunt: "You're the one everyone keeps talking about. Tch. Let's see if you're worth it.",
     team: () => [['Golbat', 24], ['Type: Null', 26]], acePerks: { dmgTaken: 10 },
     lines: { ace: 'Null. Do it.', last: "Null, we don't lose here.", win: 'Hmph. As I thought.', lose: "...Not bad. Don't get used to it." } },
-  olivia: { name: 'Olivia', kind: 'kahuna', color: STORY_CAST.olivia.color, place: 'Ruins of Life', skill: 0.7, bonus: 108, aceBonus: 108, ace: 2, crystal: 'Rock', stamp: 'akala',
+  olivia: { name: 'Olivia', kind: 'kahuna', color: STORY_CAST.olivia.color, place: 'Ruins of Life', skill: 0.7, bonus: 100, aceBonus: 100, ace: 2, crystal: 'Rock', stamp: 'akala',
     stake: 'the Akala grand trial', title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
     taunt: "I'm Olivia, kahuna of Akala. Rocks are like people: tough on the outside, and you never know what's sparkling inside. Let's find out!",
     team: () => [['Nosepass', 25], ['Alolan Graveler', 25], ['Lycanroc', 27]], acePerks: { endure: true, dmgTaken: 10 },
     lines: { ace: 'Lycanroc! Let them have it!', last: 'Lycanroc, stand like a mountain!', win: 'Tougher than you looked. Come again!', lose: "You've got a gem in you. Akala is yours!" } },
-  totemVikavolt: { name: 'Totem Vikavolt', kind: 'trial', color: '#E8C93A', place: 'Hokulani Observatory', skill: 0.7, bonus: 87, aceBonus: 87, ace: 2, crystal: 'Electric',
+  totemVikavolt: { name: 'Totem Vikavolt', kind: 'trial', color: '#E8C93A', place: 'Hokulani Observatory', skill: 0.7, bonus: 95, aceBonus: 95, ace: 2, crystal: 'Electric',
     stake: 'Electrium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: 'The observatory lights flicker. Something humming and huge drops from the ceiling: Vikavolt, wired like a lightning rod.',
     team: () => [['Charjabug', 27], ['Togedemaru', 27], ['Vikavolt', 30]], acePerks: { typeDmg: { Electric: 15 }, critChance: 6 },
     lines: { ace: 'Totem Vikavolt charges its jaws!', last: 'Totem Vikavolt crackles and hovers higher!', win: 'Totem Vikavolt buzzes back to the rafters.', lose: 'The lights steady. Totem Vikavolt powers down. The trial is passed!' } },
-  tapuBulu: { name: 'Tapu Bulu', kind: 'legend', color: '#C2405A', place: 'Ruins of Abundance', skill: 0.7, bonus: 21, aceBonus: 21, ace: 0, crystal: 'Steel',
+  tapuBulu: { name: 'Tapu Bulu', kind: 'legend', color: '#C2405A', place: 'Ruins of Abundance', skill: 0.7, bonus: 56, aceBonus: 56, ace: 0, crystal: 'Steel',
     stake: "Tapu Bulu's trust", title: 'GUARDIAN DEITY', showLabel: "GUARDIAN OF ULA'ULA", song: 'tapu',
     startLine: "The ground of the Ruins of Abundance splits with roots. Tapu Bulu rises before {name}!",
     taunt: "The ruins smell like rain and cut grass. A low bell rings, and roots rip up through the stones. Ula'ula's guardian is awake.",
@@ -5420,33 +5437,33 @@ const ALOLA_TRAINERS = {
     taunt: "So you're the one who keeps beating up my grunts. They're idiots, but they're MY idiots.",
     team: () => [['Golbat', 34], ['Alolan Muk', 34], ['Salazzle', 36]], acePerks: { typeDmg: { Poison: 12 }, thorns: 10 },
     lines: { ace: 'Salazzle. Melt them.', last: "Salazzle, don't you dare lose.", win: 'Go home, kid.', lose: 'Fine. Go see Guzma. He deserves you.' } },
-  guzma: { name: 'Guzma', kind: 'boss', gang: SKULL, color: STORY_CAST.guzma.color, place: 'Shady House', skill: 0.75, bonus: 36, aceBonus: 36, ace: 3, crystal: 'Bug',
+  guzma: { name: 'Guzma', kind: 'boss', gang: SKULL, color: STORY_CAST.guzma.color, place: 'Shady House', skill: 0.75, bonus: 75, aceBonus: 75, ace: 3, crystal: 'Bug',
     stake: "Team Skull's stolen Pokémon", title: 'TEAM SKULL BOSS', song: 'skull',
     taunt: "Guzma! What is wrong with you?! Oh wait, that's what everyone says about ME. Big bad Guzma is the hurt that won't go away!",
     team: () => [['Ariados', 35], ['Yanmega', 35], ['Scizor', 36], ['Golisopod', 38]], acePerks: { firstHit: 25, counterDmg: 15 },
     lines: { ace: 'Golisopod! Smash them flat!', last: 'Golisopod, show them who the boss is!', win: "Ha! Destruction in human form, that's me!", lose: "...Guzma! What is WRONG with you?!" } },
-  nanu: { name: 'Nanu', kind: 'kahuna', color: STORY_CAST.nanu.color, place: 'Po Town', skill: 0.75, bonus: 74, aceBonus: 74, ace: 2, crystal: 'Dark', stamp: 'ulaula',
+  nanu: { name: 'Nanu', kind: 'kahuna', color: STORY_CAST.nanu.color, place: 'Po Town', skill: 0.75, bonus: 142, aceBonus: 142, ace: 2, crystal: 'Dark', stamp: 'ulaula',
     stake: "the Ula'ula grand trial", title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
     taunt: "...I'm Nanu. A cop, technically. A kahuna, unfortunately. Let's get this over with, kid.",
     team: () => [['Sableye', 35], ['Alolan Raticate', 35], ['Alolan Persian', 38]], acePerks: { critChance: 10, dodge: 10 },
     lines: { ace: 'Persian. Look bored and win.', last: "Persian, don't make me get up.", win: "Go take a nap, kid. I'm going to.", lose: "...Huh. Fine. Ula'ula's yours." } },
-  totemKommoo: { name: 'Totem Kommo-o', kind: 'trial', color: '#D9B54A', place: 'Vast Poni Canyon', skill: 0.75, bonus: 96, aceBonus: 96, ace: 2, crystal: 'Dragon',
+  totemKommoo: { name: 'Totem Kommo-o', kind: 'trial', color: '#D9B54A', place: 'Vast Poni Canyon', skill: 0.75, bonus: 102, aceBonus: 102, ace: 2, crystal: 'Dragon',
     stake: 'Dragonium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: "At the bottom of the canyon, scales clang together like a war drum. Kommo-o rears up, shaking its armor at you.",
     team: () => [['Hakamo-o', 39], ['Sliggoo', 39], ['Kommo-o', 42]], acePerks: { dmgTaken: 12, typeDmg: { Dragon: 12, Fighting: 12 } },
     lines: { ace: 'Totem Kommo-o clangs its scales! The canyon shakes!', last: 'Totem Kommo-o roars and clangs again!', win: 'Totem Kommo-o stamps, unbroken.', lose: 'Totem Kommo-o lowers its head and steps aside. The trial is passed!' } },
-  tapuFini: { name: 'Tapu Fini', kind: 'legend', color: '#7FB6E0', place: 'Ruins of Hope', skill: 0.75, bonus: 5, aceBonus: 5, ace: 0, crystal: 'Ice',
+  tapuFini: { name: 'Tapu Fini', kind: 'legend', color: '#7FB6E0', place: 'Ruins of Hope', skill: 0.75, bonus: 74, aceBonus: 74, ace: 0, crystal: 'Ice',
     stake: "Tapu Fini's blessing", title: 'GUARDIAN DEITY', showLabel: 'GUARDIAN OF PONI', song: 'tapu',
     startLine: 'A cold mist rolls through the Ruins of Hope. Tapu Fini emerges before {name}!',
     taunt: "A cool mist fills the ruins, so thick you can't see your own hands. When it clears, the guardian of Poni is floating right in front of you.",
     team: () => [['Tapu Fini', 44]], acePerks: { dodge: 12, secondWind: { below: 35, heal: 25 } },
     lines: { ace: 'Tapu Fini wraps itself in mist!', last: 'Tapu Fini draws the mist in tight!', win: 'Tapu Fini fades into the mist.', lose: 'The mist lifts. Tapu Fini touches the water once and is gone.' } },
-  hapu: { name: 'Hapu', kind: 'kahuna', color: STORY_CAST.hapu.color, place: 'Exeggutor Island', skill: 0.8, bonus: 69, aceBonus: 69, ace: 3, crystal: 'Ground', stamp: 'poni',
+  hapu: { name: 'Hapu', kind: 'kahuna', color: STORY_CAST.hapu.color, place: 'Exeggutor Island', skill: 0.8, bonus: 74, aceBonus: 74, ace: 3, crystal: 'Ground', stamp: 'poni',
     stake: 'the Poni grand trial', title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
     taunt: "I am Hapu, the new kahuna of Poni. I am young, and I have been told so. Often. My Pokémon have not.",
     team: () => [['Alolan Dugtrio', 43], ['Flygon', 43], ['Palossand', 43], ['Mudsdale', 46]], acePerks: { dmgTaken: 12, firstHit: 20 },
     lines: { ace: 'Mudsdale! Stand like the island itself!', last: 'Mudsdale, hold your ground!', win: 'Poni does not bend. Come back stronger.', lose: 'You have earned Poni. And my respect, which is harder.' } },
-  hau3: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Poni Plains', skill: 0.8, bonus: 19, aceBonus: 19, ace: 3,
+  hau3: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Poni Plains', skill: 0.8, bonus: 85, aceBonus: 85, ace: 3,
     taunt: "I've been training super hard. Like, SUPER hard. I even skipped malasadas. Twice! Let's battle for real this time!",
     team: s => [['Raichu', 43], ['Tauros', 43], ['Komala', 43], [formAt(hauStarter(s), 46), 46]], acePerks: { secondWind: { below: 35, heal: 25 } },
     lines: { ace: "Here we go, buddy! Everything we've got!", last: "We're not done yet!", win: "I did it! Grandpa's gonna flip!", lose: "Aw, man. You're amazing, you know that? Malasadas. My treat." } },
@@ -5455,12 +5472,12 @@ const ALOLA_TRAINERS = {
     taunt: "You will address me as Branch Chief Faba! The President is very busy, and you are very much not on her schedule.",
     team: () => [['Hypno', 47], ['Claydol', 47], ['Slowbro', 49]], acePerks: { seDmg: 12, dodge: 10 },
     lines: { ace: 'Slowbro! Defend my brilliance!', last: 'Slowbro, do something!', win: 'Out! Security! Out!', lose: "Gah! The President will hear about this. From someone else. Not me." } },
-  lusamine: { name: 'Lusamine', kind: 'boss', gang: AETHER, color: STORY_CAST.lusamine.color, place: 'Aether Paradise', skill: 0.8, bonus: 49, aceBonus: 49, ace: 3,
+  lusamine: { name: 'Lusamine', kind: 'boss', gang: AETHER, color: STORY_CAST.lusamine.color, place: 'Aether Paradise', skill: 0.8, bonus: 70, aceBonus: 70, ace: 3,
     stake: 'Lillie, and the wormhole', title: 'AETHER PRESIDENT', song: 'teams',
     taunt: "I love Pokémon. I love them so much I want to keep them safe forever, where nothing can ever change them. Why won't anyone understand?",
     team: () => [['Clefable', 48], ['Milotic', 48], ['Alolan Ninetales', 48], ['Bewear', 50]], acePerks: { dmgTaken: 10, secondWind: { below: 35, heal: 25 } },
     lines: { ace: 'Bewear. Hold them. Tightly.', last: 'Beautiful. Keep going.', win: 'You see? Love always wins.', lose: '...It was all for them. All of it.' } },
-  nihilego: { name: 'Nihilego', kind: 'legend', color: '#B9D7F0', place: 'Ultra Wormhole', skill: 0.8, bonus: 12, aceBonus: 12, ace: 0,
+  nihilego: { name: 'Nihilego', kind: 'legend', color: '#B9D7F0', place: 'Ultra Wormhole', skill: 0.8, bonus: 97, aceBonus: 97, ace: 0,
     stake: 'Alola itself', title: 'ULTRA BEAST', showLabel: 'ULTRA BEAST', song: 'teams',
     startLine: 'The wormhole tears wider. Nihilego drifts out of it toward {name}!',
     taunt: "The air rips open like paper. Something glassy and wrong drifts through: a creature from another world, and it does not care about yours.",
@@ -5476,17 +5493,17 @@ const ALOLA_TRAINERS = {
     taunt: "Yeah, Guzma signed up. Got a problem with that? I'm done being the bad guy. Now I'm just the guy who beats you.",
     team: () => [['Ariados', 52], ['Scizor', 52], ['Yanmega', 52], ['Golisopod', 55]], acePerks: { firstHit: 25, counterDmg: 15 },
     lines: { ace: 'Golisopod! Last one standing!', last: "Golisopod, don't you dare fall!", win: "That's big bad Guzma!", lose: "...Heh. Fine. You're the real deal, kid." } },
-  hau4: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Manalo Conference', skill: 0.84, bonus: 79, aceBonus: 79, ace: 3,
+  hau4: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Manalo Conference', skill: 0.84, bonus: 80, aceBonus: 80, ace: 3,
     stake: 'a place in the Manalo final',
     taunt: "We said we'd meet here, remember? The whole island is watching. Grandpa's in the front row! Let's make it the best battle ever!",
     team: s => [['Raichu', 53], ['Tauros', 53], ['Komala', 53], [formAt(hauStarter(s), 56), 56]], acePerks: { secondWind: { below: 35, heal: 30 } },
     lines: { ace: "This is it, partner! Everything!", last: "Not yet! We're not done!", win: 'We did it! We actually did it!', lose: "...That was the most fun I've ever had losing. Go win it, {name}!" } },
-  gladion2: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Manalo Conference', skill: 0.86, bonus: 83, aceBonus: 83, ace: 3,
+  gladion2: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Manalo Conference', skill: 0.86, bonus: 85, aceBonus: 85, ace: 3,
     stake: 'the Manalo Conference',
     taunt: "The final. Of course it's you. Silvally and I stopped running from what we are. Now we fight for it. Don't you dare hold back.",
     team: () => [['Crobat', 54], ['Lucario', 54], ['Sneasel', 54], ['Silvally', 57]], acePerks: { dmgTaken: 10, critChance: 8 },
     lines: { ace: 'Silvally. Show them who we are.', last: 'Silvally, together. To the end.', win: '...I won. We won.', lose: "...You earned it. Take care of them. All of them." } },
-  kukui: { name: 'Professor Kukui', kind: 'trainer', color: STORY_CAST.kukui.color, place: 'Manalo Conference', skill: 0.88, bonus: -12, aceBonus: -12, ace: 4,
+  kukui: { name: 'Professor Kukui', kind: 'trainer', color: STORY_CAST.kukui.color, place: 'Manalo Conference', skill: 0.88, bonus: 48, aceBonus: 48, ace: 4,
     stake: "the title of Alola's first Champion", title: 'THE MASKED CHALLENGER', showLabel: 'EXHIBITION MATCH',
     taunt: "Woo! I built this league for one reason: to battle the strongest trainer in Alola. Looks like that's you, cousin. Let's make it a battle for the ages!",
     team: () => [['Lycanroc', 55], ['Alolan Ninetales', 55], ['Snorlax', 55], ['Magnezone', 55], ['Incineroar', 58]], acePerks: { counterDmg: 20, secondWind: { below: 35, heal: 25 } },
@@ -5781,7 +5798,7 @@ const ALOLA_QUESTS = {
       sP(`In a quiet room at the back of the lab, a Pokémon in a heavy helmet stands perfectly still. When you walk in, it turns its head toward {partner}.`),
       sP(`It doesn't growl. It doesn't move. It just watches you, for a long time. Then it takes one step closer.`),
     ],
-    { gift: ['Type: Null', 46], xp: 160, text: `"It chose you," Wicke whispers. "Please, take care of it. Let it be whatever it wants to be."` }),
+    { gift: ['Type: Null', 46], xp: 160, text: `"It chose you," Wicke whispers. She hands you a case of eighteen shining discs too: Memories. "When it's free of that helmet, it can become any type it likes. Let it be whatever it wants to be."` }),
 };
 for (const c of ALOLA_CHAPTERS) if (ALOLA_QUESTS[c.id]) c.beats.push(...ALOLA_QUESTS[c.id]);
 const ALOLA_ISLANDS = {
@@ -6336,6 +6353,17 @@ function storyMonsIn(save, list) { return list.map(uid => save.mons[uid]).filter
 function storyUpdateMon(save, uid, fn) { return { ...save, mons: { ...save.mons, [uid]: fn(save.mons[uid]) } }; }
 function storyMaxHp(m) { return storyStats(m).hp; }
 function storyHp(m) { const max = storyMaxHp(m); return m.hp === null || m.hp === undefined ? max : Math.min(max, m.hp); }
+// Who heals your team after a big win, and how.
+function storyHealLine(T) {
+  if (/League|Conference|Plateau/i.test(T.place || '')) return 'The stadium staff heal your team between matches.';
+  switch (T.kind) {
+    case 'gym': case 'kahuna': return `${T.name} heals your team. "You've earned a rest."`;
+    case 'trial': return 'The trial captain patches up your team after the Totem battle.';
+    case 'legend': return `${T.name}'s power washes over your team as it leaves. Everyone feels brand new.`;
+    case 'rival': return `${T.name} tosses you some potions. "Don't you dare lose to anyone else."`;
+    default: return 'You take a moment to catch your breath and patch up your team.';
+  }
+}
 function storyHealAll(save) {
   const mons = {};
   for (const [uid, m] of Object.entries(save.mons)) mons[uid] = { ...m, hp: null };
@@ -6603,6 +6631,8 @@ function storyApplyBattle(save, battle, enc, pace) {
       s = storyUpdateMon(s, s.partnerUid, m => ({ ...m, bond: (m.bond || 0) + 1 }));
       report.stamp = T.stamp; report.bond = 1;
     }
+    // After a big battle, whoever you beat heals your team, so the next fight starts fresh.
+    if (!lost && T && storyIsShowdown(T)) { s = storyHealAll(s); report.healed = storyHealLine(T); }
   }
   return { save: s, report };
 }
@@ -6658,7 +6688,7 @@ function storyDraftPartner(save, ownerIdx) {
     stats[k] = Math.round(f.stats[k] * (1 + Math.min(0.15, units / 100)) * (1 + ((perks.stat && perks.stat[k]) || 0) / 100) * (m.stay ? 1.1 : 1));
   }
   return {
-    name: m.form, types: [...f.types], stats, moves, finishing: storyFinishing(f.base.finishing, moves),
+    name: m.form, types: [...storyTypes(m)], stats, moves, finishing: storyFinishing(f.base.finishing, moves),
     evolvesTo: !m.stay && f.next.length === 1 ? f.next[0] : null, perks,
     partnerOf: ownerIdx, partnerOwner: save.name, partnerLevel: m.level, partnerSkills: storyNodes(m).map(n => n.name),
   };
@@ -7288,8 +7318,8 @@ function SwitchPicker({ trainer, roster, onPick, title = null, only = null }) {
   );
 }
 
-function MoveButton({ move, onClick, finishing, synergy = false, spread = false }) {
-  const data = MOVES[move];
+function MoveButton({ move, onClick, finishing, synergy = false, spread = false, asType = null }) {
+  const data = asType ? { ...MOVES[move], type: asType } : MOVES[move];
   const isTransform = move === 'Transform';
   return (
     <button onClick={onClick} style={{
@@ -8465,6 +8495,56 @@ function IslandStampIcon({ island, size = 20, earned = true }) {
       <circle cx="12" cy="12" r="7.6" fill="none" stroke={c} strokeWidth="0.9" />
       <text x="12" y="15.6" textAnchor="middle" fontFamily={FONT_DISPLAY} fontWeight="900" fontSize="10" fill={c}>{I.name[0]}</text>
     </svg>
+  );
+}
+
+// A Memory disc: an original drawing of a shiny disc in its type's color.
+function MemoryDiscIcon({ type, size = 30 }) {
+  const c = TYPE_COLORS[type] || '#9BA090';
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <circle cx="12" cy="12" r="10.6" fill={c} stroke="#14100C" strokeWidth="1.2" />
+      <circle cx="12" cy="12" r="7.2" fill="none" stroke="#FFFFFF" strokeOpacity="0.35" strokeWidth="1" />
+      <circle cx="12" cy="12" r="3.6" fill={hexA('#000000', 0.25)} stroke="#14100C" strokeWidth="1" />
+      <circle cx="12" cy="12" r="1.3" fill="#14100C" />
+      <path d="M5.2 8.4 A 7.8 7.8 0 0 1 9.6 4.6" fill="none" stroke="#FFFFFF" strokeOpacity="0.85" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+// Silvally's Memory discs: pick one and it becomes that type (and Multi-Attack hits as that type).
+function StoryMemory({ save, uid, onChange, onDone, fresh = false }) {
+  const m = save.mons[uid];
+  const cur = m.memory || 'Normal';
+  const set = t => onChange(storyUpdateMon(save, uid, x => ({ ...x, memory: t })));
+  return (
+    <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '14px 14px 28px', boxSizing: 'border-box' }}>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.18em', color: BLOOM_COLOR }}>{fresh ? '✦ SILVALLY · RKS SYSTEM ONLINE' : 'SILVALLY · RKS SYSTEM'}</div>
+      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 32, lineHeight: 1, color: COLORS.paper, marginTop: 4 }}>MEMORY DISCS</div>
+      <div style={{ fontFamily: FONT_BODY, fontSize: 14, color: COLORS.paper, marginTop: 8, lineHeight: 1.45 }}>
+        {fresh ? `The helmet is gone, and ${m.form} is finally free to be whatever it wants. ` : ''}Slot a Memory and Silvally becomes that type, and its signature Multi-Attack hits as that type too. You can change it any time from Silvally's screen.
+      </div>
+      <div style={{ marginTop: 12 }}><MangaPanel>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <MemoryDiscIcon type={cur} size={44} />
+          <div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 22, color: COLORS.paper, lineHeight: 1.05 }}>{cur === 'Normal' ? 'NO MEMORY' : `${cur.toUpperCase()} MEMORY`}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+              <StampBadge type={cur} size={20} />
+              <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}>SILVALLY IS {cur.toUpperCase()}-TYPE · MULTI-ATTACK: {cur.toUpperCase()} 80</span>
+            </div>
+          </div>
+        </div>
+      </MangaPanel></div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginTop: 12 }}>
+        {MEMORY_TYPES.map(t => { const on = t === cur; return (
+          <button key={t} onClick={() => set(t)} aria-pressed={on} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '8px 8px', borderRadius: 6, cursor: 'pointer', textAlign: 'left', background: on ? hexA(TYPE_COLORS[t], 0.25) : COLORS.panel, border: `${on ? 2 : 1}px solid ${on ? TYPE_COLORS[t] : COLORS.hairline}`, color: COLORS.paper }}>
+            <MemoryDiscIcon type={t} size={26} />
+            <span style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.04em' }}>{t === 'Normal' ? 'NONE' : t.toUpperCase()}</span>
+          </button>
+        ); })}
+      </div>
+      <StoryButton kind="gold" onClick={onDone} style={{ width: '100%', fontSize: 18, marginTop: 16 }}>MEMORY SET &#9656;</StoryButton>
+    </div>
   );
 }
 
@@ -12043,7 +12123,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               ))
               : (<>
                 {attackerBattler.movesByRole.attack.map(m => (
-                  <MoveButton key={m} move={m} onClick={() => handleAttack(m, { mega: power.mega })} />
+                  <MoveButton key={m} move={m} asType={m === 'Multi-Attack' ? attackerBattler.types[0] : null} onClick={() => handleAttack(m, { mega: power.mega })} />
                 ))}
                 {attackerBattler.learnedFinishing.map(m => (
                   <MoveButton key={m} move={m} finishing onClick={() => handleAttack(m, { mega: power.mega })} />
@@ -12542,6 +12622,15 @@ function StoryResults({ save, report, blackout, place, onDone }) {
           </div>
         </div>
       )}
+      {report && report.healed && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: COLORS.panel, border: `1px solid ${COLORS.jadeBright}`, borderRadius: 6, padding: '10px 12px', marginBottom: 10 }}>
+          <span aria-hidden="true" style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 24, color: COLORS.jadeBright, lineHeight: 1 }}>✚</span>
+          <div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', color: COLORS.jadeBright }}>TEAM FULLY HEALED</div>
+            <div style={{ fontFamily: FONT_BODY, fontSize: 13.5, lineHeight: 1.4, color: COLORS.paper, marginTop: 2 }}>{report.healed}</div>
+          </div>
+        </div>
+      )}
       {report && report.stamp && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: COLORS.panel, border: `1px solid ${ALOLA_ISLANDS[report.stamp].color}`, borderRadius: 6, padding: 12, marginBottom: 10 }}>
           <IslandStampIcon island={report.stamp} size={46} />
@@ -12656,7 +12745,7 @@ function StoryTeam({ save, onChange, onClose, startUid = null }) {
         <button onClick={() => setFocus(m.uid)} style={{ display: 'block', width: '100%', background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: COLORS.paper }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
             <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 19, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.partner ? <span style={{ color: BLOOM_COLOR }}>★ </span> : null}{m.form}</span>
-            <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><TrainDot m={m} /><TypeStamps types={STORY_FORMS[m.form].types} size={16} /></span>
+            <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><TrainDot m={m} /><TypeStamps types={storyTypes(m)} size={16} /></span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, margin: '3px 0 4px' }}>
             <span>LV {m.level}{inParty && idx === 0 ? ' · LEAD' : ''}{storyCanEvolve(m) ? ' · CAN EVOLVE' : ''}</span><span>{hp}/{max} HP</span>
@@ -12730,8 +12819,10 @@ function StoryMonBuild({ save, uid, onChange, onBack }) {
   const [styleSlot, setStyleSlot] = useState(null);
   const [teaAsk, setTeaAsk] = useState(false);
   const [evolving, setEvolving] = useState(null);
+  const [memoryOpen, setMemoryOpen] = useState(false);
   const f = STORY_FORMS[m.form];
   const update = next => onChange(storyUpdateMon(save, uid, () => next));
+  if (memoryOpen) return <StoryMemory save={save} uid={uid} onChange={onChange} onDone={() => setMemoryOpen(false)} />;
   const ids = storyBranchIds(m);
   const { moves, learned } = storyMovesAndBonus(m);
   const apLeft = storyApLeft(m);
@@ -12748,8 +12839,14 @@ function StoryMonBuild({ save, uid, onChange, onBack }) {
         <div style={{ minWidth: 0 }}>
           {m.partner && <StoryLabel color={BLOOM_COLOR}>★ {save.name.toUpperCase()}'S PARTNER</StoryLabel>}
           <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 36, lineHeight: 1, color: COLORS.paper }}>{m.form.toUpperCase()}</div>
+          {m.form === 'Silvally' && (
+            <button onClick={() => setMemoryOpen(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 6, padding: '4px 9px 4px 5px', borderRadius: 14, cursor: 'pointer', background: hexA(TYPE_COLORS[m.memory || 'Normal'], 0.18), border: `1px solid ${TYPE_COLORS[m.memory || 'Normal']}`, color: COLORS.paper, fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.06em' }}>
+              <MemoryDiscIcon type={m.memory || 'Normal'} size={18} />{(m.memory || 'Normal') === 'Normal' ? 'NO MEMORY' : `${m.memory.toUpperCase()} MEMORY`} · CHANGE
+            </button>
+          )}
+          {m.form === 'Type: Null' && <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash, marginTop: 5 }}>ITS MEMORY DISCS WAKE UP WHEN IT EVOLVES INTO SILVALLY</div>}
         </div>
-        <TypeStamps types={f.types} size={24} />
+        <TypeStamps types={storyTypes(m)} size={24} />
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, margin: '6px 0 4px' }}>
         <span>LV {m.level}{m.stay ? ' · STAYING AS IT IS (+10% STATS)' : ''}</span><span>{m.xp}/{xpToNext(m.level)} XP</span>
@@ -12863,10 +12960,11 @@ function StoryMonBuild({ save, uid, onChange, onBack }) {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                 {moves[role].map(mv => {
                   const isNew = learned[role].includes(mv);
+                  const mt = mv === 'Multi-Attack' ? storyTypes(m)[0] : MOVES[mv].type;
                   return (
                     <div key={mv} style={{ position: 'relative', background: COLORS.panel, border: `1px solid ${isNew ? BLOOM_COLOR : COLORS.hairline}`, borderRadius: 4, padding: '8px', fontFamily: FONT_BODY, fontWeight: 600, fontSize: 13, color: COLORS.paper }}>
-                      {mv}<div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[MOVES[mv].type]), marginTop: 3 }}>{MOVES[mv].type.toUpperCase()} · {MOVES[mv].power}</div>
-                      <div style={{ position: 'absolute', top: 6, right: 7, fontFamily: FONT_MONO, fontSize: 8, letterSpacing: 0.5, color: isNew ? BLOOM_COLOR : COLORS.ash }}>{isNew ? '★ LEARNED' : 'START'}</div>
+                      {mv}<div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[mt]), marginTop: 3 }}>{mt.toUpperCase()} · {MOVES[mv].power}</div>
+                      <div style={{ position: 'absolute', top: 6, right: 7, fontFamily: FONT_MONO, fontSize: 8, letterSpacing: 0.5, color: isNew ? BLOOM_COLOR : COLORS.ash }}>{isNew ? '★ LEARNED' : mv === 'Multi-Attack' ? '◉ MEMORY' : 'START'}</div>
                     </div>
                   );
                 })}
@@ -13144,7 +13242,7 @@ function StoryTraining({ save, onChange, onDone }) {
           <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 34, lineHeight: 1, color: COLORS.paper }}>{m.form.toUpperCase()}</div>
           <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, marginTop: 3 }}>LEVEL {m.level}</div>
         </div>
-        <TypeStamps types={f.types} size={26} />
+        <TypeStamps types={storyTypes(m)} size={26} />
       </div>
     </div>
   );
@@ -13622,6 +13720,10 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
   useEffect(() => {
     if (!view && !storyPendingArrival(save) && storyTrainingQueue(save).length) setView({ type: 'training' });
   }, [view, save]);
+  // A Silvally with no Memory chosen yet (Type: Null just evolved): open the Memory discs.
+  const memoryUid = !view && !storyPendingArrival(save) && !storyTrainingQueue(save).length
+    ? save.party.find(u => save.mons[u] && save.mons[u].form === 'Silvally' && save.mons[u].memory === undefined) : null;
+  useEffect(() => { if (memoryUid) setView({ type: 'memory', uid: memoryUid }); }, [memoryUid]);
   // A new Z-Crystal (with the Z-Ring on): straight to MEGA & Z GEAR to equip it, once training is done.
   const gearDue = !view && !!save.gearPrompt && !storyPendingArrival(save) && !storyTrainingQueue(save).length;
   useEffect(() => {
@@ -13685,6 +13787,10 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
     const m = save.mons[uid];
     return <StoryPC key={uid} save={save} onChange={commit} onDone={() => {}} newUid={uid}
       title="PARTY FULL!" subtitle={`${m.form} (Lv ${m.level}) wants to join your team! Tap a party Pokémon to send it to the PC box and make room, or keep ${m.form} in the box for now.`} />;
+  }
+  if (view && view.type === 'memory') {
+    return <StoryMemory save={save} uid={view.uid} onChange={commit} fresh
+      onDone={() => { const m = save.mons[view.uid]; if (m && m.memory === undefined) commit(storyUpdateMon(save, view.uid, x => ({ ...x, memory: 'Normal' }))); setView(null); }} />;
   }
   if (view && view.type === 'gear') {
     return <StoryGear save={save} onChange={commit} fresh={view.fresh} backLabel="BACK TO THE STORY"
