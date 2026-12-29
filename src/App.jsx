@@ -1333,10 +1333,15 @@ function applyMega(b) {
 // Whether a battler can still Mega Evolve / use a Z-Move this battle, and the Z-Moves it has now.
 const canMega = b => !!(b && b.mega && !b.megaActive);
 // Each slotted crystal is its own Z-Move: an attack of that type, not built from any move the
-// partner knows.
-function zChoices(b) {
+// partner knows. One that shares a type with the partner (after Mega Evolving, its Mega's types)
+// hits harder.
+function zPower(b, type, types = b.types) {
+  return Math.round(Z_POWER * (1 + b.z.pct / 100) * (types.includes(type) ? Z_SAME_TYPE : 1));
+}
+function zChoices(b, opts = {}) {
   if (!b || !b.z || (b.zUsed || 0) >= b.z.uses) return [];
-  return b.z.types.map(type => ({ name: Z_MOVES[type], type, power: Math.round(Z_POWER * (1 + b.z.pct / 100)) }));
+  const types = opts.mega && canMega(b) && b.mega.types ? b.mega.types : b.types;
+  return b.z.types.map(type => ({ name: Z_MOVES[type], type, match: types.includes(type), power: zPower(b, type, types) }));
 }
 
 // kind is 'attack', 'counter' or 'punish' (a dodge's strike back), for perks that care.
@@ -1820,7 +1825,7 @@ function narrate(event) {
     }
     case 'zmove': {
       const eff = event.effectiveness === 0 ? ` It has no effect on ${event.defender}...` : event.effectiveness > 1 ? ' Super effective!' : event.effectiveness < 1 ? ' Not very effective, but it still shakes the field.' : '';
-      return `The ${event.crystal} blazes in the Z-Ring! ${event.attacker} pours everything it has into one Z-Move: ${event.move.toUpperCase()}!${event.dodgeFailed ? ` ${event.defender} tries to dodge, but there's no escaping a Z-Move!` : ''}${eff}${event.crit ? ' A critical hit!' : ''}${event.pierced ? ` ${event.defender} is too stunned to strike back.` : ''}${event.healed > 0 ? ` Island power restores ${event.healed} HP to ${event.attacker}.` : ''}`;
+      return `The ${event.crystal} blazes in the Z-Ring! ${event.attacker} pours everything it has into one Z-Move: ${event.move.toUpperCase()}!${event.match ? ` It's ${event.attacker}'s own type, and the power surges!` : ''}${event.dodgeFailed ? ` ${event.defender} tries to dodge, but there's no escaping a Z-Move!` : ''}${eff}${event.crit ? ' A critical hit!' : ''}${event.pierced ? ` ${event.defender} is too stunned to strike back.` : ''}${event.healed > 0 ? ` Island power restores ${event.healed} HP to ${event.attacker}.` : ''}`;
     }
     case 'evolve': {
       const base = event.bloom
@@ -1862,7 +1867,7 @@ function chooseAttack(state, moveName, opts = {}) {
   if (moveName === 'Transform') return resolveTransform(state);
   const attacker = state.teams[state.initiator][state.active[state.initiator]];
   const mega = !!opts.mega && canMega(attacker);
-  const z = opts.z ? zChoices(attacker).find(c => c.name === moveName) : null;
+  const z = opts.z ? zChoices(attacker, { mega }).find(c => c.name === moveName) : null;
   if (z) return { ...state, pendingAttackMove: z.name, pendingZ: z, pendingMega: mega };
   return { ...state, pendingAttackMove: moveName, pendingMega: mega, pendingZ: null };
 }
@@ -1925,8 +1930,11 @@ function chooseDefense(state, defenseMoveName) {
     if (attacker.mega.strike) atkMult = 1 + attacker.mega.strike / 100;
   }
   // A Z-Move: it can't be dodged, and with Z-Pierce it can't be countered either.
-  const zm = state.pendingZ;
+  const zm = state.pendingZ ? { ...state.pendingZ } : null;
   if (zm && attacker.z) {
+    // Power is settled now, after any Mega Evolution this turn changed the partner's types.
+    zm.match = attacker.types.includes(zm.type);
+    zm.power = zPower(attacker, zm.type);
     attacker.zUsed = (attacker.zUsed || 0) + 1;
     const keepPerks = attacker.perks;
     if (attacker.z.crit) attacker.perks = { ...(attacker.perks || {}), critChance: perkOf(attacker, 'critChance') + attacker.z.crit };
@@ -1938,7 +1946,7 @@ function chooseDefense(state, defenseMoveName) {
     attacker.battleRecord.finishingMovesUsed += 1;
     const healed = attacker.z.heal && attacker.currentHp > 0 ? Math.min(attacker.maxHp - attacker.currentHp, Math.round(attacker.maxHp * attacker.z.heal / 100)) : 0;
     attacker.currentHp += healed;
-    pushBeat({ type: 'zmove', side: attackerSide, attacker: attacker.name, defender: defender.name, zType: zm.type, power: zm.power, crystal: Z_CRYSTAL_NAMES[zm.type], dodgeFailed: isDodge, pierced: !isDodge && attacker.z.pierce, healed, ...roll, move: zm.name });
+    pushBeat({ type: 'zmove', side: attackerSide, attacker: attacker.name, defender: defender.name, zType: zm.type, power: zm.power, match: zm.match, crystal: Z_CRYSTAL_NAMES[zm.type], dodgeFailed: isDodge, pierced: !isDodge && attacker.z.pierce, healed, ...roll, move: zm.name });
     if (!isDodge && !attacker.z.pierce && defender.currentHp > 0) {
       const { move: actualCounterMove, learnedFinishing: defenderLearned } = resolveActingMove(defender, defenseMoveName);
       const counterRoll = rollMove(defender, attacker, actualCounterMove, 1, 'counter');
@@ -2055,7 +2063,7 @@ function isKeyAttackMoment(attacker) {
 function cpuPickPowers(state, attacker, defender, skill) {
   const out = {};
   if (canMega(attacker)) out.mega = true;
-  const zs = zChoices(attacker);
+  const zs = zChoices(attacker, { mega: !!out.mega });
   if (zs.length) {
     const foeSide = state.teams.findIndex(t => t.includes(defender));
     const foesLeft = foeSide >= 0 ? state.teams[foeSide].filter(m => !m.fainted).length : 1;
@@ -3377,8 +3385,10 @@ const Z_CRYSTAL_NAMES = {
   Bug: 'Buginium Z', Ghost: 'Ghostium Z', Steel: 'Steelium Z', Fire: 'Firium Z', Water: 'Waterium Z', Grass: 'Grassium Z',
   Electric: 'Electrium Z', Psychic: 'Psychium Z', Ice: 'Icium Z', Dragon: 'Dragonium Z', Dark: 'Darkinium Z', Fairy: 'Fairium Z',
 };
-// Every Z-Move hits with the same base power; the Z-Power path makes it stronger.
+// Every Z-Move hits with the same base power; the Z-Power path makes it stronger, and a Z-Move of
+// one of the partner's own types gets a same-type boost.
 const Z_POWER = 150;
+const Z_SAME_TYPE = 1.3;
 // Every partner can Mega Evolve on the vacation. Official Megas keep their names and type changes;
 // partners with no official Mega get an original one of their own (named, never drawn).
 const MEGA_FORMS = {
@@ -8672,6 +8682,7 @@ function ZOverlay({ ev, onDone }) {
         <div className="z-info" style={{ display: 'inline-flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 14 }}>
           <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: FX_INK, background: c, borderRadius: 10, padding: '4px 9px' }}>{type.toUpperCase()}</span>
           {ev.power ? <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: FX_INK, background: '#F5C542', borderRadius: 10, padding: '4px 9px' }}>POWER {ev.power}</span> : null}
+          {ev.match ? <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: FX_INK, background: '#FFE9A6', borderRadius: 10, padding: '4px 9px' }}>★ SAME TYPE +{Math.round((Z_SAME_TYPE - 1) * 100)}%</span> : null}
           <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: COLORS.paper, background: hexA('#0E0C0A', 0.7), border: `1px solid ${c}`, borderRadius: 10, padding: '3px 9px' }}>CAN'T BE DODGED</span>
         </div>
         <div className="z-info" style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', color: COLORS.ash, marginTop: 14 }}>{(ev.crystal || '').toUpperCase()} · TAP TO CONTINUE</div>
@@ -8690,6 +8701,8 @@ function StoryGear({ save, onChange, onBack, fresh = null, backLabel = 'BACK TO 
   const f = megaFormFor(m.form, gear.megaAlt);
   const max = storyZSlots(m);
   const slots = gear.slots.filter(t => gear.crystals.includes(t)).slice(0, max);
+  // The partner's own types, plus its Mega's once it has one: Z-Moves of these hit harder.
+  const ownTypes = [...new Set([...STORY_FORMS[m.form].types, ...(m.megaOpen && f.types ? f.types : [])])];
   const set = patch => onChange({ ...save, gear: { ...gear, ...patch } });
   const Locked = ({ children }) => <MangaPanel><div style={{ fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.45, color: COLORS.ash }}>{children}</div></MangaPanel>;
   const toggle = t => {
@@ -8750,7 +8763,10 @@ function StoryGear({ save, onChange, onBack, fresh = null, backLabel = 'BACK TO 
         </div>
         <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: perks.zOn ? COLORS.paper : COLORS.ash, marginTop: 8, lineHeight: 1.5 }}>
           {!perks.zOn ? 'LEARN THE FIRST Z-POWER SKILL TO UNLOCK Z-MOVES'
-            : slots.length ? slots.map(t => `${Z_MOVES[t].toUpperCase()} · ${t.toUpperCase()} ${Math.round(Z_POWER * (1 + (perks.zPct || 0) / 100))}`).join('  ·  ') : 'SLOT A CRYSTAL FROM YOUR CASE'}
+            : slots.length ? slots.map(t => `${Z_MOVES[t].toUpperCase()} · ${t.toUpperCase()} ${Math.round(Z_POWER * (1 + (perks.zPct || 0) / 100) * (ownTypes.includes(t) ? Z_SAME_TYPE : 1))}${ownTypes.includes(t) ? ' ★' : ''}`).join('  ·  ') : 'SLOT A CRYSTAL FROM YOUR CASE'}
+        </div>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, marginTop: 6, lineHeight: 1.5 }}>
+          ★ SAME TYPE AS {m.form.toUpperCase()}{f.types && m.megaOpen ? ` (OR ITS MEGA)` : ''}: +{Math.round((Z_SAME_TYPE - 1) * 100)}% POWER
         </div>
       </MangaPanel>}
       <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash, margin: '10px 0 6px' }}>CRYSTAL CASE · {gear.crystals.length}/18{gear.ring ? ` · TAP ONE TO SLOT IT${max < 4 ? ' · MORE SLOTS ON THE Z-POWER PATH' : ''}` : ''}</div>
@@ -8760,7 +8776,7 @@ function StoryGear({ save, onChange, onBack, fresh = null, backLabel = 'BACK TO 
           return (
             <button key={t} className={t === fresh && !on ? 'power-pulse' : undefined} onClick={have && gear.ring ? () => toggle(t) : undefined} disabled={!have || !gear.ring} aria-label={have ? Z_CRYSTAL_NAMES[t] : `${Z_CRYSTAL_NAMES[t]} (not found yet)`} aria-pressed={on} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 2px', borderRadius: 6, cursor: have ? 'pointer' : 'default', background: on ? hexA('#F5C542', 0.2) : 'transparent', border: `1px solid ${on ? '#F5C542' : have ? COLORS.hairline : 'transparent'}`, opacity: have ? 1 : 0.5 }}>
               <ZCrystalIcon type={t} size={24} dim={!have} />
-              <span style={{ fontFamily: FONT_MONO, fontSize: 7.5, letterSpacing: '0.02em', color: have ? COLORS.paper : COLORS.ash }}>{t.toUpperCase()}</span>
+              <span style={{ fontFamily: FONT_MONO, fontSize: 7.5, letterSpacing: '0.02em', color: have ? COLORS.paper : COLORS.ash }}>{ownTypes.includes(t) ? '★ ' : ''}{t.toUpperCase()}</span>
             </button>
           );
         })}
@@ -11984,7 +12000,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           </div>
           {(() => {
             // Alola partners: MEGA EVOLVE (lasts the battle) and Z-MOVE, each once per battle.
-            const canM = canMega(attackerBattler), zs = zChoices(attackerBattler);
+            const canM = canMega(attackerBattler), zs = zChoices(attackerBattler, { mega: power.mega });
             if (!canM && !zs.length) return null;
             const dev = attackerBattler.mega ? MEGA_DEVICES[attackerBattler.mega.device] : null;
             const chip = (on, color, label, sub, onClick, key) => (
@@ -12002,15 +12018,15 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
             );
           })()}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-            {power.z && zChoices(attackerBattler).length > 0
-              ? zChoices(attackerBattler).map(z => (
+            {power.z && zChoices(attackerBattler, { mega: power.mega }).length > 0
+              ? zChoices(attackerBattler, { mega: power.mega }).map(z => (
                 <button key={z.type} onClick={() => handleAttack(z.name, { z: true, mega: power.mega })} style={{
-                  gridColumn: zChoices(attackerBattler).length === 1 ? 'span 2' : undefined, textAlign: 'left', cursor: 'pointer', borderRadius: 4, padding: '9px 9px',
+                  gridColumn: zChoices(attackerBattler, { mega: power.mega }).length === 1 ? 'span 2' : undefined, textAlign: 'left', cursor: 'pointer', borderRadius: 4, padding: '9px 9px',
                   background: `linear-gradient(135deg, ${hexA('#F5C542', 0.28)}, ${hexA(TYPE_COLORS[z.type], 0.35)})`, border: '2px solid #F5C542', color: COLORS.paper,
                 }}>
                   <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.1em', color: '#F5C542', marginBottom: 2 }}>✦ {Z_CRYSTAL_NAMES[z.type].toUpperCase()}</div>
                   <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 16, lineHeight: 1.05 }}>{z.name}</div>
-                  <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[z.type]), marginTop: 3, whiteSpace: 'nowrap' }}>{z.type.toUpperCase()} · {z.power}</div>
+                  <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[z.type]), marginTop: 3, whiteSpace: 'nowrap' }}>{z.type.toUpperCase()} · {z.power}{z.match ? ' · ★ SAME TYPE' : ''}</div>
                   <div style={{ fontFamily: FONT_MONO, fontSize: 8, color: COLORS.ash, marginTop: 1, whiteSpace: 'nowrap' }}>CAN'T BE DODGED</div>
                 </button>
               ))
