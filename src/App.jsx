@@ -5789,7 +5789,9 @@ function storyGetCrystal(save, type) {
   const m = save.mons[save.partnerUid];
   const max = m ? storyZSlots(m) : 1;
   if (gear.ring && !slots.includes(type) && slots.length < max) slots = [...slots, type];
-  return { ...save, gear: { ...gear, crystals, slots } };
+  // A brand-new crystal with the Z-Ring on: open MEGA & Z GEAR next, so it can be slotted in.
+  const isNew = !gear.crystals.includes(type);
+  return { ...save, gear: { ...gear, crystals, slots }, ...(isNew && gear.ring ? { gearPrompt: type } : {}) };
 }
 // The Z-Ring: the crystal it comes with goes straight into a slot, ahead of any found before it.
 function storyGetRing(save, type) {
@@ -5802,7 +5804,8 @@ function storyGetRing(save, type) {
 // A new skill path opens for the partner, with some AP to spend on it.
 const ALOLA_UNLOCK = { z: { tree: Z_TREE, key: 'zOpen' }, mega: { tree: MEGA_TREE, key: 'megaOpen' } };
 function storyUnlock(save, tree, ap = 0) {
-  return storyUpdateMon(save, save.partnerUid, m => ({ ...m, [ALOLA_UNLOCK[tree].key]: true, bonusAp: (m.bonusAp || 0) + ap }));
+  const s = storyUpdateMon(save, save.partnerUid, m => ({ ...m, [ALOLA_UNLOCK[tree].key]: true, bonusAp: (m.bonusAp || 0) + ap }));
+  return tree === 'z' ? { ...s, gearPrompt: ((s.gear || {}).slots || [])[0] || true } : s;
 }
 const storyPartnerOpen = key => s => !(s.mons[s.partnerUid] || {})[key];
 function storyCrystalType(save, type) {
@@ -8660,7 +8663,7 @@ function ZOverlay({ ev, onDone }) {
 }
 
 // ---- The Alola gear screen: device, Mega form, Z-Ring slots and the crystal case ----
-function StoryGear({ save, onChange, onBack }) {
+function StoryGear({ save, onChange, onBack, fresh = null, backLabel = 'BACK TO YOUR TEAM' }) {
   const m = save.mons[save.partnerUid];
   const gear = save.gear || { device: null, megaAlt: false, crystals: [], slots: [] };
   const powers = storyPartnerPowers(save, m);
@@ -8677,12 +8680,7 @@ function StoryGear({ save, onChange, onBack }) {
   };
   const Head = ({ children, color = BLOOM_COLOR }) => <div style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.18em', color, margin: '16px 0 8px' }}>{children}</div>;
   const allTypes = Object.keys(Z_MOVES);
-  return (
-    <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '14px 14px 28px', boxSizing: 'border-box' }}>
-      <button onClick={onBack} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.08em', cursor: 'pointer', padding: '4px 0' }}>&larr; BACK TO YOUR TEAM</button>
-      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 32, lineHeight: 1, color: COLORS.paper, marginTop: 6 }}>MEGA &amp; Z GEAR</div>
-      <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash, marginTop: 4, lineHeight: 1.45 }}>Only {m.form} can use these, once each per battle: tap MEGA or Z-MOVE when you choose its attack. Both are found on the journey.</div>
-
+  const megaPart = (<>
       <Head>◈ MEGA EVOLUTION</Head>
       {!m.megaOpen ? <Locked>Not found yet. Somewhere on the islands, a stone is waiting for {m.form}.</Locked> : (<>
       <MangaPanel>
@@ -8718,6 +8716,8 @@ function StoryGear({ save, onChange, onBack }) {
       </div>
       </>)}
 
+  </>);
+  const zPart = (<>
       <Head color="#F5C542">✦ Z-RING{gear.ring ? ` · ${slots.length}/${max} SLOTS` : ''}</Head>
       {!gear.ring && <Locked>No Z-Ring yet. Crystals you find wait in your case until you have one.</Locked>}
       {gear.ring && <MangaPanel>
@@ -8739,13 +8739,32 @@ function StoryGear({ save, onChange, onBack }) {
         {allTypes.map(t => {
           const have = gear.crystals.includes(t), on = slots.includes(t);
           return (
-            <button key={t} onClick={have && gear.ring ? () => toggle(t) : undefined} disabled={!have || !gear.ring} aria-label={have ? Z_CRYSTAL_NAMES[t] : `${Z_CRYSTAL_NAMES[t]} (not found yet)`} aria-pressed={on} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 2px', borderRadius: 6, cursor: have ? 'pointer' : 'default', background: on ? hexA('#F5C542', 0.2) : 'transparent', border: `1px solid ${on ? '#F5C542' : have ? COLORS.hairline : 'transparent'}`, opacity: have ? 1 : 0.5 }}>
+            <button key={t} className={t === fresh && !on ? 'power-pulse' : undefined} onClick={have && gear.ring ? () => toggle(t) : undefined} disabled={!have || !gear.ring} aria-label={have ? Z_CRYSTAL_NAMES[t] : `${Z_CRYSTAL_NAMES[t]} (not found yet)`} aria-pressed={on} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 2px', borderRadius: 6, cursor: have ? 'pointer' : 'default', background: on ? hexA('#F5C542', 0.2) : 'transparent', border: `1px solid ${on ? '#F5C542' : have ? COLORS.hairline : 'transparent'}`, opacity: have ? 1 : 0.5 }}>
               <ZCrystalIcon type={t} size={24} dim={!have} />
               <span style={{ fontFamily: FONT_MONO, fontSize: 7.5, letterSpacing: '0.02em', color: have ? COLORS.paper : COLORS.ash }}>{t.toUpperCase()}</span>
             </button>
           );
         })}
       </div>
+  </>);
+  return (
+    <div className="min-screen" style={{ maxWidth: 560, margin: '0 auto', padding: '14px 14px 28px', boxSizing: 'border-box' }}>
+      <button onClick={onBack} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.08em', cursor: 'pointer', padding: '4px 0' }}>&larr; {backLabel}</button>
+      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 32, lineHeight: 1, color: COLORS.paper, marginTop: 6 }}>MEGA &amp; Z GEAR</div>
+      <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash, marginTop: 4, lineHeight: 1.45 }}>Only {m.form} can use these, once each per battle: tap MEGA or Z-MOVE when you choose its attack. Both are found on the journey.</div>
+      {fresh && Z_CRYSTAL_NAMES[fresh] && (
+        <div className="finish-pop" style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, padding: '10px 12px', borderRadius: 6, background: hexA('#F5C542', 0.16), border: '1px solid #F5C542' }}>
+          <ZCrystalIcon type={fresh} size={30} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.14em', color: '#F5C542' }}>✦ NEW Z-CRYSTAL</div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 19, color: COLORS.paper, lineHeight: 1.1 }}>{Z_CRYSTAL_NAMES[fresh]} · {Z_MOVES[fresh]}</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash, marginTop: 2 }}>{(gear.slots || []).includes(fresh) ? 'ALREADY SLOTTED IN THE Z-RING. TAP CRYSTALS BELOW TO CHANGE YOUR LOADOUT.' : 'TAP IT IN THE CASE BELOW TO SLOT IT IN, OR TAP A SLOTTED ONE TO SWAP IT OUT.'}</div>
+          </div>
+        </div>
+      )}
+
+      {fresh ? <>{zPart}{megaPart}</> : <>{megaPart}{zPart}</>}
+      <StoryButton kind="gold" onClick={onBack} style={{ width: '100%', fontSize: 18, marginTop: 18 }}>{backLabel === 'BACK TO THE STORY' ? 'LOADOUT SET ▸' : 'DONE ▸'}</StoryButton>
     </div>
   );
 }
@@ -13555,6 +13574,11 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
   useEffect(() => {
     if (!view && !storyPendingArrival(save) && storyTrainingQueue(save).length) setView({ type: 'training' });
   }, [view, save]);
+  // A new Z-Crystal (with the Z-Ring on): straight to MEGA & Z GEAR to equip it, once training is done.
+  const gearDue = !view && !!save.gearPrompt && !storyPendingArrival(save) && !storyTrainingQueue(save).length;
+  useEffect(() => {
+    if (gearDue) setView({ type: 'gear', fresh: save.gearPrompt === true ? null : save.gearPrompt });
+  }, [gearDue]);
   const afterResults = () => {
     const pending = storyPendingEvolutions(save);
     if (pending.length) setView({ type: 'evolve', uid: pending[0].uid });
@@ -13613,6 +13637,10 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
     const m = save.mons[uid];
     return <StoryPC key={uid} save={save} onChange={commit} onDone={() => {}} newUid={uid}
       title="PARTY FULL!" subtitle={`${m.form} (Lv ${m.level}) wants to join your team! Tap a party Pokémon to send it to the PC box and make room, or keep ${m.form} in the box for now.`} />;
+  }
+  if (view && view.type === 'gear') {
+    return <StoryGear save={save} onChange={commit} fresh={view.fresh} backLabel="BACK TO THE STORY"
+      onBack={() => { const { gearPrompt, ...rest } = save; commit(rest); setView(null); }} />;
   }
   if (view && view.type === 'pc') {
     return <StoryPC save={save} onChange={commit} onDone={() => setView(null)} title="POKÉMON CENTER PC"
