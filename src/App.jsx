@@ -1313,10 +1313,11 @@ function applyMega(b) {
 }
 // Whether a battler can still Mega Evolve / use a Z-Move this battle, and the Z-Moves it has now.
 const canMega = b => !!(b && b.mega && !b.megaActive);
+// Each slotted crystal is its own Z-Move: an attack of that type, not built from any move the
+// partner knows.
 function zChoices(b) {
   if (!b || !b.z || (b.zUsed || 0) >= b.z.uses) return [];
-  return [...b.movesByRole.attack, ...b.learnedFinishing].filter(m => m !== 'Transform' && MOVES[m] && !MOVES[m].z && b.z.types.includes(MOVES[m].type))
-    .map(base => ({ base, name: Z_MOVES[MOVES[base].type], type: MOVES[base].type, power: Math.round(zPowerFor(MOVES[base].power) * (1 + b.z.pct / 100)) }));
+  return b.z.types.map(type => ({ name: Z_MOVES[type], type, power: Math.round(Z_POWER * (1 + b.z.pct / 100)) }));
 }
 
 // kind is 'attack', 'counter' or 'punish' (a dodge's strike back), for perks that care.
@@ -1800,7 +1801,7 @@ function narrate(event) {
     }
     case 'zmove': {
       const eff = event.effectiveness === 0 ? ` It has no effect on ${event.defender}...` : event.effectiveness > 1 ? ' Super effective!' : event.effectiveness < 1 ? ' Not very effective, but it still shakes the field.' : '';
-      return `The ${event.crystal} blazes in the Z-Ring! ${event.attacker} pours everything into ${event.base} and unleashes ${event.move.toUpperCase()}!${event.dodgeFailed ? ` ${event.defender} tries to dodge, but there's no escaping a Z-Move!` : ''}${eff}${event.crit ? ' A critical hit!' : ''}${event.pierced ? ` ${event.defender} is too stunned to strike back.` : ''}${event.healed > 0 ? ` Island power restores ${event.healed} HP to ${event.attacker}.` : ''}`;
+      return `The ${event.crystal} blazes in the Z-Ring! ${event.attacker} pours everything it has into one Z-Move: ${event.move.toUpperCase()}!${event.dodgeFailed ? ` ${event.defender} tries to dodge, but there's no escaping a Z-Move!` : ''}${eff}${event.crit ? ' A critical hit!' : ''}${event.pierced ? ` ${event.defender} is too stunned to strike back.` : ''}${event.healed > 0 ? ` Island power restores ${event.healed} HP to ${event.attacker}.` : ''}`;
     }
     case 'evolve': {
       const base = event.bloom
@@ -1842,7 +1843,7 @@ function chooseAttack(state, moveName, opts = {}) {
   if (moveName === 'Transform') return resolveTransform(state);
   const attacker = state.teams[state.initiator][state.active[state.initiator]];
   const mega = !!opts.mega && canMega(attacker);
-  const z = opts.z ? zChoices(attacker).find(c => c.base === moveName) : null;
+  const z = opts.z ? zChoices(attacker).find(c => c.name === moveName) : null;
   if (z) return { ...state, pendingAttackMove: z.name, pendingZ: z, pendingMega: mega };
   return { ...state, pendingAttackMove: moveName, pendingMega: mega, pendingZ: null };
 }
@@ -1918,7 +1919,7 @@ function chooseDefense(state, defenseMoveName) {
     attacker.battleRecord.finishingMovesUsed += 1;
     const healed = attacker.z.heal && attacker.currentHp > 0 ? Math.min(attacker.maxHp - attacker.currentHp, Math.round(attacker.maxHp * attacker.z.heal / 100)) : 0;
     attacker.currentHp += healed;
-    pushBeat({ type: 'zmove', side: attackerSide, attacker: attacker.name, defender: defender.name, base: zm.base, power: zm.power, crystal: Z_CRYSTAL_NAMES[zm.type], dodgeFailed: isDodge, pierced: !isDodge && attacker.z.pierce, healed, ...roll, move: zm.name });
+    pushBeat({ type: 'zmove', side: attackerSide, attacker: attacker.name, defender: defender.name, zType: zm.type, power: zm.power, crystal: Z_CRYSTAL_NAMES[zm.type], dodgeFailed: isDodge, pierced: !isDodge && attacker.z.pierce, healed, ...roll, move: zm.name });
     if (!isDodge && !attacker.z.pierce && defender.currentHp > 0) {
       const { move: actualCounterMove, learnedFinishing: defenderLearned } = resolveActingMove(defender, defenseMoveName);
       const counterRoll = rollMove(defender, attacker, actualCounterMove, 1, 'counter');
@@ -2042,7 +2043,7 @@ function cpuPickPowers(state, attacker, defender, skill) {
     const worth = foesLeft <= 1 || defender.aceOf || attacker.currentHp / attacker.maxHp < 0.4 || (attacker.z.uses > 1 && defender.currentHp / defender.maxHp > 0.7);
     if (worth && Math.random() < skill + 0.1) {
       const best = zs.map(c => ({ ...c, v: c.power * getEffectiveness(c.type, defender.types) })).sort((a, b) => b.v - a.v)[0];
-      if (best.v > 0) { out.z = true; out.move = best.base; }
+      if (best.v > 0) { out.z = true; out.move = best.name; }
     }
   }
   return out;
@@ -3357,8 +3358,8 @@ const Z_CRYSTAL_NAMES = {
   Bug: 'Buginium Z', Ghost: 'Ghostium Z', Steel: 'Steelium Z', Fire: 'Firium Z', Water: 'Waterium Z', Grass: 'Grassium Z',
   Electric: 'Electrium Z', Psychic: 'Psychium Z', Ice: 'Icium Z', Dragon: 'Dragonium Z', Dark: 'Darkinium Z', Fairy: 'Fairium Z',
 };
-// A Z-Move's power from the move it powers up: a 60-power move becomes 116, a 90 becomes 164.
-function zPowerFor(basePower) { return Math.max(100, Math.min(180, Math.round(basePower * 1.6 + 20))); }
+// Every Z-Move hits with the same base power; the Z-Power path makes it stronger.
+const Z_POWER = 150;
 // Every partner can Mega Evolve on the vacation. Official Megas keep their names and type changes;
 // partners with no official Mega get an original one of their own (named, never drawn).
 const MEGA_FORMS = {
@@ -5316,17 +5317,17 @@ const ALOLA_TRAINERS = {
   skull1: { name: 'Team Skull', kind: 'grunt', gang: SKULL, color: STORY_CAST.grunt.color, place: "Hau'oli City", skill: 0.3, bonus: 101, song: 'skull',
     taunt: "Yo yo yo! This beach is Skull turf now. Hand over your Pokémon, tourist!", team: () => [['Zubat', 8], ['Alolan Rattata', 9]],
     lines: { last: 'Yo, this is not how it was supposed to go!', win: 'Skull wins, yo!', lose: "Man, whatever. We'll be back, yo!" } },
-  totemGumshoos: { name: 'Totem Gumshoos', kind: 'trial', color: '#C9A15E', place: 'Verdant Cavern', skill: 0.55, bonus: 50, aceBonus: 50, ace: 1, crystal: 'Normal',
+  totemGumshoos: { name: 'Totem Gumshoos', kind: 'trial', color: '#C9A15E', place: 'Verdant Cavern', skill: 0.55, bonus: 49, aceBonus: 49, ace: 1, crystal: 'Normal',
     stake: 'Normalium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: 'A Gumshoos twice the size of any other blocks the den. It glows with a strange aura, and it calls for help!',
     team: () => [['Yungoos', 9], ['Gumshoos', 12]], acePerks: { firstHit: 20, dmgTaken: 8 },
     lines: { ace: 'Totem Gumshoos stamps the ground! Its aura flares!', last: 'Totem Gumshoos stands its ground!', win: 'Totem Gumshoos guards its den.', lose: 'Totem Gumshoos backs down. The trial is passed!' } },
-  hala: { name: 'Hala', kind: 'kahuna', color: STORY_CAST.hala.color, place: 'Iki Town', skill: 0.6, bonus: 106, aceBonus: 106, ace: 2, crystal: 'Fighting', stamp: 'melemele',
+  hala: { name: 'Hala', kind: 'kahuna', color: STORY_CAST.hala.color, place: 'Iki Town', skill: 0.6, bonus: 108, aceBonus: 108, ace: 2, crystal: 'Fighting', stamp: 'melemele',
     stake: 'the Melemele grand trial', title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
     taunt: 'Hoh! I am Hala, kahuna of Melemele Island. Show me the bond between you and your Pokémon, with everything you have!',
     team: () => [['Mankey', 12], ['Makuhita', 12], ['Crabrawler', 14]], acePerks: { counterDmg: 20, endure: true },
     lines: { ace: 'Crabrawler! Show them the strength of the island!', last: 'Crabrawler, hold fast!', win: 'Hoh! Train with your heart and come back.', lose: 'Hoh hoh! A fine battle! Melemele salutes you.' } },
-  tapuKoko: { name: 'Tapu Koko', kind: 'legend', color: '#F5C542', place: 'Ruins of Conflict', skill: 0.6, bonus: -14, aceBonus: -14, ace: 0, crystal: 'Fairy',
+  tapuKoko: { name: 'Tapu Koko', kind: 'legend', color: '#F5C542', place: 'Ruins of Conflict', skill: 0.6, bonus: -16, aceBonus: -16, ace: 0, crystal: 'Fairy',
     stake: "Tapu Koko's respect", title: 'GUARDIAN DEITY', showLabel: 'GUARDIAN OF MELEMELE', song: 'tapu',
     startLine: 'Thunder cracks over the Ruins of Conflict. Tapu Koko descends to test {name}!',
     taunt: "Lightning splits the sky over the ruins. Melemele's guardian has come to see what you're made of.",
@@ -5346,22 +5347,22 @@ const ALOLA_TRAINERS = {
     taunt: 'Smoke curls up from the crater rim. A Salazzle twice the usual size slinks out of it, trailing sparks and allies.',
     team: () => [['Salandit', 18], ['Alolan Marowak', 19], ['Salazzle', 21]], acePerks: { typeDmg: { Fire: 12, Poison: 12 }, thorns: 8 },
     lines: { ace: 'Totem Salazzle hisses, and the air turns to poison!', last: 'Totem Salazzle flicks its tail. It is not done.', win: 'Totem Salazzle laughs a hissing laugh.', lose: 'Totem Salazzle slinks back into the smoke. The trial is passed!' } },
-  totemLurantis: { name: 'Totem Lurantis', kind: 'trial', color: '#5FA65A', place: 'Lush Jungle', skill: 0.65, bonus: 101, aceBonus: 101, ace: 2, crystal: 'Grass',
+  totemLurantis: { name: 'Totem Lurantis', kind: 'trial', color: '#5FA65A', place: 'Lush Jungle', skill: 0.65, bonus: 104, aceBonus: 104, ace: 2, crystal: 'Grass',
     stake: 'Grassium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: "In a clearing full of flowers, one flower isn't a flower. It's a Lurantis, pink and enormous, and its blades are already raised.",
     team: () => [['Shiinotic', 21], ['Steenee', 21], ['Lurantis', 24]], acePerks: { critChance: 8, drain: 12 },
     lines: { ace: 'Totem Lurantis sharpens its petal blades!', last: 'Totem Lurantis strikes a pose. It wants more.', win: 'Totem Lurantis returns to the flowers.', lose: 'Totem Lurantis lowers its blades and bows. The trial is passed!' } },
-  tapuLele: { name: 'Tapu Lele', kind: 'legend', color: '#E89CC6', place: 'Ruins of Life', skill: 0.65, bonus: 3, aceBonus: 3, ace: 0, crystal: 'Psychic',
+  tapuLele: { name: 'Tapu Lele', kind: 'legend', color: '#E89CC6', place: 'Ruins of Life', skill: 0.65, bonus: 4, aceBonus: 4, ace: 0, crystal: 'Psychic',
     stake: "Tapu Lele's blessing", title: 'GUARDIAN DEITY', showLabel: 'GUARDIAN OF AKALA', song: 'tapu',
     startLine: 'Glittering scales drift through the Ruins of Life. Tapu Lele appears before {name}!',
     taunt: 'A shower of glowing scales fills the ruins. They heal every scrape on your Pokémon, and then the guardian attacks.',
     team: () => [['Tapu Lele', 24]], acePerks: { seDmg: 12, secondWind: { below: 30, heal: 20 } },
     lines: { ace: 'Tapu Lele laughs like a bell!', last: "Tapu Lele's scales shimmer brighter!", win: 'Tapu Lele drifts away, giggling.', lose: 'Tapu Lele circles {partner} once, scatters its scales over you, and is gone.' } },
-  gladion1: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Route 8', skill: 0.65, bonus: 58, aceBonus: 58, ace: 1,
+  gladion1: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Route 8', skill: 0.65, bonus: 57, aceBonus: 57, ace: 1,
     taunt: "You're the one everyone keeps talking about. Tch. Let's see if you're worth it.",
     team: () => [['Golbat', 24], ['Type: Null', 26]], acePerks: { dmgTaken: 10 },
     lines: { ace: 'Null. Do it.', last: "Null, we don't lose here.", win: 'Hmph. As I thought.', lose: "...Not bad. Don't get used to it." } },
-  olivia: { name: 'Olivia', kind: 'kahuna', color: STORY_CAST.olivia.color, place: 'Ruins of Life', skill: 0.7, bonus: 106, aceBonus: 106, ace: 2, crystal: 'Rock', stamp: 'akala',
+  olivia: { name: 'Olivia', kind: 'kahuna', color: STORY_CAST.olivia.color, place: 'Ruins of Life', skill: 0.7, bonus: 108, aceBonus: 108, ace: 2, crystal: 'Rock', stamp: 'akala',
     stake: 'the Akala grand trial', title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
     taunt: "I'm Olivia, kahuna of Akala. Rocks are like people: tough on the outside, and you never know what's sparkling inside. Let's find out!",
     team: () => [['Nosepass', 25], ['Alolan Graveler', 25], ['Lycanroc', 27]], acePerks: { endure: true, dmgTaken: 10 },
@@ -5371,13 +5372,13 @@ const ALOLA_TRAINERS = {
     taunt: 'The observatory lights flicker. Something humming and huge drops from the ceiling: Vikavolt, wired like a lightning rod.',
     team: () => [['Charjabug', 27], ['Togedemaru', 27], ['Vikavolt', 30]], acePerks: { typeDmg: { Electric: 15 }, critChance: 6 },
     lines: { ace: 'Totem Vikavolt charges its jaws!', last: 'Totem Vikavolt crackles and hovers higher!', win: 'Totem Vikavolt buzzes back to the rafters.', lose: 'The lights steady. Totem Vikavolt powers down. The trial is passed!' } },
-  tapuBulu: { name: 'Tapu Bulu', kind: 'legend', color: '#C2405A', place: 'Ruins of Abundance', skill: 0.7, bonus: 18, aceBonus: 18, ace: 0, crystal: 'Steel',
+  tapuBulu: { name: 'Tapu Bulu', kind: 'legend', color: '#C2405A', place: 'Ruins of Abundance', skill: 0.7, bonus: 21, aceBonus: 21, ace: 0, crystal: 'Steel',
     stake: "Tapu Bulu's trust", title: 'GUARDIAN DEITY', showLabel: "GUARDIAN OF ULA'ULA", song: 'tapu',
     startLine: "The ground of the Ruins of Abundance splits with roots. Tapu Bulu rises before {name}!",
     taunt: "The ruins smell like rain and cut grass. A low bell rings, and roots rip up through the stones. Ula'ula's guardian is awake.",
     team: () => [['Tapu Bulu', 32]], acePerks: { dmgTaken: 12, counterDmg: 20 },
     lines: { ace: 'Tapu Bulu swings its great horns!', last: 'Tapu Bulu roots itself in place!', win: 'Tapu Bulu sinks back into the vines.', lose: 'Tapu Bulu rings its bell once, softly, and lumbers into the forest.' } },
-  totemMimikyu: { name: 'Totem Mimikyu', kind: 'trial', color: '#9857A8', place: 'Thrifty Megamart', skill: 0.7, bonus: 126, aceBonus: 126, ace: 2, crystal: 'Ghost',
+  totemMimikyu: { name: 'Totem Mimikyu', kind: 'trial', color: '#9857A8', place: 'Thrifty Megamart', skill: 0.7, bonus: 128, aceBonus: 128, ace: 2, crystal: 'Ghost',
     stake: 'Ghostium Z', title: 'TOTEM POKÉMON', showLabel: 'ISLAND TRIAL',
     taunt: "In the abandoned Megamart, the shelves rattle on their own. Something in a ragged costume waits by the old registers. It wants to play.",
     team: () => [['Haunter', 31], ['Sandygast', 31], ['Mimikyu', 34]], acePerks: { endure: true, dodge: 12 },
@@ -5390,12 +5391,12 @@ const ALOLA_TRAINERS = {
     taunt: "So you're the one who keeps beating up my grunts. They're idiots, but they're MY idiots.",
     team: () => [['Golbat', 34], ['Alolan Muk', 34], ['Salazzle', 36]], acePerks: { typeDmg: { Poison: 12 }, thorns: 10 },
     lines: { ace: 'Salazzle. Melt them.', last: "Salazzle, don't you dare lose.", win: 'Go home, kid.', lose: 'Fine. Go see Guzma. He deserves you.' } },
-  guzma: { name: 'Guzma', kind: 'boss', gang: SKULL, color: STORY_CAST.guzma.color, place: 'Shady House', skill: 0.75, bonus: 37, aceBonus: 37, ace: 3, crystal: 'Bug',
+  guzma: { name: 'Guzma', kind: 'boss', gang: SKULL, color: STORY_CAST.guzma.color, place: 'Shady House', skill: 0.75, bonus: 36, aceBonus: 36, ace: 3, crystal: 'Bug',
     stake: "Team Skull's stolen Pokémon", title: 'TEAM SKULL BOSS', song: 'skull',
     taunt: "Guzma! What is wrong with you?! Oh wait, that's what everyone says about ME. Big bad Guzma is the hurt that won't go away!",
     team: () => [['Ariados', 35], ['Yanmega', 35], ['Scizor', 36], ['Golisopod', 38]], acePerks: { firstHit: 25, counterDmg: 15 },
     lines: { ace: 'Golisopod! Smash them flat!', last: 'Golisopod, show them who the boss is!', win: "Ha! Destruction in human form, that's me!", lose: "...Guzma! What is WRONG with you?!" } },
-  nanu: { name: 'Nanu', kind: 'kahuna', color: STORY_CAST.nanu.color, place: 'Po Town', skill: 0.75, bonus: 78, aceBonus: 78, ace: 2, crystal: 'Dark', stamp: 'ulaula',
+  nanu: { name: 'Nanu', kind: 'kahuna', color: STORY_CAST.nanu.color, place: 'Po Town', skill: 0.75, bonus: 74, aceBonus: 74, ace: 2, crystal: 'Dark', stamp: 'ulaula',
     stake: "the Ula'ula grand trial", title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
     taunt: "...I'm Nanu. A cop, technically. A kahuna, unfortunately. Let's get this over with, kid.",
     team: () => [['Sableye', 35], ['Alolan Raticate', 35], ['Alolan Persian', 38]], acePerks: { critChance: 10, dodge: 10 },
@@ -5405,18 +5406,18 @@ const ALOLA_TRAINERS = {
     taunt: "At the bottom of the canyon, scales clang together like a war drum. Kommo-o rears up, shaking its armor at you.",
     team: () => [['Hakamo-o', 39], ['Sliggoo', 39], ['Kommo-o', 42]], acePerks: { dmgTaken: 12, typeDmg: { Dragon: 12, Fighting: 12 } },
     lines: { ace: 'Totem Kommo-o clangs its scales! The canyon shakes!', last: 'Totem Kommo-o roars and clangs again!', win: 'Totem Kommo-o stamps, unbroken.', lose: 'Totem Kommo-o lowers its head and steps aside. The trial is passed!' } },
-  tapuFini: { name: 'Tapu Fini', kind: 'legend', color: '#7FB6E0', place: 'Ruins of Hope', skill: 0.75, bonus: 7, aceBonus: 7, ace: 0, crystal: 'Ice',
+  tapuFini: { name: 'Tapu Fini', kind: 'legend', color: '#7FB6E0', place: 'Ruins of Hope', skill: 0.75, bonus: 5, aceBonus: 5, ace: 0, crystal: 'Ice',
     stake: "Tapu Fini's blessing", title: 'GUARDIAN DEITY', showLabel: 'GUARDIAN OF PONI', song: 'tapu',
     startLine: 'A cold mist rolls through the Ruins of Hope. Tapu Fini emerges before {name}!',
     taunt: "A cool mist fills the ruins, so thick you can't see your own hands. When it clears, the guardian of Poni is floating right in front of you.",
     team: () => [['Tapu Fini', 44]], acePerks: { dodge: 12, secondWind: { below: 35, heal: 25 } },
     lines: { ace: 'Tapu Fini wraps itself in mist!', last: 'Tapu Fini draws the mist in tight!', win: 'Tapu Fini fades into the mist.', lose: 'The mist lifts. Tapu Fini touches the water once and is gone.' } },
-  hapu: { name: 'Hapu', kind: 'kahuna', color: STORY_CAST.hapu.color, place: 'Exeggutor Island', skill: 0.8, bonus: 67, aceBonus: 67, ace: 3, crystal: 'Ground', stamp: 'poni',
+  hapu: { name: 'Hapu', kind: 'kahuna', color: STORY_CAST.hapu.color, place: 'Exeggutor Island', skill: 0.8, bonus: 69, aceBonus: 69, ace: 3, crystal: 'Ground', stamp: 'poni',
     stake: 'the Poni grand trial', title: 'ISLAND KAHUNA', showLabel: 'GRAND TRIAL',
     taunt: "I am Hapu, the new kahuna of Poni. I am young, and I have been told so. Often. My Pokémon have not.",
     team: () => [['Alolan Dugtrio', 43], ['Flygon', 43], ['Palossand', 43], ['Mudsdale', 46]], acePerks: { dmgTaken: 12, firstHit: 20 },
     lines: { ace: 'Mudsdale! Stand like the island itself!', last: 'Mudsdale, hold your ground!', win: 'Poni does not bend. Come back stronger.', lose: 'You have earned Poni. And my respect, which is harder.' } },
-  hau3: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Poni Plains', skill: 0.8, bonus: 18, aceBonus: 18, ace: 3,
+  hau3: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Poni Plains', skill: 0.8, bonus: 19, aceBonus: 19, ace: 3,
     taunt: "I've been training super hard. Like, SUPER hard. I even skipped malasadas. Twice! Let's battle for real this time!",
     team: s => [['Raichu', 43], ['Tauros', 43], ['Komala', 43], [formAt(hauStarter(s), 46), 46]], acePerks: { secondWind: { below: 35, heal: 25 } },
     lines: { ace: "Here we go, buddy! Everything we've got!", last: "We're not done yet!", win: "I did it! Grandpa's gonna flip!", lose: "Aw, man. You're amazing, you know that? Malasadas. My treat." } },
@@ -5425,12 +5426,12 @@ const ALOLA_TRAINERS = {
     taunt: "You will address me as Branch Chief Faba! The President is very busy, and you are very much not on her schedule.",
     team: () => [['Hypno', 47], ['Claydol', 47], ['Slowbro', 49]], acePerks: { seDmg: 12, dodge: 10 },
     lines: { ace: 'Slowbro! Defend my brilliance!', last: 'Slowbro, do something!', win: 'Out! Security! Out!', lose: "Gah! The President will hear about this. From someone else. Not me." } },
-  lusamine: { name: 'Lusamine', kind: 'boss', gang: AETHER, color: STORY_CAST.lusamine.color, place: 'Aether Paradise', skill: 0.8, bonus: 47, aceBonus: 47, ace: 3,
+  lusamine: { name: 'Lusamine', kind: 'boss', gang: AETHER, color: STORY_CAST.lusamine.color, place: 'Aether Paradise', skill: 0.8, bonus: 49, aceBonus: 49, ace: 3,
     stake: 'Lillie, and the wormhole', title: 'AETHER PRESIDENT', song: 'teams',
     taunt: "I love Pokémon. I love them so much I want to keep them safe forever, where nothing can ever change them. Why won't anyone understand?",
     team: () => [['Clefable', 48], ['Milotic', 48], ['Alolan Ninetales', 48], ['Bewear', 50]], acePerks: { dmgTaken: 10, secondWind: { below: 35, heal: 25 } },
     lines: { ace: 'Bewear. Hold them. Tightly.', last: 'Beautiful. Keep going.', win: 'You see? Love always wins.', lose: '...It was all for them. All of it.' } },
-  nihilego: { name: 'Nihilego', kind: 'legend', color: '#B9D7F0', place: 'Ultra Wormhole', skill: 0.8, bonus: 17, aceBonus: 17, ace: 0,
+  nihilego: { name: 'Nihilego', kind: 'legend', color: '#B9D7F0', place: 'Ultra Wormhole', skill: 0.8, bonus: 12, aceBonus: 12, ace: 0,
     stake: 'Alola itself', title: 'ULTRA BEAST', showLabel: 'ULTRA BEAST', song: 'teams',
     startLine: 'The wormhole tears wider. Nihilego drifts out of it toward {name}!',
     taunt: "The air rips open like paper. Something glassy and wrong drifts through: a creature from another world, and it does not care about yours.",
@@ -5446,17 +5447,17 @@ const ALOLA_TRAINERS = {
     taunt: "Yeah, Guzma signed up. Got a problem with that? I'm done being the bad guy. Now I'm just the guy who beats you.",
     team: () => [['Ariados', 52], ['Scizor', 52], ['Yanmega', 52], ['Golisopod', 55]], acePerks: { firstHit: 25, counterDmg: 15 },
     lines: { ace: 'Golisopod! Last one standing!', last: "Golisopod, don't you dare fall!", win: "That's big bad Guzma!", lose: "...Heh. Fine. You're the real deal, kid." } },
-  hau4: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Manalo Conference', skill: 0.84, bonus: 76, aceBonus: 76, ace: 3,
+  hau4: { name: 'Hau', kind: 'rival', color: STORY_CAST.hau.color, place: 'Manalo Conference', skill: 0.84, bonus: 79, aceBonus: 79, ace: 3,
     stake: 'a place in the Manalo final',
     taunt: "We said we'd meet here, remember? The whole island is watching. Grandpa's in the front row! Let's make it the best battle ever!",
     team: s => [['Raichu', 53], ['Tauros', 53], ['Komala', 53], [formAt(hauStarter(s), 56), 56]], acePerks: { secondWind: { below: 35, heal: 30 } },
     lines: { ace: "This is it, partner! Everything!", last: "Not yet! We're not done!", win: 'We did it! We actually did it!', lose: "...That was the most fun I've ever had losing. Go win it, {name}!" } },
-  gladion2: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Manalo Conference', skill: 0.86, bonus: 85, aceBonus: 85, ace: 3,
+  gladion2: { name: 'Gladion', kind: 'rival', color: STORY_CAST.gladion.color, place: 'Manalo Conference', skill: 0.86, bonus: 83, aceBonus: 83, ace: 3,
     stake: 'the Manalo Conference',
     taunt: "The final. Of course it's you. Silvally and I stopped running from what we are. Now we fight for it. Don't you dare hold back.",
     team: () => [['Crobat', 54], ['Lucario', 54], ['Sneasel', 54], ['Silvally', 57]], acePerks: { dmgTaken: 10, critChance: 8 },
     lines: { ace: 'Silvally. Show them who we are.', last: 'Silvally, together. To the end.', win: '...I won. We won.', lose: "...You earned it. Take care of them. All of them." } },
-  kukui: { name: 'Professor Kukui', kind: 'trainer', color: STORY_CAST.kukui.color, place: 'Manalo Conference', skill: 0.88, bonus: -13, aceBonus: -13, ace: 4,
+  kukui: { name: 'Professor Kukui', kind: 'trainer', color: STORY_CAST.kukui.color, place: 'Manalo Conference', skill: 0.88, bonus: -12, aceBonus: -12, ace: 4,
     stake: "the title of Alola's first Champion", title: 'THE MASKED CHALLENGER', showLabel: 'EXHIBITION MATCH',
     taunt: "Woo! I built this league for one reason: to battle the strongest trainer in Alola. Looks like that's you, cousin. Let's make it a battle for the ages!",
     team: () => [['Lycanroc', 55], ['Alolan Ninetales', 55], ['Snorlax', 55], ['Magnezone', 55], ['Incineroar', 58]], acePerks: { counterDmg: 20, secondWind: { below: 35, heal: 25 } },
@@ -5781,19 +5782,13 @@ function storyEndVacation(save) {
 }
 // Z-Crystals: a new one goes into the case, and straight into a free slot of the Z-Ring when the
 // partner can use it (it knows a move of that type).
-function storyPartnerMoveTypes(save) {
-  const m = save.mons[save.partnerUid];
-  if (!m) return [];
-  const { moves } = storyMovesAndBonus(m);
-  return [...new Set(moves.attack.filter(mv => MOVES[mv] && MOVES[mv].power > 0).map(mv => MOVES[mv].type))];
-}
 function storyGetCrystal(save, type) {
   const gear = save.gear || { device: null, megaAlt: false, crystals: [], slots: [] };
   const crystals = gear.crystals.includes(type) ? gear.crystals : [...gear.crystals, type];
   let slots = gear.slots.filter(t => crystals.includes(t));
   const m = save.mons[save.partnerUid];
   const max = m ? storyZSlots(m) : 1;
-  if (gear.ring && !slots.includes(type) && slots.length < max && storyPartnerMoveTypes(save).includes(type)) slots = [...slots, type];
+  if (gear.ring && !slots.includes(type) && slots.length < max) slots = [...slots, type];
   return { ...save, gear: { ...gear, crystals, slots } };
 }
 // The Z-Ring: the crystal it comes with goes straight into a slot, ahead of any found before it.
@@ -5801,8 +5796,7 @@ function storyGetRing(save, type) {
   const gear = save.gear || { device: null, megaAlt: false, crystals: [], slots: [] };
   const crystals = gear.crystals.includes(type) ? gear.crystals : [...gear.crystals, type];
   const m = save.mons[save.partnerUid];
-  const known = storyPartnerMoveTypes(save);
-  const slots = [type, ...crystals.filter(t => t !== type && known.includes(t))].slice(0, m ? storyZSlots(m) : 1);
+  const slots = [type, ...crystals.filter(t => t !== type)].slice(0, m ? storyZSlots(m) : 1);
   return { ...save, gear: { ...gear, ring: true, crystals, slots } };
 }
 // A new skill path opens for the partner, with some AP to spend on it.
@@ -8487,39 +8481,176 @@ function MegaOverlay({ ev, onDone }) {
   );
 }
 
+// Original line art for each Z-Move, drawn big behind its name: a dragon's head for Devastating
+// Drake, a fist for All-Out Pummeling, and so on. 200 x 200 outlines; { d, fill, tr, thin }.
+function zArtPaths(type) {
+  const P = (d, o = {}) => ({ d, ...o });
+  const ring = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const ell = (cx, cy, rx, ry) => `M ${cx} ${cy - ry} A ${rx} ${ry} 0 1 1 ${cx} ${cy + ry} A ${rx} ${ry} 0 1 1 ${cx} ${cy - ry} Z`;
+  // Half-circles that grow by one step each time and swap sides: a smooth spiral.
+  const arcSpiral = (cx, cy, k, n, sq = 1) => {
+    let d = `M ${cx} ${cy}`;
+    for (let i = 1; i <= n; i++) { const nx = i % 2 ? cx + k * (i + 1) : cx - k * i; d += ` A ${k * i} ${k * i * sq} 0 0 1 ${nx} ${cy}`; }
+    return d;
+  };
+  switch (type) {
+    case 'Dragon': return [
+      P('M 52 186 C 38 146 42 110 62 86 L 26 36 L 80 70 L 76 22 L 100 62 Q 122 52 144 62 L 184 78 L 192 94 L 178 99 L 172 107 L 166 100 L 160 109 L 154 102 L 148 111 L 142 104 L 120 112 L 166 128 L 172 140 L 132 150 C 110 156 98 166 94 186'),
+      P('M 126 78 Q 140 68 156 80 Q 140 88 126 78 Z', { fill: true }),
+      P('M 176 86 L 184 89', { thin: true }),
+      P('M 49 156 L 30 152 L 46 140 M 45 128 L 24 120 L 44 110 M 52 104 L 36 90 L 58 90'),
+      P('M 150 136 L 153 127 L 157 136 M 160 134 L 163 125 L 167 134', { thin: true }),
+      P('M 118 92 Q 132 96 142 92 M 104 76 Q 112 82 118 92', { thin: true }),
+    ];
+    case 'Fighting': return [
+      P('M 46 98 V 72 Q 46 56 59 56 Q 72 56 72 72 Q 72 52 86 52 Q 99 52 99 68 Q 99 50 113 50 Q 126 50 126 68 Q 126 56 139 56 Q 152 56 152 74 V 122 Q 152 150 128 160 V 188 M 72 188 V 160 Q 46 150 46 120 V 98'),
+      P('M 72 72 V 96 M 99 68 V 96 M 126 68 V 96', { thin: true }),
+      P('M 46 104 Q 60 96 96 100 Q 114 104 112 116 Q 108 128 84 126 Q 60 126 48 118', { fill: true }),
+      P('M 16 60 L 34 72 M 8 104 L 30 104 M 184 60 L 166 72 M 192 104 L 170 104 M 100 14 L 100 36 M 58 24 L 68 42 M 142 24 L 132 42'),
+    ];
+    case 'Flying': return [
+      P('M 100 90 Q 70 66 10 56 L 30 70 L 10 78 L 34 86 L 16 96 L 44 100 L 30 112 L 62 110 Q 84 112 95 122'),
+      P('M 100 90 Q 130 66 190 56 L 170 70 L 190 78 L 166 86 L 184 96 L 156 100 L 170 112 L 138 110 Q 116 112 105 122'),
+      P('M 91 96 Q 100 70 109 96 Q 116 130 108 152 L 100 172 L 92 152 Q 84 130 91 96 Z', { fill: true }),
+      P('M 100 98 L 106 106 L 100 110', { thin: true }),
+      P('M 56 176 Q 100 196 144 176 M 70 160 Q 100 172 130 160', { thin: true }),
+    ];
+    case 'Poison': return [
+      P('M 42 100 Q 20 100 20 80 Q 20 60 44 62 Q 46 36 72 38 Q 90 18 114 32 Q 138 22 150 46 Q 178 46 180 72 Q 182 100 156 100 Z', { fill: true }),
+      ...[[56, 118, 14], [88, 112, 26], [122, 116, 18], [152, 114, 12]].map(([x, y, h]) => P(`M ${x} ${y} Q ${x - 7} ${y + h} ${x} ${y + h + 6} Q ${x + 7} ${y + h} ${x} ${y} Z`)),
+      ...[[70, 168, 5], [106, 176, 7], [138, 164, 4], [48, 150, 3], [160, 148, 4]].map(([x, y, r]) => P(ell(x, y, r, r), { thin: true })),
+    ];
+    case 'Ground': return [
+      P('M 8 138 L 70 130 L 84 150 L 100 118 L 114 148 L 130 132 L 192 136'),
+      P('M 100 118 L 92 148 L 106 160 L 96 192', { thin: true }),
+      P('M 34 134 L 50 84 L 64 131 M 136 133 L 152 74 L 168 136 M 74 132 L 82 104 L 90 142', { fill: true }),
+      P('M 56 52 l 12 -8 l 9 10 l -9 10 Z M 128 40 l 14 -4 l 4 14 l -12 4 Z M 96 30 l 7 -9 l 9 7 l -7 9 Z', { fill: true }),
+      P('M 16 162 L 48 172 L 66 192 M 184 162 L 152 174 L 136 192 M 20 120 L 30 126', { thin: true }),
+    ];
+    case 'Rock': return [
+      P('M 74 72 L 108 52 L 150 64 L 168 102 L 152 144 L 108 162 L 66 146 L 50 108 Z', { fill: true }),
+      P('M 108 52 L 112 98 L 152 144 M 112 98 L 66 146 M 112 98 L 168 102 M 50 108 L 112 98', { thin: true }),
+      P('M 70 66 L 22 18 M 90 58 L 56 10 M 54 90 L 10 50 M 62 78 L 30 40'),
+      P('M 14 190 L 186 190 M 40 190 Q 36 176 48 172 Q 52 164 62 170 M 160 190 Q 164 176 152 172 Q 148 164 138 170', { thin: true }),
+    ];
+    case 'Bug': return [
+      ...ring(8, i => P(`M 100 100 L ${100 + 92 * Math.cos(i * Math.PI / 4)} ${100 + 92 * Math.sin(i * Math.PI / 4)}`, { thin: true })),
+      P(arcSpiral(97, 100, 6.5, 12)),
+    ];
+    case 'Ghost': return [
+      P('M 60 182 Q 56 112 64 82 Q 74 30 100 30 Q 126 30 136 82 Q 144 112 140 182 L 128 166 L 116 184 L 104 166 L 92 184 L 80 166 L 70 184 Z', { fill: true }),
+      P('M 76 80 Q 86 68 96 84 Q 86 92 76 80 Z M 124 80 Q 114 68 104 84 Q 114 92 124 80 Z'),
+      P('M 84 106 L 92 114 L 100 106 L 108 114 L 116 106 Q 110 128 100 128 Q 90 128 84 106 Z'),
+      P('M 64 104 Q 40 100 26 72 M 26 72 L 12 60 M 26 72 L 12 74 M 26 72 L 22 56'),
+      P('M 136 104 Q 160 100 174 72 M 174 72 L 188 60 M 174 72 L 188 74 M 174 72 L 178 56'),
+    ];
+    case 'Steel': return [
+      P('M 50 28 H 150 V 42 H 50 Z', { fill: true }),
+      P('M 58 42 L 142 42 L 100 186 Z', { fill: true }),
+      P('M 62 58 L 138 74 M 70 86 L 130 102 M 78 112 L 122 126 M 86 136 L 114 148 M 92 158 L 108 166'),
+      P('M 34 64 Q 16 84 38 100 M 166 64 Q 184 84 162 100 M 40 118 Q 30 128 46 138 M 160 118 Q 170 128 154 138', { thin: true }),
+      P('M 80 6 V 20 M 100 2 V 20 M 120 6 V 20', { thin: true }),
+    ];
+    case 'Fire': return [
+      P('M 100 190 Q 40 186 42 130 Q 44 96 70 70 Q 68 92 80 102 Q 78 60 104 16 Q 110 56 130 72 Q 140 50 136 34 Q 168 72 160 130 Q 156 186 100 190 Z', { fill: true }),
+      P('M 100 174 Q 70 170 72 138 Q 74 118 92 102 Q 92 124 102 128 Q 100 104 116 88 Q 132 116 128 140 Q 126 170 100 174 Z'),
+      P('M 30 60 L 38 50 M 172 52 L 164 64 M 52 30 L 56 20 M 150 22 L 146 34 M 22 104 L 30 98', { thin: true }),
+    ];
+    case 'Water': return [
+      P(arcSpiral(100, 92, 7, 11, 0.55)),
+      P('M 6 160 Q 26 148 46 160 T 86 160 T 126 160 T 166 160 T 206 160'),
+      P('M 6 182 Q 26 170 46 182 T 86 182 T 126 182 T 166 182 T 206 182', { thin: true }),
+      P('M 24 40 Q 44 20 64 36 Q 52 34 50 46 M 176 40 Q 156 20 136 36 Q 148 34 150 46', { thin: true }),
+    ];
+    case 'Grass': return [
+      ...ring(8, i => P(ell(100, 56, 15, 34), { tr: `rotate(${i * 45} 100 92)`, fill: i % 2 === 0 })),
+      P(ell(100, 92, 18, 18), { fill: true }),
+      P('M 100 128 Q 94 160 100 196', { thin: true }),
+      P('M 100 168 Q 72 152 56 170 Q 78 182 100 174 M 100 160 Q 128 144 146 162 Q 124 174 100 166', { thin: true }),
+    ];
+    case 'Electric': return [
+      P('M 124 6 L 50 108 L 94 108 L 70 194 L 154 78 L 108 78 L 140 6 Z', { fill: true }),
+      P('M 26 54 L 42 66 L 32 72 L 48 84 M 174 124 L 160 134 L 170 140 L 154 152 M 168 30 L 158 44 M 34 150 L 46 140', { thin: true }),
+    ];
+    case 'Psychic': return [
+      P('M 14 100 Q 100 24 186 100 Q 100 176 14 100 Z'),
+      P(ell(100, 100, 32, 32), { fill: true }),
+      P(ell(100, 100, 13, 13), { fill: true }),
+      ...ring(14, i => { const a = i * Math.PI * 2 / 14; return P(`M ${100 + 80 * Math.cos(a)} ${100 + 80 * Math.sin(a)} L ${100 + 96 * Math.cos(a)} ${100 + 96 * Math.sin(a)}`, { thin: true }); }),
+    ];
+    case 'Ice': return [
+      ...ring(6, i => P('M 100 100 V 14 M 100 46 L 82 30 M 100 46 L 118 30 M 100 70 L 86 58 M 100 70 L 114 58 M 100 14 L 93 24 M 100 14 L 107 24', { tr: `rotate(${i * 60} 100 100)` })),
+      P('M 100 86 L 112 93 L 112 107 L 100 114 L 88 107 L 88 93 Z', { fill: true }),
+    ];
+    case 'Dark': return [
+      P('M 14 132 Q 40 154 100 150 Q 160 146 186 68 Q 160 46 100 50 Q 40 54 14 132 Z', { thin: true, tr: 'rotate(0 100 100)' }),
+      P(ell(100, 100, 46, 46), { fill: 'solid' }),
+      P(ell(100, 100, 56, 56)),
+      ...ring(10, i => { const a = i * Math.PI / 5 + 0.3; return P(`M ${100 + 64 * Math.cos(a)} ${100 + 64 * Math.sin(a)} Q ${100 + 84 * Math.cos(a + 0.3)} ${100 + 84 * Math.sin(a + 0.3)} ${100 + 94 * Math.cos(a + 0.7)} ${100 + 94 * Math.sin(a + 0.7)}`, { thin: true }); }),
+    ];
+    case 'Fairy': return [
+      P('M 100 10 Q 110 84 190 100 Q 110 116 100 190 Q 90 116 10 100 Q 90 84 100 10 Z', { fill: true }),
+      P('M 100 56 Q 104 96 144 100 Q 104 104 100 144 Q 96 104 56 100 Q 96 96 100 56 Z'),
+      ...[[38, 38, 12], [162, 40, 9], [160, 160, 13], [40, 158, 8], [150, 76, 5], [56, 128, 5]].map(([x, y, r]) => P(`M ${x} ${y - r} Q ${x + r * 0.15} ${y - r * 0.15} ${x + r} ${y} Q ${x + r * 0.15} ${y + r * 0.15} ${x} ${y + r} Q ${x - r * 0.15} ${y + r * 0.15} ${x - r} ${y} Q ${x - r * 0.15} ${y - r * 0.15} ${x} ${y - r} Z`, { thin: true })),
+    ];
+    default: return [   // Normal: a charging comet with shock rings
+      P(ell(134, 100, 36, 36), { fill: true }),
+      P('M 102 80 L 16 62 M 98 100 L 4 100 M 102 120 L 16 138 M 110 66 L 46 40 M 110 134 L 46 160'),
+      P('M 182 54 Q 204 100 182 146 M 192 70 Q 204 100 192 130', { thin: true }),
+      P('M 122 88 L 140 96 L 126 110', { thin: true }),
+    ];
+  }
+}
+// Z-Move art that draws itself on: a big glowing outline in the type's color.
+function ZArt({ type, color, className, style }) {
+  const spin = ['Bug', 'Water', 'Dark'].includes(type);
+  return (
+    <svg viewBox="-6 -6 212 212" aria-hidden="true" className={className} style={{ overflow: 'visible', ...style }}>
+      <g className={spin ? 'z-art-spin' : 'z-art-pulse'} style={{ transformOrigin: '100px 100px', transformBox: 'view-box' }}>
+        {zArtPaths(type).map((p, i) => (
+          <path key={i} d={p.d} transform={p.tr} pathLength="1" className="z-art-line" style={{ animationDelay: `${0.12 + i * 0.05}s` }}
+            fill={p.fill === 'solid' ? '#060508' : p.fill ? hexA(color, 0.16) : 'none'} stroke={color} strokeWidth={p.thin ? 2.4 : 4}
+            strokeLinejoin="round" strokeLinecap="round" />
+        ))}
+      </g>
+    </svg>
+  );
+}
 // ---- Z-Move ----
-// The crystal flares in the Z-Ring, then the move's name slams in over speed lines in its type's
-// color, with the move it was powered up from underneath.
+// The Z-Move's own outline draws itself across the screen (a dragon for Devastating Drake, a fist for
+// All-Out Pummeling...), the crystal flares, and the name slams in over speed lines in its color.
 function ZOverlay({ ev, onDone }) {
   const skip = useSkipAfter(onDone, 600);
   useEffect(() => {
-    const t = setTimeout(onDone, 2900);
+    const t = setTimeout(onDone, 3100);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const type = MOVES[ev.move] ? MOVES[ev.move].type : 'Normal';
+  const type = ev.zType || (MOVES[ev.move] ? MOVES[ev.move].type : 'Normal');
   const c = glowColor(TYPE_COLORS[type] || '#F5C542');
   const words = ev.move.toUpperCase().split(' ');
   return (
     <div role="status" aria-label={`${ev.attacker} unleashed ${ev.move}`} onClick={skip} className="z-root" style={{
       position: 'fixed', inset: 0, zIndex: 58, overflow: 'hidden', cursor: 'pointer',
-      background: `radial-gradient(circle at 50% 40%, ${hexA(c, 0.5)}, transparent 62%), #0E0C0A`,
+      background: `radial-gradient(circle at 50% 34%, ${hexA(c, 0.5)}, transparent 64%), #0E0C0A`,
     }}>
-      <div aria-hidden="true" className="z-lines" style={{ position: 'absolute', left: '50%', top: '40%', width: '240vmax', height: '240vmax', marginLeft: '-120vmax', marginTop: '-120vmax', background: `repeating-conic-gradient(from 3deg, ${hexA('#F5C542', 0.35)} 0deg 2deg, transparent 2deg 9deg, ${hexA(c, 0.3)} 9deg 11deg, transparent 11deg 18deg)` }} />
-      <div aria-hidden="true" className="z-crystal" style={{ position: 'absolute', left: '50%', top: '22%', width: 70, marginLeft: -35, filter: `drop-shadow(0 0 18px ${c}) drop-shadow(0 0 40px #F5C542)` }}>
-        <ZCrystalIcon type={type} size={70} />
+      <div aria-hidden="true" className="z-lines" style={{ position: 'absolute', left: '50%', top: '34%', width: '240vmax', height: '240vmax', marginLeft: '-120vmax', marginTop: '-120vmax', background: `repeating-conic-gradient(from 3deg, ${hexA('#F5C542', 0.3)} 0deg 2deg, transparent 2deg 9deg, ${hexA(c, 0.26)} 9deg 11deg, transparent 11deg 18deg)` }} />
+      <div aria-hidden="true" className="z-art" style={{ position: 'absolute', left: '50%', top: '34%', width: 'min(104vw, 64vh, 620px)', aspectRatio: '1', transform: 'translate(-50%, -50%)', filter: `drop-shadow(0 0 10px ${c}) drop-shadow(0 0 28px ${hexA(c, 0.7)})` }}>
+        <ZArt type={type} color={c} style={{ width: '100%', height: '100%' }} />
       </div>
-      <div style={{ position: 'absolute', left: 0, right: 0, top: 'calc(22% + 96px)', margin: '0 auto', maxWidth: 460, padding: '0 14px', boxSizing: 'border-box', textAlign: 'center' }}>
-        <div className="z-label" style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.3em', color: '#F5C542' }}>✦ Z-MOVE ✦</div>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 'calc(34% + min(30vw, 18vh, 180px))', margin: '0 auto', maxWidth: 460, padding: '0 14px', boxSizing: 'border-box', textAlign: 'center' }}>
+        <div className="z-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.3em', color: '#F5C542', background: hexA('#0E0C0A', 0.7), borderRadius: 12, padding: '3px 10px' }}>
+          <span className="z-crystal" style={{ display: 'inline-flex', filter: `drop-shadow(0 0 8px ${c})` }}><ZCrystalIcon type={type} size={20} /></span>✦ Z-MOVE ✦
+        </div>
         <div className="z-name" style={{ marginTop: 6, transform: 'skewX(-10deg)' }}>
           {words.map((w, i) => (
-            <div key={i} style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: w.length > 9 ? 40 : 50, lineHeight: 0.98, color: i === words.length - 1 ? '#F5C542' : COLORS.paper, WebkitTextStroke: `2px ${FX_INK}`, textShadow: `4px 4px 0 ${FX_INK}, 0 0 26px ${c}` }}>{w}</div>
+            <div key={i} style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: w.length > 9 ? 42 : 54, lineHeight: 0.98, color: i === words.length - 1 ? '#F5C542' : COLORS.paper, WebkitTextStroke: `2px ${FX_INK}`, textShadow: `4px 4px 0 ${FX_INK}, 0 0 26px ${c}` }}>{w}</div>
           ))}
         </div>
         <div className="z-info" style={{ display: 'inline-flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 14 }}>
-          <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: FX_INK, background: c, borderRadius: 10, padding: '4px 9px' }}>{ev.base.toUpperCase()} → Z</span>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: FX_INK, background: c, borderRadius: 10, padding: '4px 9px' }}>{type.toUpperCase()}</span>
           {ev.power ? <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: FX_INK, background: '#F5C542', borderRadius: 10, padding: '4px 9px' }}>POWER {ev.power}</span> : null}
-          <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: COLORS.paper, border: `1px solid ${c}`, borderRadius: 10, padding: '3px 9px' }}>CAN'T BE DODGED</span>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, color: COLORS.paper, background: hexA('#0E0C0A', 0.7), border: `1px solid ${c}`, borderRadius: 10, padding: '3px 9px' }}>CAN'T BE DODGED</span>
         </div>
         <div className="z-info" style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', color: COLORS.ash, marginTop: 14 }}>{(ev.crystal || '').toUpperCase()} · TAP TO CONTINUE</div>
       </div>
@@ -8535,7 +8666,6 @@ function StoryGear({ save, onChange, onBack }) {
   const powers = storyPartnerPowers(save, m);
   const perks = storyPerks(m);
   const f = megaFormFor(m.form, gear.megaAlt);
-  const known = storyPartnerMoveTypes(save);
   const max = storyZSlots(m);
   const slots = gear.slots.filter(t => gear.crystals.includes(t)).slice(0, max);
   const set = patch => onChange({ ...save, gear: { ...gear, ...patch } });
@@ -8601,7 +8731,7 @@ function StoryGear({ save, onChange, onBack }) {
         </div>
         <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: perks.zOn ? COLORS.paper : COLORS.ash, marginTop: 8, lineHeight: 1.5 }}>
           {!perks.zOn ? 'LEARN THE FIRST Z-POWER SKILL TO UNLOCK Z-MOVES'
-            : slots.length ? slots.map(t => `${Z_MOVES[t].toUpperCase()}${known.includes(t) ? '' : ` (NEEDS A ${t.toUpperCase()} MOVE)`}`).join(' · ') : 'SLOT A CRYSTAL FROM YOUR CASE'}
+            : slots.length ? slots.map(t => `${Z_MOVES[t].toUpperCase()} · ${t.toUpperCase()} ${Math.round(Z_POWER * (1 + (perks.zPct || 0) / 100))}`).join('  ·  ') : 'SLOT A CRYSTAL FROM YOUR CASE'}
         </div>
       </MangaPanel>}
       <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: COLORS.ash, margin: '10px 0 6px' }}>CRYSTAL CASE · {gear.crystals.length}/18{gear.ring ? ` · TAP ONE TO SLOT IT${max < 4 ? ' · MORE SLOTS ON THE Z-POWER PATH' : ''}` : ''}</div>
@@ -8609,7 +8739,7 @@ function StoryGear({ save, onChange, onBack }) {
         {allTypes.map(t => {
           const have = gear.crystals.includes(t), on = slots.includes(t);
           return (
-            <button key={t} onClick={have && gear.ring ? () => toggle(t) : undefined} disabled={!have || !gear.ring} aria-label={have ? Z_CRYSTAL_NAMES[t] : `${Z_CRYSTAL_NAMES[t]} (not found yet)`} aria-pressed={on} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 2px', borderRadius: 6, cursor: have ? 'pointer' : 'default', background: on ? hexA('#F5C542', 0.2) : 'transparent', border: `1px solid ${on ? '#F5C542' : have ? COLORS.hairline : 'transparent'}`, opacity: have ? (known.includes(t) ? 1 : 0.6) : 0.5 }}>
+            <button key={t} onClick={have && gear.ring ? () => toggle(t) : undefined} disabled={!have || !gear.ring} aria-label={have ? Z_CRYSTAL_NAMES[t] : `${Z_CRYSTAL_NAMES[t]} (not found yet)`} aria-pressed={on} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 2px', borderRadius: 6, cursor: have ? 'pointer' : 'default', background: on ? hexA('#F5C542', 0.2) : 'transparent', border: `1px solid ${on ? '#F5C542' : have ? COLORS.hairline : 'transparent'}`, opacity: have ? 1 : 0.5 }}>
               <ZCrystalIcon type={t} size={24} dim={!have} />
               <span style={{ fontFamily: FONT_MONO, fontSize: 7.5, letterSpacing: '0.02em', color: have ? COLORS.paper : COLORS.ash }}>{t.toUpperCase()}</span>
             </button>
@@ -11834,13 +11964,14 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
             {power.z && zChoices(attackerBattler).length > 0
               ? zChoices(attackerBattler).map(z => (
-                <button key={z.base} onClick={() => handleAttack(z.base, { z: true, mega: power.mega })} style={{
+                <button key={z.type} onClick={() => handleAttack(z.name, { z: true, mega: power.mega })} style={{
                   gridColumn: zChoices(attackerBattler).length === 1 ? 'span 2' : undefined, textAlign: 'left', cursor: 'pointer', borderRadius: 4, padding: '9px 9px',
                   background: `linear-gradient(135deg, ${hexA('#F5C542', 0.28)}, ${hexA(TYPE_COLORS[z.type], 0.35)})`, border: '2px solid #F5C542', color: COLORS.paper,
                 }}>
-                  <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.1em', color: '#F5C542', marginBottom: 2 }}>✦ Z-MOVE · FROM {z.base.toUpperCase()}</div>
+                  <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.1em', color: '#F5C542', marginBottom: 2 }}>✦ {Z_CRYSTAL_NAMES[z.type].toUpperCase()}</div>
                   <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 16, lineHeight: 1.05 }}>{z.name}</div>
-                  <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[z.type]), marginTop: 3 }}>{z.type.toUpperCase()} · {z.power} · CAN'T BE DODGED</div>
+                  <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[z.type]), marginTop: 3, whiteSpace: 'nowrap' }}>{z.type.toUpperCase()} · {z.power}</div>
+                  <div style={{ fontFamily: FONT_MONO, fontSize: 8, color: COLORS.ash, marginTop: 1, whiteSpace: 'nowrap' }}>CAN'T BE DODGED</div>
                 </button>
               ))
               : (<>
@@ -12235,7 +12366,7 @@ function StoryPanelView({ panel, latest }) {
         </div>}
         {latest && <div style={{ position: 'relative', fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.45, color: COLORS.paper, marginTop: 10, textAlign: 'left' }}>
           {mega ? `${U.tree.blurb} The first skill on the path wakes the Mega Stone. After that, every tier makes ${panel.form}'s Mega stronger: bigger boosts, armor, healing, critical hits. In battle, tap MEGA before you choose an attack.`
-            : `${U.tree.blurb} The first skill on the path lets ${panel.form} use Z-Moves. After that: stronger Z-Moves, more crystal slots, healing, and more. In battle, tap Z-MOVE and pick one of its moves.`}
+            : `${U.tree.blurb} The first skill on the path lets ${panel.form} use Z-Moves: every crystal in the Z-Ring is its own Z-Move. After that: stronger Z-Moves, more crystal slots, healing, and more. In battle, tap Z-MOVE and pick one.`}
         </div>}
       </div>
     );
@@ -13663,7 +13794,7 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
     actions = <StoryButton kind="gold" onClick={() => {
       const after = beat.ring ? storyGetRing(save, type) : storyGetCrystal(save, type);
       const slotted = after.gear.slots.includes(type);
-      push(current, { key: `${current.key}r`, kind: 'reply', text: `${slotted ? `${Z_CRYSTAL_NAMES[type]} clicks into the Z-Ring.` : `${Z_CRYSTAL_NAMES[type]} goes in your crystal case.`}${beat.ring ? ` Once ${partner.form} learns Z-Power, its ${type} moves can become ${Z_MOVES[type]}.` : ''}` });
+      push(current, { key: `${current.key}r`, kind: 'reply', text: `${slotted ? `${Z_CRYSTAL_NAMES[type]} clicks into the Z-Ring.` : `${Z_CRYSTAL_NAMES[type]} goes in your crystal case.`}${beat.ring ? ` Once ${partner.form} learns Z-Power, it can unleash ${Z_MOVES[type]}.` : ''}` });
       commit(storyAdvance(after, 0, true));
       BattleMusic.unlock(); try { BattleMusic.jingle('quest'); } catch (e) { /* sound is optional */ }
     }} style={{ width: '100%', fontSize: 19 }}>&#10022; GOT IT &#9656;</StoryButton>;
@@ -13975,18 +14106,26 @@ export default function App() {
         .mega-label { animation: evoLabelKf 3.5s ease-out both; }
         @keyframes megaFlashKf { 0%, 50% { opacity: 0; } 54% { opacity: 1; } 66%, 100% { opacity: 0; } }
         .mega-flash { animation: megaFlashKf 3.5s ease-out both; }
-        .z-root { animation: evoRootKf 2.9s linear both; }
+        .z-root { animation: evoRootKf 3.1s linear both; }
+        @keyframes zArtInKf { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.35); } 12% { opacity: 1; } 40% { transform: translate(-50%, -50%) scale(1); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } }
+        .z-art { animation: zArtInKf 3.1s cubic-bezier(.2,.8,.3,1) both; }
+        @keyframes zArtLineKf { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+        .z-art-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: zArtLineKf 0.9s ease-out forwards; }
+        @keyframes zArtPulseKf { 0%, 30% { transform: scale(1); } 36% { transform: scale(1.08); } 44%, 100% { transform: scale(1); } }
+        .z-art-pulse { animation: zArtPulseKf 3.1s ease-out both; }
+        @keyframes zArtSpinKf { from { transform: rotate(0deg); } to { transform: rotate(200deg); } }
+        .z-art-spin { animation: zArtSpinKf 3.1s cubic-bezier(.3,.6,.4,1) both; }
         @keyframes zLinesKf { 0% { opacity: 0; transform: rotate(0deg) scale(1.4); } 20% { opacity: 1; } 100% { opacity: 0.6; transform: rotate(40deg) scale(1); } }
-        .z-lines { animation: zLinesKf 2.9s ease-out both; }
-        @keyframes zCrystalKf { 0% { transform: translateY(40px) scale(0.3) rotate(-30deg); opacity: 0; } 18% { transform: translateY(0) scale(1.25) rotate(8deg); opacity: 1; } 28% { transform: scale(1) rotate(0deg); } 100% { transform: scale(1.05); opacity: 1; } }
-        .z-crystal { animation: zCrystalKf 2.9s ease-out both; }
+        .z-lines { animation: zLinesKf 3.1s ease-out both; }
+        @keyframes zCrystalKf { 0%, 20% { transform: scale(0.3) rotate(-30deg); opacity: 0; } 32% { transform: scale(1.4) rotate(8deg); opacity: 1; } 40%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+        .z-crystal { animation: zCrystalKf 3.1s ease-out both; }
         @keyframes zNameKf { 0%, 26% { opacity: 0; transform: skewX(-10deg) scale(3); } 34% { opacity: 1; transform: skewX(-10deg) scale(0.92); } 40%, 100% { opacity: 1; transform: skewX(-10deg) scale(1); } }
-        .z-name { animation: zNameKf 2.9s ease-out both; }
-        .z-label { animation: evoLabelKf 2.9s ease-out both; }
+        .z-name { animation: zNameKf 3.1s ease-out both; }
+        .z-label { animation: evoLabelKf 3.1s ease-out both; }
         @keyframes zInfoKf { 0%, 42% { opacity: 0; transform: translateY(8px); } 52%, 100% { opacity: 1; transform: translateY(0); } }
-        .z-info { animation: zInfoKf 2.9s ease-out both; }
+        .z-info { animation: zInfoKf 3.1s ease-out both; }
         @keyframes zFlashKf { 0%, 30% { opacity: 0; } 34% { opacity: 0.95; } 46%, 100% { opacity: 0; } }
-        .z-flash { animation: zFlashKf 2.9s ease-out both; }
+        .z-flash { animation: zFlashKf 3.1s ease-out both; }
         @keyframes powerPulseKf { 0%, 100% { box-shadow: 0 0 0 rgba(245,197,66,0); } 50% { box-shadow: 0 0 14px rgba(245,197,66,0.85); } }
         .power-pulse { animation: powerPulseKf 1.4s ease-in-out infinite; }
         @keyframes synShakeKf { 0%, 100% { transform: translate(0, 0); } 10% { transform: translate(-7px, 3px) rotate(-0.6deg); } 20% { transform: translate(6px, -4px) rotate(0.5deg); } 30% { transform: translate(-5px, 4px); } 40% { transform: translate(5px, -2px) rotate(-0.4deg); } 50% { transform: translate(-4px, 2px); } 60% { transform: translate(3px, -2px); } 70% { transform: translate(-2px, 1px); } 80% { transform: translate(2px, -1px); } 90% { transform: translate(-1px, 0); } }
@@ -14077,7 +14216,9 @@ export default function App() {
           .syn-shake, .syn-fade { animation: none; }
           .syn-slam { animation: none; transform: skewY(-6deg); }
           .evo-root, .evo-rays, .evo-orb, .evo-old, .evo-new, .evo-new-pop, .evo-flash, .evo-reveal, .evo-label, .evo-spark { animation: none; }
-          .mega-root, .mega-stone, .mega-rays, .mega-orbit, .mega-grid, .mega-lock, .mega-from, .mega-name, .mega-reveal, .mega-label, .z-root, .z-lines, .z-crystal, .z-name, .z-label, .z-info, .power-pulse { animation: none; }
+          .mega-root, .mega-stone, .mega-rays, .mega-orbit, .mega-grid, .mega-lock, .mega-from, .mega-name, .mega-reveal, .mega-label, .z-root, .z-lines, .z-crystal, .z-name, .z-label, .z-info, .power-pulse, .z-art-pulse, .z-art-spin { animation: none; }
+          .z-art { animation: none; transform: translate(-50%, -50%); }
+          .z-art-line { animation: none; stroke-dashoffset: 0; }
           .mega-shard, .mega-streak, .mega-helix, .mega-scan, .mega-burst, .mega-flash, .z-flash { display: none; }
           .join-root, .join-lines, .join-rays, .join-burst, .join-name, .join-label, .join-band, .join-card, .join-bar, .join-tap, .join-spark { animation: none; }
           .join-ball, .join-flash, .join-pop { display: none; }
