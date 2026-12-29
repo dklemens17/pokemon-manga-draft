@@ -8464,10 +8464,13 @@ function IslandStampIcon({ island, size = 20, earned = true }) {
 // Each device has its own sequence: the Glove bursts in jagged shards, the Wristband rushes in on
 // streaks of wind, the Necklace blooms in orbiting rings, the Ring spirals up in a helix, and the
 // Glasses lock on through a scanning grid. Lettering, color and light only.
+// The whole Mega Evolution sequence: a long build-up on the Key Stone, the burst a little past
+// halfway, then about two seconds on the new Mega and its boosts.
+const MEGA_FX_MS = 5600;
 function MegaOverlay({ ev, onDone }) {
-  const skip = useSkipAfter(onDone, 700);
+  const skip = useSkipAfter(onDone, 900);
   useEffect(() => {
-    const t = setTimeout(onDone, 3500);
+    const t = setTimeout(onDone, MEGA_FX_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -8475,10 +8478,10 @@ function MegaOverlay({ ev, onDone }) {
   const c = dev.color, a = dev.accent;
   const boosts = ['atk', 'def', 'spd'].filter(k => ev.boost && ev.boost[k] > 0).map(k => `${STAT_LOOK[k].name.toUpperCase()} +${ev.boost[k]}%`);
   const fx = [];
-  if (dev.fx === 'shards') for (let i = 0; i < 12; i++) { const ang = (i / 12) * Math.PI * 2 + 0.2; fx.push(<span key={i} className="mega-shard" style={{ position: 'absolute', left: '50%', top: '36%', width: 26, height: 40, marginLeft: -13, marginTop: -20, background: i % 2 ? c : a, clipPath: 'polygon(50% 0, 100% 100%, 0 70%)', '--dx': `${Math.cos(ang) * 46}vmin`, '--dy': `${Math.sin(ang) * 46}vmin`, '--rot': `${i * 47}deg`, animationDelay: `${0.9 + (i % 3) * 0.05}s` }} />); }
+  if (dev.fx === 'shards') for (let i = 0; i < 12; i++) { const ang = (i / 12) * Math.PI * 2 + 0.2; fx.push(<span key={i} className="mega-shard" style={{ position: 'absolute', left: '50%', top: '36%', width: 26, height: 40, marginLeft: -13, marginTop: -20, background: i % 2 ? c : a, clipPath: 'polygon(50% 0, 100% 100%, 0 70%)', '--dx': `${Math.cos(ang) * 46}vmin`, '--dy': `${Math.sin(ang) * 46}vmin`, '--rot': `${i * 47}deg`, animationDelay: `${2.8 + (i % 3) * 0.06}s` }} />); }
   if (dev.fx === 'streaks') for (let i = 0; i < 14; i++) fx.push(<span key={i} className="mega-streak" style={{ position: 'absolute', left: 0, top: `${6 + i * 6.6}%`, width: '70vw', height: i % 3 ? 3 : 6, borderRadius: 3, background: `linear-gradient(90deg, transparent, ${i % 2 ? c : a}, transparent)`, animationDelay: `${(i * 0.137) % 0.9}s` }} />);
-  if (dev.fx === 'orbit') [0, 1, 2].forEach(i => fx.push(<span key={i} className="mega-orbit" style={{ position: 'absolute', left: '50%', top: '36%', width: 150 + i * 70, height: (150 + i * 70) * 0.42, marginLeft: -(75 + i * 35), marginTop: -(150 + i * 70) * 0.21, border: `2px solid ${i % 2 ? a : c}`, borderRadius: '50%', boxShadow: `0 0 14px ${hexA(c, 0.6)}`, '--tilt': `${-20 + i * 22}deg`, animationDelay: `${i * 0.15}s` }} />));
-  if (dev.fx === 'helix') for (let i = 0; i < 18; i++) fx.push(<span key={i} className="mega-helix" style={{ position: 'absolute', left: '50%', bottom: -20, width: 12, height: 12, marginLeft: -6, borderRadius: '50%', background: i % 2 ? c : a, boxShadow: `0 0 10px ${c}`, '--sway': `${i % 2 ? 70 : -70}px`, animationDelay: `${(i >> 1) * 0.12}s` }} />);
+  if (dev.fx === 'orbit') [0, 1, 2].forEach(i => fx.push(<span key={i} className="mega-orbit" style={{ position: 'absolute', left: '50%', top: '36%', width: 150 + i * 70, height: (150 + i * 70) * 0.42, marginLeft: -(75 + i * 35), marginTop: -(150 + i * 70) * 0.21, border: `2px solid ${i % 2 ? a : c}`, borderRadius: '50%', boxShadow: `0 0 14px ${hexA(c, 0.6)}`, '--tilt': `${-20 + i * 22}deg`, animationDelay: `${i * 0.25}s` }} />));
+  if (dev.fx === 'helix') for (let i = 0; i < 18; i++) fx.push(<span key={i} className="mega-helix" style={{ position: 'absolute', left: '50%', bottom: -20, width: 12, height: 12, marginLeft: -6, borderRadius: '50%', background: i % 2 ? c : a, boxShadow: `0 0 10px ${c}`, '--sway': `${i % 2 ? 70 : -70}px`, animationDelay: `${(i >> 1) * 0.16}s` }} />);
   if (dev.fx === 'grid') fx.push(
     <span key="g" className="mega-grid" style={{ position: 'absolute', inset: 0, backgroundImage: `linear-gradient(${hexA(c, 0.28)} 1px, transparent 1px), linear-gradient(90deg, ${hexA(c, 0.28)} 1px, transparent 1px)`, backgroundSize: '28px 28px' }} />,
     <span key="s" className="mega-scan" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 6, background: a, boxShadow: `0 0 22px ${c}` }} />,
@@ -10388,10 +10391,10 @@ const SFX = {
   thunder: (c, o, k, t) => sfxNoise(c, o, k, t, { dur: 1.1, freq: 900, type: 'lowpass', sweepTo: 120, gain: 0.45, attack: 0.01 }),
   // Mega Evolution: a rising shimmer that swells into a bright major chord and a low boom.
   mega: (c, o, k, t) => {
-    sfxNoise(c, o, k, t, { dur: 1.6, freq: 500, q: 1.4, sweepTo: 7000, gain: 0.32, attack: 1.2 });
-    [261.63, 329.63, 392, 523.25, 659.25, 783.99].forEach((f, i) => sfxTone(c, o, t + 0.15 + i * 0.16, { wave: 'triangle', from: f, dur: 0.5, gain: 0.14, attack: 0.02 }));
-    sfxTone(c, o, t + 1.75, { wave: 'sine', from: 110, to: 36, dur: 0.7, gain: 0.7 });
-    [523.25, 659.25, 783.99, 1046.5].forEach(f => sfxTone(c, o, t + 1.75, { wave: 'triangle', from: f, dur: 1.1, gain: 0.1, attack: 0.01 }));
+    sfxNoise(c, o, k, t + 0.2, { dur: 2.7, freq: 400, q: 1.4, sweepTo: 7000, gain: 0.32, attack: 2.3 });
+    [261.63, 329.63, 392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => sfxTone(c, o, t + 0.3 + i * 0.36, { wave: 'triangle', from: f, dur: 0.7, gain: 0.13, attack: 0.03 }));
+    sfxTone(c, o, t + 2.9, { wave: 'sine', from: 110, to: 36, dur: 0.9, gain: 0.7 });
+    [523.25, 659.25, 783.99, 1046.5].forEach(f => sfxTone(c, o, t + 2.9, { wave: 'triangle', from: f, dur: 1.8, gain: 0.1, attack: 0.01 }));
   },
   // A Z-Move: a gathering roar, a gong-like hit and a crash of noise.
   zmove: (c, o, k, t) => {
@@ -14143,34 +14146,34 @@ export default function App() {
         .evo-reveal { animation: evoRevealKf 3.6s ease-out both; }
         .evo-label { animation: evoLabelKf 3.6s ease-out both; }
         .evo-spark { animation: evoSparkKf 3.6s ease-out both; }
-        .mega-root { animation: evoRootKf 3.5s linear both; }
+        .mega-root { animation: evoRootKf 5.6s linear both; }
         @keyframes megaStoneKf { 0% { transform: scale(0.2); opacity: 0; } 14% { transform: scale(1); opacity: 1; } 22% { transform: scale(0.85); } 30% { transform: scale(1.1); } 38% { transform: scale(0.9); } 46% { transform: scale(1.25); } 52% { transform: scale(2.2); opacity: 1; } 60% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(0.9); opacity: 0.85; } }
-        .mega-stone { animation: megaStoneKf 3.5s ease-in-out both; }
+        .mega-stone { animation: megaStoneKf 5.6s ease-in-out both; }
         @keyframes megaBurstKf { 0%, 48% { transform: scale(0); opacity: 0; } 54% { transform: scale(1.6); opacity: 1; } 75%, 100% { transform: scale(2.4); opacity: 0; } }
-        .mega-burst { animation: megaBurstKf 3.5s ease-out both; }
-        .mega-rays { animation: evoRaysKf 3.5s linear both; }
+        .mega-burst { animation: megaBurstKf 5.6s ease-out both; }
+        .mega-rays { animation: evoRaysKf 5.6s linear both; }
         @keyframes megaShardKf { 0% { transform: translate(0, 0) rotate(0deg) scale(0.2); opacity: 0; } 8% { opacity: 1; } 60% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1.1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.6); opacity: 0; } }
-        .mega-shard { opacity: 0; animation: megaShardKf 1.6s cubic-bezier(.15,.8,.3,1) both; }
+        .mega-shard { opacity: 0; animation: megaShardKf 2.2s cubic-bezier(.15,.8,.3,1) both; }
         @keyframes megaStreakKf { 0% { transform: translateX(-80vw); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateX(140vw); opacity: 0.2; } }
-        .mega-streak { animation: megaStreakKf 0.9s linear 3 both; }
+        .mega-streak { animation: megaStreakKf 1.1s linear 5 both; }
         @keyframes megaOrbitKf { 0% { transform: rotate(var(--tilt)) scale(0.3); opacity: 0; } 20% { opacity: 1; } 100% { transform: rotate(calc(var(--tilt) + 360deg)) scale(1); opacity: 0.7; } }
-        .mega-orbit { animation: megaOrbitKf 2.4s ease-out both; }
+        .mega-orbit { animation: megaOrbitKf 3.8s ease-out both; }
         @keyframes megaHelixKf { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 25% { transform: translate(var(--sway), -25vh); } 50% { transform: translate(calc(var(--sway) * -1), -50vh); } 75% { transform: translate(var(--sway), -75vh); } 100% { transform: translate(0, -105vh); opacity: 0.3; } }
-        .mega-helix { animation: megaHelixKf 2.2s ease-in-out both; }
+        .mega-helix { animation: megaHelixKf 3.2s ease-in-out both; }
         @keyframes megaScanKf { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(100vh); opacity: 0.3; } }
-        .mega-scan { animation: megaScanKf 1.1s linear 2 both; }
+        .mega-scan { animation: megaScanKf 1.4s linear 4 both; }
         @keyframes megaGridKf { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 0.8; } 100% { opacity: 0.25; } }
-        .mega-grid { animation: megaGridKf 3.5s linear both; }
+        .mega-grid { animation: megaGridKf 5.6s linear both; }
         @keyframes megaLockKf { 0%, 30% { transform: scale(2.2); opacity: 0; } 45% { transform: scale(1); opacity: 1; } 50% { opacity: 0.3; } 55% { opacity: 1; } 100% { transform: scale(1); opacity: 0.8; } }
-        .mega-lock { animation: megaLockKf 3.5s ease-out both; }
+        .mega-lock { animation: megaLockKf 5.6s ease-out both; }
         @keyframes megaFromKf { 0%, 10% { opacity: 0; } 18%, 48% { opacity: 0.6; } 54%, 100% { opacity: 0.35; } }
-        .mega-from { animation: megaFromKf 3.5s linear both; }
+        .mega-from { animation: megaFromKf 5.6s linear both; }
         @keyframes megaNameKf { 0%, 50% { opacity: 0; transform: scale(2.4); } 56% { opacity: 1; transform: scale(0.94); } 64%, 100% { opacity: 1; transform: scale(1); } }
-        .mega-name { animation: megaNameKf 3.5s ease-out both; }
-        .mega-reveal { animation: evoRevealKf 3.5s ease-out both; }
-        .mega-label { animation: evoLabelKf 3.5s ease-out both; }
+        .mega-name { animation: megaNameKf 5.6s ease-out both; }
+        .mega-reveal { animation: evoRevealKf 5.6s ease-out both; }
+        .mega-label { animation: evoLabelKf 5.6s ease-out both; }
         @keyframes megaFlashKf { 0%, 50% { opacity: 0; } 54% { opacity: 1; } 66%, 100% { opacity: 0; } }
-        .mega-flash { animation: megaFlashKf 3.5s ease-out both; }
+        .mega-flash { animation: megaFlashKf 5.6s ease-out both; }
         .z-root { animation: evoRootKf 3.1s linear both; }
         @keyframes zArtInKf { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.35); } 12% { opacity: 1; } 40% { transform: translate(-50%, -50%) scale(1); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } }
         .z-art { animation: zArtInKf 3.1s cubic-bezier(.2,.8,.3,1) both; }
