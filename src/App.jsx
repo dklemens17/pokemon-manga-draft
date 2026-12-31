@@ -7081,11 +7081,12 @@ function storyApplyChoice(save, opt, pace) {
   if (opt.flag) s = { ...s, flags: { ...s.flags, [opt.flag]: true } };
   return s;
 }
-// A story partner in a VS Computer or two-player draft: when a trainer's name matches a story,
-// there's a chance their partner shows up in the pool. Only that trainer can draft it. It uses its
-// form's normal draft stats, plus its story perks and moves, and a small, capped bonus from the
-// stat points it was trained with.
-const STORY_PARTNER_DRAFT_CHANCE = 0.2;
+// A story partner in a Gym Challenge draft: when the challenger's name matches a story, there's a
+// small chance their partner shows up in the pool. Only they can draft it. It uses its form's
+// normal draft stats, plus its story perks and moves, and a small, capped bonus from the stat
+// points it was trained with. Never in two-player drafts: a trained partner is too strong for a
+// fair head-to-head.
+const STORY_PARTNER_DRAFT_CHANCE = 0.05;
 function storyDraftPartner(save, ownerIdx) {
   const m = save.mons[save.partnerUid];
   const f = STORY_FORMS[m.form];
@@ -15005,7 +15006,6 @@ export default function App() {
     });
     setTrainers(styled);
     setPool(getMasterList(15));
-    styled.forEach((t, i) => { if (!t.isGuest) maybeAddStoryPartner(t.name, i); });
     setPvpDoubles(!!doubles);
     setPickOrder(getSnakeOrder(2, doubles ? 4 : 3));
     setPickIndex(0);
@@ -15014,7 +15014,8 @@ export default function App() {
     setPhase('drafting');
   };
 
-  // A trainer with a story going may find their partner in the draft pool.
+  // A Gym Challenger with a story going may find their partner in the draft pool (never in
+  // two-player drafts).
   const maybeAddStoryPartner = (name, idx) => {
     loadStory(name).then(save => {
       if (!save || !save.mons || !save.mons[save.partnerUid] || Math.random() >= STORY_PARTNER_DRAFT_CHANCE) return;
