@@ -9043,8 +9043,8 @@ function TitleScreen({ onStart, onStartCpu, onStartStory }) {
             padding: '12px 24px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
           }}
         >
-          <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>VS COMPUTER</span>
-          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.jadeBright, letterSpacing: '0.12em' }}>GYM CHALLENGE · KANTO, JOHTO &amp; HOENN</span>
+          <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>GYM CHALLENGE</span>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.jadeBright, letterSpacing: '0.12em' }}>WIN THEIR ACES · CLAIM THE LEAGUE</span>
         </button>
         <button
           onClick={onStartStory}
@@ -9054,7 +9054,7 @@ function TitleScreen({ onStart, onStartCpu, onStartStory }) {
           }}
         >
           <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>STORY MODE</span>
-          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: BLOOM_COLOR, letterSpacing: '0.12em' }}>YOUR PARTNER · KANTO, JOHTO &amp; HOENN</span>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: BLOOM_COLOR, letterSpacing: '0.12em' }}>YOUR PARTNER · KANTO TO ALOLA</span>
         </button>
       </div>
 

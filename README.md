@@ -19,7 +19,7 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 - Tick **2v2 doubles** on the setup screen to draft four each and battle two at a time (see Doubles below).
 - After the draft, each trainer taps a Pokémon to choose who leads. In 2v2, tap two to choose the opening pair: tapping a chosen one frees its spot, and with both spots taken, a new tap replaces the earlier pick. The rest of the team follows in draft order.
 
-**VS Computer: Gym Challenge.** Three regions, Kanto, Johto and Hoenn, each with eight Gym Leaders in the order Ash earned his badges in the original anime and its own endgame. Switch regions with the tabs at the top of the gym menu; all three are open from the start. Each leader drafts and battles with their own skill level, so each region's ladder gets steadily harder.
+**Gym Challenge** (the home screen button: "Win their aces · Claim the League"). Three regions, Kanto, Johto and Hoenn, each with eight Gym Leaders in the order Ash earned his badges in the original anime and its own endgame. Switch regions with the tabs at the top of the gym menu; all three are open from the start. Each leader drafts and battles with their own skill level, so each region's ladder gets steadily harder.
 
 **Kanto**
 
