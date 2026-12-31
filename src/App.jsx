@@ -45,6 +45,8 @@ const MOVES = {
   'Gigavolt Havoc':{type:'Electric',power:100,z:true}, 'Shattered Psyche':{type:'Psychic',power:100,z:true}, 'Subzero Slammer':{type:'Ice',power:100,z:true},
   'Devastating Drake':{type:'Dragon',power:100,z:true}, 'Black Hole Eclipse':{type:'Dark',power:100,z:true}, 'Twinkle Tackle':{type:'Fairy',power:100,z:true},
   'Precipice Blades':{type:'Ground',power:100}, 'Origin Pulse':{type:'Water',power:100}, 'Dragon Ascent':{type:'Flying',power:100},
+  'Roar of Time':{type:'Dragon',power:100}, 'Shadow Force':{type:'Ghost',power:100}, 'Bolt Strike':{type:'Electric',power:100}, 'Luster Purge':{type:'Psychic',power:90},
+  'Aura Sphere':{type:'Fighting',power:80},
   // Water
   'Aqua Jet':{type:'Water',power:40}, 'Bubble':{type:'Water',power:40}, 'Water Gun':{type:'Water',power:40}, 'Whirlpool':{type:'Water',power:40},
   'Chilling Water':{type:'Water',power:45}, 'Water Shuriken':{type:'Water',power:45}, 'Brine':{type:'Water',power:55}, 'Bubble Beam':{type:'Water',power:55},
@@ -882,22 +884,340 @@ Object.assign(GYM_SIGNATURES, {
   ],
 });
 
+// ===================== SINNOH: GALACTIC, THE LILY OF THE VALLEY, AND THE DISTORTION WORLD =====================
+// The fourth region, singles like Kanto and Johto. The eight leaders come in the order Ash earned
+// their badges in the anime; the first four field four and the last four a full six. After the
+// badges, two paths open in either order -- Team Galactic (Commander Mars, then Cyrus and Dialga at
+// the Spear Pillar) and the Lily of the Valley Conference (Paul in the semifinal, Tobias in the
+// final) -- and with both done, Giratina waits in the Distortion World: no trainer, no draft, just
+// six of yours against one Pokémon.
+const SINNOH_GYM_LEADERS = [
+  { id: 'roark', region: 'sinnoh', name: 'Roark', city: 'Oreburgh City', badge: 'Coal Badge', type: 'Rock',
+    skill: 0.76, loyalty: 1.5, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A young miner who digs up fossils between battles' },
+    taunt: `I spend my days deep in the Oreburgh mine, digging up fossils. Let's see how you do against a Pokémon that ruled the world before ours!` },
+  { id: 'gardenia', region: 'sinnoh', name: 'Gardenia', city: 'Eterna City', badge: 'Forest Badge', type: 'Grass',
+    skill: 0.95, loyalty: 1.2, trainedPct: 5,
+    style: { name: 'Gym Leader', desc: 'Bright, bubbly, and secretly terrified of ghosts' },
+    taunt: `My Grass Pokémon grow strong in the old Eterna Forest. I'll show you how deep their roots go! ...Just don't mention the Old Chateau.` },
+  { id: 'maylene', region: 'sinnoh', name: 'Maylene', city: 'Veilstone City', badge: 'Cobble Badge', type: 'Fighting',
+    skill: 0.34, loyalty: 1.2, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'Barefoot and fierce, still learning to believe in herself' },
+    taunt: `I battle barefoot so I can feel the ground under me. Don't go easy on me just because I'm young. I won't go easy on you!` },
+  { id: 'wake', region: 'sinnoh', name: 'Crasher Wake', city: 'Pastoria City', badge: 'Fen Badge', type: 'Water',
+    skill: 0.95, loyalty: 1.2, trainedPct: 2,
+    style: { name: 'Gym Leader', desc: 'A masked wrestler who battles like a tidal wave' },
+    taunt: `HWAHAHA! The masked hero of the marsh accepts your challenge! Brace yourself, because you're about to be swept away!` },
+  { id: 'fantina', region: 'sinnoh', name: 'Fantina', city: 'Hearthome City', badge: 'Relic Badge', type: 'Ghost',
+    skill: 0.1, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A contest star who battles like she dances' },
+    taunt: `Bonjour! My Ghost Pokémon and I dance in the candlelight. Shall we see if you can keep up with the steps?` },
+  { id: 'byron', region: 'sinnoh', name: 'Byron', city: 'Canalave City', badge: 'Mine Badge', type: 'Steel',
+    skill: 0.25, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: "Roark's father, a miner with a heart of iron" },
+    taunt: `Gwahaha! So you got past my boy Roark? Then let's see if you can crack a wall of solid steel!` },
+  { id: 'candice', region: 'sinnoh', name: 'Candice', city: 'Snowpoint City', badge: 'Icicle Badge', type: 'Ice',
+    skill: 0.95, loyalty: 1.0, trainedPct: 10,
+    style: { name: 'Gym Leader', desc: 'All focus and all heart, in the deepest snow in Sinnoh' },
+    taunt: `Focus is everything! My Pokémon train in the coldest corner of Sinnoh, and they never lose their cool. Ready?` },
+  { id: 'volkner', region: 'sinnoh', name: 'Volkner', city: 'Sunyshore City', badge: 'Beacon Badge', type: 'Electric',
+    skill: 0.95, loyalty: 1.0, trainedPct: 12,
+    style: { name: 'Gym Leader', desc: 'A bored genius looking for a battle worth his spark' },
+    taunt: `It's been a long time since anyone gave me a real battle. I hope you're the one who finally lights me up.` },
+];
+
+const SINNOH_PATH = [
+  { id: 'mars', region: 'sinnoh', kind: 'admin', team: 'galactic', teamName: 'Team Galactic', name: 'Mars', poss: 'her', mark: 'M', type: null, color: '#C5546E',
+    title: 'Team Galactic Commander', tag: 'COMMANDER', place: 'Lake Verity', placeAt: 'at Lake Verity', song: 'galactic',
+    goal: 'Team Galactic is hunting the guardians of the lakes to bend time and space to their boss',
+    skill: 0.9, loyalty: 0, trainedPct: 14,
+    style: { name: 'Team Galactic Commander', desc: 'Sharp, bossy, and devoted to the boss' },
+    taunt: `Commander Mars of Team Galactic! The boss needs what sleeps under this lake, and a kid like you isn't going to get in the way!` },
+  { id: 'cyrus', region: 'sinnoh', kind: 'boss', team: 'galactic', teamName: 'Team Galactic', name: 'Cyrus', poss: 'his', mark: 'C', type: null, color: '#5A78A8',
+    title: 'Team Galactic Boss', place: 'Spear Pillar', placeAt: 'at the Spear Pillar', song: 'galactic',
+    skill: 0.14, loyalty: 0, trainedPct: 0,
+    style: { name: 'Team Galactic Boss', desc: 'Cold and calm, convinced the world must start over' },
+    taunt: `This world is incomplete, ruined by spirit and feeling. With Dialga's power I will begin a new one. Step aside.` },
+  { id: 'paul', region: 'sinnoh', kind: 'conference', round: 'Semifinal', name: 'Paul', poss: 'his', mark: 'P', type: null, color: '#7A6CC8',
+    path: 'Beat Barry in the quarterfinals', song: 'lily',
+    skill: 0.25, loyalty: 0, trainedPct: 0,
+    style: { name: 'Rival', desc: 'Cold, ruthless, and only interested in strength' },
+    taunt: `Friendship. Feelings. None of that wins battles. Only strength does. Let's see if yours is worth anything.` },
+  { id: 'tobias', region: 'sinnoh', kind: 'conference', round: 'Final', name: 'Tobias', poss: 'his', mark: 'T', type: null, color: '#5F6BC4',
+    path: 'Won every round with a single Pokémon', song: 'lily', winTitle: 'LILY OF THE VALLEY CHAMPION!',
+    skill: 0.13, loyalty: 0, trainedPct: 0,
+    style: { name: 'Mystery Trainer', desc: 'Nobody in the tournament has seen more than one of his Pokémon' },
+    taunt: `Nobody in this tournament has seen more than one of my Pokémon. Show me something, and maybe you'll be the first.` },
+  { id: 'giratina', region: 'sinnoh', kind: 'legend', name: 'Giratina', poss: 'its', mark: 'G', type: null, color: '#8A6DB0',
+    title: 'Legendary Pokémon', place: 'Distortion World', placeAt: 'in the Distortion World', song: 'giratina',
+    skill: 0.9, loyalty: 0, trainedPct: 0, draftPicks: 0, maxAces: 3,
+    startLine: `The Spear Pillar cracks open and the world turns inside out. In the Distortion World, Giratina rises to face {name}!`,
+    storyLine: `This is the final battle of the Sinnoh region, in the Distortion World, a reversed world where waterfalls run upward and the ground floats in pieces. With Team Galactic stopped and the Lily of the Valley won, the legendary Giratina has dragged {name} through the cracks to test them. Giratina has no trainer: it fights alone and acts on its own, one enormous Pokémon against {name}'s whole team.`,
+    stake: 'the way home', winTitle: 'THE WORLD TURNS RIGHT SIDE UP!', loseTitle: 'GIRATINA HOLDS THE DISTORTION WORLD',
+    winLine: `{name} stood firm in the Distortion World, and Giratina acknowledged them as a true Pokémon Master of Sinnoh, choosing to fly at their side in other regions.`,
+    loseLine: `Giratina proved too powerful this time, and the Distortion World spat {name} back out at the Spear Pillar to train harder.`,
+    drawLine: `The battle with Giratina ended in a standstill, and it sank back into the shadows of the Distortion World.`,
+    winBody: `Giratina lowers its head, and the Distortion World folds away. You're back at the Spear Pillar, and Sinnoh is safe.`,
+    againBody: `You faced down Giratina once again. The Distortion World is quiet.`,
+    mapDone: '★ THE WORLD IS RIGHT SIDE UP ★', mapHint: 'DISTORTION WORLD · CLEAR BOTH PATHS TO ENTER',
+    style: { name: 'Legendary Pokémon', desc: 'The renegade of a world where nothing points the right way' },
+    taunt: `The Spear Pillar shudders, and the sky tears open. In the Distortion World, Giratina is waiting, and it answers to no one.` },
+];
+
+TEAM_ROCKET.push({ id: 'rocket-sinnoh', region: 'sinnoh', kind: 'rocket', name: 'Team Rocket', poss: 'their', mark: 'R', type: null, color: '#B8304A',
+  skill: 0.07, loyalty: 0, trainedPct: 0,
+  style: { name: 'Villains', desc: 'Scheming, dramatic, and always one plan from victory' },
+  taunt: `We followed you all the way across the sea to Sinnoh, twerp! New region, same brilliant plan: swipe every Pokémon you've got!` });
+
+Object.assign(GYM_ACES, {
+  roark:    gymAce('roark',    mon('Rampardos',  ['Rock'],             82,112,60,58, ['Headbutt','Rock Tomb'],['Zen Headbutt','Ancient Power'],['Rock Slide','Iron Head'], ['Head Smash','Earthquake'], null)),
+  gardenia: gymAce('gardenia', mon('Roserade',   ['Grass','Poison'],   66,96,72,92, ['Magical Leaf','Poison Sting'],['Mega Drain','Sludge'],['Giga Drain','Sludge Bomb'], ['Petal Blizzard','Leaf Storm'], null)),
+  maylene:  gymAce('maylene',  mon('Medicham',   ['Fighting','Psychic'], 74,92,78,88, ['Force Palm','Bullet Punch'],['Drain Punch','Ice Punch'],['High Jump Kick','Zen Headbutt'], ['Close Combat','Psychic'], null)),
+  wake:     gymAce('wake',     mon('Gastrodon',  ['Water','Ground'],   100,84,74,44, ['Mud Bomb','Water Pulse'],['Mud Shot','Brine'],['Earth Power','Muddy Water'], ['Earthquake','Hydro Pump'], null)),
+  fantina:  gymAce('fantina',  mon('Mismagius',  ['Ghost'],            66,104,68,108, ['Astonish','Psybeam'],['Hex','Magical Leaf'],['Shadow Ball','Dazzling Gleam'], ['Phantom Force','Mystical Fire'], null)),
+  byron:    gymAce('byron',    mon('Bastiodon',  ['Rock','Steel'],     84,74,148,32, ['Iron Head','Ancient Power'],['Metal Claw','Smack Down'],['Flash Cannon','Rock Slide'], ['Heavy Slam','Stone Edge'], null)),
+  candice:  gymAce('candice',  mon('Abomasnow',  ['Grass','Ice'],      92,98,82,64, ['Razor Leaf','Ice Shard'],['Icy Wind','Magical Leaf'],['Wood Hammer','Ice Punch'], ['Blizzard','Leaf Storm'], null)),
+  // Volkner rebuilds his gym's machinery for fun, and this one moved into it.
+  volkner:  gymAce('volkner',  mon('Rotom',      ['Electric','Ghost'], 72,100,90,98, ['Thunder Shock','Astonish'],['Shock Wave','Hex'],['Thunderbolt','Shadow Ball'], ['Thunder','Poltergeist'], null)),
+  mars:     gymAce('mars',     mon('Purugly',    ['Normal'],           96,100,82,98, ['Fury Swipes','Feint Attack'],['Scratch','Shadow Claw'],['Body Slam','Slash'], ['Giga Impact','Play Rough'], null)),
+  // The legendary a challenger earns from Team Galactic.
+  cyrus:    gymAce('cyrus',    mon('Dialga',     ['Steel','Dragon'],   120,140,128,90, ['Dragon Breath','Metal Claw'],['Ancient Power','Iron Tail'],['Dragon Claw','Flash Cannon'], ['Roar of Time','Draco Meteor'], null)),
+  paul:     gymAce('paul',     mon('Electivire', ['Electric'],         100,132,86,104, ['Thunder Punch','Brick Break'],['Thunder Shock','Ice Punch'],['Wild Charge','Fire Punch'], ['Thunder','Giga Impact'], null)),
+  tobias:   gymAce('tobias',   mon('Darkrai',    ['Dark'],             110,146,100,130, ['Dark Pulse','Ominous Wind'],['Sucker Punch','Ice Beam'],['Shadow Ball','Focus Blast'], ['Dream Eater','Foul Play'], null)),
+  // Giratina alone in the Distortion World: enormous HP against a whole team, one of them at a time.
+  giratina: gymAce('giratina', mon('Giratina',   ['Ghost','Dragon'],   460,136,112,92, ['Shadow Claw','Dragon Breath'],['Shadow Sneak','Ancient Power'],['Dragon Claw','Shadow Ball'], ['Shadow Force','Outrage'], null)),
+  'rocket-sinnoh': gymAce('rocket-sinnoh', mon('Meowth', ['Normal'],   70,84,64,104, ['Fury Swipes','Pay Day'],['Scratch','Bite'],['Slash','Night Slash'], ['Foul Play','Hyper Beam'], null)),
+});
+Object.assign(GYM_SIGNATURES, {
+  roark:    [gymSignature('roark',    mon('Onix',      ['Rock','Ground'],  48,56,116,70, ['Rock Throw','Mud Slap'],['Smack Down','Bulldoze'],['Rock Slide','Dig'], ['Stone Edge'], null))],
+  gardenia: [gymSignature('gardenia', mon('Cherrim',   ['Grass'],          62,70,64,70, ['Razor Leaf','Tackle'],['Magical Leaf','Draining Kiss'],['Petal Dance','Seed Bomb'], ['Solar Beam'], null))],
+  maylene:  [gymSignature('maylene',  mon('Mienshao',  ['Fighting'],       56,80,56,92, ['Double Kick','Force Palm'],['Low Kick','U-turn'],['High Jump Kick','Brick Break'], ['Close Combat'], null))],
+  wake:     [gymSignature('wake',     mon('Lumineon',  ['Water'],          62,64,70,78, ['Water Gun','Gust'],['Water Pulse','Silver Wind'],['Waterfall','Aqua Tail'], ['Hydro Pump'], null))],
+  fantina: [
+    gymSignature('fantina', mon('Spiritomb',  ['Ghost','Dark'],     52,72,94,32, ['Shadow Sneak','Feint Attack'],['Hex','Sucker Punch'],['Shadow Ball','Dark Pulse'], ['Foul Play'], null)),
+    gymSignature('fantina', mon('Dusknoir',   ['Ghost'],            52,78,96,42, ['Shadow Punch','Ice Punch'],['Shadow Sneak','Fire Punch'],['Shadow Ball','Thunder Punch'], ['Poltergeist'], null)),
+    gymSignature('fantina', mon('Banette',    ['Ghost'],            58,86,58,62, ['Shadow Sneak','Knock Off'],['Shadow Claw','Sucker Punch'],['Phantom Force','Night Slash'], ['Poltergeist'], null)),
+  ],
+  byron: [
+    gymSignature('byron',   mon('Bronzong',   ['Steel','Psychic'],  62,64,96,32, ['Gyro Ball','Confusion'],['Metal Claw','Extrasensory'],['Flash Cannon','Psychic'], ['Heavy Slam'], null)),
+    gymSignature('byron',   mon('Steelix',    ['Steel','Ground'],   64,70,120,28, ['Iron Tail','Rock Tomb'],['Smack Down','Bulldoze'],['Iron Head','Dig'], ['Earthquake'], null)),
+    gymSignature('byron',   mon('Aggron',     ['Steel','Rock'],     62,82,104,40, ['Metal Claw','Rock Tomb'],['Iron Tail','Headbutt'],['Iron Head','Rock Slide'], ['Heavy Slam'], null)),
+  ],
+  candice: [
+    gymSignature('candice', mon('Weavile',    ['Dark','Ice'],       56,86,54,104, ['Ice Shard','Feint Attack'],['Quick Attack','Night Slash'],['Icicle Crash','Throat Chop'], ['Foul Play'], null)),
+    gymSignature('candice', mon('Walrein',    ['Ice','Water'],      80,70,74,50, ['Ice Fang','Aurora Beam'],['Brine','Body Slam'],['Ice Beam','Surf'], ['Blizzard'], null)),
+    gymSignature('candice', mon('Dewgong',    ['Water','Ice'],      70,62,70,62, ['Aurora Beam','Headbutt'],['Ice Shard','Aqua Jet'],['Ice Beam','Aqua Tail'], ['Blizzard'], null)),
+  ],
+  volkner: [
+    gymSignature('volkner', mon('Ambipom',    ['Normal'],           62,82,60,104, ['Double Hit','Fury Swipes'],['Quick Attack','Thunder Punch'],['Slash','Shadow Claw'], ['Last Resort'], null)),
+    gymSignature('volkner', mon('Pachirisu',  ['Electric'],         58,58,70,92, ['Nuzzle','Quick Attack'],['Spark','Bite'],['Discharge','Swift'], ['Thunder'], null)),
+    gymSignature('volkner', mon('Galvantula', ['Bug','Electric'],   62,80,58,96, ['Electroweb','Bug Bite'],['Thunder Shock','Fury Cutter'],['Discharge','Bug Buzz'], ['Thunder'], null)),
+  ],
+  mars:   [gymSignature('mars', mon('Skuntank', ['Poison','Dark'],     90,96,74,88, ['Poison Fang','Bite'],['Sludge','Feint Attack'],['Poison Jab','Night Slash'], ['Gunk Shot'], null))],
+  cyrus: [
+    gymSignature('cyrus',   mon('Weavile',    ['Dark','Ice'],       72,104,64,114, ['Ice Shard','Feint Attack'],['Quick Attack','Night Slash'],['Icicle Crash','Throat Chop'], ['Foul Play'], null)),
+    gymSignature('cyrus',   mon('Honchkrow',  ['Dark','Flying'],    92,108,62,76, ['Wing Attack','Pursuit'],['Feint Attack','Air Cutter'],['Night Slash','Drill Peck'], ['Brave Bird'], null)),
+    gymSignature('cyrus',   mon('Gyarados',   ['Water','Flying'],   92,110,80,82, ['Bite','Aqua Tail'],['Ice Fang','Twister'],['Waterfall','Crunch'], ['Hydro Pump'], null)),
+  ],
+  paul: [
+    gymSignature('paul',    mon('Torterra',   ['Grass','Ground'],   96,104,104,56, ['Razor Leaf','Bite'],['Bullet Seed','Rock Smash'],['Wood Hammer','Earthquake'], ['Frenzy Plant'], null)),
+    gymSignature('paul',    mon('Ursaring',   ['Normal'],           90,112,76,60, ['Slash','Fury Swipes'],['Scratch','Shadow Claw'],['Hammer Arm','Crunch'], ['Giga Impact'], null)),
+    gymSignature('paul',    mon('Drapion',    ['Poison','Dark'],    76,94,106,82, ['Poison Fang','Bite'],['Pin Missile','Ice Fang'],['Cross Poison','Crunch'], ['Gunk Shot'], null)),
+  ],
+  tobias: [
+    gymSignature('tobias',  mon('Latios',     ['Dragon','Psychic'], 90,118,90,110, ['Dragon Breath','Psybeam'],['Twister','Zen Headbutt'],['Dragon Pulse','Psychic'], ['Luster Purge','Draco Meteor'], null)),
+    gymSignature('tobias',  mon('Garchomp',   ['Dragon','Ground'],  100,120,94,100, ['Dragon Claw','Mud Shot'],['Dual Chop','Sand Tomb'],['Dragon Rush','Dig'], ['Earthquake','Outrage'], null)),
+    gymSignature('tobias',  mon('Metagross',  ['Steel','Psychic'],  90,120,124,72, ['Metal Claw','Confusion'],['Bullet Punch','Zen Headbutt'],['Iron Head','Psychic'], ['Meteor Mash','Earthquake'], null)),
+  ],
+  'rocket-sinnoh': [
+    gymSignature('rocket-sinnoh', mon('Seviper',   ['Poison'],      80,100,70,65, ['Poison Jab','Bite'],['Poison Fang','Crunch'],['Sludge Bomb','Night Slash'], ['Gunk Shot'], null)),
+    gymSignature('rocket-sinnoh', mon('Carnivine', ['Grass'],       76,100,72,46, ['Vine Whip','Bite'],['Bullet Seed','Crunch'],['Power Whip','Seed Bomb'], ['Leaf Storm'], null)),
+  ],
+});
+
+// ===================== UNOVA: PLASMA, THE VERTRESS CONFERENCE, AND THE DRAGONSPIRAL TOWER =====================
+// The fifth region, singles again, built the same way as Sinnoh. After the badges, two paths open
+// in either order -- Team Plasma (N, then Ghetsis and Kyurem in N's Castle) and the Vertress
+// Conference (Trip in the semifinal, Cameron in the final) -- and with both done, Zekrom waits at
+// the top of the Dragonspiral Tower.
+const UNOVA_GYM_LEADERS = [
+  { id: 'cilan', region: 'unova', name: 'Cilan', city: 'Striaton City', badge: 'Trio Badge', type: 'Grass',
+    skill: 0.41, loyalty: 1.5, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A Pokémon Connoisseur who runs the gym with his two brothers' },
+    taunt: `It's evaluation time! My brothers and I serve up battles here, and today I'm your Connoisseur. Let's see what flavor you bring!` },
+  { id: 'lenora', region: 'unova', name: 'Lenora', city: 'Nacrene City', badge: 'Basic Badge', type: 'Normal',
+    skill: 0.17, loyalty: 1.2, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A museum director who studies every move you make' },
+    taunt: `I run the museum here, so I know a thing or two about history. Let's see if you can make some of your own!` },
+  { id: 'burgh', region: 'unova', name: 'Burgh', city: 'Castelia City', badge: 'Insect Badge', type: 'Bug',
+    skill: 0.95, loyalty: 1.2, trainedPct: 6,
+    style: { name: 'Gym Leader', desc: 'An artist who paints with Bug Pokémon' },
+    taunt: `Inspiration has struck! My Bug Pokémon are my masterpiece, and this battle will be my canvas!` },
+  { id: 'elesa', region: 'unova', name: 'Elesa', city: 'Nimbasa City', badge: 'Bolt Badge', type: 'Electric',
+    skill: 0.95, loyalty: 1.2, trainedPct: 11,
+    style: { name: 'Gym Leader', desc: 'A dazzling model who battles under the spotlight' },
+    taunt: `The runway lights are on, and my Pokémon are dressed to shock. Ready to be dazzled?` },
+  { id: 'clay', region: 'unova', name: 'Clay', city: 'Driftveil City', badge: 'Quake Badge', type: 'Ground',
+    skill: 0.09, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A gruff mine boss who respects hard work' },
+    taunt: `Hmph! I didn't build this town by going soft. You want my badge? You'll have to dig deep for it!` },
+  { id: 'skyla', region: 'unova', name: 'Skyla', city: 'Mistralton City', badge: 'Jet Badge', type: 'Flying',
+    skill: 0.95, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A cargo pilot who lives for the open sky' },
+    taunt: `I fly cargo planes all over Unova, and I've never once been grounded. Let's take this battle up to the clouds!` },
+  { id: 'brycen', region: 'unova', name: 'Brycen', city: 'Icirrus City', badge: 'Freeze Badge', type: 'Ice',
+    skill: 0.95, loyalty: 1.0, trainedPct: 2,
+    style: { name: 'Gym Leader', desc: 'A retired action star with an icy, steady calm' },
+    taunt: `I left the movies to search for true strength. The cold taught me patience. Show me what burns inside you.` },
+  { id: 'drayden', region: 'unova', name: 'Drayden', city: 'Opelucid City', badge: 'Legend Badge', type: 'Dragon',
+    skill: 0.2, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'The mayor of Opelucid and a lifelong master of dragons' },
+    taunt: `I am the mayor of Opelucid, and I have raised dragons all my life. Come at me with everything you have.` },
+];
+
+const UNOVA_PATH = [
+  { id: 'n', region: 'unova', kind: 'admin', team: 'plasma', teamName: 'Team Plasma', name: 'N', poss: 'his', mark: 'N', type: null, color: '#6FAE7A',
+    title: 'Team Plasma King', tag: 'KING', place: 'Chargestone Cave', placeAt: 'in Chargestone Cave', song: 'plasma',
+    goal: 'Team Plasma claims it wants to free every Pokémon from its trainer, so that only they hold any Pokémon at all',
+    skill: 0.9, loyalty: 0, trainedPct: 13,
+    style: { name: 'King of Team Plasma', desc: 'Gentle and strange, sure that Pokémon should be set free' },
+    taunt: `Your Pokémon... I can hear them. I want to know what they say when they battle for you. Will you let me listen?` },
+  { id: 'ghetsis', region: 'unova', kind: 'boss', team: 'plasma', teamName: 'Team Plasma', name: 'Ghetsis', poss: 'his', mark: 'G', type: null, color: '#4F82B0',
+    title: 'Team Plasma Leader', place: "N's Castle", placeAt: "in N's Castle", song: 'plasma',
+    skill: 0.38, loyalty: 0, trainedPct: 0,
+    style: { name: 'Team Plasma Leader', desc: 'A schemer who hides a cruel plan behind kind words' },
+    taunt: `N was only ever my puppet. With Kyurem under my command, all of Unova will kneel. You will be the first.` },
+  { id: 'trip', region: 'unova', kind: 'conference', round: 'Semifinal', name: 'Trip', poss: 'his', mark: 'T', type: null, color: '#5C9AB8',
+    path: 'Beat Stephan in the quarterfinals', song: 'vertress',
+    skill: 0.42, loyalty: 0, trainedPct: 0,
+    style: { name: 'Rival', desc: 'Cool, cocky, and never far from his camera' },
+    taunt: `I've taken a picture of every battle I've won. I'm going to need a fresh page for this one.` },
+  { id: 'cameron', region: 'unova', kind: 'conference', round: 'Final', name: 'Cameron', poss: 'his', mark: 'C', type: null, color: '#3C6CC8',
+    path: 'Beat Virgil in a seven-hour semifinal', song: 'vertress', winTitle: 'VERTRESS CONFERENCE CHAMPION!',
+    skill: 0.3, loyalty: 0, trainedPct: 0,
+    style: { name: 'Finalist', desc: 'Cheerful and scatterbrained, until his Lucario steps out' },
+    taunt: `Oh! Is it time already? I almost forgot my Pokémon! ...Just kidding. Lucario and I have been waiting for this. Let's go!` },
+  { id: 'zekrom', region: 'unova', kind: 'legend', name: 'Zekrom', poss: 'its', mark: 'Z', type: null, color: '#5B6FA8',
+    title: 'Legendary Pokémon', place: 'Dragonspiral Tower', placeAt: 'at the top of the Dragonspiral Tower', song: 'zekrom',
+    skill: 0.77, loyalty: 0, trainedPct: 0, draftPicks: 0, maxAces: 3,
+    startLine: `Black clouds coil around the top of the Dragonspiral Tower. With a crack of thunder, Zekrom descends to test {name}!`,
+    storyLine: `This is the final battle of the Unova region, at the top of the Dragonspiral Tower. With Team Plasma stopped and the Vertress Conference won, the legendary Zekrom, the black dragon of ideals, has come to test whether {name}'s ideals are real. Zekrom has no trainer: it fights alone and acts on its own, one enormous Pokémon against {name}'s whole team.`,
+    stake: 'your ideals', winTitle: 'ZEKROM ACCEPTS YOUR IDEALS!', loseTitle: 'ZEKROM IS NOT CONVINCED',
+    winLine: `{name} stood firm at the top of the Dragonspiral Tower, and Zekrom acknowledged their ideals as true, choosing to fly at their side in other regions.`,
+    loseLine: `Zekrom proved too powerful this time, and {name} climbed back down the Dragonspiral Tower to train harder.`,
+    drawLine: `The battle with Zekrom ended in a standstill, and it vanished into the storm clouds.`,
+    winBody: `Zekrom's thunder fades to a low rumble. It bows its head to you, and the storm over Unova clears.`,
+    againBody: `Zekrom accepted your ideals once again. The tower is quiet.`,
+    mapDone: '★ THE STORM HAS CLEARED ★', mapHint: 'DRAGONSPIRAL TOWER · CLEAR BOTH PATHS TO CLIMB IT',
+    style: { name: 'Legendary Pokémon', desc: 'The black dragon of ideals, testing anyone who climbs this high' },
+    taunt: `Thunder rolls through the ruins of the Dragonspiral Tower. Zekrom has come to test the ideals of anyone who climbs this high.` },
+];
+
+TEAM_ROCKET.push({ id: 'rocket-unova', region: 'unova', kind: 'rocket', name: 'Team Rocket', poss: 'their', mark: 'R', type: null, color: '#B8304A',
+  skill: 0.05, loyalty: 0, trainedPct: 0,
+  style: { name: 'Villains', desc: 'Scheming, dramatic, and always one plan from victory' },
+  taunt: `New region, new uniforms, new attitude! Team Rocket's Unova operation is a go, twerp, and step one is your Pokémon!` });
+
+Object.assign(GYM_ACES, {
+  cilan:    gymAce('cilan',    mon('Simisage',   ['Grass'],            76,90,64,96, ['Vine Whip','Fury Swipes'],['Bullet Seed','Bite'],['Seed Bomb','Crunch'], ['Solar Beam','Acrobatics'], null)),
+  lenora:   gymAce('lenora',   mon('Stoutland',  ['Normal'],           88,100,90,80, ['Take Down','Bite'],['Headbutt','Ice Fang'],['Crunch','Play Rough'], ['Giga Impact','Wild Charge'], null)),
+  burgh:    gymAce('burgh',    mon('Leavanny',   ['Bug','Grass'],      76,102,80,92, ['Razor Leaf','Fury Cutter'],['Bug Bite','Trailblaze'],['X-Scissor','Leaf Blade'], ['Leaf Storm','Bug Buzz'], null)),
+  elesa:    gymAce('elesa',    mon('Zebstrika',  ['Electric'],         76,100,64,116, ['Shock Wave','Quick Attack'],['Spark','Flame Charge'],['Wild Charge','Stomp'], ['Thunder','Overheat'], null)),
+  clay:     gymAce('clay',     mon('Excadrill',  ['Ground','Steel'],   100,122,72,88, ['Mud Slap','Metal Claw'],['Rapid Spin','Rock Tomb'],['Dig','Iron Head'], ['Earthquake','Rock Slide'], null)),
+  skyla:    gymAce('skyla',    mon('Swanna',     ['Water','Flying'],   90,92,74,98, ['Wing Attack','Water Pulse'],['Air Cutter','Bubble Beam'],['Air Slash','Surf'], ['Hurricane','Brave Bird'], null)),
+  brycen:   gymAce('brycen',   mon('Beartic',    ['Ice'],              96,120,80,52, ['Icicle Spear','Slash'],['Powder Snow','Brick Break'],['Icicle Crash','Throat Chop'], ['Superpower','Ice Hammer'], null)),
+  drayden:  gymAce('drayden',  mon('Haxorus',    ['Dragon'],           90,128,90,96, ['Dual Chop','Slash'],['Dragon Tail','Night Slash'],['Dragon Claw','Iron Tail'], ['Outrage','Giga Impact'], null)),
+  n:        gymAce('n',        mon('Zoroark',    ['Dark'],             84,118,72,110, ['Fury Swipes','Feint Attack'],['Shadow Claw','Sucker Punch'],['Night Daze','Flamethrower'], ['Foul Play','Focus Blast'], null)),
+  // The legendary a challenger earns from Team Plasma.
+  ghetsis:  gymAce('ghetsis',  mon('Kyurem',     ['Dragon','Ice'],     125,138,100,94, ['Dragon Breath','Ice Fang'],['Icy Wind','Dragon Tail'],['Dragon Pulse','Ice Beam'], ['Blizzard','Draco Meteor'], null)),
+  trip:     gymAce('trip',     mon('Serperior',  ['Grass'],            90,112,108,116, ['Vine Whip','Leaf Tornado'],['Magical Leaf','Dragon Tail'],['Leaf Blade','Aqua Tail'], ['Leaf Storm','Frenzy Plant'], null)),
+  cameron:  gymAce('cameron',  mon('Lucario',    ['Fighting','Steel'], 104,140,92,112, ['Force Palm','Metal Claw'],['Bullet Punch','Bone Rush'],['Aura Sphere','Flash Cannon'], ['Close Combat','Meteor Mash'], null)),
+  // Zekrom alone at the top of the Dragonspiral Tower.
+  zekrom:   gymAce('zekrom',   mon('Zekrom',     ['Dragon','Electric'], 460,140,110,94, ['Dragon Breath','Thunder Fang'],['Spark','Crunch'],['Dragon Claw','Wild Charge'], ['Bolt Strike','Outrage'], null)),
+  'rocket-unova': gymAce('rocket-unova', mon('Meowth', ['Normal'],     70,84,64,104, ['Fury Swipes','Pay Day'],['Scratch','Bite'],['Slash','Night Slash'], ['Foul Play','Hyper Beam'], null)),
+});
+Object.assign(GYM_SIGNATURES, {
+  cilan:    [gymSignature('cilan',    mon('Simisear',  ['Fire'],           58,70,56,80, ['Ember','Scratch'],['Fire Spin','Bite'],['Flame Burst','Fury Swipes'], ['Flamethrower'], null))],
+  lenora:   [gymSignature('lenora',   mon('Watchog',   ['Normal'],         62,70,64,72, ['Hyper Fang','Bite'],['Tackle','Low Kick'],['Crunch','Slam'], ['Hyper Beam'], null))],
+  burgh:    [gymSignature('burgh',    mon('Crustle',   ['Bug','Rock'],     60,84,110,40, ['Rock Tomb','Bug Bite'],['Smack Down','Fury Cutter'],['X-Scissor','Rock Slide'], ['Stone Edge'], null))],
+  elesa:    [gymSignature('elesa',    mon('Emolga',    ['Electric','Flying'], 56,72,60,102, ['Nuzzle','Acrobatics'],['Spark','Quick Attack'],['Discharge','Air Slash'], ['Thunder'], null))],
+  clay: [
+    gymSignature('clay',    mon('Krookodile', ['Ground','Dark'],    70,86,64,78, ['Mud Slap','Bite'],['Sand Tomb','Feint Attack'],['Dig','Crunch'], ['Earthquake'], null)),
+    gymSignature('clay',    mon('Seismitoad', ['Water','Ground'],   78,76,68,60, ['Mud Shot','Bubble Beam'],['Bulldoze','Drain Punch'],['Muddy Water','Earth Power'], ['Hydro Pump'], null)),
+    gymSignature('clay',    mon('Golurk',     ['Ground','Ghost'],   74,90,70,48, ['Shadow Punch','Mud Slap'],['Bulldoze','Ice Punch'],['Shadow Claw','Dig'], ['Phantom Force'], null)),
+  ],
+  skyla: [
+    gymSignature('skyla',   mon('Unfezant',   ['Normal','Flying'],  66,82,60,86, ['Quick Attack','Air Cutter'],['Wing Attack','Pluck'],['Air Slash','Take Down'], ['Sky Attack'], null)),
+    gymSignature('skyla',   mon('Swoobat',    ['Psychic','Flying'], 62,70,56,104, ['Confusion','Gust'],['Heart Stamp','Air Cutter'],['Psychic','Air Slash'], ['Future Sight'], null)),
+    gymSignature('skyla',   mon('Sigilyph',   ['Psychic','Flying'], 66,74,72,90, ['Psybeam','Air Cutter'],['Confusion','Ominous Wind'],['Psychic','Air Slash'], ['Sky Attack'], null)),
+  ],
+  brycen: [
+    gymSignature('brycen',  mon('Vanilluxe',  ['Ice'],              66,80,70,72, ['Icy Wind','Ice Shard'],['Frost Breath','Flash Cannon'],['Ice Beam','Freeze-Dry'], ['Blizzard'], null)),
+    gymSignature('brycen',  mon('Cryogonal',  ['Ice'],              62,72,58,96, ['Ice Shard','Rapid Spin'],['Aurora Beam','Icy Wind'],['Freeze-Dry','Ice Beam'], ['Blizzard'], null)),
+    gymSignature('brycen',  mon('Lapras',     ['Water','Ice'],      84,72,72,56, ['Water Pulse','Ice Shard'],['Body Slam','Brine'],['Ice Beam','Surf'], ['Hydro Pump'], null)),
+  ],
+  drayden: [
+    gymSignature('drayden', mon('Druddigon',  ['Dragon'],           68,86,70,46, ['Dragon Tail','Rock Smash'],['Breaking Swipe','Bite'],['Dragon Claw','Night Slash'], ['Outrage'], null)),
+    gymSignature('drayden', mon('Flygon',     ['Ground','Dragon'],  70,84,70,90, ['Dragon Breath','Mud Shot'],['Sand Tomb','Dragon Tail'],['Dragon Claw','Earth Power'], ['Earthquake'], null)),
+    gymSignature('drayden', mon('Salamence',  ['Dragon','Flying'],  74,96,68,90, ['Dragon Breath','Bite'],['Wing Attack','Dragon Tail'],['Dragon Claw','Fly'], ['Draco Meteor'], null)),
+  ],
+  n:      [gymSignature('n', mon('Klinklang', ['Steel'],             74,90,104,80, ['Gyro Ball','Thunder Shock'],['Metal Claw','Charge Beam'],['Flash Cannon','Discharge'], ['Zap Cannon'], null))],
+  ghetsis: [
+    gymSignature('ghetsis', mon('Hydreigon',  ['Dark','Dragon'],    86,104,82,92, ['Dragon Breath','Bite'],['Dragon Tail','Crunch'],['Dark Pulse','Dragon Pulse'], ['Draco Meteor'], null)),
+    gymSignature('ghetsis', mon('Bisharp',    ['Dark','Steel'],     70,108,94,70, ['Metal Claw','Assurance'],['Sucker Punch','Slash'],['Iron Head','Night Slash'], ['Foul Play'], null)),
+    gymSignature('ghetsis', mon('Eelektross', ['Electric'],         84,100,80,50, ['Spark','Bite'],['Thunder Fang','Crush Claw'],['Wild Charge','Dragon Claw'], ['Thunder'], null)),
+  ],
+  trip: [
+    gymSignature('trip',    mon('Conkeldurr', ['Fighting'],         96,116,86,46, ['Mach Punch','Rock Smash'],['Low Kick','Rock Throw'],['Hammer Arm','Rock Slide'], ['Superpower'], null)),
+    gymSignature('trip',    mon('Chandelure', ['Ghost','Fire'],     70,116,86,86, ['Ember','Astonish'],['Hex','Fire Spin'],['Shadow Ball','Flamethrower'], ['Overheat'], null)),
+    gymSignature('trip',    mon('Gigalith',   ['Rock'],             86,112,116,28, ['Rock Blast','Headbutt'],['Smack Down','Mud Slap'],['Rock Slide','Iron Head'], ['Stone Edge'], null)),
+  ],
+  cameron: [
+    gymSignature('cameron', mon('Samurott',   ['Water'],            96,108,86,72, ['Razor Shell','Fury Cutter'],['Aqua Jet','Slash'],['Aqua Tail','Megahorn'], ['Hydro Cannon'], null)),
+    gymSignature('cameron', mon('Ferrothorn', ['Grass','Steel'],    80,96,128,24, ['Pin Missile','Metal Claw'],['Bullet Seed','Gyro Ball'],['Power Whip','Flash Cannon'], ['Heavy Slam'], null)),
+    gymSignature('cameron', mon('Hydreigon',  ['Dark','Dragon'],    92,120,90,98, ['Dragon Breath','Bite'],['Dragon Tail','Crunch'],['Dark Pulse','Dragon Pulse'], ['Draco Meteor'], null)),
+  ],
+  'rocket-unova': [
+    gymSignature('rocket-unova', mon('Jellicent', ['Water','Ghost'], 86,90,80,60, ['Water Pulse','Hex'],['Bubble Beam','Ominous Wind'],['Surf','Shadow Ball'], ['Hydro Pump'], null)),
+    gymSignature('rocket-unova', mon('Amoonguss', ['Grass','Poison'], 96,88,72,32, ['Mega Drain','Feint Attack'],['Clear Smog','Bullet Seed'],['Giga Drain','Sludge Bomb'], ['Solar Beam'], null)),
+  ],
+});
+
 for (const o of [...GYM_LEADERS, ...LEAGUE]) o.region = 'kanto';
 
-// Each region's gyms, its endgame, its Team Rocket, whose wins carry a partner over from the other
-// regions (finish a region and its partner joins your aces everywhere else: Mew from Kanto's Hall of
-// Fame, Ho-Oh from Johto's, a tamed Rayquaza from the Sky Pillar), and any endgame wins that earn
-// an ace in the region itself (Groudon and Kyogre in Hoenn).
+// Each region's gyms, its endgame, its Team Rocket, its partner -- the legendary or mythical
+// Pokémon that joins your aces in every OTHER region once you finish this one (Mew from Kanto's Hall
+// of Fame, Ho-Oh from Johto's, a tamed Rayquaza from the Sky Pillar, Giratina from the Distortion
+// World, Zekrom from the Dragonspiral Tower) -- and any endgame wins that earn an ace in the region
+// itself (Groudon and Kyogre in Hoenn, Dialga in Sinnoh, Kyurem in Unova). Hoenn, Sinnoh and Unova
+// end in two paths taken in either order (`paths`, each walked in order), which converge on a
+// legendary (`finale`).
 const REGIONS = {
-  kanto: { id: 'kanto', name: 'Kanto', gyms: GYM_LEADERS, league: LEAGUE, leagueName: 'THE POKÉMON LEAGUE', rocket: 'rocket-kanto', partnersFrom: ['oak-johto', 'rayquaza'] },
-  johto: { id: 'johto', name: 'Johto', gyms: JOHTO_GYM_LEADERS, league: SILVER_CONFERENCE, leagueName: 'THE SILVER CONFERENCE', rocket: 'rocket-johto', partnersFrom: ['oak', 'rayquaza'] },
+  kanto: { id: 'kanto', name: 'Kanto', gyms: GYM_LEADERS, league: LEAGUE, leagueName: 'THE POKÉMON LEAGUE', rocket: 'rocket-kanto', partner: 'oak' },
+  johto: { id: 'johto', name: 'Johto', gyms: JOHTO_GYM_LEADERS, league: SILVER_CONFERENCE, leagueName: 'THE SILVER CONFERENCE', rocket: 'rocket-johto', partner: 'oak-johto',
+    conference: 'Silver Conference', conferenceTag: 'SILVER CONFERENCE', blurb: 'The Victory Tournament. Drafts use fully evolved Pokémon.' },
   // Every Hoenn battle is doubles. Beating Maxie and Archie earns Groudon and Kyogre as Hoenn aces.
-  hoenn: { id: 'hoenn', name: 'Hoenn', gyms: HOENN_GYM_LEADERS, league: HOENN_PATH, leagueName: 'MAGMA, AQUA & THE SKY PILLAR', rocket: 'rocket-hoenn', partnersFrom: ['oak', 'oak-johto'], doubles: true, leagueAces: ['maxie', 'archie'] },
+  hoenn: { id: 'hoenn', name: 'Hoenn', gyms: HOENN_GYM_LEADERS, league: HOENN_PATH, leagueName: 'MAGMA, AQUA & THE SKY PILLAR', rocket: 'rocket-hoenn', partner: 'rayquaza',
+    doubles: true, leagueAces: ['maxie', 'archie'], leagueAcesNote: 'Beat Maxie or Archie and their legendary joins your Hoenn aces too.',
+    paths: [{ label: 'TEAM MAGMA', color: '#E2705E', ids: ['tabitha', 'maxie'] }, { label: 'TEAM AQUA', color: '#6FA3E6', ids: ['shelly', 'archie'] }], finale: 'rayquaza',
+    blurb: 'Take on Magma and Aqua in either order. Drafts use fully evolved Pokémon.' },
+  // Beating Cyrus earns Dialga as a Sinnoh ace.
+  sinnoh: { id: 'sinnoh', name: 'Sinnoh', gyms: SINNOH_GYM_LEADERS, league: SINNOH_PATH, leagueName: 'GALACTIC & THE LILY OF THE VALLEY', rocket: 'rocket-sinnoh', partner: 'giratina',
+    conference: 'Lily of the Valley Conference', conferenceTag: 'LILY OF THE VALLEY', leagueAces: ['cyrus'], leagueAcesNote: 'Beat Cyrus and Dialga joins your Sinnoh aces too.',
+    paths: [{ label: 'TEAM GALACTIC', color: '#9DB4E0', ids: ['mars', 'cyrus'] }, { label: 'LILY OF THE VALLEY', color: '#A79CE8', ids: ['paul', 'tobias'] }], finale: 'giratina',
+    blurb: 'Stop Team Galactic and win the Lily of the Valley, in either order. Drafts use fully evolved Pokémon.' },
+  // Beating Ghetsis earns Kyurem as a Unova ace.
+  unova: { id: 'unova', name: 'Unova', gyms: UNOVA_GYM_LEADERS, league: UNOVA_PATH, leagueName: 'PLASMA & THE VERTRESS CONFERENCE', rocket: 'rocket-unova', partner: 'zekrom',
+    conference: 'Vertress Conference', conferenceTag: 'VERTRESS CONFERENCE', leagueAces: ['ghetsis'], leagueAcesNote: 'Beat Ghetsis and Kyurem joins your Unova aces too.',
+    paths: [{ label: 'TEAM PLASMA', color: '#8FCB98', ids: ['n', 'ghetsis'] }, { label: 'VERTRESS CONFERENCE', color: '#7FA6E8', ids: ['trip', 'cameron'] }], finale: 'zekrom',
+    blurb: 'Stop Team Plasma and win the Vertress Conference, in either order. Drafts use fully evolved Pokémon.' },
 };
 const REGION_IDS = Object.keys(REGIONS);
+// A region's aces from elsewhere: every other region's partner, in region order.
+for (const id of REGION_IDS) REGIONS[id].partnersFrom = REGION_IDS.filter(o => o !== id).map(o => REGIONS[o].partner);
 function regionOf(o) { return REGIONS[(o && o.region) || 'kanto'] || REGIONS.kanto; }
-const ALL_GYMS = [...GYM_LEADERS, ...JOHTO_GYM_LEADERS, ...HOENN_GYM_LEADERS];
-const ALL_LEAGUE = [...LEAGUE, ...SILVER_CONFERENCE, ...HOENN_PATH];
+const ALL_GYMS = REGION_IDS.flatMap(id => REGIONS[id].gyms);
+const ALL_LEAGUE = REGION_IDS.flatMap(id => REGIONS[id].league);
 const ALL_OPPONENTS = [...ALL_GYMS, ...ALL_LEAGUE, ...TEAM_ROCKET];
 function opponentKind(o) { return (o && o.kind) || 'gym'; }
 function opponentColor(o) { return o.color || TYPE_COLORS[o.type] || COLORS.ash; }
@@ -912,6 +1232,8 @@ const ELITE_FOUR_IDS = LEAGUE.filter(o => o.kind === 'elite').map(o => o.id);
 //   Kanto -- Elite Four: all 8 badges. Champion: all four Elite Four beaten. Professor Oak: the Champion beaten.
 //   Johto -- the Silver Conference opens with all 8 Johto badges, one round at a time, then Professor Oak.
 //   Hoenn -- with all 8 Hoenn badges, both admins; each boss after their admin; Rayquaza after both bosses.
+//   Sinnoh and Unova -- the same shape: the villain team's path (admin, then boss) and the
+//   Conference's (semifinal, then final) in either order, then the legendary.
 function isLeagueVisible(o, badges, league, isGuest) {
   if (isGuest) return false;
   const b = badges || [], w = league || [];
@@ -921,12 +1243,14 @@ function isLeagueVisible(o, badges, league, isGuest) {
     const i = SILVER_CONFERENCE.indexOf(o);
     return i === 0 || (i > 0 && w.includes(SILVER_CONFERENCE[i - 1].id));
   }
-  if (region.id === 'hoenn') {
-    // Either team's path first (admin, then boss); Rayquaza once both bosses are down.
-    if (o.kind === 'admin') return true;
-    if (o.id === 'maxie') return w.includes('tabitha');
-    if (o.id === 'archie') return w.includes('shelly');
-    return w.includes('maxie') && w.includes('archie');
+  if (region.paths) {
+    // Either path first, each in order (admin then boss, semifinal then final); the legendary once
+    // both paths are finished.
+    for (const p of region.paths) {
+      const i = p.ids.indexOf(o.id);
+      if (i >= 0) return i === 0 || w.includes(p.ids[i - 1]);
+    }
+    return o.id === region.finale && region.paths.every(p => w.includes(p.ids[p.ids.length - 1]));
   }
   if (o.kind === 'elite') return true;
   if (o.kind === 'champion') return ELITE_FOUR_IDS.every(id => w.includes(id));
@@ -1046,6 +1370,68 @@ const LEADER_LINES = {
   'rocket-hoenn': { ace: `It's showtime, {ace}! Fury Swipes, maximum style!`, last: `Jessie! James! We need a new plan, and fast!`,
               lose: `Looks like Team Rocket's flying off agaaain!`, win: `Double trouble pays off! Team Rocket wins!` },
 };
+// Sinnoh and Unova (all original lines).
+Object.assign(LEADER_LINES, {
+  roark:    { ace: `Dug this one up myself, and brought it back to life! {ace}, show them the old days!`, last: `I'm down to my last stone... but it's a hard one.`,
+              lose: `You cracked it! The Coal Badge is yours. My dad's going to love hearing about you.`, win: `Ha! Fossils don't break that easily. Go dig a little deeper and come back.` },
+  gardenia: { ace: `Time to bloom, {ace}! Let's show them the whole forest!`, last: `My last flower is still standing!`,
+              lose: `Wow! You trimmed my whole garden. The Forest Badge is yours!`, win: `The forest always wins in the end! ...Unless there are ghosts. Don't tell anyone.` },
+  maylene:  { ace: `This is it. I believe in you, {ace}. Now let's believe in me too!`, last: `I'm not giving up! I can still fight!`,
+              lose: `I really gave it everything. Thank you. Take the Cobble Badge, you earned it.`, win: `I did it! I think I'm finally starting to believe in myself.` },
+  wake:     { ace: `HWAHAHA! Here comes the big one! {ace}, make a splash they'll never forget!`, last: `The masked hero never stays down!`,
+              lose: `What a wave! You've washed me right out of the ring! The Fen Badge is yours!`, win: `HWAHAHA! Swept away, just like I said! Come back for a rematch anytime!` },
+  fantina:  { ace: `And now, the grand finale! {ace}, dance for them!`, last: `Ah, the music is not over yet!`,
+              lose: `Magnifique! Such a beautiful battle. The Relic Badge is yours, mon ami.`, win: `Ah, you lost the rhythm! Practice your steps, and come dance again.` },
+  byron:    { ace: `Gwahaha! Now meet my pride and joy. {ace}, hold the line!`, last: `Steel bends, but it doesn't break!`,
+              lose: `Gwahaha! You cracked steel! Take the Mine Badge. Roark's going to be jealous.`, win: `Gwahaha! Solid as a mountain! Come back when you've got a bigger pickaxe.` },
+  candice:  { ace: `Focus, focus, FOCUS! {ace}, let's go!`, last: `I'm losing my focus... no! Stay sharp!`,
+              lose: `Your focus beat mine! The Icicle Badge is yours, and you totally earned it.`, win: `That's what focus can do! Warm up and try again, okay?` },
+  volkner:  { ace: `Now it's getting interesting. {ace}, let's see what you've got.`, last: `Heh. You're actually making me try.`,
+              lose: `...That was the best battle I've had in years. The Beacon Badge is yours. Thanks.`, win: `Close. But I'm still waiting for someone to light me up.` },
+  mars:     { ace: `Okay, playtime's over! {ace}, scratch them to pieces!`, last: `No, no, no! The boss is counting on me!`,
+              lose: `Ugh! Fine, you win. But the boss is on a whole different level, kid.`, win: `Ha! Team Galactic wins! Nothing gets in the way of the boss's new world!` },
+  cyrus:    { ace: `Dialga. Show them what time itself can do.`, last: `Every plan has an error. I simply have not found mine.`,
+              lose: `...Spirit. So that is what I failed to account for. Take Dialga. It no longer answers to me.`, win: `As I calculated. A new world begins without you.` },
+  paul:     { ace: `Enough of this. {ace}, out. Finish it.`, last: `Hmph. You're stronger than I gave you credit for.`,
+              lose: `...You won. I'll admit it. Your way of training isn't as weak as I thought.`, win: `Pathetic. Come back when you're actually strong.` },
+  tobias:   { ace: `You made me use more than one. Impressive. Now, {ace}.`, last: `So this is what it feels like to be pushed.`,
+              lose: `You beat my best. The Lily of the Valley is yours, and you deserve it.`, win: `Good battle. You got further than anyone else this year.` },
+  giratina: { ace: ``, last: `Giratina lets out a shriek that bends the air around it! It isn't finished yet.`,
+              draw: `Giratina and the last of the challengers fall together. When the shadows clear, it has sunk back into the Distortion World.`,
+              lose: `Giratina's shriek fades. It lowers its head, and the twisted world around you starts to turn right side up.`, win: `Giratina's shriek echoes through the upside-down world. Nobody leaves the Distortion World unless it allows it.` },
+  'rocket-sinnoh': { ace: `Meowth's on the case! {ace}, it's time for our big finish!`, last: `Uh-oh. Jessie, James, I think this is the part where we run!`,
+              lose: `Not again! Team Rocket is flying off into the Sinnoh sky!`, win: `Ha ha! A win in Sinnoh! The boss is going to give us a raise!` },
+  cilan:    { ace: `And now, the main course! {ace}, let's serve up something special!`, last: `My last dish is still on the table!`,
+              lose: `A truly delicious battle! The Trio Badge is yours. My brothers will be impressed.`, win: `Hmm, your flavor needs a little more time to develop. Come back soon!` },
+  lenora:   { ace: `Time for a history lesson! {ace}, show them how it's done!`, last: `Don't close the book on me yet!`,
+              lose: `Well, that's one for the history books! Take the Basic Badge, you've earned it.`, win: `History repeats itself! Study up and try again.` },
+  burgh:    { ace: `My masterpiece is complete! {ace}, take the stage!`, last: `My canvas still has one more stroke!`,
+              lose: `Inspiring! Simply inspiring! The Insect Badge is yours.`, win: `Ah, your art needs a little more color. Come back when it's finished!` },
+  elesa:    { ace: `Lights, camera, action! {ace}, give them a show!`, last: `The spotlight's still on me!`,
+              lose: `You stole the show! The Bolt Badge is yours, superstar.`, win: `That's a wrap! Better luck at your next audition.` },
+  clay:     { ace: `Now you're digging into the real stuff! {ace}, bring the house down!`, last: `Hmph. I've still got one in the tank.`,
+              lose: `Hah! You're a hard worker, I'll give you that. The Quake Badge is yours.`, win: `Back to the mines with you! Hard work beats talent every time.` },
+  skyla:    { ace: `Cleared for takeoff! {ace}, take us up!`, last: `Hang on, I can still pull out of this dive!`,
+              lose: `What a flight! You beat me fair and square. Here, the Jet Badge is yours!`, win: `Grounded! Come fly with me again sometime!` },
+  brycen:   { ace: `The final scene. {ace}, it's time.`, last: `The cold has taught me never to give in.`,
+              lose: `There is fire in you that even the cold could not put out. The Freeze Badge is yours.`, win: `Patience is a lesson the cold teaches slowly. Come back when you've learned it.` },
+  drayden:  { ace: `Behold the pride of Opelucid. {ace}, rise!`, last: `A dragon fights hardest when it is cornered.`,
+              lose: `Your spirit is truly that of a dragon. The Legend Badge is yours.`, win: `You show promise. Return when your will is as strong as a dragon's.` },
+  n:        { ace: `{ace}, my friend. Show them how we see the world.`, last: `I can hear your Pokémon... they're happy. Why are they happy?`,
+              lose: `Your Pokémon chose you. They want to be with you. ...I need to think about what that means.`, win: `Your Pokémon are tired. Maybe they'd be happier without trainers, after all.` },
+  ghetsis:  { ace: `Kyurem. Freeze them where they stand.`, last: `Impossible! I planned for everything!`,
+              lose: `No! My perfect plan! ...Take Kyurem, then. You will never be able to control it.`, win: `Exactly as I planned. Unova belongs to Team Plasma now.` },
+  trip:     { ace: `Time for my best shot. {ace}, go!`, last: `This isn't how this picture is supposed to look...`,
+              lose: `...Fine. You won. I'll put this one in the album too. Good battle.`, win: `Too easy. That's another one for the album.` },
+  cameron:  { ace: `Lucario, it's your turn! Show them our aura!`, last: `Oh no, oh no! Okay, Lucario, we've got this!`,
+              lose: `Wow, you were amazing! The Vertress Conference is yours! ...Wait, I'm out? I'm out.`, win: `Yes! We did it, Lucario! ...Wait, did we? We did!` },
+  zekrom:   { ace: ``, last: `Zekrom's tail crackles with lightning! It isn't finished yet.`,
+              draw: `Zekrom and the last of the challengers fall together. When the thunder clears, it rises into the storm and is gone.`,
+              lose: `Zekrom's thunder fades to a low rumble. It lowers its great head in respect.`, win: `Zekrom roars, and lightning splits the sky. Your ideals weren't strong enough this time.` },
+  'rocket-unova': { ace: `This is our moment! {ace}, show them Team Rocket means business!`, last: `This was supposed to go perfectly! We had a whole plan!`,
+              lose: `We've been outsmarted! Team Rocket is flying off over Unova!`, win: `Mission accomplished! Team Rocket's Unova operation is a success!` },
+});
+
 function leaderLine(leader, moment, vars = {}) {
   const lines = leader.lines || LEADER_LINES[leader.id] || {};
   let text = lines[moment];
@@ -1179,6 +1565,10 @@ function getGymPickOrder(acesBrought, leaderPicks = GYM_LEADER_DRAFT_PICKS) {
 const EARNED_ACES = {
   rayquaza: gymAce('rayquaza', mon('Rayquaza', ['Dragon','Flying'], 120,140,105,110, ['Dragon Pulse','Air Slash'],['Extreme Speed','Crunch'],['Dragon Claw','Fly'], ['Dragon Ascent','Outrage'], null)),
 };
+Object.assign(EARNED_ACES, {
+  giratina: gymAce('giratina', mon('Giratina', ['Ghost','Dragon'], 124,136,112,96, ['Shadow Claw','Dragon Breath'],['Shadow Sneak','Ancient Power'],['Dragon Claw','Shadow Ball'], ['Shadow Force','Outrage'], null)),
+  zekrom: gymAce('zekrom', mon('Zekrom', ['Dragon','Electric'], 120,140,110,100, ['Dragon Breath','Thunder Fang'],['Spark','Crunch'],['Dragon Claw','Wild Charge'], ['Bolt Strike','Outrage'], null)),
+});
 function earnedAce(id) { return EARNED_ACES[id] || GYM_ACES[id]; }
 
 // Both teams before the draft: the challenger starts with their brought-along aces (an id, a list
@@ -1567,7 +1957,7 @@ const TYPE_FLAVOR = {
   Psychic: ['a strange, unseen force', 'a ripple of bending energy', 'a strike that seems to warp the air', 'a pulse of eerie pressure', `a wave of pressure with no visible source`, `something unseen pressing in hard`, `a strike that bends the light around it`, `an unsettling ripple through the mind`],
   Bug: ['a swarming flurry', 'a sharp, skittering strike', 'a sudden, buzzing assault', 'a quick, needling hit', `a flurry of quick, precise strikes`, `a skittering blur closing the distance`, `a sharp, chitinous impact`, `something fast and relentless`],
   Rock: ['a crushing, weighty impact', 'a blow like a falling boulder', 'raw, jagged force', 'a grinding, heavy strike', `a strike with the weight of stone behind it`, `a jagged, unforgiving impact`, `force like a rockslide`, `a blow that cracks and echoes`],
-  Ghost: ['an eerie, chilling strike', 'a blow that seems to pass through', 'a spectral wave of dread', 'a hit that leaves a cold shiver', `a strike from somewhere just out of sight`, `something cold and unseen making contact`, `a wave of dread that precedes the hit`, `an impact that feels wrong, somehow`],
+  Ghost: ['an eerie, chilling strike', 'a phantom blow', 'a spectral wave of dread', 'a chill that cuts to the bone', `a strike from somewhere just out of sight`, `something cold and unseen making contact`, `a wave of dread that precedes the hit`, `an impact that feels wrong, somehow`],
   Dragon: ['a strike that feels ancient and immense', 'raw, primal force', 'a surge of overwhelming power', 'a blow with the weight of legend behind it', `a strike that seems to shake the very air`, `overwhelming, elemental force`, `power that feels older than the arena itself`, `a hit with real gravity behind it`],
   Dark: ['a strike from the shadows', 'a sudden, merciless blow', 'an attack with real bite to it', 'a cold, calculated hit', `a strike that gives no warning`, `something sharp and without mercy`, `a blow struck without hesitation`, `an attack that feels personal`],
   Steel: ['a clanging, metallic impact', 'a blow like struck iron', 'unyielding, armored force', 'a hit that rings like a struck bell', `a strike hard and unyielding as steel`, `an impact that rings out across the field`, `force with no give to it at all`, `a blow that could dent armor`],
@@ -2693,6 +3083,19 @@ function pickBestVoice(voices) {
   return pool[0];
 }
 
+// The name of an opponent's region's tournament ('Silver Conference', 'Lily of the Valley Conference'...).
+function conferenceName(o) { return regionOf(o).conference || 'Silver Conference'; }
+// Where an opponent's place is, as a phrase ("in the Magma Hideout", "at the Spear Pillar").
+function placePhrase(o) { return o.placeAt || `in the ${o.place}`; }
+// The opponent after this one on its endgame path (Shelly -> Archie, Paul -> Tobias), if any.
+function nextOnPath(o) {
+  const p = (regionOf(o).paths || []).find(x => x.ids.includes(o.id));
+  const i = p ? p.ids.indexOf(o.id) : -1;
+  return i >= 0 && i < p.ids.length - 1 ? getLeader(p.ids[i + 1]) : null;
+}
+// The villain team's name for a team opponent.
+function teamNameOf(o) { return o.teamName || (o.team === 'magma' ? 'Team Magma' : 'Team Aqua'); }
+
 // `gym` (VS Computer only) is { leader, challengerIsGuest } -- adds the Gym setting to the story.
 // The opening narration line for a VS Computer battle (shown before the AI intro arrives, and as
 // its fallback).
@@ -2706,13 +3109,13 @@ function opponentStartLine(o, challenger) {
       ? `At the top of the Bell Tower in Ecruteak City, Professor Oak waits beside a partner wreathed in rainbow light. One final battle for ${challenger}!`
       : `In his lab in Pallet Town, Professor Oak sets down his notes and steps up to face ${challenger} in one final battle.`;
     case 'conference': return o.round === 'Final'
-      ? `The stadium roars. It all comes down to this: ${challenger} against ${o.name} in the final of the Silver Conference!`
-      : `The ${o.round.toLowerCase()} of the Silver Conference: ${challenger} against ${o.name}, and only one of them moves on!`;
+      ? `The stadium roars. It all comes down to this: ${challenger} against ${o.name} in the final of the ${conferenceName(o)}!`
+      : `The ${o.round.toLowerCase()} of the ${conferenceName(o)}: ${challenger} against ${o.name}, and only one of them moves on!`;
     case 'rocket': return o.ambushAt
       ? `On the road to the ${o.ambushAt.city} Gym, ${challenger} walks straight into a trap. Team Rocket bursts out of the bushes!`
       : `Team Rocket bursts out of nowhere to ambush ${challenger}!`;
-    case 'admin': return `${o.placeAt.charAt(0).toUpperCase()}${o.placeAt.slice(1)}, ${o.title} ${o.name} blocks ${challenger}'s path. It's a double battle, two on two!`;
-    case 'boss': return `Deep in the ${o.place}, ${o.name} turns to face ${challenger}. Behind ${o.poss === 'her' ? 'her' : 'him'}, something ancient is stirring.`;
+    case 'admin': return `${o.placeAt.charAt(0).toUpperCase()}${o.placeAt.slice(1)}, ${o.title} ${o.name} blocks ${challenger}'s path.${isDoublesOpponent(o) ? " It's a double battle, two on two!" : ''}`;
+    case 'boss': return `${o.placeAt ? `${o.placeAt.charAt(0).toUpperCase()}${o.placeAt.slice(1)}` : `Deep in the ${o.place}`}, ${o.name} turns to face ${challenger}. Behind ${o.poss === 'her' ? 'her' : 'him'}, something ancient is stirring.`;
     case 'legend': return `At the top of the Sky Pillar, the clouds part. Rayquaza descends to face ${challenger}, with no trainer and no mercy!`;
     default: return `${o.name}, Leader of the ${o.city} Gym, accept${o.id === 'tate-liza' ? '' : 's'} ${challenger}'s challenge. The ${o.badge} is on the line!`;
   }
@@ -2727,7 +3130,7 @@ function opponentHeading(o) {
     case 'conference': return `${o.round.toUpperCase()} · ${o.name.toUpperCase()}`;
     case 'rocket': return 'TEAM ROCKET · AMBUSH!';
     case 'admin': case 'boss': return `${o.name.toUpperCase()} · ${o.place.toUpperCase()}`;
-    case 'legend': return 'RAYQUAZA · SKY PILLAR';
+    case 'legend': return `${o.name.toUpperCase()} · ${o.place.toUpperCase()}`;
     default: return `${o.name.toUpperCase()} · ${o.city.toUpperCase()} GYM`;
   }
 }
@@ -2736,11 +3139,12 @@ function opponentSubheading(o) {
     case 'elite': return `${o.type.toUpperCase()} MASTER · INDIGO PLATEAU`;
     case 'champion': return 'THE CHAMPIONSHIP IS ON THE LINE';
     case 'professor': return 'THE FINAL BATTLE · UP TO THREE ACES ALLOWED';
-    case 'conference': return o.round === 'Final' ? 'SILVER CONFERENCE · THE TITLE IS ON THE LINE' : 'SILVER CONFERENCE · VICTORY TOURNAMENT';
+    case 'conference': { const R = regionOf(o), c = R.conferenceTag || 'SILVER CONFERENCE';
+      return o.round === 'Final' ? `${c} · THE TITLE IS ON THE LINE` : `${c} · ${R.id === 'johto' ? 'VICTORY TOURNAMENT' : o.round.toUpperCase()}`; }
     case 'rocket': return o.ambushAt ? `JESSIE, JAMES & MEOWTH · ON THE WAY TO ${o.ambushAt.city.toUpperCase()}` : 'JESSIE, JAMES & MEOWTH';
-    case 'admin': return `${o.title.toUpperCase()} · DOUBLE BATTLE`;
+    case 'admin': return `${o.title.toUpperCase()} · ${isDoublesOpponent(o) ? 'DOUBLE BATTLE' : o.place.toUpperCase()}`;
     case 'boss': return `${o.title.toUpperCase()} · ${GYM_ACES[o.id].name.toUpperCase()} AWAITS`;
-    case 'legend': return 'NO TRAINER · TWO ATTACKS A TURN · UP TO THREE ACES';
+    case 'legend': return o.solo ? 'NO TRAINER · TWO ATTACKS A TURN · UP TO THREE ACES' : 'NO TRAINER · ONE POKÉMON · UP TO THREE ACES';
     default: return `${o.type.toUpperCase()} SPECIALIST · ${o.badge.toUpperCase()} ON THE LINE`;
   }
 }
@@ -2767,14 +3171,15 @@ function gymStoryLine(trainers, gym) {
         ? `\nThis is a special final battle at the top of the Bell Tower in Ecruteak City. The new Silver Conference champion faces Professor Oak, who is saving his ace, the legendary ${ace}, for last.\n`
         : `\nThis is a special final battle in Professor Oak's lab in Pallet Town, where ${c}'s journey began. The new Champion faces the professor himself, who was a great trainer long before he was a researcher. He is saving his ace, the mythical ${ace}, for last.\n`;
     case 'conference':
-      return `\nThis is the ${l.round.toLowerCase()} of the Silver Conference, Johto's Pokémon League tournament. ${l.name} reached it the hard way (${SILVER_PATHS[l.id].charAt(0).toLowerCase()}${SILVER_PATHS[l.id].slice(1)}) and now faces ${c}. ${l.name} is saving ${l.poss} ace, ${ace}, for last.\n`;
+      return `\nThis is the ${l.round.toLowerCase()} of the ${conferenceName(l)}, ${regionOf(l).name}'s Pokémon League tournament. ${l.name} reached it the hard way (${(l.path || SILVER_PATHS[l.id]).charAt(0).toLowerCase()}${(l.path || SILVER_PATHS[l.id]).slice(1)}) and now faces ${c}. ${l.name} is saving ${l.poss} ace, ${ace}, for last.\n`;
     case 'rocket':
       return `\nThis is an ambush, not a Gym battle: Team Rocket (Jessie, James and their talking Meowth) has jumped ${c}${l.ambushAt ? ` on the way to the ${l.ambushAt.city} Gym` : ''}, hoping to steal their Pokémon. Meowth is fighting too, and saving itself for last.${doublesNote(l)}\n`;
     case 'admin':
-      return `\nThis is a battle against ${l.title} ${l.name} ${l.placeAt} in the Hoenn region. ${l.team === 'magma' ? 'Team Magma wants to awaken Groudon and expand the land' : 'Team Aqua wants to awaken Kyogre and expand the seas'}, and ${c} is trying to stop them. ${l.name} is saving ${l.poss} ace, ${ace}, for last.${doublesNote(l)}\n`;
+      return `\nThis is a battle against ${l.title} ${l.name} ${l.placeAt} in the ${regionOf(l).name} region. ${l.goal || (l.team === 'magma' ? 'Team Magma wants to awaken Groudon and expand the land' : 'Team Aqua wants to awaken Kyogre and expand the seas')}, and ${c} is trying to stop them. ${l.name} is saving ${l.poss} ace, ${ace}, for last.${doublesNote(l)}\n`;
     case 'boss':
-      return `\nThis is the showdown with ${l.name}, leader of ${l.team === 'magma' ? 'Team Magma' : 'Team Aqua'}, in the ${l.place}. ${l.name} has awakened the legendary ${ace} and is saving it for last. If ${c} wins, ${ace} will choose ${c} as its new partner.${doublesNote(l)}\n`;
+      return `\nThis is the showdown with ${l.name}, leader of ${teamNameOf(l)}, ${placePhrase(l)}. ${l.name} has awakened the legendary ${ace} and is saving it for last. If ${c} wins, ${ace} will choose ${c} as its new partner.${doublesNote(l)}\n`;
     case 'legend':
+      if (l.storyLine) return `\n${l.storyLine.replace(/\{name\}/g, c)}\n`;
       return `\nThis is the final battle of the Hoenn region, at the top of the Sky Pillar. With Groudon and Kyogre calmed, the legendary Rayquaza has descended to test ${c}. Rayquaza has no trainer: it fights alone and acts on its own, striking twice every turn against ${c}'s Pokémon, two of them on the field at a time.\n`;
     default:
       return `\nThis is an official Gym battle at the ${l.city} Gym. ${l.name} ${l.id === 'tate-liza' ? 'are the twin Gym Leaders' : 'is the Gym Leader'}, ${l.id === 'tate-liza' ? '' : 'a '}${l.type}-type specialist${l.id === 'tate-liza' ? 's' : ''}, defending the ${l.badge}; ${c} is the challenger. ${l.name} ${l.id === 'tate-liza' ? 'are' : 'is'} saving their ace, ${ace}, for last.${doublesNote(l)}\n`;
@@ -2874,15 +3279,19 @@ function gymResultLine(trainers, winnerIdx, gym) {
     if (winnerIdx === 1) return `Team Rocket got the better of ${challenger} this time, but ${challenger}'s Pokémon slipped away before they could be stolen.`;
     return `The scuffle with Team Rocket ended in a stalemate, and Team Rocket fled while they still could.`;
   }
+  if (kind === 'legend' && l.winLine) {
+    const line = winnerIdx === 0 ? l.winLine : winnerIdx === 1 ? l.loseLine : l.drawLine;
+    return line.replace(/\{name\}/g, challenger);
+  }
   if (kind === 'admin' || kind === 'boss' || kind === 'legend') {
     if (winnerIdx === 0) {
-      if (kind === 'admin') return `${challenger} beat ${l.title} ${l.name} ${l.placeAt}, and the trail now leads to ${l.team === 'magma' ? 'Maxie' : 'Archie'} himself.`;
-      if (kind === 'boss') return `${challenger} defeated ${l.name} in the ${l.place}. The awakened ${ace} calmed down and chose ${challenger} as its new partner.`;
+      if (kind === 'admin') { const boss = nextOnPath(l); return `${challenger} beat ${l.title} ${l.name} ${l.placeAt}, and the trail now leads to ${boss.name} ${boss.poss === 'her' ? 'herself' : 'himself'}.`; }
+      if (kind === 'boss') return `${challenger} defeated ${l.name} ${placePhrase(l)}. The awakened ${ace} calmed down and chose ${challenger} as its new partner.`;
       return `${challenger} stood firm against Rayquaza at the top of the Sky Pillar, and the lord of the sky acknowledged them as a true Pokémon Master of Hoenn, choosing to fly at their side in other regions.`;
     }
     if (winnerIdx === 1) {
       if (kind === 'legend') return `Rayquaza proved too powerful this time, and ${challenger} retreated down the Sky Pillar to train harder.`;
-      return `${l.name} won this round, and ${l.team === 'magma' ? 'Team Magma' : 'Team Aqua'}'s plan rolls on for now.`;
+      return `${l.name} won this round, and ${teamNameOf(l)}'s plan rolls on for now.`;
     }
     return kind === 'legend' ? `The battle with Rayquaza ended in a standstill, and it climbed back into the clouds.` : `The battle with ${l.name} ended in a draw, so ${challenger} will have to try again.`;
   }
@@ -2891,8 +3300,8 @@ function gymResultLine(trainers, winnerIdx, gym) {
       if (kind === 'elite') return `${challenger} defeated ${l.name} of the Elite Four and moved one step closer to the Champion.`;
       if (kind === 'champion') return `${challenger} defeated ${l.name} and became the new Pokémon League Champion, finally settling their rivalry.`;
       if (kind === 'conference') return l.round === 'Final'
-        ? `${challenger} beat ${l.name} in the final and won the Silver Conference.`
-        : `${challenger} beat ${l.name} in the ${l.round.toLowerCase()} of the Silver Conference and moved on to the next round.`;
+        ? `${challenger} beat ${l.name} in the final and won the ${conferenceName(l)}.`
+        : `${challenger} beat ${l.name} in the ${l.round.toLowerCase()} of the ${conferenceName(l)} and moved on to the next round.`;
       return johto
         ? `${challenger} defeated Professor Oak and his ${ace} at the top of the Bell Tower, and entered the Johto Hall of Fame.`
         : `${challenger} defeated Professor Oak in the lab where their journey began, and the professor proudly entered them into the Hall of Fame.`;
@@ -2900,7 +3309,7 @@ function gymResultLine(trainers, winnerIdx, gym) {
     if (winnerIdx === 1) {
       if (kind === 'elite') return `${l.name} of the Elite Four held firm; ${challenger} will have to come back stronger.`;
       if (kind === 'champion') return `${l.name} kept his title as Champion; ${challenger} will have to climb the Indigo Plateau again.`;
-      if (kind === 'conference') return `${l.name} won the ${l.round.toLowerCase()}, and ${challenger} is out of the Silver Conference for now.`;
+      if (kind === 'conference') return `${l.name} won the ${l.round.toLowerCase()}, and ${challenger} is out of the ${conferenceName(l)} for now.`;
       return `Professor Oak won the day, smiling, and told ${challenger} there is always more to learn.`;
     }
     return `The battle with ${l.name} ended in a draw, so ${challenger} will have to try again.`;
@@ -3898,7 +4307,7 @@ function storyCanEvolve(m) {
 // path, say): that one becomes the next move of the same type, at least as strong, that it doesn't
 // know yet (or the strongest it doesn't know, if none is that strong). Legendary signatures stay
 // with their owners.
-const NEW_MOVE_NO_SUB = new Set(['Transform', 'Dragon Ascent', 'Sacred Fire', 'Origin Pulse', 'Precipice Blades']);
+const NEW_MOVE_NO_SUB = new Set(['Transform', 'Dragon Ascent', 'Sacred Fire', 'Origin Pulse', 'Precipice Blades', 'Roar of Time', 'Shadow Force', 'Bolt Strike', 'Luster Purge']);
 function storyFinishing(finishing, moves) {
   const known = new Set(['attack', 'counter', 'dodge'].flatMap(r => moves[r] || []));
   const out = [];
@@ -7881,6 +8290,255 @@ const BADGE_ART = {
     </>) },
 };
 
+// ---- Sinnoh and Unova (original designs) ----
+const SNOWFLAKE_ARMS = [0, 60, 120, 180, 240, 300];
+Object.assign(BADGE_ART, {
+  // Coal: a faceted lump of coal with an ember still glowing inside
+  roark: {
+    light: '#E8DDD0', mid: '#8C7A68', dark: '#3A3028', edge: '#221C16',
+    body: 'M30 6 L70 6 L94 30 L94 70 L70 94 L30 94 L6 70 L6 30 Z',
+    emblem: c => (<>
+      <path d="M24 62 L33 34 L56 24 L76 39 L78 64 L58 80 L35 77 Z" fill={c.dark} stroke={c.edge} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M33 34 L50 50 L56 24 M50 50 L76 39 M50 50 L58 80 M50 50 L24 62" fill="none" stroke={c.mid} strokeWidth="2" />
+      <circle cx="62" cy="58" r="6" fill="#F2A23A" />
+      <circle cx="62" cy="58" r="2.8" fill="#FFE2A0" />
+    </>),
+  },
+  // Forest: a three-tier evergreen in a leaf-shaped frame
+  gardenia: {
+    light: '#DFF5D2', mid: '#5BAA58', dark: '#22602A', edge: '#163E1A',
+    body: 'M50 4 C78 18 92 42 88 66 C84 86 66 96 50 96 C34 96 16 86 12 66 C8 42 22 18 50 4 Z',
+    emblem: c => (<>
+      <path d="M50 16 L66 40 L58 40 L72 60 L60 60 L76 80 L24 80 L40 60 L28 60 L42 40 L34 40 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <rect x="46" y="80" width="8" height="9" fill={c.dark} />
+    </>),
+  },
+  // Cobble: a bare footprint pressed into a ring of cobblestones
+  maylene: {
+    light: '#FFE6D2', mid: '#D27A44', dark: '#7A3A14', edge: '#4C240C',
+    body: 'M20 6 H80 Q94 6 94 20 V80 Q94 94 80 94 H20 Q6 94 6 80 V20 Q6 6 20 6 Z',
+    emblem: c => (<>
+      <g fill={c.dark} opacity="0.4">
+        {[[24, 22], [50, 18], [76, 22], [18, 50], [82, 50], [24, 78], [50, 82], [76, 78]].map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="10" ry="7" />)}
+      </g>
+      <path d="M43 46 C39 58 41 72 50 78 C59 78 63 67 61 57 C59 49 57 43 51 41 C47 41 44 42 43 46 Z" fill={c.light} stroke={c.dark} strokeWidth="2" />
+      {[[42, 34, 4.2], [49, 30, 3.8], [56, 31, 3.3], [61, 35, 2.9], [64, 40, 2.5]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={c.light} stroke={c.dark} strokeWidth="1.5" />)}
+    </>),
+  },
+  // Fen: reeds and cattails rising out of marsh water
+  wake: {
+    light: '#D6ECFF', mid: '#3E86C8', dark: '#123E70', edge: '#0A2648',
+    body: CIRCLE_BODY,
+    emblem: c => (<>
+      <g stroke={c.light} strokeWidth="3" strokeLinecap="round">
+        <path d="M38 68 L36 30" /><path d="M52 68 L54 22" /><path d="M66 68 L69 34" />
+      </g>
+      <g fill="#C79A5A" stroke={c.dark} strokeWidth="1.5">
+        <rect x="33" y="24" width="6" height="14" rx="3" /><rect x="51" y="16" width="6" height="14" rx="3" /><rect x="66" y="28" width="6" height="14" rx="3" />
+      </g>
+      <path d="M14 70 Q26 62 38 70 T62 70 T86 70" fill="none" stroke={c.light} strokeWidth="5" strokeLinecap="round" />
+      <path d="M22 82 Q33 76 44 82 T66 82 T80 82" fill="none" stroke={c.light} strokeWidth="3.5" strokeLinecap="round" opacity="0.7" />
+    </>),
+  },
+  // Relic: a candle with a cold, flickering flame under an old arch
+  fantina: {
+    light: '#EEDCFF', mid: '#8D5CC8', dark: '#40206E', edge: '#281446',
+    body: 'M50 4 C74 4 90 22 90 44 V94 H10 V44 C10 22 26 4 50 4 Z',
+    emblem: c => (<>
+      <path d="M28 44 C18 34 28 22 36 30" fill="none" stroke={c.light} strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
+      <path d="M72 44 C82 34 72 22 64 30" fill="none" stroke={c.light} strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
+      <path d="M50 16 C60 28 62 38 56 46 C53 49 47 49 44 46 C38 38 40 28 50 16 Z" fill="#B8F0FF" stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      <rect x="42" y="50" width="16" height="32" rx="2" fill={c.light} stroke={c.dark} strokeWidth="2" />
+      <path d="M58 56 C61 58 61 62 58 64" fill="none" stroke={c.mid} strokeWidth="2" strokeLinecap="round" />
+    </>),
+  },
+  // Mine: crossed steel girders bolted to a riveted plate
+  byron: {
+    light: '#E4ECF2', mid: '#8FA3B4', dark: '#3C4E5E', edge: '#24323E',
+    body: 'M14 8 H86 V54 C86 76 70 90 50 96 C30 90 14 76 14 54 Z',
+    emblem: c => (<>
+      <g fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round">
+        <path d="M24 30 L32 24 L76 68 L68 74 Z" /><path d="M76 30 L68 24 L24 68 L32 74 Z" />
+      </g>
+      <circle cx="50" cy="49" r="7" fill={c.mid} stroke={c.dark} strokeWidth="2" />
+      {[[22, 16], [78, 16], [22, 56], [78, 56], [50, 86]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3" fill={c.dark} />)}
+    </>),
+  },
+  // Icicle: a row of icicles hanging from a frozen ledge
+  candice: {
+    light: '#E6FAFF', mid: '#6CC8E0', dark: '#1E6A80', edge: '#124454',
+    body: 'M6 8 H94 L78 58 L50 96 L22 58 Z',
+    emblem: c => (<>
+      <rect x="16" y="14" width="68" height="9" rx="3" fill={c.light} stroke={c.dark} strokeWidth="2" />
+      {[[26, 44], [38, 60], [50, 80], [62, 60], [74, 44]].map(([x, y], i) => <path key={i} d={`M${x - 6} 23 L${x + 6} 23 L${x} ${y} Z`} fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />)}
+    </>),
+  },
+  // Beacon: a striped lighthouse throwing its beam both ways
+  volkner: {
+    light: '#FFF6C8', mid: '#E8B830', dark: '#8A6008', edge: '#553A04',
+    body: CIRCLE_BODY,
+    emblem: c => (<>
+      <path d="M50 30 L10 16 L10 44 Z" fill={c.light} opacity="0.55" />
+      <path d="M50 30 L90 16 L90 44 Z" fill={c.light} opacity="0.55" />
+      <path d="M42 36 L58 36 L64 84 L36 84 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M40 52 H60 M38 68 H62" stroke={c.mid} strokeWidth="5" />
+      <rect x="43" y="24" width="14" height="12" rx="2" fill="#FFFFFF" stroke={c.dark} strokeWidth="2" />
+      <path d="M41 24 L50 15 L59 24 Z" fill={c.dark} />
+    </>),
+  },
+  // Team Galactic's commander: a red planet in a tilted orbit; their boss: a clock face, for Dialga
+  mars: { light: '#FFD8DE', mid: '#C5546E', dark: '#6A1A2C', edge: '#42101C', body: CIRCLE_BODY,
+    emblem: c => (<>
+      <ellipse cx="50" cy="52" rx="38" ry="12" fill="none" stroke={c.light} strokeWidth="3" transform="rotate(-18 50 52)" opacity="0.85" />
+      <circle cx="50" cy="52" r="18" fill={c.light} stroke={c.dark} strokeWidth="2.5" />
+      <path d="M38 47 Q50 41 62 49" fill="none" stroke={c.mid} strokeWidth="3" strokeLinecap="round" />
+      <circle cx="56" cy="58" r="3" fill={c.mid} />
+    </>) },
+  cyrus: { light: '#DCE6FA', mid: '#5A78A8', dark: '#1E3058', edge: '#121E3A', body: CREST_BODY,
+    emblem: c => (<>
+      <circle cx="50" cy="56" r="25" fill={c.light} stroke={c.dark} strokeWidth="2.5" />
+      {Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6; return <path key={i} d={`M${(50 + 21 * Math.sin(a)).toFixed(1)} ${(56 - 21 * Math.cos(a)).toFixed(1)} L${(50 + (i % 3 ? 18 : 15) * Math.sin(a)).toFixed(1)} ${(56 - (i % 3 ? 18 : 15) * Math.cos(a)).toFixed(1)}`} stroke={c.dark} strokeWidth="2" strokeLinecap="round" />; })}
+      <path d="M50 56 L50 39 M50 56 L62 62" stroke={c.dark} strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M50 50 L55 56 L50 62 L45 56 Z" fill="#7FD0FF" stroke={c.dark} strokeWidth="1.5" strokeLinejoin="round" />
+    </>) },
+  // The Lily of the Valley: Paul's rising chevrons; Tobias's crescent moon and its single star
+  paul: { light: '#ECE6FF', mid: '#7A6CC8', dark: '#30266E', edge: '#1E1848', body: CONFERENCE_BODY,
+    emblem: c => (<>
+      <path d="M26 46 L50 24 L74 46" fill="none" stroke={c.light} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" opacity="0.6" />
+      <path d="M26 70 L50 48 L74 70" fill="none" stroke={c.light} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+    </>) },
+  tobias: { light: '#E0E4FF', mid: '#3E4A8C', dark: '#161C44', edge: '#0C102C', body: CONFERENCE_BODY,
+    emblem: c => (<>
+      <path d="M45.3 28 A26 26 0 1 0 69.7 64.6 A22 22 0 0 1 45.3 28 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      <path d={starPath(66, 36, 5, 8, 3.4)} fill="#FFFFFF" />
+    </>) },
+  // Giratina: a world folded over on itself, held together by a golden band
+  giratina: { light: '#F0E2FF', mid: '#8A6DB0', dark: '#3A2458', edge: '#22143A', body: CREST_BODY,
+    emblem: c => (<>
+      <path d="M20 44 Q50 14 80 44" fill="none" stroke={c.light} strokeWidth="6" strokeLinecap="round" />
+      <path d="M20 66 Q50 96 80 66" fill="none" stroke={c.light} strokeWidth="6" strokeLinecap="round" />
+      <path d="M28 55 H72" stroke="#E8C35A" strokeWidth="5" strokeLinecap="round" />
+      <g fill="#C8344A"><path d="M38 55 L42 46 L46 55 Z" /><path d="M54 55 L58 64 L62 55 Z" /></g>
+    </>) },
+  'rocket-sinnoh': ROCKET_ART,
+
+  // Trio: three overlapping circles, one for each brother
+  cilan: {
+    light: '#E2F6D6', mid: '#5CAE5A', dark: '#22622A', edge: '#163E1A',
+    body: CIRCLE_BODY,
+    emblem: c => (<>
+      <circle cx="50" cy="38" r="17" fill="#7CD67A" opacity="0.85" stroke={c.dark} strokeWidth="2" />
+      <circle cx="37" cy="60" r="17" fill="#F07A5A" opacity="0.85" stroke={c.dark} strokeWidth="2" />
+      <circle cx="63" cy="60" r="17" fill="#5AA8F0" opacity="0.85" stroke={c.dark} strokeWidth="2" />
+    </>),
+  },
+  // Basic: the columns and pediment of an old museum
+  lenora: {
+    light: '#F6EEDC', mid: '#B8A47E', dark: '#5E5034', edge: '#3A3220',
+    body: 'M50 4 L94 30 V94 H6 V30 Z',
+    emblem: c => (<>
+      <path d="M16 38 L50 18 L84 38 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      {[22, 40, 58].map(x => <rect key={x} x={x + 2} y="42" width="16" height="36" fill={c.light} stroke={c.dark} strokeWidth="2" />)}
+      <rect x="14" y="78" width="72" height="7" fill={c.light} stroke={c.dark} strokeWidth="2" />
+    </>),
+  },
+  // Insect: a pair of painted wings with bright spots
+  burgh: {
+    light: '#F2F8C8', mid: '#A4B832', dark: '#4E5A10', edge: '#323A08',
+    body: 'M50 14 C70 0 98 10 92 40 C88 62 66 72 50 94 C34 72 12 62 8 40 C2 10 30 0 50 14 Z',
+    emblem: c => (<>
+      <path d="M48 42 C34 22 16 28 22 46 C26 56 40 54 48 48 Z" fill={c.light} stroke={c.dark} strokeWidth="2" />
+      <path d="M52 42 C66 22 84 28 78 46 C74 56 60 54 52 48 Z" fill={c.light} stroke={c.dark} strokeWidth="2" />
+      <path d="M48 52 C38 58 30 70 38 76 C44 78 48 68 48 58 Z" fill={c.light} stroke={c.dark} strokeWidth="2" />
+      <path d="M52 52 C62 58 70 70 62 76 C56 78 52 68 52 58 Z" fill={c.light} stroke={c.dark} strokeWidth="2" />
+      <ellipse cx="50" cy="52" rx="3.5" ry="16" fill={c.dark} />
+      <g fill={c.mid}><circle cx="32" cy="40" r="4" /><circle cx="68" cy="40" r="4" /><circle cx="40" cy="68" r="2.6" /><circle cx="60" cy="68" r="2.6" /></g>
+    </>),
+  },
+  // Bolt: a spotlight star split by a lightning bolt
+  elesa: {
+    light: '#FFFBD0', mid: '#F0D030', dark: '#8E7008', edge: '#584404',
+    body: 'M50 4 L62 36 L96 38 L70 60 L80 94 L50 74 L20 94 L30 60 L4 38 L38 36 Z',
+    emblem: c => <path d="M56 26 L40 54 L52 54 L44 78 L64 46 L52 46 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />,
+  },
+  // Quake: ground split open by a fault line
+  clay: {
+    light: '#F6E4C4', mid: '#C49A52', dark: '#6A4C1C', edge: '#422E10',
+    body: 'M28 8 H72 L96 50 L72 92 H28 L4 50 Z',
+    emblem: c => (<>
+      <path d="M12 58 L38 54 L46 62 L56 52 L88 56 L84 72 L16 72 Z" fill={c.dark} opacity="0.5" />
+      <path d="M50 16 L43 33 L54 42 L45 56 L56 66 L49 84" fill="none" stroke={c.light} strokeWidth="4.5" strokeLinejoin="round" strokeLinecap="round" />
+      <g fill={c.light}><rect x="26" y="34" width="7" height="6" transform="rotate(-20 29 37)" /><rect x="66" y="30" width="6" height="5" transform="rotate(25 69 32)" /><rect x="70" y="42" width="5" height="4" /></g>
+    </>),
+  },
+  // Jet: a paper plane climbing away on a dashed contrail
+  skyla: {
+    light: '#E4F2FF', mid: '#6AA8E8', dark: '#1E5498', edge: '#123460',
+    body: CIRCLE_BODY,
+    emblem: c => (<>
+      <path d="M14 82 Q30 72 44 60" fill="none" stroke={c.light} strokeWidth="4" strokeDasharray="6 5" strokeLinecap="round" />
+      <path d="M44 60 L84 18 L58 72 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M44 60 L84 18 L28 44 Z" fill="#FFFFFF" stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+    </>),
+  },
+  // Freeze: a six-armed snowflake in a hexagon
+  brycen: {
+    light: '#E8FBFF', mid: '#7ED4EC', dark: '#1E6E86', edge: '#124656',
+    body: 'M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z',
+    emblem: c => (<g stroke={c.light} strokeWidth="4" strokeLinecap="round" fill="none">
+      {SNOWFLAKE_ARMS.map(deg => (
+        <g key={deg} transform={`rotate(${deg} 50 50)`}>
+          <path d="M50 50 L50 18" /><path d="M50 30 L42 23 M50 30 L58 23" /><path d="M50 40 L45 36 M50 40 L55 36" strokeWidth="3" />
+        </g>
+      ))}
+      <circle cx="50" cy="50" r="5" fill={c.light} stroke="none" />
+    </g>),
+  },
+  // Legend: three claw marks raked across a dragon crest
+  drayden: {
+    light: '#E2DEFF', mid: '#6A58D8', dark: '#2A1C78', edge: '#1A1250',
+    body: CREST_BODY,
+    emblem: c => (<g fill="none" stroke={c.light} strokeWidth="6" strokeLinecap="round">
+      <path d="M34 30 Q28 52 32 80" /><path d="M50 26 Q46 54 50 84" /><path d="M66 30 Q64 52 70 80" />
+    </g>),
+  },
+  // Team Plasma's king: a crown; their leader: a cluster of ice shards, for Kyurem
+  n: { light: '#E2F6E6', mid: '#6FAE7A', dark: '#24582E', edge: '#163A1E', body: CIRCLE_BODY,
+    emblem: c => (<>
+      <path d="M22 66 L26 34 L40 50 L50 28 L60 50 L74 34 L78 66 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <rect x="22" y="66" width="56" height="9" rx="2" fill={c.light} stroke={c.dark} strokeWidth="2.5" />
+      <g fill={c.mid}><circle cx="35" cy="70.5" r="2.6" /><circle cx="50" cy="70.5" r="2.6" /><circle cx="65" cy="70.5" r="2.6" /></g>
+    </>) },
+  ghetsis: { light: '#DCEAF8', mid: '#3E6A92', dark: '#14304E', edge: '#0A1E32', body: CREST_BODY,
+    emblem: c => (<>
+      <path d="M28 40 L40 58 L30 78 L22 58 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M72 40 L78 58 L70 78 L60 58 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M50 20 L61 52 L50 86 L39 52 Z" fill="#FFFFFF" stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M50 20 L50 86" stroke={c.mid} strokeWidth="1.5" />
+    </>) },
+  // The Vertress Conference: Trip's camera shutter; Cameron's glowing aura sphere
+  trip: { light: '#E0F2FA', mid: '#5C9AB8', dark: '#1E4E66', edge: '#123444', body: CONFERENCE_BODY,
+    emblem: c => (<>
+      <circle cx="50" cy="52" r="25" fill={c.light} stroke={c.dark} strokeWidth="2.5" />
+      {Array.from({ length: 6 }, (_, i) => { const a = (i * Math.PI) / 3, b = a + 1.9; return <path key={i} d={`M${(50 + 25 * Math.cos(a)).toFixed(1)} ${(52 + 25 * Math.sin(a)).toFixed(1)} L${(50 + 10 * Math.cos(b)).toFixed(1)} ${(52 + 10 * Math.sin(b)).toFixed(1)}`} stroke={c.dark} strokeWidth="2" />; })}
+      <circle cx="50" cy="52" r="8" fill={c.dark} />
+    </>) },
+  cameron: { light: '#DDE8FF', mid: '#3C6CC8', dark: '#14306E', edge: '#0C1E48', body: CONFERENCE_BODY,
+    emblem: c => (<>
+      <path d="M32 74 C22 54 32 36 44 30 C38 44 40 52 34 62 Z" fill={c.light} opacity="0.75" />
+      <path d="M68 74 C78 54 68 36 56 30 C62 44 60 52 66 62 Z" fill={c.light} opacity="0.75" />
+      <circle cx="50" cy="56" r="17" fill="#9FD4FF" stroke={c.dark} strokeWidth="2" />
+      <circle cx="50" cy="56" r="8" fill="#FFFFFF" />
+    </>) },
+  // Zekrom: a ring of crackling current around a black lightning bolt
+  zekrom: { light: '#DCE2F4', mid: '#4A5A86', dark: '#18203E', edge: '#0E1428', body: CREST_BODY,
+    emblem: c => (<>
+      <circle cx="50" cy="56" r="25" fill="none" stroke="#7FD4FF" strokeWidth="4" strokeDasharray="10 6" />
+      <path d="M56 26 L36 60 L49 60 L43 86 L66 50 L53 50 L60 26 Z" fill={c.dark} stroke="#7FD4FF" strokeWidth="2.5" strokeLinejoin="round" />
+    </>) },
+  'rocket-unova': ROCKET_ART,
+});
+
 // Stable per-instance id for SVG gradients (several badges share a page, so ids must not collide).
 function useSvgId() {
   const ref = useRef(null);
@@ -7939,19 +8597,24 @@ function BadgeMedallion({ leader, earned, size = 30, pop = false }) {
 // ---- Scoreboard achievements ----
 // Each region's journey as one emblem. The ring has a segment per gym that fills in as badges are
 // won; the center climbs through the endgame: bronze for all eight badges, silver for the
-// second-to-last step (Elite Four cleared in Kanto, Silver Conference finalist in Johto, one boss
-// down in Hoenn), gold for Champion (both bosses in Hoenn), and gold with a star for the Hall of
-// Fame (Rayquaza in Hoenn). Every region's top step together folds into one Pokémon Master crest.
+// second-to-last step (Elite Four cleared in Kanto, Silver Conference finalist in Johto, one path
+// done in Hoenn, Sinnoh and Unova), gold for Champion (both paths in those three), and gold with a
+// star for the Hall of Fame (the finale legendary in those three). Every region's top step
+// together folds into one Pokémon Master crest.
 const TIER_COLORS = [null, COLORS.jadeBright, '#C08A57', '#C9D1D9', '#D9B54A', '#D9B54A'];
 const TIER_LABELS = {
   kanto: [null, null, 'ALL 8 BADGES', 'ELITE FOUR', 'CHAMPION', 'HALL OF FAME'],
   johto: [null, null, 'ALL 8 BADGES', 'FINALIST', 'CHAMPION', 'HALL OF FAME'],
   hoenn: [null, null, 'ALL 8 BADGES', 'ONE BOSS DOWN', 'HOENN HERO', 'SKY PILLAR'],
+  sinnoh: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'SINNOH HERO', 'DISTORTION'],
+  unova: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'UNOVA HERO', 'DRAGONSPIRAL'],
 };
 const TIER_DETAILS = {
   kanto: [null, null, 'all 8 badges', 'Elite Four cleared', 'Pokémon League Champion', 'Hall of Fame'],
   johto: [null, null, 'all 8 badges', 'Silver Conference finalist', 'Silver Conference champion', 'Johto Hall of Fame'],
   hoenn: [null, null, 'all 8 badges', 'beat Maxie or Archie', 'beat both Maxie and Archie', 'conquered the Sky Pillar'],
+  sinnoh: [null, null, 'all 8 badges', 'beat Cyrus or won the Lily of the Valley', 'beat Cyrus and won the Lily of the Valley', 'faced down Giratina in the Distortion World'],
+  unova: [null, null, 'all 8 badges', 'beat Ghetsis or won the Vertress Conference', 'beat Ghetsis and won the Vertress Conference', 'won over Zekrom at the Dragonspiral Tower'],
 };
 function regionProgress(record, regionId) {
   const R = REGIONS[regionId];
@@ -7960,11 +8623,13 @@ function regionProgress(record, regionId) {
   const earned = R.gyms.map(g => owned.includes(g.id));
   const n = earned.filter(Boolean).length;
   let tier = n === 0 ? 0 : n < 8 ? 1 : 2;
+  // Path regions: one path finished, both finished, then the legendary.
+  const ends = (R.paths || []).map(p => w.includes(p.ids[p.ids.length - 1]));
   const steps = regionId === 'kanto'
     ? [ELITE_FOUR_IDS.every(id => w.includes(id)), w.includes('gary'), w.includes('oak')]
     : regionId === 'johto'
       ? [w.includes('gary-oak'), w.includes('ash'), w.includes('oak-johto')]
-      : [w.includes('maxie') || w.includes('archie'), w.includes('maxie') && w.includes('archie'), w.includes('rayquaza')];
+      : [ends.some(Boolean), ends.every(Boolean), w.includes(R.finale)];
   steps.forEach((done, i) => { if (done && n === 8) tier = Math.max(tier, 3 + i); });
   const label = tier === 1 ? `${n}/8 BADGES` : TIER_LABELS[regionId][tier];
   const detail = tier === 0 ? 'no badges yet' : tier === 1 ? `${n} of 8 badges` : TIER_DETAILS[regionId][tier];
@@ -8002,12 +8667,15 @@ function MasterEmblem({ size = 22 }) {
 }
 
 // Each region's title, earned by winning its championship: Champion Gary in Kanto, the Silver
-// Conference final in Johto, Rayquaza in Hoenn. A star marks a region finished all the way (its
-// Hall of Fame; in Hoenn, Rayquaza is both). Winning all three makes a Pokémon Master.
+// Conference final in Johto, Rayquaza in Hoenn, the Lily of the Valley and Vertress finals in
+// Sinnoh and Unova. A star marks a region finished all the way (its Hall of Fame, or its finale
+// legendary; in Hoenn, Rayquaza is both). Finishing all five makes a Pokémon Master.
 const REGION_TITLES = {
   kanto: { name: 'INDIGO CHAMP', champ: 'gary', complete: 'oak', won: 'beat Champion Gary', finished: 'entered the Kanto Hall of Fame' },
   johto: { name: 'SILVER CHAMP', champ: 'ash', complete: 'oak-johto', won: 'won the Silver Conference', finished: 'entered the Johto Hall of Fame' },
   hoenn: { name: 'SKY CHAMP', champ: 'rayquaza', complete: 'rayquaza', won: 'calmed Rayquaza at the Sky Pillar', finished: 'calmed Rayquaza at the Sky Pillar' },
+  sinnoh: { name: 'LILY CHAMP', champ: 'tobias', complete: 'giratina', won: 'won the Lily of the Valley Conference', finished: 'faced down Giratina in the Distortion World' },
+  unova: { name: 'VERTRESS CHAMP', champ: 'cameron', complete: 'zekrom', won: 'won the Vertress Conference', finished: 'won over Zekrom at the Dragonspiral Tower' },
 };
 function regionTitle(record, regionId) {
   const w = (record && Array.isArray(record.league)) ? record.league : [];
@@ -8039,14 +8707,14 @@ function AchievementChips({ record }) {
       color: filled ? COLORS.ink : color, background: filled ? color : 'transparent', border: `1px solid ${color}`,
     }}>{content}</span>
   );
-  const summary = master ? 'Pokémon Master: won Kanto, Johto and Hoenn'
+  const summary = master ? `Pokémon Master: won ${REGION_IDS.map(id => REGIONS[id].name).join(', ').replace(/, ([^,]*)$/, ' and $1')}`
     : [...titles.map(t => `${t.name.toLowerCase()} (${t.detail})`), badges ? `${badges} badges` : null].filter(Boolean).join('; ');
   return (
     <div role="img" aria-label={summary} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
       {master
         ? pill('master', <><MasterEmblem size={13} /> POKÉMON MASTER</>, '#D9B54A', true, summary)
         : titles.map(t => pill(t.region, <>{t.complete ? '★ ' : ''}{t.name}</>, t.complete ? '#D9B54A' : '#C9D1D9', false, t.detail))}
-      {!master && badges > 0 && titles.length < 3 && (
+      {!master && badges > 0 && titles.length < REGION_IDS.length && (
         <span style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.08em', color: COLORS.ash }}>{badges} {badges === 1 ? 'BADGE' : 'BADGES'}</span>
       )}
     </div>
@@ -8120,6 +8788,21 @@ const ARENA_THEMES = {
   shelly: { pattern: 'waves', base: '#0F1626', strength: 0.18 }, archie: { pattern: 'waves', base: '#0B1530', strength: 0.26 },
   rayquaza: { pattern: 'rays', base: '#0B1713', strength: 0.1, storm: true }, 'rocket-hoenn': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
 };
+Object.assign(ARENA_THEMES, {
+  roark: { pattern: 'cracks', strength: 0.14 }, gardenia: { pattern: 'petals', strength: 0.14 }, maylene: { pattern: 'speedlines', strength: 0.08 },
+  wake: { pattern: 'waves', strength: 0.18 }, fantina: { pattern: 'haze', base: '#1E1A26', strength: 0.2 }, byron: { pattern: 'plates', strength: 0.14 },
+  candice: { pattern: 'snow', strength: 0.32 }, volkner: { pattern: 'rays', base: '#1F1C10', strength: 0.08 },
+  mars: { pattern: 'sparkle', base: '#1E1218', strength: 0.16 }, cyrus: { pattern: 'rays', base: '#101628', strength: 0.08 },
+  paul: { pattern: 'speedlines', base: '#18142A', strength: 0.08 }, tobias: { pattern: 'sparkle', base: '#0E1024', strength: 0.16 },
+  giratina: { pattern: 'haze', base: '#140E1E', strength: 0.26 }, 'rocket-sinnoh': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
+  cilan: { pattern: 'dots', strength: 0.14 }, lenora: { pattern: 'grid', strength: 0.08 }, burgh: { pattern: 'honeycomb', strength: 0.14 },
+  elesa: { pattern: 'hazard', strength: 0.07 }, clay: { pattern: 'strata', strength: 0.14 }, skyla: { pattern: 'wind', strength: 0.16 },
+  brycen: { pattern: 'snow', strength: 0.3 }, drayden: { pattern: 'scales' },
+  n: { pattern: 'ripples', base: '#0F1E14', strength: 0.2 }, ghetsis: { pattern: 'snow', base: '#0C1624', strength: 0.3 },
+  trip: { pattern: 'grid', base: '#0F1C24', strength: 0.06 }, cameron: { pattern: 'speedlines', base: '#0E1430', strength: 0.08 },
+  zekrom: { pattern: 'rays', base: '#0B0F1C', strength: 0.1, storm: true }, 'rocket-unova': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
+});
+
 function arenaLayers(leader, boost = 1) {
   const theme = ARENA_THEMES[leader.id] || { pattern: 'grid' };
   const color = opponentColor(leader);
@@ -8190,12 +8873,12 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
     admin: leader.title && leader.title.toUpperCase(), boss: leader.title && leader.title.toUpperCase(), legend: 'LEGENDARY' }[kind]
     || (kind === 'conference' ? leader.round.toUpperCase() : '');
   const venue = sp ? sp.venue : kind === 'gym' ? `${leader.city} Gym` : kind === 'professor' ? (johto ? 'Bell Tower' : 'Pallet Town')
-    : kind === 'conference' ? 'Silver Conference' : kind === 'rocket' ? (leader.ambushAt ? `Road to ${leader.ambushAt.city}` : 'Out of nowhere')
+    : kind === 'conference' ? (regionOf(leader).conferenceTag || 'Silver Conference') : kind === 'rocket' ? (leader.ambushAt ? `Road to ${leader.ambushAt.city}` : 'Out of nowhere')
     : leader.place || 'Indigo Plateau';
   const stake = sp ? sp.stake : kind === 'gym' ? `the ${leader.badge}` : kind === 'elite' ? 'the road to the Champion' : kind === 'champion' ? 'the Championship'
-    : kind === 'conference' ? (leader.round === 'Final' ? 'the Silver Conference title' : `the ${leader.round.toLowerCase()}`)
-    : kind === 'rocket' ? 'your Pokémon' : kind === 'admin' ? `the trail to ${leader.team === 'magma' ? 'Maxie' : 'Archie'}`
-    : kind === 'boss' ? GYM_ACES[leader.id].name : kind === 'legend' ? 'the sky' : 'the final battle';
+    : kind === 'conference' ? (leader.round === 'Final' ? `the ${conferenceName(leader)} title` : `the ${leader.round.toLowerCase()}`)
+    : kind === 'rocket' ? 'your Pokémon' : kind === 'admin' ? `the trail to ${nextOnPath(leader).name}`
+    : kind === 'boss' ? GYM_ACES[leader.id].name : kind === 'legend' ? (leader.stake || 'the sky') : 'the final battle';
   const leads = doubles ? rosters[1].slice(0, leader.solo ? 1 : 2).map(p => p.name.toUpperCase()).join(' & ') : rosters[1][0].name.toUpperCase();
   const myLeads = doubles ? 2 : 1;
   return (
@@ -8218,7 +8901,7 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
             “{leader.taunt}”
           </div>
           <div style={{ position: 'relative', marginTop: 12, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', color: fg, opacity: 0.85 }}>
-            {leader.solo ? `ALONE · TWO ATTACKS A TURN` : sp && !sp.duo && rosters[1].length === 1 ? `${leads} · LV ${rosters[1][0].level}` : `LEADS WITH ${leads}`}{doubles ? ' · DOUBLE BATTLE' : ''}
+            {leader.solo ? `ALONE · TWO ATTACKS A TURN` : !sp && kind === 'legend' ? 'ALONE · NO TRAINER' : sp && !sp.duo && rosters[1].length === 1 ? `${leads} · LV ${rosters[1][0].level}` : `LEADS WITH ${leads}`}{doubles ? ' · DOUBLE BATTLE' : ''}
           </div>
         </div>
 
@@ -8268,8 +8951,8 @@ function AceBanner({ leader, aceName, onDone }) {
   const lines = ARENA_PATTERNS.speedlines(hexA(fg === COLORS.ink ? '#FFFFFF' : '#000000', 0.25));
   // When the opponent IS the Pokémon (a guardian deity, an Ultra Beast, a Totem), there's no trainer
   // whose ace it is: name the encounter instead.
-  const wild = leader.storyKind === 'legend' || leader.storyKind === 'trial';
-  const label = leader.solo ? 'THE LEGENDARY POKÉMON'
+  const wild = leader.storyKind === 'legend' || leader.storyKind === 'trial' || (!leader.story && opponentKind(leader) === 'legend');
+  const label = leader.solo || (!leader.story && opponentKind(leader) === 'legend') ? 'THE LEGENDARY POKÉMON'
     : leader.storyKind === 'legend' ? ((leader.splash && leader.splash.title) || 'THE LEGENDARY POKÉMON')
     : leader.storyKind === 'trial' ? 'ISLAND TRIAL'
     : `${leader.name.toUpperCase()}'S ${leader.story ? 'PARTNER' : 'ACE'}`;
@@ -9135,7 +9818,9 @@ function opponentTeamText(o) {
   const kind = opponentKind(o), n = gymTeamSize(o), sigs = gymSignatures(o.id).length;
   const doublesNote = isDoublesOpponent(o) ? ' Double battle: two on the field per side.' : '';
   if (kind === 'rocket') return `Team Rocket fields five against your six: two they swiped from the pool, Jessie's and James's own Pokémon, and Meowth.${doublesNote}`;
-  if (kind === 'legend') return `Rayquaza fights alone: one Pokémon with ${GYM_ACES[o.id].stats.hp} HP against your six, and it attacks twice every turn. Two of yours are on the field at a time. Everyone drafts fully evolved Pokémon here.`;
+  if (kind === 'legend') return o.solo
+    ? `${o.name} fights alone: one Pokémon with ${GYM_ACES[o.id].stats.hp} HP against your six, and it attacks twice every turn. Two of yours are on the field at a time. Everyone drafts fully evolved Pokémon here.`
+    : `${o.name} fights alone: one Pokémon with ${GYM_ACES[o.id].stats.hp} HP against your six, one of yours at a time. Everyone drafts fully evolved Pokémon here.`;
   const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
   const poss = kind === 'gym' ? 'their' : o.poss;
   const own = kind === 'gym' ? (sigs === 1 ? 'gym exclusive' : 'gym exclusives') : `of ${o.poss} own`;
@@ -9228,9 +9913,11 @@ function SilverBracket({ challengerName, league }) {
   );
 }
 
-// Hoenn's endgame as a map: Team Magma's track and Team Aqua's track side by side, each admin then
-// boss, converging on the Sky Pillar. Steps you've beaten are ticked; the next ones glow.
-function HoennPath({ league }) {
+// A path region's endgame as a map (Hoenn, Sinnoh, Unova): its two tracks side by side -- Team
+// Magma and Team Aqua, or the villain team and the Conference -- each walked in order, converging
+// on the legendary. Steps you've beaten are ticked; the next ones glow.
+function RegionPathMap({ region, league }) {
+  const R = REGIONS[region];
   const step = (o, open) => {
     const done = league.includes(o.id);
     return (
@@ -9243,36 +9930,35 @@ function HoennPath({ league }) {
           {o.name}{done && <span style={{ fontFamily: FONT_MONO, fontSize: 8, color: COLORS.jadeBright }}> ✓</span>}
         </div>
         <div style={{ fontFamily: FONT_MONO, fontSize: 7.5, letterSpacing: '0.08em', color: COLORS.ash }}>
-          {o.kind === 'boss' ? GYM_ACES[o.id].name.toUpperCase() : o.kind === 'admin' ? 'ADMIN' : 'NO TRAINER'}
+          {o.kind === 'boss' ? GYM_ACES[o.id].name.toUpperCase() : o.kind === 'admin' ? (o.tag || 'ADMIN') : o.kind === 'conference' ? o.round.toUpperCase() : 'NO TRAINER'}
         </div>
       </div>
     );
   };
-  const track = (team, label, color) => {
-    const [admin, boss] = HOENN_PATH.filter(o => o.team === team);
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-        <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.12em', color, textAlign: 'center' }}>{label}</div>
-        {step(admin, true)}
-        <div style={{ textAlign: 'center', fontSize: 9, color: COLORS.ash, lineHeight: 1 }}>↓</div>
-        {step(boss, league.includes(admin.id))}
-      </div>
-    );
-  };
-  const ray = HOENN_PATH.find(o => o.kind === 'legend');
-  const bothBosses = league.includes('maxie') && league.includes('archie');
+  const track = (p) => (
+    <div key={p.label} style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.12em', color: p.color, textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.label}</div>
+      {p.ids.map((id, i) => (
+        <React.Fragment key={id}>
+          {i > 0 && <div style={{ textAlign: 'center', fontSize: 9, color: COLORS.ash, lineHeight: 1 }}>↓</div>}
+          {step(getLeader(id), i === 0 || league.includes(p.ids[i - 1]))}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+  const finale = getLeader(R.finale);
+  const bothDone = R.paths.every(p => league.includes(p.ids[p.ids.length - 1]));
   return (
     <div style={{ background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '10px 8px' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-        {track('magma', 'TEAM MAGMA', '#E2705E')}
-        {track('aqua', 'TEAM AQUA', '#6FA3E6')}
+        {R.paths.map(track)}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', margin: '2px 0', color: COLORS.ash, fontSize: 9, lineHeight: 1, textAlign: 'center' }}>
         <span>↘</span><span>↙</span>
       </div>
-      <div style={{ width: '55%', margin: '0 auto' }}>{step(ray, bothBosses)}</div>
-      <div style={{ marginTop: 8, textAlign: 'center', fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', color: league.includes('rayquaza') ? '#D9B54A' : COLORS.ash }}>
-        {league.includes('rayquaza') ? '★ THE SKY IS CALM ★' : 'SKY PILLAR · BEAT BOTH BOSSES TO CLIMB IT'}
+      <div style={{ width: '55%', margin: '0 auto' }}>{step(finale, bothDone)}</div>
+      <div style={{ marginTop: 8, textAlign: 'center', fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', color: league.includes(finale.id) ? '#D9B54A' : COLORS.ash }}>
+        {league.includes(finale.id) ? (finale.mapDone || '★ THE SKY IS CALM ★') : (finale.mapHint || 'SKY PILLAR · BEAT BOTH BOSSES TO CLIMB IT')}
       </div>
     </div>
   );
@@ -9280,18 +9966,18 @@ function HoennPath({ league }) {
 
 function RegionTabs({ region, onRegion, counts, progress }) {
   return (
-    <div role="tablist" aria-label="Region" style={{ display: 'grid', gridTemplateColumns: `repeat(${REGION_IDS.length}, minmax(0, 1fr))`, gap: 6, marginTop: 14 }}>
+    <div role="tablist" aria-label="Region" style={{ display: 'grid', gridTemplateColumns: `repeat(${REGION_IDS.length}, minmax(0, 1fr))`, gap: 5, marginTop: 14 }}>
       {REGION_IDS.map(id => {
         const active = id === region;
         return (
-          <button key={id} role="tab" aria-selected={active} onClick={() => onRegion(id)} style={{
+          <button key={id} role="tab" aria-selected={active} aria-label={`${REGIONS[id].name}${counts ? `, ${counts[id]} of 8 badges` : ''}`} onClick={() => onRegion(id)} style={{
             background: active ? '#33413C' : COLORS.panel, color: active ? COLORS.paper : COLORS.ash,
             border: `${active ? 2 : 1}px solid ${active ? COLORS.jadeBright : COLORS.hairline}`, borderRadius: 4,
-            padding: active ? '7px 4px' : '8px 5px', cursor: 'pointer', display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 5, minWidth: 0,
+            padding: active ? '6px 1px' : '7px 2px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, minWidth: 0,
           }}>
-            {progress && <span style={{ alignSelf: 'center' }}><RegionEmblem progress={progress[id]} size={18} /></span>}
-            <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 16, letterSpacing: '0.03em' }}>{REGIONS[id].name.toUpperCase()}</span>
-            {counts && <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: active ? COLORS.jadeBright : COLORS.ash }}>{counts[id]}/8</span>}
+            {progress && <RegionEmblem progress={progress[id]} size={18} />}
+            <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 13, letterSpacing: '0.02em', lineHeight: 1, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{REGIONS[id].name.toUpperCase()}</span>
+            {counts && <span style={{ fontFamily: FONT_MONO, fontSize: 8.5, lineHeight: 1, color: active ? COLORS.jadeBright : COLORS.ash }}>{counts[id]}/8</span>}
           </button>
         );
       })}
@@ -9347,22 +10033,24 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
   const leagueRowInfo = (o) => {
     if (o.kind === 'elite') return { label: `E${ELITE_FOUR_IDS.indexOf(o.id) + 1}`, tag: o.type.toUpperCase(), sub: 'Elite Four · Indigo Plateau' };
     if (o.kind === 'champion') return { label: '★', tag: 'CHAMPION', sub: 'Pokémon League Champion · Indigo Plateau' };
-    if (o.kind === 'conference') return { label: { Quarterfinal: 'QF', Semifinal: 'SF', Final: 'F' }[o.round], tag: o.round.toUpperCase(), sub: SILVER_PATHS[o.id] };
-    if (o.kind === 'admin') return { label: o.team === 'magma' ? 'M1' : 'A1', tag: o.team === 'magma' ? 'MAGMA ADMIN' : 'AQUA ADMIN', sub: `${o.title} · ${o.place}` };
-    if (o.kind === 'boss') return { label: o.team === 'magma' ? 'M2' : 'A2', tag: `${GYM_ACES[o.id].name.toUpperCase()}`, sub: `${o.title} · ${o.place}` };
-    if (o.kind === 'legend') return { label: '✦', tag: 'FINAL BATTLE', sub: 'Six against one · Sky Pillar' };
+    // A team's steps are numbered by the team's initial: M1, M2 for Team Magma; G1, G2 for Galactic.
+    const teamMark = teamNameOf(o).replace('Team ', '').charAt(0);
+    if (o.kind === 'conference') return { label: { Quarterfinal: 'QF', Semifinal: 'SF', Final: 'F' }[o.round], tag: o.round.toUpperCase(), sub: o.path || SILVER_PATHS[o.id] };
+    if (o.kind === 'admin') return { label: `${teamMark}1`, tag: o.tag ? `${teamNameOf(o).replace('Team ', '').toUpperCase()} ${o.tag}` : o.team === 'magma' ? 'MAGMA ADMIN' : 'AQUA ADMIN', sub: `${o.title} · ${o.place}` };
+    if (o.kind === 'boss') return { label: `${teamMark}2`, tag: `${GYM_ACES[o.id].name.toUpperCase()}`, sub: `${o.title} · ${o.place}` };
+    if (o.kind === 'legend') return { label: '✦', tag: 'FINAL BATTLE', sub: `Six against one · ${o.place}` };
     if (region === 'johto') return { label: '✦', tag: 'FINAL BATTLE', sub: 'Bell Tower · Ecruteak City' };
     return { label: '✦', tag: 'FINAL BATTLE', sub: 'Professor Oak’s Lab · Pallet Town' };
   };
   // Partners carried over from other regions' Halls of Fame (Mew from Kanto, Ho-Oh from Johto).
   const partnerIds = R.partnersFrom || [];
   const partnerFromText = (id) => `${GYM_ACES[id].name} from ${regionOf(getLeader(id)).name}`;
-  const partnerSource = (id) => (opponentKind(getLeader(id)) === 'legend' ? 'the Sky Pillar' : `${regionOf(getLeader(id)).name}'s Hall of Fame`);
+  const partnerSource = (id) => (opponentKind(getLeader(id)) === 'legend' ? `the ${getLeader(id).place}` : `${regionOf(getLeader(id)).name}'s Hall of Fame`);
   const special = (id) => partnerIds.includes(id) || (R.leagueAces || []).includes(id);
   const aceLabel = (id) => (special(id) ? `${GYM_ACES[id].name} ✦` : GYM_ACES[id].name);
   const aceNote = chosen.length > 0
     ? `${chosen.map(id => GYM_ACES[id].name).join(', ')} ${chosen.length === 1 ? 'takes one' : `take ${chosen.length}`} of your six slots, so you'll draft ${GYM_CHALLENGER_TEAM_SIZE - chosen.length}.`
-    : maxAces > 1 ? `${opponentKind(leader) === 'legend' ? 'At the Sky Pillar you' : 'Professor Oak lets you'} bring up to three of your aces. Each one takes one of your six slots.`
+    : maxAces > 1 ? `${opponentKind(leader) === 'legend' ? `${leader.placeAt ? `${leader.placeAt.charAt(0).toUpperCase()}${leader.placeAt.slice(1)}` : 'At the Sky Pillar'} you` : 'Professor Oak lets you'} bring up to three of your aces. Each one takes one of your six slots.`
     : (isGym(leader) && earned.includes(activeId)) ? `${leader.name}'s own ace can't be brought to ${leader.name}'s gym.`
     : 'Bringing an ace means drafting five instead of six.';
 
@@ -9411,18 +10099,16 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
             ★ {R.leagueName} ★
           </div>
           <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash, textAlign: 'center', margin: '-2px 0 8px' }}>
-            {region === 'johto' ? 'The Victory Tournament. Drafts use fully evolved Pokémon.'
-              : region === 'hoenn' ? 'Take on Magma and Aqua in either order. Drafts use fully evolved Pokémon.'
-              : 'League drafts use fully evolved Pokémon.'}
+            {R.blurb || 'League drafts use fully evolved Pokémon.'}
           </div>
           {region === 'johto' && (
             <div style={{ marginBottom: 8 }}>
               <SilverBracket challengerName={challenger.name} league={league} />
             </div>
           )}
-          {region === 'hoenn' && (
+          {R.paths && (
             <div style={{ marginBottom: 8 }}>
-              <HoennPath league={league} />
+              <RegionPathMap region={region} league={league} />
             </div>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -9442,7 +10128,7 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
           “{leader.taunt}” <span style={{ fontStyle: 'normal', color: COLORS.ash }}>— {leader.name}</span>
         </div>
         <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, marginTop: 8, letterSpacing: '0.05em' }}>
-          {leader.solo ? 'ONE POKÉMON · ACTS TWICE A TURN · DOUBLE BATTLE' : `ACE: ${GYM_ACES[leader.id].name.toUpperCase()} · FIELDS ${['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'][gymTeamSize(leader)]} POKÉMON${isDoublesOpponent(leader) ? ' · 2V2' : ''}`}{leader.trainedPct > 0 ? ` · ${trainingTag(leader)} +${leader.trainedPct}%` : ''}
+          {leader.solo ? 'ONE POKÉMON · ACTS TWICE A TURN · DOUBLE BATTLE' : opponentKind(leader) === 'legend' ? `ONE POKÉMON · ${GYM_ACES[leader.id].stats.hp} HP · NO TRAINER` : `ACE: ${GYM_ACES[leader.id].name.toUpperCase()} · FIELDS ${['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'][gymTeamSize(leader)]} POKÉMON${isDoublesOpponent(leader) ? ' · 2V2' : ''}`}{leader.trainedPct > 0 ? ` · ${trainingTag(leader)} +${leader.trainedPct}%` : ''}
         </div>
       </div>
 
@@ -9454,7 +10140,7 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
           {aceChoices.length === 0 ? (
             <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash, lineHeight: 1.5 }}>
               Beat a Gym Leader to earn their badge and their ace. You can bring one ace into any {R.name} battle.
-              {R.leagueAces ? ' Beat Maxie or Archie and their legendary joins your Hoenn aces too.' : ''}
+              {R.leagueAcesNote ? ` ${R.leagueAcesNote}` : ''}
               {` Finish another region and its partner joins your ${R.name} aces too: ${partnerIds.map(partnerFromText).join(', ')}.`}
             </div>
           ) : (
@@ -9689,7 +10375,7 @@ function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLa
           cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10,
         }}
       >
-        <Swords size={18} /> {gym ? ({ gym: 'BEGIN GYM BATTLE', rocket: 'FIGHT TEAM ROCKET', conference: 'BEGIN CONFERENCE BATTLE', admin: `STOP ${gym.name.toUpperCase()}`, boss: `STOP ${gym.name.toUpperCase()}`, legend: 'FACE RAYQUAZA' }[opponentKind(gym)] || 'BEGIN LEAGUE BATTLE') : 'BEGIN BATTLE'}
+        <Swords size={18} /> {gym ? ({ gym: 'BEGIN GYM BATTLE', rocket: 'FIGHT TEAM ROCKET', conference: 'BEGIN CONFERENCE BATTLE', admin: `STOP ${gym.name.toUpperCase()}`, boss: `STOP ${gym.name.toUpperCase()}`, legend: `FACE ${gym.name.toUpperCase()}` }[opponentKind(gym)] || 'BEGIN LEAGUE BATTLE') : 'BEGIN BATTLE'}
       </button>
     </div>
   );
@@ -9697,34 +10383,54 @@ function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLa
 
 // What a finished League battle means: the next step unlocked (Elite Four), the title (Champion),
 // the Hall of Fame (Professor Oak) -- or the opponent holding firm.
+// "Kanto", "Kanto and Johto", "Kanto, Johto and Hoenn".
+function andList(names) { return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`; }
+// The regions where a region's partner joins your aces (every region but its own).
+function partnerRegionsText(id) { return andList(REGION_IDS.filter(r => (REGIONS[r].partnersFrom || []).includes(id)).map(r => REGIONS[r].name)); }
+// After finishing one path of a path region: what's left before its legendary.
+function pathFinaleNext(l, league) {
+  const R = regionOf(l), finale = getLeader(R.finale);
+  const other = R.paths.find(p => !p.ids.includes(l.id));
+  const end = getLeader(other.ids[other.ids.length - 1]);
+  if ((league || []).includes(end.id)) {
+    return R.id === 'hoenn' ? 'Both teams are beaten. Rayquaza is waiting at the top of the Sky Pillar.' : `Both paths are done. ${finale.name} is waiting ${finale.placeAt}.`;
+  }
+  return `Now ${end.kind === 'conference' ? `win the ${conferenceName(end)}` : `stop ${teamNameOf(end)}`} too, and the ${finale.place} opens.`;
+}
+
 function leagueResultText(l, result) {
   const kind = opponentKind(l);
-  const johto = regionOf(l).id === 'johto';
+  const R = regionOf(l);
+  const johto = R.id === 'johto';
   const final = kind === 'conference' && l.round === 'Final';
   if (!result.won) {
     const title = kind === 'champion' ? `${l.name.toUpperCase()} KEEPS THE TITLE`
       : kind === 'conference' ? `${l.name.toUpperCase()} WINS THE ${l.round.toUpperCase()}`
-      : kind === 'legend' ? 'RAYQUAZA STILL RULES THE SKY' : `${l.name.toUpperCase()} WINS THIS ONE`;
-    return { title, body: `Rework your draft and try again. ${regionOf(l).id === 'hoenn' ? 'Losses here' : 'League losses'} never count against your scoreboard record.`, earned: false };
+      : kind === 'legend' ? (l.loseTitle || 'RAYQUAZA STILL RULES THE SKY') : `${l.name.toUpperCase()} WINS THIS ONE`;
+    return { title, body: `Rework your draft and try again. ${R.paths ? 'Losses here' : 'League losses'} never count against your scoreboard record.`, earned: false };
   }
   const winTitle = kind === 'professor' ? (johto ? 'JOHTO HALL OF FAME!' : 'HALL OF FAME!')
-    : kind === 'champion' ? 'YOU ARE THE CHAMPION!' : final ? 'SILVER CONFERENCE CHAMPION!'
-    : kind === 'legend' ? 'THE SKY IS CALM!' : kind === 'boss' ? `${GYM_ACES[l.id].name.toUpperCase()} JOINS YOU!` : `${l.name.toUpperCase()} DEFEATED!`;
+    : kind === 'champion' ? 'YOU ARE THE CHAMPION!' : final ? (l.winTitle || 'SILVER CONFERENCE CHAMPION!')
+    : kind === 'legend' ? (l.winTitle || 'THE SKY IS CALM!') : kind === 'boss' ? `${GYM_ACES[l.id].name.toUpperCase()} JOINS YOU!` : `${l.name.toUpperCase()} DEFEATED!`;
   if (result.saving) return { title: winTitle, body: 'Saving your progress…', earned: true };
   const again = result.newWin === false && result.ok;
   if (kind === 'admin') {
-    const boss = HOENN_PATH.find(o => o.kind === 'boss' && o.team === l.team);
-    return { title: winTitle, body: `${again ? `You've beaten ${l.name} before. ` : ''}${boss.name} is waiting in the ${boss.place} with ${GYM_ACES[boss.id].name}.`, earned: true };
+    const boss = nextOnPath(l);
+    return { title: winTitle, body: `${again ? `You've beaten ${l.name} before. ` : ''}${boss.name} is waiting ${placePhrase(boss)} with ${GYM_ACES[boss.id].name}.`, earned: true };
   }
   if (kind === 'boss') {
-    const other = HOENN_PATH.find(o => o.kind === 'boss' && o.team !== l.team);
-    const nextUp = result.league && result.league.includes(other.id)
-      ? 'Both teams are beaten. Rayquaza is waiting at the top of the Sky Pillar.'
-      : `Now stop ${other.team === 'magma' ? 'Team Magma' : 'Team Aqua'} too, and the Sky Pillar opens.`;
-    return { title: winTitle, body: again ? `You've beaten ${l.name} before, and ${GYM_ACES[l.id].name} is still yours. ${nextUp}` : `${l.name} gives up, and ${GYM_ACES[l.id].name} chooses you as its partner. Bring it into any Hoenn battle. ${nextUp}`, earned: true };
+    const nextUp = pathFinaleNext(l, result.league);
+    return { title: winTitle, body: again ? `You've beaten ${l.name} before, and ${GYM_ACES[l.id].name} is still yours. ${nextUp}` : `${l.name} gives up, and ${GYM_ACES[l.id].name} chooses you as its partner. Bring it into any ${R.name} battle. ${nextUp}`, earned: true };
   }
   if (kind === 'legend') {
-    return { title: winTitle, body: again ? 'You calmed Rayquaza once again. Hoenn is safe.' : 'Rayquaza acknowledges you, and peace returns to Hoenn. You have conquered the Sky Pillar! Rayquaza now flies with you as an ace in Kanto and Johto.', earned: true };
+    const joins = `${l.name} now joins your aces in ${partnerRegionsText(l.id)}.`;
+    return { title: winTitle, body: again ? (l.againBody || 'You calmed Rayquaza once again. Hoenn is safe.')
+      : `${l.winBody || 'Rayquaza acknowledges you, and peace returns to Hoenn. You have conquered the Sky Pillar!'} ${joins}`, earned: true };
+  }
+  if (kind === 'conference' && R.paths) {
+    const nextUp = final ? pathFinaleNext(l, result.league) : `On to the final: ${nextOnPath(l).name} is waiting.`;
+    if (final) return { title: winTitle, body: again ? `You've beaten ${l.name} before, and the ${conferenceName(l)} is still yours. ${nextUp}` : `You beat ${l.name} and won the ${conferenceName(l)}! ${nextUp}`, earned: true };
+    return { title: winTitle, body: again ? `You've beaten ${l.name} before. ${nextUp}` : nextUp, earned: true };
   }
   if (kind === 'elite') {
     const i = ELITE_FOUR_IDS.indexOf(l.id);
@@ -9743,7 +10449,7 @@ function leagueResultText(l, result) {
     return { title: winTitle, body: again ? `You've beaten ${l.name} before. ${nextUp}` : nextUp, earned: true };
   }
   const partner = GYM_ACES[l.id].name;
-  const other = REGION_IDS.filter(id => (REGIONS[id].partnersFrom || []).includes(l.id)).map(id => REGIONS[id].name).join(' and ');
+  const other = partnerRegionsText(l.id);
   return johto
     ? { title: winTitle, body: again ? 'You beat Professor Oak again. Your place in the Johto Hall of Fame is secure.' : `Professor Oak enters you into the Johto Hall of Fame. ${partner} now joins your aces in ${other}.`, earned: true }
     : { title: winTitle, body: again ? 'You beat Professor Oak again. Your place in the Hall of Fame is secure.' : `Professor Oak proudly enters you into the Hall of Fame. ${partner} now joins your aces in ${other}.`, earned: true };
@@ -9783,7 +10489,7 @@ function GymResultPanel({ gym, result }) {
     body = `Rework your draft and challenge ${l.name} again. Gym losses never count against your scoreboard record.`;
   } else if (result.guest) {
     title = 'GYM CLEARED AS A GUEST';
-    body = `Guests can't keep badges. Enter a trainer name in VS Computer to start collecting them, and ${ace.name} with the ${l.badge}.`;
+    body = `Guests can't keep badges. Enter a trainer name in Gym Challenge to start collecting them, and ${ace.name} with the ${l.badge}.`;
   } else if (result.saving) {
     title = `${l.badge.toUpperCase()} EARNED!`;
     body = `${l.name} entrusts you with ${ace.name}…`;
@@ -10258,6 +10964,252 @@ const MUSIC_JINGLES = {
   // A Pokémon joins your story team.
   join:    { bpm: 152, melody: 'G4:1 C5:1 E5:1 G5:2 E5:1 G5:1 C6:4 A5:1 B5:1 C6:2 D6:2 E6:8', chords: [['C', 6], ['F', 4], ['G', 6], ['C', 9]], drums: [[0, 'k'], [4, 's'], [6, 'k'], [10, 's'], [12, 'k'], [14, 's'], [16, 'k'], [16, 'c']] },
 };
+
+// ---- Sinnoh and Unova (original, synthesized) ----
+Object.assign(MUSIC_SONGS, {
+  // Roark, Rock: "Oreburgh Dig" -- a stomping miner's march with pickaxe hits, E minor.
+  roark: {
+    title: 'Oreburgh Dig', bpm: 146, drums: 'stomp', crash: true, bass: 'stomp', harm: 'power', lead: { duty: 0.5, vib: 0.004 },
+    chords: ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'Am', 'B', 'C', 'D', 'Em', 'C', 'Am', 'B', 'Em', 'B'],
+    melody: [
+      'E5:2 .:2 E5:2 G5:2 B5:4 A5:2 G5:2', 'F#5:2 G5:2 E5:4 B4:4 E5:4', 'G5:2 .:2 G5:2 C6:2 E6:4 D6:2 C6:2', 'A5:2 D6:2 F#6:4 E6:2 D6:2 A5:4',
+      'B5:4 C6:2 B5:2 G5:4 E5:4', 'E5:1 F#5:1 G5:1 A5:1 B5:4 E6:4 B5:4', 'C6:4 B5:2 A5:2 E5:4 A5:4', 'D#5:2 F#5:2 B5:4 A5:2 F#5:2 D#5:4',
+      'E6:4 D6:2 C6:2 G5:4 C6:4', 'F#6:4 E6:2 D6:2 A5:4 D6:4', 'G6:4 F#6:2 E6:2 B5:4 E6:4', 'E6:3 D6:1 C6:4 G5:8',
+      'A5:2 C6:2 E6:2 A6:2 G6:4 E6:4', 'F#6:2 D#6:2 B5:2 F#5:2 D#5:4 F#5:4', 'E6:2 B5:2 G5:2 E5:2 B4:4 E5:4', 'D#5:2 F#5:2 A5:2 B5:2 D#6:4 .:4',
+    ],
+  },
+  // Gardenia, Grass: "Eterna Bloom" -- a bright forest walk with rolling arpeggios, G major.
+  gardenia: {
+    title: 'Eterna Bloom', bpm: 156, drums: 'light', bass: 'roll', harm: 'arp', lead: { duty: 0.25, vib: 0.01 },
+    chords: ['G', 'D', 'Em', 'C', 'G', 'D', 'C', 'D', 'Em', 'C', 'G', 'D', 'C', 'D', 'G', 'D'],
+    melody: [
+      'D5:2 G5:2 B5:4 A5:2 G5:2 D5:4', 'F#5:2 A5:2 D6:4 C6:2 A5:2 F#5:4', 'G5:4 B5:2 E6:2 D6:4 B5:4', 'C6:2 E6:2 G6:4 E6:2 C6:2 G5:4',
+      'B5:3 A5:1 G5:4 D5:4 G5:4', 'A5:3 G5:1 F#5:4 D5:4 A5:4', 'E5:2 G5:2 C6:2 E6:2 D6:4 C6:4', 'D6:8 A5:4 F#5:4',
+      'E6:2 D6:2 B5:4 G5:2 B5:2 E6:4', 'E6:2 D6:2 C6:4 G5:2 C6:2 E6:4', 'D6:2 B5:2 G5:4 B5:2 D6:2 G6:4', 'F#6:4 E6:4 D6:4 A5:4',
+      'G6:2 E6:2 C6:2 E6:2 G6:4 E6:4', 'F#6:2 D6:2 A5:2 D6:2 F#6:4 A6:4', 'G6:4 D6:2 B5:2 G5:4 B5:4', 'A5:2 D6:2 F#6:2 A6:2 G6:4 .:4',
+    ],
+  },
+  // Maylene, Fighting: "Veilstone Spirit" -- quick jabs and a driving beat, A minor.
+  maylene: {
+    title: 'Veilstone Spirit', bpm: 170, drums: 'rock', bass: 'drive', harm: 'stab', lead: { duty: 0.5, gate: 0.75, vib: 0.004 },
+    chords: ['Am', 'Am', 'F', 'G', 'Am', 'Am', 'Dm', 'E', 'F', 'G', 'Am', 'F', 'Dm', 'E', 'Am', 'E'],
+    melody: [
+      'A5:1 .:1 A5:1 .:1 C6:2 E6:2 D6:2 C6:2 B5:2 C6:2', 'A5:4 E5:2 A5:2 C6:4 E5:4', 'F5:1 .:1 F5:1 .:1 A5:2 C6:2 B5:2 A5:2 G5:2 A5:2', 'B5:4 D6:2 G6:2 F6:2 D6:2 B5:4',
+      'C6:2 A5:2 E5:2 A5:2 C6:2 E6:2 A6:4', 'G6:2 E6:2 C6:2 E6:2 A5:8', 'F6:2 D6:2 A5:2 D6:2 F6:4 A6:4', 'G#6:4 E6:4 B5:4 G#5:4',
+      'A5:2 C6:2 F6:4 E6:2 C6:2 A5:4', 'B5:2 D6:2 G6:4 F6:2 D6:2 B5:4', 'C6:3 B5:1 A5:4 E6:3 D6:1 C6:4', 'A5:8 C6:4 F6:4',
+      'D6:2 F6:2 A6:2 F6:2 D6:4 A5:4', 'B5:2 E6:2 G#6:2 E6:2 B5:4 G#5:4', 'A6:4 E6:2 C6:2 A5:4 E5:4', 'E5:2 G#5:2 B5:2 E6:2 G#6:4 .:4',
+    ],
+  },
+  // Crasher Wake, Water: "Pastoria Splash" -- a bouncing wrestling-ring romp, D major.
+  wake: {
+    title: 'Pastoria Splash', bpm: 164, drums: 'drive', bass: 'pump', harm: 'mixed', arpBars: [8, 16], lead: { duty: 0.25, vib: 0.006 },
+    chords: ['D', 'D', 'G', 'A', 'D', 'Bm', 'G', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A', 'D', 'A'],
+    melody: [
+      'D5:2 F#5:2 A5:2 D6:2 .:2 D6:2 C#6:2 B5:2', 'A5:4 F#5:2 D5:2 A5:4 .:4', 'G5:2 B5:2 D6:2 G6:2 .:2 G6:2 F#6:2 E6:2', 'E6:4 C#6:2 A5:2 E6:4 .:4',
+      'F#6:2 E6:2 D6:2 A5:2 D6:2 F#6:2 A6:4', 'F#6:2 D6:2 B5:2 F#5:2 B5:8', 'B5:2 D6:2 G6:2 D6:2 B5:2 G5:2 B5:4', 'C#6:4 E6:4 A6:4 .:4',
+      'B5:3 C#6:1 D6:4 F#6:4 D6:4', 'G6:3 F#6:1 E6:4 D6:4 B5:4', 'A5:3 B5:1 D6:4 F#6:4 A6:4', 'G6:2 E6:2 C#6:2 E6:2 A5:8',
+      'D6:2 .:2 D6:2 .:2 G6:2 F#6:2 E6:2 D6:2', 'C#6:2 .:2 C#6:2 .:2 E6:2 F#6:2 G6:2 A6:2', 'F#6:4 D6:4 A5:4 F#5:4', 'E5:2 A5:2 C#6:2 E6:2 A6:4 .:4',
+    ],
+  },
+  // Fantina, Ghost: "Hearthome Waltz" -- a candlelit ghost dance in three-four time, D minor.
+  fantina: {
+    title: 'Hearthome Waltz', bpm: 156, spb: 12, drums: 'waltz', bass: 'waltz', harm: 'waltz', lead: { duty: 0.125, vib: 0.014 },
+    chords: ['Dm', 'Dm', 'Gm', 'A', 'Dm', 'Bb', 'Gm', 'A', 'Bb', 'C', 'F', 'Dm', 'Gm', 'A', 'Dm', 'A'],
+    melody: [
+      'D5:4 F5:4 A5:4', 'D6:6 C#6:2 D6:4', 'G5:4 Bb5:4 D6:4', 'C#6:6 E6:2 A5:4',
+      'F6:4 E6:4 D6:4', 'D6:6 F6:2 Bb5:4', 'Bb5:4 A5:4 G5:4', 'A5:8 .:4',
+      'F5:4 Bb5:4 D6:4', 'E6:6 D6:2 C6:4', 'A5:4 C6:4 F6:4', 'F6:6 E6:2 D6:4',
+      'G6:4 F6:4 Bb5:4', 'A5:4 C#6:4 E6:4', 'D6:8 A5:4', 'C#6:4 E6:4 .:4',
+    ],
+  },
+  // Byron, Steel: "Canalave Iron" -- slow, heavy hammer blows like a steel mill, C minor.
+  byron: {
+    title: 'Canalave Iron', bpm: 136, drums: 'heavy', crash: true, bass: 'stomp', harm: 'power', lead: { duty: 0.5, gate: 0.9, vib: 0.004 },
+    chords: ['C5', 'C5', 'Ab5', 'Bb5', 'C5', 'C5', 'F5', 'G5', 'Ab5', 'Bb5', 'C5', 'Ab5', 'F5', 'G5', 'C5', 'G5'],
+    melody: [
+      'C5:6 G5:2 Eb5:4 C5:4', 'D5:4 Eb5:4 G5:8', 'Ab5:6 Eb5:2 C5:4 Ab4:4', 'Bb4:4 D5:4 F5:8',
+      'G5:6 Ab5:2 G5:4 Eb5:4', 'C6:8 G5:8', 'Ab5:6 G5:2 F5:4 C5:4', 'D5:4 F5:4 B5:8',
+      'C6:4 Eb6:4 Ab6:4 G6:4', 'F6:4 D6:4 Bb5:8', 'G6:4 Eb6:4 C6:4 G5:4', 'Ab5:4 C6:4 Eb6:8',
+      'F6:4 Eb6:2 D6:2 C6:4 Ab5:4', 'G5:4 B5:4 D6:4 F6:4', 'Eb6:6 D6:2 C6:8', 'G5:4 B5:4 D6:4 .:4',
+    ],
+  },
+  // Candice, Ice: "Snowpoint Focus" -- glittering fast arpeggios over a thin lead, B minor.
+  candice: {
+    title: 'Snowpoint Focus', bpm: 168, drums: 'light', bass: 'roll', harm: 'fastarp', lead: { duty: 0.125, vib: 0.01 },
+    chords: ['Bm', 'G', 'D', 'A', 'Bm', 'G', 'Em', 'F#', 'G', 'A', 'Bm', 'G', 'Em', 'F#', 'Bm', 'F#'],
+    melody: [
+      'B5:2 F#5:2 D6:2 B5:2 F#6:4 E6:2 D6:2', 'D6:2 B5:2 G5:2 B5:2 D6:8', 'A5:2 F#5:2 D6:2 A5:2 F#6:4 E6:2 D6:2', 'C#6:4 E6:4 A5:8',
+      'F#6:2 E6:2 D6:2 C#6:2 B5:4 F#5:4', 'G5:2 B5:2 D6:2 G6:2 F#6:4 D6:4', 'E6:2 G6:2 B6:4 A6:2 G6:2 E6:4', 'F#6:4 C#6:4 A#5:4 F#5:4',
+      'B5:1 D6:1 G6:2 F#6:2 E6:2 D6:4 B5:4', 'C#6:1 E6:1 A6:2 G6:2 F#6:2 E6:4 C#6:4', 'D6:1 F#6:1 B6:2 A6:2 F#6:2 D6:4 B5:4', 'G6:8 D6:4 B5:4',
+      'E6:2 B5:2 G5:2 B5:2 E6:2 G6:2 B6:4', 'A#6:2 F#6:2 C#6:2 F#6:2 A#5:8', 'B5:4 D6:4 F#6:4 B6:4', 'A#6:4 F#6:4 C#6:4 .:4',
+    ],
+  },
+  // Volkner, Electric: "Sunyshore Spark" -- a crackling, syncopated rush, E major.
+  volkner: {
+    title: 'Sunyshore Spark', bpm: 178, drums: 'drive', bass: 'drive', harm: 'mixed', arpBars: [0, 16], lead: { duty: 0.25, gate: 0.85, vib: 0.004 },
+    chords: ['E', 'B', 'C#m', 'A', 'E', 'B', 'A', 'B', 'C#m', 'A', 'E', 'B', 'A', 'B', 'E', 'B'],
+    melody: [
+      'E5:1 .:1 G#5:1 .:1 B5:2 E6:2 .:2 E6:2 D#6:2 B5:2', 'D#6:4 B5:2 F#5:2 D#6:4 .:4', 'C#6:1 .:1 E6:1 .:1 G#6:2 E6:2 .:2 C#6:2 B5:2 G#5:2', 'A5:4 C#6:2 E6:2 A6:4 .:4',
+      'G#6:2 F#6:2 E6:2 B5:2 G#5:2 B5:2 E6:4', 'F#6:2 D#6:2 B5:2 D#6:2 F#6:8', 'E6:2 C#6:2 A5:2 C#6:2 E6:2 A6:2 G#6:2 F#6:2', 'F#6:8 D#6:4 B5:4',
+      'G#5:2 C#6:2 E6:2 G#6:2 .:2 G#6:2 F#6:2 E6:2', 'E6:2 C#6:2 A5:2 E6:2 .:2 E6:2 D#6:2 C#6:2', 'B5:2 E6:2 G#6:2 B6:2 .:2 B6:2 A6:2 G#6:2', 'F#6:4 D#6:4 B5:8',
+      'A6:2 G#6:2 F#6:2 E6:2 C#6:4 E6:4', 'B6:2 A6:2 G#6:2 F#6:2 D#6:4 F#6:4', 'G#6:4 E6:4 B5:4 G#5:4', 'F#5:2 B5:2 D#6:2 F#6:2 B6:4 .:4',
+    ],
+  },
+  // Team Galactic: "Cosmic Order" -- cold, mechanical octave pulses under a march, G minor.
+  galactic: {
+    title: 'Cosmic Order', bpm: 160, drums: 'heavy', crash: true, bass: 'boss', harm: 'fastarp', lead: { duty: 0.125, gate: 0.7, vib: 0.006 },
+    chords: ['Gm', 'Gm', 'Eb', 'F', 'Gm', 'Gm', 'Cm', 'D', 'Eb', 'F', 'Gm', 'Eb', 'Cm', 'D', 'Gm', 'D'],
+    melody: [
+      'G5:2 D6:2 G5:2 D6:2 Bb5:4 A5:4', 'G5:2 D6:2 G5:2 D6:2 G6:8', 'Eb5:2 Bb5:2 Eb5:2 Bb5:2 G5:4 F5:4', 'F5:2 C6:2 F5:2 C6:2 A5:8',
+      'Bb5:4 A5:2 G5:2 D6:4 Bb5:4', 'G6:4 F6:2 D6:2 Bb5:8', 'C6:4 Eb6:4 G6:4 Eb6:4', 'F#6:4 D6:4 A5:4 F#5:4',
+      'G6:2 .:2 G6:2 F6:2 Eb6:4 Bb5:4', 'A6:2 .:2 A6:2 G6:2 F6:4 C6:4', 'Bb6:2 .:2 Bb6:2 A6:2 G6:4 D6:4', 'Eb6:8 Bb5:8',
+      'C6:2 Eb6:2 G6:2 Bb6:2 G6:4 Eb6:4', 'A6:2 F#6:2 D6:2 A5:2 F#5:4 A5:4', 'G6:2 D6:2 Bb5:2 G5:2 D5:4 G5:4', 'F#5:2 A5:2 C6:2 D6:2 F#6:4 .:4',
+    ],
+  },
+  // The Lily of the Valley Conference: "Lily of the Valley" -- a sweeping tournament anthem, F major.
+  lily: {
+    title: 'Lily of the Valley', bpm: 176, drums: 'drive', crash: true, bass: 'drive', harm: 'mixed', arpBars: [8, 16], lead: { duty: 0.25, vib: 0.008 },
+    chords: ['F', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'F', 'C'],
+    melody: [
+      'F5:2 A5:2 C6:4 F6:4 E6:2 D6:2', 'E6:4 C6:2 G5:2 C6:8', 'D6:2 F6:2 A6:4 G6:2 F6:2 D6:4', 'D6:4 F6:4 Bb5:8',
+      'A5:2 C6:2 F6:4 A6:4 G6:2 F6:2', 'G6:4 E6:2 C6:2 G5:4 C6:4', 'D6:2 F6:2 Bb6:4 A6:2 G6:2 F6:4', 'E6:8 G6:4 E6:4',
+      'F6:3 E6:1 D6:4 A5:4 D6:4', 'D6:3 C6:1 Bb5:4 F5:4 Bb5:4', 'C6:3 D6:1 F6:4 A6:4 F6:4', 'G6:4 F6:2 E6:2 C6:8',
+      'Bb6:4 A6:2 G6:2 F6:4 D6:4', 'C6:2 E6:2 G6:2 E6:2 C6:4 G5:4', 'F6:4 C6:2 A5:2 F5:4 A5:4', 'G5:2 C6:2 E6:2 G6:2 F6:4 .:4',
+    ],
+  },
+  // Giratina in the Distortion World: "Reverse World" -- a lurching, off-kilter finale full of wrong notes, C-sharp minor.
+  giratina: {
+    title: 'Reverse World', bpm: 150, drums: 'halftime', crash: true, bass: 'boss', harm: 'pad', lead: { duty: 0.5, vib: 0.016 },
+    chords: ['C#m', 'C#m', 'A', 'G#', 'C#m', 'C#m', 'F#m', 'G#', 'A', 'B', 'C#m', 'A', 'F#m', 'G#', 'C#m', 'G#'],
+    melody: [
+      'C#5:2 G#5:2 G5:2 G#5:2 C#6:4 B5:4', 'G#5:4 E5:2 D5:2 C#5:8', 'A5:2 E6:2 D#6:2 E6:2 A6:4 G#6:4', 'G#6:4 F#6:2 E6:2 D#6:8',
+      'E6:2 D#6:2 E6:2 G6:2 G#6:4 E6:4', 'C#6:4 C6:2 C#6:2 G#5:8', 'A5:2 C#6:2 F#6:4 F6:2 F#6:2 A6:4', 'G#6:8 C6:4 D#6:4',
+      'C#6:6 B5:2 A5:4 E5:4', 'D#6:6 C#6:2 B5:4 F#5:4', 'E6:6 D#6:2 C#6:4 G#5:4', 'A5:4 C#6:4 E6:8',
+      'F#6:2 G6:2 F#6:2 C#6:2 A5:4 F#5:4', 'G#5:2 A5:2 G#5:2 D#6:2 C6:4 G#5:4', 'C#6:4 G#5:2 E5:2 C#5:4 G5:4', 'G#5:2 C6:2 D#6:2 G#6:2 G6:4 .:4',
+    ],
+  },
+  // Cilan, Grass: "Striaton Tasting" -- a playful, skipping café tune, C major.
+  cilan: {
+    title: 'Striaton Tasting', bpm: 158, drums: 'light', bass: 'pump', harm: 'stab', lead: { duty: 0.25, gate: 0.8, vib: 0.006 },
+    chords: ['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G', 'Am', 'F', 'C', 'G', 'F', 'G', 'C', 'G'],
+    melody: [
+      'C5:2 E5:2 G5:2 C6:2 .:2 B5:2 A5:2 G5:2', 'B5:2 D6:2 G5:4 .:2 G5:2 A5:2 B5:2', 'C6:2 E6:2 A6:2 E6:2 C6:4 A5:4', 'A5:2 C6:2 F6:4 E6:2 D6:2 C6:4',
+      'E6:1 .:1 E6:1 .:1 G6:2 E6:2 C6:2 E6:2 G6:4', 'D6:1 .:1 D6:1 .:1 G6:2 D6:2 B5:2 D6:2 G6:4', 'F6:2 E6:2 D6:2 C6:2 A5:4 C6:4', 'B5:8 D6:4 G6:4',
+      'A5:3 B5:1 C6:4 E6:4 A6:4', 'F6:3 E6:1 D6:4 C6:4 A5:4', 'G5:3 A5:1 C6:4 E6:4 G6:4', 'F6:2 D6:2 B5:2 D6:2 G5:8',
+      'A6:2 G6:2 F6:2 E6:2 D6:2 C6:2 A5:4', 'B5:2 C6:2 D6:2 E6:2 F6:2 G6:2 B6:4', 'G6:4 E6:4 C6:4 G5:4', 'B5:2 D6:2 G6:2 B6:2 G6:4 .:4',
+    ],
+  },
+  // Lenora, Normal: "Nacrene Archives" -- a steady, stately march through the museum halls, B-flat major.
+  lenora: {
+    title: 'Nacrene Archives', bpm: 150, drums: 'march', bass: 'drive', harm: 'mixed', arpBars: [8, 16], lead: { duty: 0.5, gate: 0.8, vib: 0.006 },
+    chords: ['Bb', 'F', 'Gm', 'Eb', 'Bb', 'F', 'Eb', 'F', 'Gm', 'Eb', 'Bb', 'F', 'Eb', 'F', 'Bb', 'F'],
+    melody: [
+      'Bb5:4 F5:2 Bb5:2 D6:4 C6:4', 'C6:4 A5:2 F5:2 C6:8', 'D6:4 Bb5:2 G5:2 D6:4 G6:4', 'G6:4 F6:2 Eb6:2 Bb5:8',
+      'D6:2 C6:2 Bb5:2 C6:2 D6:4 F6:4', 'F6:2 Eb6:2 C6:2 A5:2 F5:8', 'G5:2 Bb5:2 Eb6:4 D6:2 C6:2 Bb5:4', 'A5:4 C6:4 F6:8',
+      'G6:4 D6:4 Bb5:4 D6:4', 'Eb6:4 Bb5:4 G5:4 Bb5:4', 'F6:4 D6:4 Bb5:4 D6:4', 'C6:4 F6:4 A6:8',
+      'G6:2 F6:2 Eb6:2 D6:2 C6:2 Bb5:2 G5:4', 'A5:2 Bb5:2 C6:2 D6:2 Eb6:2 F6:2 A6:4', 'Bb6:4 F6:4 D6:4 Bb5:4', 'A5:2 C6:2 F6:2 A6:2 F6:4 .:4',
+    ],
+  },
+  // Burgh, Bug: "Castelia Canvas" -- swirling brushstroke arpeggios, F-sharp minor.
+  burgh: {
+    title: 'Castelia Canvas', bpm: 162, drums: 'halftime', bass: 'roll', harm: 'slowarp', lead: { duty: 0.125, vib: 0.012 },
+    chords: ['F#m', 'D', 'A', 'E', 'F#m', 'D', 'Bm', 'C#', 'D', 'E', 'F#m', 'D', 'Bm', 'C#', 'F#m', 'C#'],
+    melody: [
+      'F#5:2 A5:2 C#6:2 F#6:2 E6:4 C#6:4', 'D6:2 F#6:2 A6:4 F#6:2 D6:2 A5:4', 'C#6:2 E6:2 A6:2 E6:2 C#6:4 A5:4', 'B5:4 G#5:2 E5:2 B5:8',
+      'A5:1 B5:1 C#6:2 F#6:4 E6:2 C#6:2 A5:4', 'F#5:1 A5:1 D6:2 F#6:4 E6:2 D6:2 A5:4', 'B5:2 D6:2 F#6:2 B6:2 A6:4 F#6:4', 'G#6:4 F6:4 C#6:8',
+      'A6:6 F#6:2 D6:8', 'G#6:6 E6:2 B5:8', 'A6:4 G#6:2 F#6:2 C#6:4 A5:4', 'D6:4 F#6:4 A6:8',
+      'B6:2 A6:2 F#6:2 D6:2 B5:4 D6:4', 'C#6:2 F6:2 G#6:2 F6:2 C#6:4 G#5:4', 'F#6:4 C#6:2 A5:2 F#5:8', 'F5:2 G#5:2 C#6:2 F6:2 G#6:4 .:4',
+    ],
+  },
+  // Elesa, Electric: "Nimbasa Runway" -- a strutting, flashing catwalk beat, A major.
+  elesa: {
+    title: 'Nimbasa Runway', bpm: 180, drums: 'drive', bass: 'pump', harm: 'fastarp', lead: { duty: 0.25, gate: 0.7, vib: 0.004 },
+    chords: ['A', 'E', 'F#m', 'D', 'A', 'E', 'D', 'E', 'F#m', 'D', 'A', 'E', 'D', 'E', 'A', 'E'],
+    melody: [
+      'A5:1 .:1 A5:1 .:1 E6:1 .:1 E6:1 .:1 C#6:2 E6:2 A6:4', 'G#6:2 E6:2 B5:2 G#5:2 E5:8', 'F#5:1 .:1 F#5:1 .:1 C#6:1 .:1 C#6:1 .:1 A5:2 C#6:2 F#6:4', 'F#6:2 D6:2 A5:2 F#5:2 D6:8',
+      'E6:2 C#6:2 A5:2 C#6:2 E6:2 A6:2 G#6:2 E6:2', 'B5:2 E6:2 G#6:2 B6:2 G#6:4 E6:4', 'F#6:2 E6:2 D6:2 A5:2 F#5:2 A5:2 D6:4', 'E6:8 B5:4 G#5:4',
+      'C#6:2 .:2 C#6:2 E6:2 F#6:4 A6:4', 'A6:2 .:2 A6:2 F#6:2 D6:4 F#6:4', 'E6:2 .:2 E6:2 A6:2 C#6:4 E6:4', 'G#6:4 B6:4 E6:8',
+      'D6:2 F#6:2 A6:2 F#6:2 D6:2 F#6:2 A6:4', 'E6:2 G#6:2 B6:2 G#6:2 E6:2 G#6:2 B6:4', 'A6:4 E6:4 C#6:4 A5:4', 'G#5:2 B5:2 E6:2 G#6:2 B6:4 .:4',
+    ],
+  },
+  // Clay, Ground: "Driftveil Grit" -- a dusty, swaggering stomp, D minor.
+  clay: {
+    title: 'Driftveil Grit', bpm: 152, drums: 'stomp', crash: true, bass: 'stomp', harm: 'power', lead: { duty: 0.5, gate: 0.85, vib: 0.006 },
+    chords: ['D5', 'D5', 'F5', 'G5', 'D5', 'D5', 'A5', 'A5', 'Bb5', 'C5', 'D5', 'F5', 'G5', 'A5', 'D5', 'A5'],
+    melody: [
+      'D5:3 F5:1 G5:2 A5:2 .:2 A5:2 C6:2 A5:2', 'G5:2 F5:2 D5:4 .:4 D5:4', 'F5:3 A5:1 C6:2 A5:2 .:2 A5:2 G5:2 F5:2', 'G5:4 Bb5:4 D6:8',
+      'D6:3 C6:1 A5:2 G5:2 F5:2 D5:2 F5:4', 'A5:2 G5:2 F5:2 E5:2 D5:8', 'E5:2 A5:2 C#6:4 E6:4 C#6:4', 'A5:8 .:4 A5:4',
+      'Bb5:4 D6:4 F6:4 D6:4', 'C6:4 E6:4 G6:4 E6:4', 'F6:3 E6:1 D6:4 A5:4 F5:4', 'F5:2 A5:2 C6:2 F6:2 E6:4 C6:4',
+      'D6:2 Bb5:2 G5:2 Bb5:2 D6:4 G6:4', 'E6:2 C#6:2 A5:2 C#6:2 E6:4 A6:4', 'F6:4 D6:4 A5:4 F5:4', 'E5:2 G5:2 A5:2 C#6:2 E6:4 .:4',
+    ],
+  },
+  // Skyla, Flying: "Mistralton Takeoff" -- a climbing, wide-open sky theme, E-flat major.
+  skyla: {
+    title: 'Mistralton Takeoff', bpm: 170, drums: 'light', bass: 'roll', harm: 'arp', lead: { duty: 0.125, vib: 0.012 },
+    chords: ['Eb', 'Bb', 'Cm', 'Ab', 'Eb', 'Bb', 'Ab', 'Bb', 'Cm', 'Ab', 'Eb', 'Bb', 'Ab', 'Bb', 'Eb', 'Bb'],
+    melody: [
+      'Bb5:2 Eb6:2 G6:4 F6:2 Eb6:2 Bb5:4', 'D6:2 F6:2 Bb6:4 Ab6:2 F6:2 D6:4', 'Eb6:4 C6:2 G5:2 C6:4 Eb6:4', 'C6:2 Eb6:2 Ab6:4 G6:2 Eb6:2 C6:4',
+      'G6:6 F6:2 Eb6:4 Bb5:4', 'F6:6 Eb6:2 D6:4 Bb5:4', 'Eb6:2 C6:2 Ab5:2 C6:2 Eb6:2 Ab6:2 G6:4', 'Bb6:8 F6:4 D6:4',
+      'C6:3 D6:1 Eb6:4 G6:4 C6:4', 'Ab5:3 Bb5:1 C6:4 Eb6:4 Ab5:4', 'Bb5:2 Eb6:2 G6:2 Bb6:2 G6:4 Eb6:4', 'F6:2 D6:2 Bb5:2 D6:2 F6:8',
+      'Ab6:4 G6:2 F6:2 Eb6:4 C6:4', 'D6:4 F6:4 Bb6:4 Ab6:4', 'G6:4 Eb6:2 Bb5:2 G5:4 Bb5:4', 'F5:2 Bb5:2 D6:2 F6:2 Bb6:4 .:4',
+    ],
+  },
+  // Brycen, Ice: "Icirrus Stillness" -- slow and cinematic, long breaths of cold air, B-flat minor.
+  brycen: {
+    title: 'Icirrus Stillness', bpm: 132, drums: 'halftime', bass: 'pulse', harm: 'pad', lead: { duty: 0.5, vib: 0.012 },
+    chords: ['Bbm', 'Gb', 'Db', 'Ab', 'Bbm', 'Gb', 'Ebm', 'F', 'Gb', 'Ab', 'Bbm', 'Gb', 'Ebm', 'F', 'Bbm', 'F'],
+    melody: [
+      'F5:6 Db5:2 Bb4:4 F5:4', 'Gb5:6 Bb5:2 Db6:8', 'F5:6 Ab5:2 Db6:4 C6:4', 'Eb6:6 C6:2 Ab5:8',
+      'Bb5:4 C6:4 Db6:4 F6:4', 'Gb6:6 F6:2 Db6:8', 'Eb6:4 Gb6:4 Bb6:4 Gb6:4', 'A5:4 C6:4 F6:8',
+      'Bb5:2 Db6:2 Gb6:4 F6:2 Db6:2 Bb5:4', 'C6:2 Eb6:2 Ab6:4 Gb6:2 Eb6:2 C6:4', 'Db6:2 F6:2 Bb6:4 Ab6:2 F6:2 Db6:4', 'Gb6:8 Db6:8',
+      'Eb6:4 Db6:2 Bb5:2 Gb5:4 Bb5:4', 'A5:4 C6:2 Eb6:2 F6:8', 'F6:6 Db6:2 Bb5:8', 'A5:4 C6:4 F6:4 .:4',
+    ],
+  },
+  // Drayden, Dragon: "Opelucid Legend" -- a towering taiko march fit for a dragon master, E minor.
+  drayden: {
+    title: 'Opelucid Legend', bpm: 166, drums: 'taiko', crash: true, bass: 'boss', harm: 'power', lead: { duty: 0.25, vib: 0.008 },
+    chords: ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B', 'C', 'D', 'Em', 'C', 'Am', 'B', 'Em', 'B'],
+    melody: [
+      'E5:4 B5:4 E6:6 D6:2', 'C6:4 G5:4 E5:8', 'F#5:4 A5:4 D6:6 C6:2', 'B5:4 F#5:4 D#5:8',
+      'G5:2 A5:2 B5:4 E6:4 G6:4', 'E6:4 C6:2 G5:2 C6:8', 'A5:2 C6:2 E6:4 A6:4 G6:2 E6:2', 'F#6:8 D#6:8',
+      'E6:3 D6:1 C6:4 G6:4 E6:4', 'F#6:3 E6:1 D6:4 A6:4 F#6:4', 'G6:3 F#6:1 E6:4 B6:4 G6:4', 'E6:8 C6:4 G5:4',
+      'C6:2 E6:2 A6:2 E6:2 C6:4 A5:4', 'D#6:2 F#6:2 B6:2 F#6:2 D#6:4 B5:4', 'E6:4 B5:4 G5:4 E5:4', 'D#5:2 F#5:2 B5:2 D#6:2 F#6:4 .:4',
+    ],
+  },
+  // Team Plasma: "Liberation Hymn" -- a solemn, sinister hymn that marches in step, D minor.
+  plasma: {
+    title: 'Liberation Hymn', bpm: 156, drums: 'march', crash: true, bass: 'boss', harm: 'pad', lead: { duty: 0.25, gate: 0.85, vib: 0.006 },
+    chords: ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A', 'Bb', 'C', 'Dm', 'Bb', 'Gm', 'A', 'Dm', 'A'],
+    melody: [
+      'D5:4 F5:4 A5:4 D6:4', 'D6:6 C6:2 Bb5:8', 'A5:4 C6:4 F6:4 E6:2 D6:2', 'E6:6 D6:2 C6:8',
+      'F6:4 E6:2 D6:2 A5:4 D6:4', 'F6:4 D6:2 Bb5:2 F5:8', 'G5:2 Bb5:2 D6:4 G6:4 F6:2 D6:2', 'E6:4 C#6:4 A5:8',
+      'D6:2 .:2 D6:2 F6:2 Bb6:4 A6:4', 'G6:2 .:2 G6:2 E6:2 C6:4 E6:4', 'F6:2 .:2 F6:2 A6:2 D6:4 F6:4', 'D6:8 Bb5:8',
+      'Bb5:2 D6:2 G6:2 Bb6:2 A6:4 G6:4', 'A6:2 E6:2 C#6:2 A5:2 C#6:4 E6:4', 'D6:4 A5:4 F5:4 D5:4', 'C#5:2 E5:2 A5:2 C#6:2 E6:4 .:4',
+    ],
+  },
+  // The Vertress Conference: "Vertress Glory" -- a bright, rocking tournament anthem, G major.
+  vertress: {
+    title: 'Vertress Glory', bpm: 180, drums: 'rock', crash: true, bass: 'drive', harm: 'mixed', arpBars: [0, 8], lead: { duty: 0.25, vib: 0.006 },
+    chords: ['G', 'Bm', 'C', 'D', 'G', 'Em', 'C', 'D', 'Am', 'D', 'G', 'Em', 'C', 'D', 'G', 'D'],
+    melody: [
+      'G5:2 B5:2 D6:2 G6:2 F#6:2 G6:2 D6:4', 'F#6:4 D6:2 B5:2 F#5:8', 'E5:2 G5:2 C6:2 E6:2 D6:2 E6:2 G6:4', 'F#6:4 A6:4 D6:8',
+      'B5:3 C6:1 D6:4 G6:4 B6:4', 'G6:3 F#6:1 E6:4 B5:4 E6:4', 'E6:2 G6:2 C6:2 E6:2 G6:4 E6:4', 'D6:4 F#6:4 A6:8',
+      'A6:4 G6:2 E6:2 C6:4 E6:4', 'F#6:4 E6:2 D6:2 A5:4 D6:4', 'B5:2 D6:2 G6:2 B6:2 A6:4 G6:4', 'E6:8 B5:4 G5:4',
+      'C6:2 E6:2 G6:2 E6:2 C6:2 E6:2 G6:4', 'D6:2 F#6:2 A6:2 F#6:2 D6:2 F#6:2 A6:4', 'G6:4 D6:4 B5:4 G5:4', 'F#5:2 A5:2 D6:2 F#6:2 A6:4 .:4',
+    ],
+  },
+  // Zekrom at the Dragonspiral Tower: "Black Thunder" -- the fastest finale yet, taiko and lightning, C minor.
+  zekrom: {
+    title: 'Black Thunder', bpm: 190, drums: 'taiko', crash: true, bass: 'boss', harm: 'mixed', arpBars: [8, 16], lead: { duty: 0.5, gate: 0.85, vib: 0.008 },
+    chords: ['Cm', 'Cm', 'Ab', 'Bb', 'Cm', 'Cm', 'Fm', 'G', 'Ab', 'Bb', 'Cm', 'Ab', 'Fm', 'G', 'Cm', 'G'],
+    melody: [
+      'C5:1 .:1 C5:1 .:1 Eb5:1 .:1 G5:1 .:1 C6:4 Bb5:2 G5:2', 'Ab5:2 G5:2 Eb5:2 D5:2 C5:8', 'Ab5:1 .:1 Ab5:1 .:1 C6:1 .:1 Eb6:1 .:1 Ab6:4 G6:2 Eb6:2', 'F6:2 D6:2 Bb5:2 F5:2 D6:8',
+      'Eb6:2 D6:2 C6:2 G5:2 C6:2 Eb6:2 G6:4', 'G6:2 F6:2 Eb6:2 D6:2 C6:8', 'F6:2 Ab6:2 C6:2 F6:2 Ab5:4 C6:4', 'B5:4 D6:4 G6:8',
+      'C6:4 Eb6:4 Ab6:4 G6:4', 'D6:4 F6:4 Bb6:4 Ab6:4', 'G6:4 Eb6:4 C6:4 G5:4', 'Ab5:4 C6:4 Eb6:8',
+      'F6:2 Eb6:2 C6:2 Ab5:2 F5:4 Ab5:4', 'G5:2 B5:2 D6:2 G6:2 F6:4 D6:4', 'Eb6:4 C6:4 G5:4 Eb5:4', 'D5:2 G5:2 B5:2 D6:2 G6:4 .:4',
+    ],
+  },
+});
 
 const MUSIC_DRUMS = {
   rock:     { k: [0, 8, 10], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14] },

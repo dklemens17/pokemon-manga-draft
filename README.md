@@ -19,7 +19,7 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 - Tick **2v2 doubles** on the setup screen to draft four each and battle two at a time (see Doubles below).
 - After the draft, each trainer taps a Pokémon to choose who leads. In 2v2, tap two to choose the opening pair: tapping a chosen one frees its spot, and with both spots taken, a new tap replaces the earlier pick. The rest of the team follows in draft order.
 
-**Gym Challenge** (the home screen button: "Win their aces · Claim the League"). Three regions, Kanto, Johto and Hoenn, each with eight Gym Leaders in the order Ash earned his badges in the original anime and its own endgame. Switch regions with the tabs at the top of the gym menu; all three are open from the start. Each leader drafts and battles with their own skill level, so each region's ladder gets steadily harder.
+**Gym Challenge** (the home screen button: "Win their aces · Claim the League"). Five regions, Kanto, Johto, Hoenn, Sinnoh and Unova, each with eight Gym Leaders in the order Ash earned his badges in the anime and its own endgame. Switch regions with the tabs at the top of the gym menu; all five are open from the start. Each leader drafts and battles with their own skill level, so each region's ladder gets steadily harder.
 
 **Kanto**
 
@@ -48,7 +48,7 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 - **Professor Oak**: a special final battle in his lab in Pallet Town, which appears only after you beat Gary. His ace is Mew, and he lets you bring up to three of your earned aces instead of one. Beat him to enter the Hall of Fame.
 - League drafts are dealt fully evolved (Charmander comes as Charizard, Dreepy as Dragapult; a line that splits shows one of its final forms), and never include a species already on that opponent's team. The League's own Pokémon are scaled to match, and the Elite Four ramp gently in difficulty, with Gary and Professor Oak the hardest.
 - Every League opponent fields a full six (two drafted, plus four of their own with their ace last). League wins are saved as progress and show on the scoreboard. Guests never see the League.
-- Beating Professor Oak in Kanto also makes **Mew** your partner in Johto and Hoenn: it joins your aces there.
+- Beating Professor Oak in Kanto also makes **Mew** your partner in every other region: it joins your aces there.
 
 **Johto** works the same way, with its own badges and aces:
 
@@ -65,14 +65,14 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 
 - Each Johto gym is tuned to play like its Kanto counterpart (Falkner about as gentle as Brock), except Clair: with strong Fairy types in the draft, a player who brings them beats her about 3 times in 10, a little more often than Giovanni.
 - To give the Johto leaders their anime aces, seven lines left the 2-player draft (Pidgey, Scyther, Gastly, Poliwag, Onix, Swinub and Horsea) and seven joined it (Gligar, Yanma, Starly, Drifloon, Buizel, Deino and Snom). Four strong Fairy types were added later (Clefairy, Mawile, Comfey and Impidimp) so there are real answers to Clair's dragons, bringing the roster to 110.
-- Aces earned in one region are used in that region. The exception is each region's partner, which joins your aces in the other two once you finish its region: **Mew** from Kanto's Professor Oak, **Ho-Oh** from Johto's, and **Rayquaza** from the Sky Pillar in Hoenn.
+- Aces earned in one region are used in that region. The exception is each region's partner, which joins your aces in every other region once you finish its region: **Mew** from Kanto's Professor Oak, **Ho-Oh** from Johto's, **Rayquaza** from the Sky Pillar in Hoenn, **Giratina** from the Distortion World in Sinnoh and **Zekrom** from the Dragonspiral Tower in Unova.
 
 **The Silver Conference.** With all 8 Johto badges, the Victory Tournament opens. It's drawn as a bracket on the gym menu, and the rest of the field plays out around you as you advance. You face, in order:
 
 - **Quarterfinal: Harrison**, who beat Darren in the preliminaries. His ace is Blaziken.
 - **Semifinal: Gary Oak**, who beat Macy in the quarterfinals. His ace is Blastoise.
 - **Final: Ash Ketchum**, who beat Jackson and Jon Dickson. His ace is a high-powered Pikachu, trained across two regions and far stronger than any Pikachu in the draft.
-- **Professor Oak**, a special final battle at the top of the Bell Tower in Ecruteak City. His ace is Ho-Oh, and he lets you bring up to three aces. Beat him to enter the Johto Hall of Fame, and Ho-Oh becomes your partner in Kanto and Hoenn.
+- **Professor Oak**, a special final battle at the top of the Bell Tower in Ecruteak City. His ace is Ho-Oh, and he lets you bring up to three aces. Beat him to enter the Johto Hall of Fame, and Ho-Oh becomes your partner in every other region.
 
 The Conference runs like the Kanto League: fully evolved drafts, a full six from every opponent, and each round hidden until you reach it. Wins show on the scoreboard. Guests never see it.
 
@@ -96,8 +96,48 @@ The Conference runs like the Kanto League: fully evolved drafts, a full six from
 - **Team Magma**: Admin **Tabitha** on Mt. Chimney (ace Camerupt), then leader **Maxie** in the Magma Hideout, whose ace is **Groudon**.
 - **Team Aqua**: Admin **Shelly** at the Weather Institute (ace Sharpedo), then leader **Archie** in the Seafloor Cavern, whose ace is **Kyogre**.
 - Beat a boss and their legendary chooses you: Groudon and Kyogre join your Hoenn aces. Mew and Ho-Oh join them too if you've finished Kanto or Johto.
-- **Rayquaza** waits at the top of the Sky Pillar once both bosses are beaten. It has no trainer and drafts nothing: it's one Pokémon with 580 HP against your six, two of yours on the field at a time, and it attacks twice every turn. You can bring up to three aces. A strong drafter with no aces beats it about one time in six; bringing Groudon, Kyogre and a third ace turns that into most of the time. Beat it and Rayquaza becomes your partner in Kanto and Johto, tamed to the strength of Ho-Oh and Mew (120 HP instead of 580).
+- **Rayquaza** waits at the top of the Sky Pillar once both bosses are beaten. It has no trainer and drafts nothing: it's one Pokémon with 580 HP against your six, two of yours on the field at a time, and it attacks twice every turn. You can bring up to three aces. A strong drafter with no aces beats it about one time in six; bringing Groudon, Kyogre and a third ace turns that into most of the time. Beat it and Rayquaza becomes your partner in every other region, tamed to the strength of Ho-Oh and Mew (120 HP instead of 580).
 - All five draft fully evolved Pokémon, like the other regions' endgames. Wins show on the scoreboard; guests never see the path.
+
+**Sinnoh** is singles again, built like Hoenn: the first four leaders field four, the last four a full six.
+
+| # | Leader | Gym | Badge | Type | Team | Exclusive ace | Gym exclusives |
+|---|--------|-----|-------|------|------|---------------|----------------|
+| 1 | Roark | Oreburgh City | Coal | Rock | 4 | Rampardos | Onix |
+| 2 | Gardenia | Eterna City | Forest | Grass | 4 | Roserade | Cherrim |
+| 3 | Maylene | Veilstone City | Cobble | Fighting | 4 | Medicham | Mienshao |
+| 4 | Crasher Wake | Pastoria City | Fen | Water | 4 | Gastrodon | Lumineon |
+| 5 | Fantina | Hearthome City | Relic | Ghost | 6 | Mismagius | Spiritomb, Dusknoir, Banette |
+| 6 | Byron | Canalave City | Mine | Steel | 6 | Bastiodon | Bronzong, Steelix, Aggron |
+| 7 | Candice | Snowpoint City | Icicle | Ice | 6 | Abomasnow | Weavile, Walrein, Dewgong |
+| 8 | Volkner | Sunyshore City | Beacon | Electric | 6 | Rotom | Ambipom, Pachirisu, Galvantula |
+
+**Galactic and the Lily of the Valley.** With all 8 Sinnoh badges, two paths open, in either order, drawn as two tracks that meet in the Distortion World:
+
+- **Team Galactic**: Commander **Mars** at Lake Verity (ace Purugly), then boss **Cyrus** at the Spear Pillar, whose ace is **Dialga**. Beat him and Dialga joins your Sinnoh aces.
+- **The Lily of the Valley Conference**: **Paul** in the semifinal (ace Electivire), then **Tobias** in the final, whose ace is Darkrai.
+- **Giratina** waits in the Distortion World once both paths are done. No trainer and no draft: one Pokémon with 460 HP against your six, one of yours at a time, and you can bring up to three aces. Beat it and Giratina becomes your partner in every other region, tamed like Rayquaza.
+
+**Unova** works the same way.
+
+| # | Leader | Gym | Badge | Type | Team | Exclusive ace | Gym exclusives |
+|---|--------|-----|-------|------|------|---------------|----------------|
+| 1 | Cilan | Striaton City | Trio | Grass | 4 | Simisage | Simisear |
+| 2 | Lenora | Nacrene City | Basic | Normal | 4 | Stoutland | Watchog |
+| 3 | Burgh | Castelia City | Insect | Bug | 4 | Leavanny | Crustle |
+| 4 | Elesa | Nimbasa City | Bolt | Electric | 4 | Zebstrika | Emolga |
+| 5 | Clay | Driftveil City | Quake | Ground | 6 | Excadrill | Krookodile, Seismitoad, Golurk |
+| 6 | Skyla | Mistralton City | Jet | Flying | 6 | Swanna | Unfezant, Swoobat, Sigilyph |
+| 7 | Brycen | Icirrus City | Freeze | Ice | 6 | Beartic | Vanilluxe, Cryogonal, Lapras |
+| 8 | Drayden | Opelucid City | Legend | Dragon | 6 | Haxorus | Druddigon, Flygon, Salamence |
+
+**Plasma and the Vertress Conference.** With all 8 Unova badges:
+
+- **Team Plasma**: **N**, Team Plasma's king, in Chargestone Cave (ace Zoroark), then **Ghetsis** in N's Castle, whose ace is **Kyurem**. Beat him and Kyurem joins your Unova aces.
+- **The Vertress Conference**: **Trip** in the semifinal (ace Serperior), then **Cameron** in the final, whose ace is Lucario.
+- **Zekrom** waits at the top of the Dragonspiral Tower once both paths are done, set up like Giratina. Beat it and Zekrom becomes your partner in every other region.
+
+Both regions are tuned to the same curve as the others: a type-counter player beats the first gym about four times in five and the eighth about one time in three, the villain bosses and Conference finals about one time in five, and the legendaries about one time in ten. With no aces, a strong drafter beats Giratina or Zekrom about one time in six; bringing the boss's legendary and two more aces turns that into most of the time. Every new leader, villain and finalist has an original badge, arena and synthesized theme (sixteen gym themes plus Team Galactic, Team Plasma, both Conferences, Giratina and Zekrom), and their own lines in battle.
 
 **Doubles and Synergy.** In a doubles battle each side has two Pokémon on the field. Turns still alternate, but in pairs: the attacking side picks a move and then a target for each of its Pokémon, and each targeted Pokémon picks its own counter or dodge (it sees exactly what's coming first). Faster attackers strike first; if a target goes down before a second attack lands, that attack hits the other foe, who has no time to prepare. When a Pokémon faints, its trainer sends in a replacement from the bench; with nobody left, the side fights on with one.
 
@@ -106,9 +146,9 @@ The Conference runs like the Kanto League: fully evolved drafts, a full six from
 - The computer plans its pairs with Synergy in mind.
 - Quick Battle works in 2v2 too, leaving New Moves, Transform and Pokémon in trouble to you.
 
-**Team Rocket.** Any gym challenge, in any region, has a 5% chance of turning into an ambush by Jessie, James and Meowth. They swipe two Pokémon from the pool and bring their own: Arbok and Weezing in Kanto, Wobbuffet and Victreebel in Johto, Seviper and Cacturne in Hoenn (where the ambush is a double battle), with Meowth last. Beat them once in a region and every Pokémon on your team gets +5% to every stat in that region from then on, aces included. The gym you were heading to is still waiting afterwards.
+**Team Rocket.** Any gym challenge, in any region, has a 5% chance of turning into an ambush by Jessie, James and Meowth. They swipe two Pokémon from the pool and bring their own: Arbok and Weezing in Kanto, Wobbuffet and Victreebel in Johto, Seviper and Cacturne in Hoenn (where the ambush is a double battle), Seviper and Carnivine in Sinnoh, Jellicent and Amoonguss in Unova, with Meowth last. Beat them once in a region and every Pokémon on your team gets +5% to every stat in that region from then on, aces included. The gym you were heading to is still waiting afterwards.
 
-**Scoreboard titles.** Each trainer's scoreboard row has one tidy line of titles. Winning a region's championship earns its title: **Indigo Champ** for beating Champion Gary in Kanto, **Silver Champ** for winning the Silver Conference in Johto, and **Sky Champ** for calming Rayquaza in Hoenn. A title is silver until the region is finished all the way (its Hall of Fame; in Hoenn, Rayquaza is both), then it turns gold with a star. Finish all three regions and the titles fold into a single **Pokémon Master** crest. Next to the titles is the trainer's badge total. In the gym menu, each region tab keeps a ring emblem that fills in badge by badge, and the header shows that region's title.
+**Scoreboard titles.** Each trainer's scoreboard row has one tidy line of titles. Winning a region's championship earns its title: **Indigo Champ** for beating Champion Gary in Kanto, **Silver Champ** for winning the Silver Conference in Johto, **Sky Champ** for calming Rayquaza in Hoenn, **Lily Champ** for winning the Lily of the Valley in Sinnoh and **Vertress Champ** for winning the Vertress Conference in Unova. A title is silver until the region is finished all the way (its Hall of Fame, or Giratina and Zekrom in Sinnoh and Unova; in Hoenn, Rayquaza is both), then it turns gold with a star. Finish all five regions and the titles fold into a single **Pokémon Master** crest. Next to the titles is the trainer's badge total. In the gym menu, each region tab keeps a ring emblem that fills in badge by badge, and the header shows that region's title.
 
 **Battle presentation.** Every gym, League, villain and Team Rocket battle opens with a manga-style versus splash: the opponent's badge, title and taunt facing your team. Each arena has its own animated backdrop in the opponent's color (stone cracks for Brock, waves for Misty, a honeycomb for Bugsy, drifting fog for Morty, falling snow for Pryce, rising embers for Team Magma, deep water for Team Aqua, and so on). Opponents speak up when their ace takes the field, which also gets an entrance banner, when they're down to their last Pokémon, and when the battle ends. In every battle, two-player included, a row of pips under each Pokémon shows who's still standing, and an evolution stops the action for a short scene: the old name glows in its type color, flickers into the new form under a burst of light, and the new types are revealed along with the stat boost, or a late bloomer's Attack jump (tap to skip). Animations switch off on phones set to reduce motion.
 
