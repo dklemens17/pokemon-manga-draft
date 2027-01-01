@@ -9965,17 +9965,27 @@ function RegionPathMap({ region, league }) {
   );
 }
 
+// A finished region (its Hall of Fame, or its finale legendary) is checked off on its tab, the
+// same check its Pokédex drew when it was completed.
 function RegionTabs({ region, onRegion, counts, progress }) {
   return (
     <div role="tablist" aria-label="Region" style={{ display: 'grid', gridTemplateColumns: `repeat(${REGION_IDS.length}, minmax(0, 1fr))`, gap: 5, marginTop: 14 }}>
       {REGION_IDS.map(id => {
         const active = id === region;
+        const complete = !!progress && progress[id].tier >= 5;
         return (
-          <button key={id} role="tab" aria-selected={active} aria-label={`${REGIONS[id].name}${counts ? `, ${counts[id]} of 8 badges` : ''}`} onClick={() => onRegion(id)} style={{
+          <button key={id} role="tab" aria-selected={active} aria-label={`${REGIONS[id].name}${counts ? `, ${counts[id]} of 8 badges` : ''}${complete ? ', complete' : ''}`} onClick={() => onRegion(id)} style={{
+            position: 'relative',
             background: active ? '#33413C' : COLORS.panel, color: active ? COLORS.paper : COLORS.ash,
             border: `${active ? 2 : 1}px solid ${active ? COLORS.jadeBright : COLORS.hairline}`, borderRadius: 4,
             padding: active ? '6px 1px' : '7px 2px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, minWidth: 0,
           }}>
+            {complete && (
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style={{ position: 'absolute', top: 3, right: 3 }}>
+                <circle cx="8" cy="8" r="7.5" fill={COLORS.jadeBright} />
+                <path d="M4.3 8.3 L7 10.9 L11.8 5.3" fill="none" stroke={COLORS.ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
             {progress && <RegionEmblem progress={progress[id]} size={18} />}
             <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 13, letterSpacing: '0.02em', lineHeight: 1, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{REGIONS[id].name.toUpperCase()}</span>
             {counts && <span style={{ fontFamily: FONT_MONO, fontSize: 8.5, lineHeight: 1, color: active ? COLORS.jadeBright : COLORS.ash }}>{counts[id]}/8</span>}
@@ -10303,7 +10313,7 @@ function ReviewScreen({ trainers, rosters, onBattle, onReset, gym = null, backLa
       <button onClick={onReset} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: 0, marginBottom: 20 }}>
         &larr; {backLabel}
       </button>
-      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 30, color: COLORS.paper, marginBottom: gym ? 16 : 8 }}>{gym ? ({ elite: 'ELITE FOUR', champion: 'CHAMPIONSHIP', professor: 'FINAL BATTLE', rocket: 'TEAM ROCKET!', admin: gym.team === 'magma' ? 'TEAM MAGMA!' : 'TEAM AQUA!', boss: 'SHOWDOWN', legend: 'THE SKY PILLAR' }[opponentKind(gym)] || (opponentKind(gym) === 'conference' ? gym.round.toUpperCase() : 'GYM BATTLE')) : 'TEAMS SET'}</div>
+      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 30, color: COLORS.paper, marginBottom: gym ? 16 : 8 }}>{gym ? ({ elite: 'ELITE FOUR', champion: 'CHAMPIONSHIP', professor: 'FINAL BATTLE', rocket: 'TEAM ROCKET!', admin: `${teamNameOf(gym).toUpperCase()}!`, boss: 'SHOWDOWN', legend: `THE ${(gym.place || 'Sky Pillar').toUpperCase()}` }[opponentKind(gym)] || (opponentKind(gym) === 'conference' ? gym.round.toUpperCase() : 'GYM BATTLE')) : 'TEAMS SET'}</div>
       {!gym && (
         <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash, textAlign: 'center', maxWidth: 340, lineHeight: 1.45, marginBottom: 24 }}>
           {doubles ? 'Double battle: two on the field at a time. Tap two Pokémon to choose your opening pair.' : 'Tap a Pokémon to choose who leads.'} The rest follow in draft order.
@@ -10962,6 +10972,9 @@ const MUSIC_JINGLES = {
   showdown: { bpm: 138, melody: 'A4:1 A4:1 .:1 A4:1 C5:2 E5:2 D5:1 C5:1 B4:2 E5:4', chords: [['Am', 8], ['F', 4], ['E', 4]], drums: [[0, 'k'], [1, 'k'], [3, 'k'], [4, 's'], [8, 'k'], [10, 's'], [12, 'k'], [12, 'c']] },
   // A side quest is complete.
   quest:   { bpm: 160, melody: 'E5:1 G5:1 C6:2 G5:1 C6:1 E6:6', chords: [['C', 4], ['G', 2], ['C', 6]], drums: [[0, 'k'], [4, 's'], [6, 'k'], [6, 'c']] },
+  // A Gym Challenge region is complete.
+  complete: { bpm: 140, melody: 'G4:1 C5:1 E5:1 G5:3 E5:1 G5:1 C6:6 .:2 A5:2 B5:2 C6:2 D6:2 E6:12', chords: [['C', 8], ['F', 6], ['G', 6], ['C', 16]],
+    drums: [[0, 'k'], [0, 'c'], [8, 's'], [14, 'k'], [17, 's'], [20, 'k'], [20, 'c'], [28, 's']] },
   // A Pokémon joins your story team.
   join:    { bpm: 152, melody: 'G4:1 C5:1 E5:1 G5:2 E5:1 G5:1 C6:4 A5:1 B5:1 C6:2 D6:2 E6:8', chords: [['C', 6], ['F', 4], ['G', 6], ['C', 9]], drums: [[0, 'k'], [4, 's'], [6, 'k'], [10, 's'], [12, 'k'], [14, 's'], [16, 'k'], [16, 'c']] },
 };
@@ -11426,6 +11439,18 @@ const SFX = {
   stamp: (c, o, k, t) => {
     sfxTone(c, o, t, { wave: 'sine', from: 130, to: 40, dur: 0.28, gain: 0.8 }); sfxNoise(c, o, k, t, { dur: 0.16, freq: 900, type: 'lowpass', gain: 0.5 });
     [1567.98, 2093, 2637].forEach((f, i) => sfxTone(c, o, t + 0.12 + i * 0.07, { wave: 'triangle', from: f, dur: 0.45, gain: 0.13 }));
+  },
+  // The region-complete Pokédex: a power-on beep, the lid's click and whirr, and the check-off chime.
+  dexBeep: (c, o, k, t) => sfxTone(c, o, t, { wave: 'square', from: 1760, dur: 0.07, gain: 0.1 }),
+  dexOpen: (c, o, k, t) => {
+    sfxNoise(c, o, k, t, { dur: 0.05, freq: 3200, gain: 0.35 });
+    sfxNoise(c, o, k, t + 0.04, { dur: 0.6, freq: 500, q: 2, sweepTo: 1600, gain: 0.16, attack: 0.08 });
+    sfxNoise(c, o, k, t + 0.7, { dur: 0.05, freq: 2600, gain: 0.35 });
+  },
+  dexCheck: (c, o, k, t) => {
+    sfxTone(c, o, t, { wave: 'square', from: 1318.5, dur: 0.09, gain: 0.12 });
+    sfxTone(c, o, t + 0.09, { wave: 'square', from: 1975.5, dur: 0.22, gain: 0.12 });
+    [2637, 3136].forEach((f, i) => sfxTone(c, o, t + 0.2 + i * 0.06, { wave: 'triangle', from: f, dur: 0.4, gain: 0.08 }));
   },
   quake: (c, o, k, t) => { sfxNoise(c, o, k, t, { dur: 1.4, freq: 180, type: 'lowpass', gain: 0.75, attack: 0.25 }); sfxTone(c, o, t, { wave: 'sine', from: 62, to: 34, dur: 1.3, gain: 0.5, attack: 0.2 }); },
   surge: (c, o, k, t) => { sfxNoise(c, o, k, t, { dur: 1.6, freq: 260, q: 0.8, sweepTo: 1400, gain: 0.55, attack: 0.6 }); sfxTone(c, o, t + 0.2, { wave: 'sine', from: 90, to: 55, dur: 1.2, gain: 0.3, attack: 0.3 }); },
@@ -11936,6 +11961,184 @@ function BadgeStamp({ leader, badges, onDone }) {
         </div>
       </div>
       <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: COLORS.ash, opacity: phase === 'landed' ? 1 : 0, transition: 'opacity 0.3s' }}>TAP TO CONTINUE</div>
+    </div>
+  );
+}
+
+// ===================== REGION COMPLETE =====================
+// The first time a region is finished (its Hall of Fame, or its finale legendary), a Pokédex drops
+// in closed, flips open, and its screen ticks the region off the Gym Challenge log: the box draws
+// its check, the row lights up DONE, the count goes up, and a fanfare plays. The inside of the lid
+// shows the region's eight badges. Finishing the fifth region flashes POKÉMON MASTER across the
+// screen. The device is an original design in the app's jade and brass. Tap to continue.
+const DEX = { shell: '#1D5A53', shellHi: '#2C7A6F', shellLo: '#123C37', brass: '#C9A24A', screen: '#0C1C19', lcd: '#7FE3C8', lcdDim: '#3E7F70' };
+const RC_OPEN_MS = 800;       // the lid starts to swing
+const RC_BOOT_MS = 1550;      // the screen lights up
+const RC_CHECK_MS = 2450;     // the region is checked off
+const RC_MASTER_MS = 3500;    // fifth region: POKÉMON MASTER
+function DexCheck({ on, draw, size = 14, color = DEX.lcd }) {
+  return (
+    <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden="true" style={{ display: 'block', flexShrink: 0 }}>
+      <rect x="1" y="1" width="14" height="14" rx="2.5" fill={on ? hexA(color, 0.18) : 'none'} stroke={on ? color : DEX.lcdDim} strokeWidth="1.6" />
+      {on && <path d="M4 8.4 L7 11.2 L12.2 4.8" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+        style={draw ? { strokeDasharray: 14, strokeDashoffset: 14, animation: 'dexDrawKf 0.32s ease-out 0.05s forwards' } : undefined} />}
+    </svg>
+  );
+}
+function RegionCompleteStamp({ regionId, league, onDone }) {
+  const R = REGIONS[regionId];
+  const T = REGION_TITLES[regionId];
+  const partner = GYM_ACES[R.partner];
+  const master = isPokemonMaster({ league });
+  const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [step, setStep] = useState(reduce ? 4 : 0); // 0 closed, 1 opening, 2 screen on, 3 checked, 4 master
+  useEffect(() => {
+    const buzz = (p) => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* no vibration here */ } };
+    if (reduce) {
+      BattleMusic.sfx('dexCheck'); BattleMusic.jingle('complete');
+      const t = setTimeout(onDone, 7000);
+      return () => clearTimeout(t);
+    }
+    const timers = [
+      setTimeout(() => BattleMusic.sfx('dexBeep'), 380),
+      setTimeout(() => { setStep(1); BattleMusic.sfx('dexOpen'); }, RC_OPEN_MS),
+      setTimeout(() => { setStep(2); BattleMusic.sfx('dexBeep'); }, RC_BOOT_MS),
+      setTimeout(() => { setStep(3); BattleMusic.sfx('dexCheck'); buzz([40, 30, 90]); }, RC_CHECK_MS),
+      setTimeout(() => BattleMusic.jingle('complete'), RC_CHECK_MS + 500),
+      setTimeout(onDone, master ? 12000 : 9500),
+    ];
+    if (master) timers.push(setTimeout(() => { setStep(4); BattleMusic.sfx('evolve'); buzz([80, 40, 180]); }, RC_MASTER_MS));
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const doneBefore = (id) => id !== regionId && league.includes(REGION_TITLES[id].complete);
+  const checked = (id) => doneBefore(id) || (id === regionId && step >= 3);
+  const count = REGION_IDS.filter(checked).length;
+  const tappable = step >= 3;
+  const W = 168, H = 236, HINGE = 8;
+  const open = step >= 1;
+  const shellShadow = `inset 0 0 0 2px ${hexA('#000000', 0.25)}`;
+  return (
+    <div role="dialog" aria-label={`${R.name} complete!${master ? ' Pokémon Master!' : ''} Tap to continue.`} onClick={() => { if (tappable) onDone(); }}
+      className="stamp-backdrop" style={{
+        position: 'fixed', inset: 0, zIndex: 72, background: hexA(COLORS.ink, 0.95), display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center', gap: 20, padding: 20, cursor: tappable ? 'pointer' : 'default', overflow: 'hidden',
+      }}>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.2em', color: '#D9B54A', textAlign: 'center' }}>★ {R.name.toUpperCase()} · ALL 8 BADGES · {T.name} ★</div>
+
+      {/* The device: the screen page on the right, the lid hinged at the center. Closed, only the lid shows, centered. */}
+      <div style={{ perspective: 1100 }}>
+        <div className={reduce ? undefined : 'dex-drop'}>
+          <div style={{
+            position: 'relative', width: W * 2 + HINGE, height: H,
+            transform: `translateX(${open ? 0 : -(W + HINGE) / 2}px)`, transition: 'transform 0.7s cubic-bezier(.3,.7,.2,1)',
+          }}>
+            {/* hinge */}
+            <div style={{ position: 'absolute', left: W, top: 10, width: HINGE, height: H - 20, borderRadius: 3, background: `linear-gradient(90deg, ${DEX.brass}, #F0D58A 50%, ${DEX.brass})`, boxShadow: '0 0 0 1px rgba(0,0,0,0.35)' }} />
+            {/* right page: the screen */}
+            <div style={{
+              position: 'absolute', left: W + HINGE, top: 0, width: W, height: H, boxSizing: 'border-box', padding: 10, borderRadius: '6px 14px 14px 6px',
+              background: `linear-gradient(160deg, ${DEX.shellHi}, ${DEX.shell} 55%, ${DEX.shellLo})`, boxShadow: `${shellShadow}, 0 10px 30px rgba(0,0,0,0.5)`,
+            }}>
+              <div style={{
+                position: 'relative', height: 176, borderRadius: 6, boxSizing: 'border-box', padding: '8px 9px', overflow: 'hidden',
+                background: step >= 2 ? DEX.screen : '#081310', border: `2px solid ${hexA('#000000', 0.5)}`,
+                boxShadow: step >= 2 ? `inset 0 0 18px ${hexA(DEX.lcd, 0.18)}` : 'none', transition: 'background 0.2s, box-shadow 0.4s',
+              }}>
+                {step >= 2 && (
+                  <div className={reduce ? undefined : 'dex-boot'}>
+                    <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.14em', color: DEX.lcdDim, marginBottom: 6 }}>REGION LOG</div>
+                    {REGION_IDS.map((id, i) => {
+                      const me = id === regionId;
+                      return (
+                        <div key={id} className={me && step >= 3 && !reduce ? 'finish-pop' : undefined} style={{
+                          display: 'flex', alignItems: 'center', gap: 7, padding: '4px 5px', marginBottom: 2, borderRadius: 3,
+                          background: me && step >= 3 ? hexA(DEX.lcd, 0.16) : 'transparent', transition: 'background 0.3s',
+                          animation: reduce ? undefined : `fadeIn 0.2s ease ${i * 70}ms both`,
+                        }}>
+                          <DexCheck on={checked(id)} draw={me && !reduce} size={me ? 17 : 15} />
+                          <span style={{ flex: 1, fontFamily: FONT_MONO, fontSize: 11, fontWeight: me ? 700 : 500, letterSpacing: '0.08em', color: checked(id) ? DEX.lcd : DEX.lcdDim }}>{REGIONS[id].name.toUpperCase()}</span>
+                          {checked(id) && <span style={{ fontFamily: FONT_MONO, fontSize: 7, letterSpacing: '0.1em', color: DEX.lcd, animation: me && !reduce ? 'fadeIn 0.25s ease 0.3s both' : undefined }}>DONE</span>}
+                        </div>
+                      );
+                    })}
+                    <div style={{ marginTop: 6, fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.12em', color: DEX.lcd, textAlign: 'right' }}>
+                      <span key={count} className={reduce ? undefined : 'finish-pop'} style={{ display: 'inline-block' }}>{count}/{REGION_IDS.length}</span> REGIONS
+                    </div>
+                  </div>
+                )}
+                {step >= 4 && (
+                  <div className={reduce ? undefined : 'dex-master'} style={{
+                    position: 'absolute', left: 0, right: 0, top: 58, padding: '8px 0', textAlign: 'center',
+                    background: hexA('#000000', 0.8), borderTop: '1px solid #E3B84A', borderBottom: '1px solid #E3B84A',
+                  }}>
+                    <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 22, lineHeight: 1, color: '#F2D27A', letterSpacing: '0.03em' }}>POKÉMON MASTER</div>
+                    <div style={{ fontFamily: FONT_MONO, fontSize: 7.5, letterSpacing: '0.14em', color: '#E3B84A', marginTop: 4 }}>EVERY REGION COMPLETE</div>
+                  </div>
+                )}
+                <div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', backgroundImage: `repeating-linear-gradient(0deg, ${hexA('#000000', 0.22)} 0 1px, transparent 1px 3px)` }} />
+              </div>
+              {/* controls under the screen */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, padding: '0 4px' }}>
+                <div style={{ display: 'flex', gap: 5 }}>
+                  {[0, 1].map(k => <div key={k} style={{ width: 22, height: 6, borderRadius: 3, background: DEX.shellLo, boxShadow: `inset 0 1px 0 ${hexA('#000000', 0.5)}` }} />)}
+                </div>
+                <div style={{ width: 26, height: 26, position: 'relative' }}>
+                  <div style={{ position: 'absolute', left: 9, top: 0, width: 8, height: 26, borderRadius: 2, background: DEX.shellLo }} />
+                  <div style={{ position: 'absolute', left: 0, top: 9, width: 26, height: 8, borderRadius: 2, background: DEX.shellLo }} />
+                </div>
+              </div>
+            </div>
+            {/* the lid: the front cover while closed, the inside of the lid once open */}
+            <div style={{
+              position: 'absolute', left: W + HINGE, top: 0, width: W, height: H, transformOrigin: `${-HINGE / 2}px 50%`, transformStyle: 'preserve-3d',
+              transform: open ? 'rotateY(-180deg)' : 'none', transition: reduce ? 'none' : 'transform 0.75s cubic-bezier(.45,.05,.25,1)',
+            }}>
+              <div style={{
+                position: 'absolute', inset: 0, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', borderRadius: '6px 14px 14px 6px', boxSizing: 'border-box',
+                background: `linear-gradient(150deg, ${DEX.shellHi}, ${DEX.shell} 50%, ${DEX.shellLo})`, boxShadow: `${shellShadow}, 0 12px 30px rgba(0,0,0,0.55)`,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12,
+              }}>
+                {[[10, 10, 'M0 12 V0 H12'], [W - 22, 10, 'M0 0 H12 V12'], [10, H - 22, 'M0 0 V12 H12'], [W - 22, H - 22, 'M12 0 V12 H0']].map(([x, y, d], i) => (
+                  <svg key={i} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style={{ position: 'absolute', left: x, top: y }}><path d={d} fill="none" stroke={DEX.brass} strokeWidth="2" /></svg>
+                ))}
+                <svg viewBox="0 0 60 60" width="62" height="62" aria-hidden="true">
+                  <polygon points="30,4 52,17 52,43 30,56 8,43 8,17" fill={DEX.shellLo} stroke={DEX.brass} strokeWidth="2.5" />
+                  <polygon points="30,14 43,22 43,38 30,46 17,38 17,22" fill={DEX.lcd} opacity="0.85" />
+                  <polygon points="30,14 43,22 30,30 17,22" fill="#FFFFFF" opacity="0.35" />
+                </svg>
+                <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 24, letterSpacing: '0.12em', color: '#E9D9A6', textShadow: `0 1px 0 ${hexA('#000000', 0.5)}` }}>POKÉDEX</div>
+                <div className={reduce ? undefined : 'dex-led'} style={{ position: 'absolute', right: 16, top: 16, width: 7, height: 7, borderRadius: '50%', background: '#7CF0B4', boxShadow: '0 0 8px #7CF0B4' }} />
+              </div>
+              <div style={{
+                position: 'absolute', inset: 0, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: 'rotateY(180deg)',
+                borderRadius: '14px 6px 6px 14px', boxSizing: 'border-box', padding: '14px 12px',
+                background: `linear-gradient(200deg, ${DEX.shellHi}, ${DEX.shell} 55%, ${DEX.shellLo})`, boxShadow: `${shellShadow}, 0 10px 30px rgba(0,0,0,0.5)`,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10,
+              }}>
+                <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.16em', color: '#E9D9A6' }}>REGION</div>
+                <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 28, lineHeight: 1, letterSpacing: '0.06em', color: COLORS.paper }}>{R.name.toUpperCase()}</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 30px)', gap: 7, padding: 8, borderRadius: 6, background: hexA('#000000', 0.25) }}>
+                  {R.gyms.map(g => (
+                    <div key={g.id} style={{ lineHeight: 0, filter: step >= 3 ? `drop-shadow(0 0 5px ${hexA('#D9B54A', 0.75)})` : 'none', transition: 'filter 0.5s' }}>
+                      <BadgeIcon id={g.id} earned size={30} label={g.badge} />
+                    </div>
+                  ))}
+                </div>
+                <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.12em', color: step >= 3 ? '#D9B54A' : '#E9D9A6', transition: 'color 0.4s' }}>{step >= 3 ? '★ COMPLETE ★' : 'ALL 8 BADGES'}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ textAlign: 'center', minHeight: 60, opacity: step >= 3 ? 1 : 0, transform: step >= 3 ? 'none' : 'translateY(8px)', transition: 'opacity 0.5s ease 0.35s, transform 0.5s ease 0.35s' }}>
+        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 30, lineHeight: 1, color: COLORS.paper, textShadow: `3px 3px 0 ${DEX.shell}` }}>{R.name.toUpperCase()} COMPLETE!</div>
+        <div style={{ fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.5, color: COLORS.paper, marginTop: 8, maxWidth: 330 }}>
+          You {T.finished}. {partner.name} now joins your aces in {partnerRegionsText(R.partner)}.
+        </div>
+      </div>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: COLORS.ash, opacity: tappable ? 1 : 0, transition: 'opacity 0.4s 0.6s' }}>TAP TO CONTINUE</div>
     </div>
   );
 }
@@ -12708,6 +12911,10 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const heatOn = !!gym && !showWinner && heldOnField('Groudon');
   const floodOn = !!gym && !showWinner && heldOnField('Kyogre');
   const newBadge = !!gym && opponentKind(gym.leader) === 'gym' && showWinner && !!gymResult && gymResult.won && gymResult.newBadge === true && Array.isArray(gymResult.badges);
+  // The first win over a region's last opponent (its Hall of Fame, or its finale legendary).
+  const gymRegionId = gym ? regionOf(gym.leader).id : null;
+  const regionDone = !!gym && !gym.leader.story && showWinner && !!gymResult && gymResult.won && gymResult.newWin === true && Array.isArray(gymResult.league)
+    && !!REGION_TITLES[gymRegionId] && REGION_TITLES[gymRegionId].complete === gym.leader.id;
 
   const closingLine = gym && battle.winner !== null && gym.leader.id !== 'story-wild'
     ? leaderLine(gym.leader, battle.winner === 1 ? 'win' : battle.winner === 0 ? (gym.challengerIsGuest && opponentKind(gym.leader) === 'gym' ? 'loseGuest' : 'lose') : 'draw')
@@ -12736,6 +12943,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     {cutIn && <FinisherCutIn key={cutIn.key} fx={cutIn} onDone={() => setCutIn(null)} />}
     {callout && <CalloutStamp key={callout.key} fx={callout} onDone={() => setCallout(null)} />}
     {newBadge && !stampDone && !callout && <BadgeStamp leader={gym.leader} badges={gymResult.badges} onDone={() => setStampDone(true)} />}
+    {regionDone && !stampDone && !callout && <RegionCompleteStamp regionId={gymRegionId} league={gymResult.league} onDone={() => setStampDone(true)} />}
     {evolution && <EvolutionOverlay key={evolution.key} evo={evolution} onDone={() => setEvolution(null)} />}
     {megaFx && <MegaOverlay key={megaFx.key} ev={megaFx} onDone={() => setMegaFx(null)} />}
     {zFx && <ZOverlay key={zFx.key} ev={zFx} onDone={() => setZFx(null)} />}
@@ -15337,6 +15545,15 @@ export default function App() {
         .badge-spin-in { animation: badgeSpinInKf 1s cubic-bezier(.2,.8,.25,1) both; }
         @keyframes stampLandKf { 0% { transform: scale(1.9); } 40% { transform: scale(0.8); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
         .stamp-land { animation: stampLandKf 0.45s cubic-bezier(.2,.9,.3,1.3); }
+        @keyframes dexDropKf { 0% { opacity: 0; transform: translateY(-28px) scale(0.86); } 100% { opacity: 1; transform: none; } }
+        .dex-drop { animation: dexDropKf 0.4s cubic-bezier(.2,.9,.3,1.15) both; }
+        @keyframes dexBootKf { 0% { opacity: 0; } 20% { opacity: 0.8; } 30% { opacity: 0.2; } 45% { opacity: 1; } 55% { opacity: 0.5; } 100% { opacity: 1; } }
+        .dex-boot { animation: dexBootKf 0.45s linear both; }
+        @keyframes dexDrawKf { to { stroke-dashoffset: 0; } }
+        @keyframes dexLedKf { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+        .dex-led { animation: dexLedKf 0.5s ease-in-out 2; }
+        @keyframes dexMasterKf { 0% { opacity: 0; transform: scaleY(0.1); } 40% { opacity: 1; transform: scaleY(1.15); } 60% { opacity: 0.55; } 75% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+        .dex-master { animation: dexMasterKf 0.6s ease-out both; }
         @keyframes caseThumpKf { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(5px); } }
         .case-thump { animation: caseThumpKf 0.35s ease-out; }
         @keyframes sparkRayKf { from { transform: rotate(var(--r)) translateX(10px) scaleX(0.3); opacity: 1; } to { transform: rotate(var(--r)) translateX(36px) scaleX(1); opacity: 0; } }
@@ -15353,7 +15570,7 @@ export default function App() {
           .fx-word { animation: aceFadeKf 0.85s linear both; transform: rotate(-10deg); }
           .hit-jolt, .dodge-slide { animation: none; }
           .node-pulse { animation: none; opacity: 1; }
-          .jolt-shake, .quake-shake, .cutin-lines, .edge-pulse, .heartbeat, .arena-surge, .boss-jolt, .flood-crest, .flood-bubbles, .stamp-title, .stamp-backdrop, .case-thump { animation: none; }
+          .jolt-shake, .quake-shake, .cutin-lines, .edge-pulse, .heartbeat, .arena-surge, .boss-jolt, .flood-crest, .flood-bubbles, .stamp-title, .stamp-backdrop, .case-thump, .dex-drop, .dex-boot, .dex-led, .dex-master { animation: none; }
           .cutin-band { animation: aceFadeKf 1.4s linear both; transform: skewY(-4deg); }
           .cutin-text { animation: none; transform: skewX(-8deg); }
           .callout-stamp { animation: aceFadeKf 1.6s linear both; transform: rotate(-7deg); }
