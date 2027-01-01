@@ -9027,31 +9027,169 @@ function badgeTotal(record) {
   return ALL_GYMS.filter(g => owned.includes(g.id)).length;
 }
 
-// One player's achievements for the scoreboard, on one tidy line: a title for each region won
-// (silver, or gold with a star once finished), or the single Pokémon Master crest for all three,
-// plus their badge total.
-function AchievementChips({ record }) {
+// ===================== SCOREBOARD CARDS =====================
+// Each scoreboard row is a trainer card whose whole frame is earned:
+// - no badges: a plain card;
+// - badges: a rail of 40 gem studs along the bottom, eight per region in the region's color,
+//   lit for each badge owned (a full region gets a line under its eight);
+// - a region title: the frame turns into a gradient of the colors of every region won, the card
+//   gets a halftone wash and a huge outlined watermark of the best title, and each title hangs as
+//   a swallowtail ribbon (the region's color, or gold foil with a star once the region is finished);
+// - Pokémon Master: a gold-foil card with a double frame, sunburst rays, a holographic shine that
+//   sweeps across it every few seconds, twinkling sparkles and an all-gold badge rail.
+// Each region's color, after its games: Kanto red, Johto crystal, Hoenn emerald, Sinnoh's lilac
+// Lily of the Valley, Unova's Zekrom blue. None is gold, which means a finished region.
+const REGION_HUES = { kanto: '#E25A4E', johto: '#6ED3DE', hoenn: '#52BE5A', sinnoh: '#B88AE8', unova: '#5B78EA' };
+const FOIL = { gold: '#D9B54A', light: '#FFF1B8', bright: '#F2D27A', dark: '#8A6A12' };
+const FOIL_FRAME = `linear-gradient(135deg, ${FOIL.dark}, ${FOIL.light} 28%, ${FOIL.gold} 45%, ${FOIL.dark} 70%, ${FOIL.bright} 88%, ${FOIL.dark})`;
+
+function scoreboardTier(record) {
   const titles = REGION_IDS.map(id => regionTitle(record, id)).filter(Boolean);
   const badges = badgeTotal(record);
-  const master = isPokemonMaster(record);
-  if (!titles.length && !badges) return null;
-  const pill = (key, content, color, filled, title) => (
-    <span key={key} title={title} style={{
-      display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 10, whiteSpace: 'nowrap',
-      fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, letterSpacing: '0.07em',
-      color: filled ? COLORS.ink : color, background: filled ? color : 'transparent', border: `1px solid ${color}`,
-    }}>{content}</span>
-  );
-  const summary = master ? `Pokémon Master: won ${REGION_IDS.map(id => REGIONS[id].name).join(', ').replace(/, ([^,]*)$/, ' and $1')}`
-    : [...titles.map(t => `${t.name.toLowerCase()} (${t.detail})`), badges ? `${badges} badges` : null].filter(Boolean).join('; ');
+  const kind = isPokemonMaster(record) ? 'master' : titles.length ? 'champ' : badges ? 'badges' : 'rookie';
+  // The title that leads the card: a finished region over one that's only won, the latest region first.
+  const top = [...titles].sort((a, b) => (b.complete - a.complete) || (REGION_IDS.indexOf(b.region) - REGION_IDS.indexOf(a.region)))[0] || null;
+  return { kind, titles, badges, top };
+}
+function scoreboardSummary(record, tier) {
+  if (tier.kind === 'master') return `Pokémon Master: finished ${andList(REGION_IDS.map(id => REGIONS[id].name))}; all ${tier.badges} badges`;
+  return [...tier.titles.map(t => `${t.name.toLowerCase()} (${t.detail})`), tier.badges ? `${tier.badges} of ${ALL_GYMS.length} badges` : null].filter(Boolean).join('; ');
+}
+
+function BadgeRail({ record, gold = false }) {
+  const owned = Array.isArray(record.badges) ? record.badges : [];
+  const total = badgeTotal(record);
   return (
-    <div role="img" aria-label={summary} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-      {master
-        ? pill('master', <><MasterEmblem size={13} /> POKÉMON MASTER</>, '#D9B54A', true, summary)
-        : titles.map(t => pill(t.region, <>{t.complete ? '★ ' : ''}{t.name}</>, t.complete ? '#D9B54A' : '#C9D1D9', false, t.detail))}
-      {!master && badges > 0 && titles.length < REGION_IDS.length && (
-        <span style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.08em', color: COLORS.ash }}>{badges} {badges === 1 ? 'BADGE' : 'BADGES'}</span>
-      )}
+    <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'nowrap', minWidth: 0 }}>
+      {REGION_IDS.map(id => {
+        const hue = gold ? FOIL.bright : REGION_HUES[id];
+        const got = REGIONS[id].gyms.map(g => owned.includes(g.id));
+        const full = got.every(Boolean);
+        return (
+          <div key={id} style={{ display: 'flex', gap: 2, padding: '2px 1px 3px', borderBottom: `1.5px solid ${full ? hue : 'transparent'}` }}>
+            {got.map((on, i) => (
+              <span key={i} style={{
+                width: 4.5, height: 4.5, flexShrink: 0, boxSizing: 'border-box', transform: 'rotate(45deg)',
+                background: on ? hue : 'transparent', border: `1px solid ${on ? hue : hexA('#E8E2D0', 0.2)}`,
+                boxShadow: on ? `0 0 ${gold ? 5 : 3}px ${hexA(hue, gold ? 0.9 : 0.6)}` : 'none',
+              }} />
+            ))}
+          </div>
+        );
+      })}
+      <span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, letterSpacing: '0.04em', color: gold ? FOIL.bright : hexA('#E8E2D0', 0.8), marginLeft: 'auto', textShadow: '0 0 3px rgba(0,0,0,0.9)' }}>{total}/{ALL_GYMS.length}</span>
+    </div>
+  );
+}
+
+function TitleRibbon({ t }) {
+  const hue = REGION_HUES[t.region];
+  return (
+    <span title={t.detail} style={{
+      display: 'inline-flex', alignItems: 'center', height: 18, padding: '0 13px 0 8px', whiteSpace: 'nowrap',
+      clipPath: 'polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%)',
+      background: t.complete ? `linear-gradient(180deg, ${FOIL.light}, ${FOIL.gold} 55%, ${FOIL.dark})` : `linear-gradient(180deg, ${hexA(hue, 1)}, ${hexA(hue, 0.78)})`,
+      boxShadow: t.complete ? `inset 4px 0 0 ${hue}` : 'inset 0 -2px 0 rgba(0,0,0,0.25)',
+      color: COLORS.ink, fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 12.5, letterSpacing: '0.05em', lineHeight: 1,
+    }}>{t.complete ? '★ ' : ''}{t.name}</span>
+  );
+}
+
+function FoilSparkle({ x, y, size, delay }) {
+  return (
+    <svg className="foil-twinkle" aria-hidden="true" width={size} height={size} viewBox="0 0 20 20"
+      style={{ position: 'absolute', left: x, top: y, animationDelay: `${delay}s`, pointerEvents: 'none' }}>
+      <path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0 Z" fill={FOIL.light} />
+    </svg>
+  );
+}
+
+const SCOREBOARD_COLUMNS = '0.3fr 1.5fr 0.9fr 0.6fr 0.7fr';
+function ScoreboardCard({ r, rank }) {
+  const tier = scoreboardTier(r);
+  const total = r.wins + r.losses + r.draws;
+  const winPct = total > 0 ? Math.round((r.wins / total) * 100) : 0;
+  const master = tier.kind === 'master', champ = tier.kind === 'champ';
+  const hue = tier.top ? REGION_HUES[tier.top.region] : null;
+  const frame = master ? FOIL_FRAME
+    : champ ? `linear-gradient(120deg, ${tier.titles.flatMap(t => (t.complete ? [FOIL.gold, REGION_HUES[t.region]] : [REGION_HUES[t.region]])).concat(tier.titles.length === 1 && !tier.titles[0].complete ? [hexA(REGION_HUES[tier.titles[0].region], 0.35)] : []).join(', ')})`
+      : null;
+  const stats = (
+    <>
+      <div style={{ fontFamily: FONT_MONO, color: master ? FOIL.bright : COLORS.ash, fontSize: 11, fontWeight: master ? 700 : 400 }}>{rank}</div>
+      <div style={{
+        minWidth: 0, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+        fontFamily: master || champ ? FONT_DISPLAY : FONT_BODY, fontSize: master ? 21 : champ ? 18 : 12, letterSpacing: master || champ ? '0.02em' : 0,
+        color: master ? FOIL.bright : COLORS.paper, textShadow: master ? `0 0 10px ${hexA(FOIL.gold, 0.55)}` : 'none',
+      }}>{r.displayName}</div>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: master ? '#E8DDB8' : COLORS.ash }}>{r.wins}-{r.losses}-{r.draws}</div>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: master ? '#E8DDB8' : COLORS.ash }}>{winPct}%</div>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 12, fontWeight: 700, color: master ? FOIL.light : COLORS.jadeBright }}>{r.grade}</div>
+    </>
+  );
+  const grid = { display: 'grid', gridTemplateColumns: SCOREBOARD_COLUMNS, gap: 6, alignItems: 'center', position: 'relative', fontFamily: FONT_BODY, fontSize: 12, color: COLORS.paper };
+  const summary = scoreboardSummary(r, tier);
+
+  if (tier.kind === 'rookie' || tier.kind === 'badges') {
+    return (
+      <div style={{ ...grid, background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '8px' }}>
+        {stats}
+        {tier.badges > 0 && <div role="img" aria-label={summary} style={{ gridColumn: '1 / -1', marginTop: 4 }}><BadgeRail record={r} /></div>}
+      </div>
+    );
+  }
+  return (
+    <div className={master ? 'foil-card' : undefined} style={{ position: 'relative', padding: master ? 2 : 1.5, borderRadius: 6, background: frame, boxShadow: master ? `0 0 16px ${hexA(FOIL.gold, 0.28)}` : `0 0 12px ${hexA(hue, 0.18)}` }}>
+      <div style={{
+        position: 'relative', overflow: 'hidden', borderRadius: master ? 4 : 4.5, padding: master ? '10px 8px 9px' : '9px 8px 8px',
+        background: master
+          ? `radial-gradient(circle at 86% 38%, ${hexA(FOIL.gold, 0.32)}, transparent 58%), linear-gradient(160deg, #2C2410, #16130C 62%, #211A0B)`
+          : `linear-gradient(160deg, ${COLORS.panel} 45%, ${hexA(hue, 0.2)})`,
+      }}>
+        {/* the decoration: rays and shine for a Master, halftone for a Champion, and the title watermark */}
+        {master && <div aria-hidden="true" style={{
+          position: 'absolute', left: '86%', top: '38%', width: 520, height: 520, marginLeft: -260, marginTop: -260, pointerEvents: 'none',
+          background: `repeating-conic-gradient(from 0deg, ${hexA(FOIL.gold, 0.2)} 0deg 4deg, transparent 4deg 11deg)`,
+          WebkitMaskImage: 'radial-gradient(circle, black 10%, transparent 48%)', maskImage: 'radial-gradient(circle, black 10%, transparent 48%)',
+        }} />}
+        {!master && <div aria-hidden="true" style={{
+          position: 'absolute', inset: 0, pointerEvents: 'none',
+          background: `radial-gradient(${hexA(hue, 0.42)} 0.9px, transparent 1.3px) 0 0 / 5px 5px`,
+          WebkitMaskImage: 'linear-gradient(165deg, transparent 48%, rgba(0,0,0,0.85))', maskImage: 'linear-gradient(165deg, transparent 48%, rgba(0,0,0,0.85))',
+        }} />}
+        <div aria-hidden="true" style={{
+          position: 'absolute', right: -6, bottom: master ? -22 : -17, pointerEvents: 'none', whiteSpace: 'nowrap',
+          fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: master ? 78 : 62, lineHeight: 1, letterSpacing: '0.01em',
+          color: master ? hexA(FOIL.gold, 0.09) : hexA(hue, 0.1), WebkitTextStroke: `1px ${master ? hexA(FOIL.bright, 0.35) : hexA(hue, 0.55)}`,
+        }}>{master ? 'MASTER' : tier.top.name.replace(' CHAMP', '')}</div>
+        {master && <div aria-hidden="true" style={{ position: 'absolute', inset: 3, border: `1px solid ${hexA(FOIL.bright, 0.4)}`, borderRadius: 3, pointerEvents: 'none' }} />}
+        {master && <div aria-hidden="true" className="foil-sheen" style={{
+          position: 'absolute', inset: 0, pointerEvents: 'none', mixBlendMode: 'screen',
+          background: 'linear-gradient(105deg, transparent 38%, rgba(255,241,184,0.28) 46%, rgba(150,220,255,0.22) 50%, rgba(255,170,230,0.18) 54%, transparent 62%)',
+          backgroundSize: '260% 100%',
+        }} />}
+        {master && [['57%', 6, 9, 0], ['91%', 62, 11, 0.8], ['38%', 64, 7, 1.6], ['74%', 14, 6, 2.3]].map(([x, y, sz, d], i) => <FoilSparkle key={i} x={x} y={y} size={sz} delay={d} />)}
+
+        <div style={grid}>
+          {stats}
+          <div role="img" aria-label={summary} style={{ gridColumn: '2 / -1', marginTop: master ? 4 : 5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: master ? 7 : 5 }}>
+            {master ? (
+              <>
+                <MasterEmblem size={22} />
+                <span style={{
+                  fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 19, letterSpacing: '0.05em', lineHeight: 1,
+                  background: `linear-gradient(180deg, ${FOIL.light}, ${FOIL.gold} 60%, ${FOIL.dark})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+                  filter: `drop-shadow(1px 1px 0 ${hexA('#000000', 0.6)})`,
+                }}>POKÉMON MASTER</span>
+                <span style={{ display: 'inline-flex', gap: 4, marginLeft: 2 }}>
+                  {REGION_IDS.map(id => <span key={id} title={REGIONS[id].name} style={{ width: 7, height: 7, transform: 'rotate(45deg)', background: REGION_HUES[id], border: `1px solid ${FOIL.light}`, boxShadow: `0 0 5px ${hexA(REGION_HUES[id], 0.9)}` }} />)}
+                </span>
+              </>
+            ) : tier.titles.map(t => <TitleRibbon key={t.region} t={t} />)}
+          </div>
+          {tier.badges > 0 && <div style={{ gridColumn: '1 / -1', marginTop: 7 }}><BadgeRail record={r} gold={master} /></div>}
+        </div>
+      </div>
     </div>
   );
 }
@@ -9983,33 +10121,11 @@ function Leaderboard({ data, onRefresh }) {
           Session only \u2014 persistent storage is unavailable, so this won't carry over to a new conversation
         </div>
       )}
-      <div style={{ display: 'grid', gridTemplateColumns: '0.3fr 1.5fr 0.9fr 0.6fr 0.7fr', gap: 6, fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, padding: '0 8px', marginBottom: 4 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: SCOREBOARD_COLUMNS, gap: 6, fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, padding: '0 10px', marginBottom: 4 }}>
         <div>#</div><div>TRAINER</div><div>W-L-D</div><div>WIN%</div><div>GRADE</div>
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {data.records.slice(0, 20).map((r, i) => {
-          const total = r.wins + r.losses + r.draws;
-          const winPct = total > 0 ? Math.round((r.wins / total) * 100) : 0;
-          const achieved = REGION_IDS.some(id => regionProgress(r, id).tier > 0);
-          return (
-            <div key={r.displayName + i} style={{
-              display: 'grid', gridTemplateColumns: '0.3fr 1.5fr 0.9fr 0.6fr 0.7fr', gap: 6, alignItems: 'center',
-              background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '8px',
-              fontFamily: FONT_BODY, fontSize: 12, color: COLORS.paper,
-            }}>
-              <div style={{ fontFamily: FONT_MONO, color: COLORS.ash, fontSize: 11 }}>{i + 1}</div>
-              <div style={{ minWidth: 0, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.displayName}</div>
-              <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: COLORS.ash }}>{r.wins}-{r.losses}-{r.draws}</div>
-              <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: COLORS.ash }}>{winPct}%</div>
-              <div style={{ fontFamily: FONT_MONO, fontSize: 12, fontWeight: 700, color: COLORS.jadeBright }}>{r.grade}</div>
-              {achieved && (
-                <div style={{ gridColumn: '2 / -1', marginTop: 2 }}>
-                  <AchievementChips record={r} />
-                </div>
-              )}
-            </div>
-          );
-        })}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {data.records.slice(0, 20).map((r, i) => <ScoreboardCard key={r.displayName + i} r={r} rank={i + 1} />)}
       </div>
     </div>
   );
@@ -16482,6 +16598,10 @@ export default function App() {
         .badge-spin-in { animation: badgeSpinInKf 1s cubic-bezier(.2,.8,.25,1) both; }
         @keyframes stampLandKf { 0% { transform: scale(1.9); } 40% { transform: scale(0.8); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
         .stamp-land { animation: stampLandKf 0.45s cubic-bezier(.2,.9,.3,1.3); }
+        @keyframes foilSheenKf { 0% { background-position: 130% 0; } 55%, 100% { background-position: -30% 0; } }
+        .foil-sheen { animation: foilSheenKf 4.6s ease-in-out infinite; }
+        @keyframes foilTwinkleKf { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); } 45% { opacity: 1; transform: scale(1) rotate(45deg); } 70% { opacity: 0; transform: scale(0.5) rotate(90deg); } }
+        .foil-twinkle { animation: foilTwinkleKf 3.2s ease-in-out infinite; opacity: 0; }
         @keyframes towerFlashKf { 0% { opacity: 0.55; } 100% { opacity: 0; } }
         @keyframes towerLightKf { 0% { opacity: 0.2; } 60% { opacity: 1; filter: brightness(1.6); } 100% { opacity: 1; filter: none; } }
         @keyframes towerPulseKf { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
@@ -16522,7 +16642,9 @@ export default function App() {
           .fx-word { animation: aceFadeKf 0.85s linear both; transform: rotate(-10deg); }
           .hit-jolt, .dodge-slide { animation: none; }
           .node-pulse { animation: none; opacity: 1; }
-          .jolt-shake, .quake-shake, .cutin-lines, .edge-pulse, .heartbeat, .arena-surge, .boss-jolt, .flood-crest, .flood-bubbles, .stamp-title, .stamp-backdrop, .case-thump, .dex-drop, .dex-boot, .dex-led, .dex-master, .tower-float, .tower-burst, .tower-slam, .tower-reveal, .tower-grade, .tower-marker { animation: none; }
+          .jolt-shake, .quake-shake, .cutin-lines, .edge-pulse, .heartbeat, .arena-surge, .boss-jolt, .flood-crest, .flood-bubbles, .stamp-title, .stamp-backdrop, .case-thump, .dex-drop, .dex-boot, .dex-led, .dex-master, .tower-float, .tower-burst, .tower-slam, .tower-reveal, .tower-grade, .tower-marker, .foil-sheen { animation: none; }
+          .foil-sheen { background-position: 50% 0; opacity: 0.5; }
+          .foil-twinkle { animation: none; opacity: 0.8; }
           .cutin-band { animation: aceFadeKf 1.4s linear both; transform: skewY(-4deg); }
           .cutin-text { animation: none; transform: skewX(-8deg); }
           .callout-stamp { animation: aceFadeKf 1.6s linear both; transform: rotate(-7deg); }
