@@ -16166,7 +16166,20 @@ function legendSigilPaths(name) {
     case 'Palkia': return [...S.orbits(C, C, 90)];
     case 'Giratina': return [S.P('M 20 100 Q 30 30 100 22 Q 176 30 180 100 Q 170 174 100 180 Q 24 170 20 100 Z', { thin: true }), ...S.eye(C, C, 66), S.wisps(C, C, 88)];
     // The Tower Duo: a silver feather over the sea, a rainbow feather in flame.
-    case 'Lugia': return [...S.feather(C, 92, 80, 0.35), S.P('M 14 170 Q 38 156 62 170 T 110 170 T 158 170 T 196 166', { thin: true })];
+    // Lugia: the storm diver. Vast upswept wings with long blade feathers, a spear of wind with a
+    // storm's slit eye driving down through them into a whirlpool.
+    case 'Lugia': {
+      const side = (k, d) => d.replace(/X(-?[\d.]+)/g, (_, v) => String(100 + k * (Number(v) - 100)));
+      const wing = (k) => S.P(side(k, 'M X106 70 C X122 40 X160 16 X198 18 C X190 34 X188 48 X190 62 L X166 66 L X192 102 L X160 92 L X170 136 L X140 112 L X142 160 L X118 124 L X108 132 Z'), { fill: true });
+      const vanes = (k) => S.P(side(k, 'M X114 66 Q X150 34 X190 28 M X112 88 L X188 98 M X110 98 L X166 132 M X108 108 L X140 154'), { thin: true });
+      return [
+        S.P('M 38 184 A 62 13 0 1 0 162 184 A 62 13 0 1 0 38 184 Z', { thin: true }),
+        S.P('M 62 184 A 38 7 0 1 1 138 184 M 80 184 A 20 3.5 0 1 0 120 184', { thin: true }),
+        wing(1), wing(-1), vanes(1), vanes(-1),
+        S.P('M 100 12 L 114 70 L 100 194 L 86 70 Z', { fill: true }),
+        S.P('M 100 44 L 106 72 L 100 106 L 94 72 Z', { fill: 'solid' }),
+      ];
+    }
     case 'Ho-Oh': return [S.rays(C, C, 70, 94, 16), ...S.feather(C, C, 78, -0.35), S.flameRing(C, C, 88, 6, { thin: true })];
     // The Apex: a radiant halo.
     case 'Arceus': return [S.P(S.circle(C, C, 90), { thin: true }), S.P(S.circle(C, C, 62)), S.rays(C, C, 66, 86, 24), S.sparkle(C, C, 42), S.P(S.circle(C, C, 12), { fill: 'solid' })];
