@@ -16312,7 +16312,7 @@ function TowerSigilLayer({ leader, flare, jolt, low, outcome }) {
   const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   useEffect(() => {
     if (!flare || !flareRef.current || !flareRef.current.animate) return;
-    flareRef.current.animate([{ opacity: 0.62, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.07)', filter: 'brightness(1.7)', offset: 0.25 }, { opacity: 0.62, transform: 'scale(1)' }], { duration: reduce ? 400 : 750, easing: 'ease-out' });
+    flareRef.current.animate([{ opacity: 0.45, transform: 'scale(1)' }, { opacity: 0.9, transform: 'scale(1.07)', filter: 'brightness(1.6)', offset: 0.25 }, { opacity: 0.45, transform: 'scale(1)' }], { duration: reduce ? 400 : 750, easing: 'ease-out' });
   }, [flare]);
   useEffect(() => {
     if (!jolt || reduce || !joltRef.current || !joltRef.current.animate) return;
@@ -16325,7 +16325,7 @@ function TowerSigilLayer({ leader, flare, jolt, low, outcome }) {
         WebkitMaskImage: 'radial-gradient(circle, black 52%, transparent 74%)', maskImage: 'radial-gradient(circle, black 52%, transparent 74%)',
       }}>
         <div ref={joltRef} style={{ width: '100%', height: '100%' }}>
-          <div ref={flareRef} style={{ width: '100%', height: '100%', opacity: 0.62, filter: `drop-shadow(0 0 ${low ? 16 : 12}px ${hexA(low ? COLORS.hpLow : c, 0.95)})` }}>
+          <div ref={flareRef} style={{ width: '100%', height: '100%', opacity: 0.45, filter: `drop-shadow(0 0 ${low ? 14 : 10}px ${hexA(low ? COLORS.hpLow : c, 0.9)})` }}>
             <LegendSigil name={leader.name} color={c} style={{ width: '100%', height: '100%' }} />
           </div>
         </div>
