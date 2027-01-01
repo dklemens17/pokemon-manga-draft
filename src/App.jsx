@@ -3383,7 +3383,7 @@ const TOWER_TIERS = [
   { id: 'tao', name: 'The Tao Trio', legends: ['Reshiram', 'Zekrom', 'Kyurem'], hp: 760, atk: 0.8, def: 0.9, spd: 1, skill: 0.8 },
   { id: 'creation', name: 'The Creation Trio', legends: ['Dialga', 'Palkia', 'Giratina'], hp: 820, atk: 0.8, def: 0.92, spd: 1, skill: 0.85 },
   { id: 'towerduo', name: 'The Tower Duo', legends: ['Lugia', 'Ho-Oh'], hp: 880, atk: 0.8, def: 0.9, spd: 1, skill: 0.9 },
-  { id: 'apex', name: 'The Apex', legends: ['Mewtwo', 'Arceus'], hp: 950, atk: 0.8, def: 0.92, spd: 1, skill: 0.95 },
+  { id: 'apex', name: 'The Apex', legends: ['Arceus'], hp: 950, atk: 0.8, def: 0.92, spd: 1, skill: 0.95 },
 ];
 const TOWER_REPEAT_FROM = 5;      // after the last tier, floors cycle through tiers 6-10 again...
 const TOWER_LAP_SCALE = 0.15;     // ...each time around 15% stronger
@@ -3438,7 +3438,6 @@ const TOWER_LEGENDS = {
   Giratina:  { types: ['Ghost', 'Dragon'], base: [150, 120, 120, 90], color: '#8A6DB0', moves: [['Shadow Claw', 'Dragon Breath'], ['Shadow Sneak', 'Ancient Power'], ['Dragon Claw', 'Shadow Ball'], ['Shadow Force', 'Outrage']], k: 0.56 },
   Lugia:     { types: ['Psychic', 'Flying'], base: [106, 90, 140, 110], color: '#B8C8E0', moves: [['Extrasensory', 'Gust'], ['Zen Headbutt', 'Air Cutter'], ['Psychic', 'Air Slash'], ['Aeroblast', 'Future Sight']], k: 1.01 },
   'Ho-Oh':   { types: ['Fire', 'Flying'], base: [106, 130, 110, 90], color: '#E0A83A', moves: [['Ember', 'Wing Attack'], ['Flame Wheel', 'Extrasensory'], ['Flamethrower', 'Brave Bird'], ['Sacred Fire', 'Sky Attack']], k: 1.32 },
-  Mewtwo:    { types: ['Psychic'], base: [106, 154, 90, 130], color: '#B89AD8', moves: [['Confusion', 'Swift'], ['Psycho Cut', 'Shadow Ball'], ['Psychic', 'Aura Sphere'], ['Psystrike', 'Focus Blast']], k: 0.79 },
   Arceus:    { types: ['Normal'], base: [120, 120, 120, 120], color: '#E8DCA8', moves: [['Extreme Speed', 'Swift'], ['Shadow Claw', 'Earth Power'], ['Hyper Voice', 'Flash Cannon'], ['Judgment', 'Hyper Beam']], k: 0.63 },
 };
 
