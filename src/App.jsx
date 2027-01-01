@@ -16312,7 +16312,7 @@ function TowerSigilLayer({ leader, flare, jolt, low, outcome }) {
   const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   useEffect(() => {
     if (!flare || !flareRef.current || !flareRef.current.animate) return;
-    flareRef.current.animate([{ opacity: 0.36, transform: 'scale(1)' }, { opacity: 0.95, transform: 'scale(1.06)', offset: 0.25 }, { opacity: 0.36, transform: 'scale(1)' }], { duration: reduce ? 400 : 750, easing: 'ease-out' });
+    flareRef.current.animate([{ opacity: 0.62, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.07)', filter: 'brightness(1.7)', offset: 0.25 }, { opacity: 0.62, transform: 'scale(1)' }], { duration: reduce ? 400 : 750, easing: 'ease-out' });
   }, [flare]);
   useEffect(() => {
     if (!jolt || reduce || !joltRef.current || !joltRef.current.animate) return;
@@ -16322,10 +16322,10 @@ function TowerSigilLayer({ leader, flare, jolt, low, outcome }) {
     <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
       <div className={outcome === 'fell' ? 'sigil-fell' : outcome === 'won' ? 'sigil-won' : low ? 'sigil-low' : 'sigil-breathe'} style={{
         position: 'absolute', left: '50%', top: 'min(160px, 24vh)', width: 'min(94vw, 430px)', aspectRatio: '1', marginLeft: 'calc(min(94vw, 430px) / -2)', marginTop: 'calc(min(94vw, 430px) / -2)',
-        WebkitMaskImage: 'radial-gradient(circle, black 42%, transparent 71%)', maskImage: 'radial-gradient(circle, black 42%, transparent 71%)',
+        WebkitMaskImage: 'radial-gradient(circle, black 52%, transparent 74%)', maskImage: 'radial-gradient(circle, black 52%, transparent 74%)',
       }}>
         <div ref={joltRef} style={{ width: '100%', height: '100%' }}>
-          <div ref={flareRef} style={{ width: '100%', height: '100%', opacity: 0.36, filter: `drop-shadow(0 0 ${low ? 14 : 9}px ${hexA(low ? COLORS.hpLow : c, 0.9)})` }}>
+          <div ref={flareRef} style={{ width: '100%', height: '100%', opacity: 0.62, filter: `drop-shadow(0 0 ${low ? 16 : 12}px ${hexA(low ? COLORS.hpLow : c, 0.95)})` }}>
             <LegendSigil name={leader.name} color={c} style={{ width: '100%', height: '100%' }} />
           </div>
         </div>
