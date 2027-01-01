@@ -11763,9 +11763,10 @@ function CalloutStamp({ fx, onDone }) {
   );
 }
 
-// Rayquaza's HP as a long boss bar across the top of the battle. Lost HP lingers as a pale chunk
-// for a moment before draining, and the bar shudders when Rayquaza takes a hit.
-function BossBar({ name, current, max, color, jolt, fx = null }) {
+// A legendary's HP as a long boss bar across the top of the battle (Rayquaza, Giratina, Zekrom).
+// Lost HP lingers as a pale chunk for a moment before draining, and the bar shudders when the
+// legendary takes a hit.
+function BossBar({ name, current, max, color, jolt, fx = null, note = 'ATTACKS TWICE A TURN' }) {
   const pct = max > 0 ? Math.max(0, Math.min(1, current / max)) * 100 : 0;
   const [ghost, setGhost] = useState(pct);
   useEffect(() => {
@@ -11789,7 +11790,7 @@ function BossBar({ name, current, max, color, jolt, fx = null }) {
           <span style={{ color: '#D9B54A' }}>★ </span>{name.toUpperCase()}
         </div>
         <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.08em', color: COLORS.ash, whiteSpace: 'nowrap' }}>
-          {current <= 0 ? 'DOWN' : `${current}/${max} HP`} · ATTACKS TWICE A TURN
+          {current <= 0 ? 'DOWN' : `${current}/${max} HP`} · {note}
         </div>
       </div>
       <div role="meter" aria-label={`${name} HP`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.max(0, current)} style={{
@@ -12680,7 +12681,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const snapNow = battle.log[battle.log.length - 1].snapshotAfter;
   const teamNow = (side) => (snapNow.doubles ? snapNow.sides[side].team : snapNow[side].team);
   const aliveNow = (side) => teamNow(side).filter(m => !m.fainted).length;
-  const legendSlot = isLegend && snapNow.doubles ? snapNow.sides[1].slots[0] : null;
+  const legendSlot = !isLegend ? null : snapNow.doubles ? snapNow.sides[1].slots[0] : snapNow[1];
   const legendPct = legendSlot ? legendSlot.currentHp / legendSlot.maxHp : 0;
   const fxLive = !!gym && !splashOpen && !showWinner;
   const leaderLast = fxLive && (isLegend ? !!legendSlot && legendPct <= 0.35 : aliveNow(1) === 1 && teamNow(1).length > 1);
@@ -12768,6 +12769,16 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
         {(() => {
           const snap = battle.log[battle.log.length - 1].snapshotAfter;
           const vs = <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: isDoubles ? 16 : 20, color: COLORS.ash, alignSelf: 'center' }}>VS</div>;
+          if (!snap.doubles && isLegend) {
+            // A singles legendary (Giratina, Zekrom) gets the same boss bar; below it, whichever of
+            // the challenger's six is facing it.
+            return (
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <BossBar name={snap[1].name} current={snap[1].currentHp} max={snap[1].maxHp} color={opponentColor(gym.leader)} jolt={bossJolt} fx={fxFor(1, snap[1].name)} note="NO TRAINER" />
+                <BattlerPanel battler={snap[0]} align="left" aceIndices={aceIndices[0]} fx={fxFor(0, snap[0].name)} />
+              </div>
+            );
+          }
           if (!snap.doubles) {
             return (<>
               <BattlerPanel battler={snap[0]} align="left" aceIndices={aceIndices[0]} fx={fxFor(0, snap[0].name)} />
