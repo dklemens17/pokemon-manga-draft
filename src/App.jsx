@@ -13166,6 +13166,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const [callout, setCallout] = useState(null);
   const [arrival, setArrival] = useState(null);
   const [bossJolt, setBossJolt] = useState(0);
+  const [legendFlare, setLegendFlare] = useState(0);
   const [stampDone, setStampDone] = useState(false);
   const fxSeenRef = useRef(0);
   const koRef = useRef({ lastHit: {}, streak: {} });
@@ -13551,6 +13552,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
         }
         if (isLegend && landed && e.side === 1) shake('jolt-shake', 380);
         if (isLegend && landed && e.side === 0) setBossJolt(n => n + 1);
+        if (isLegend && e.side === 1) setLegendFlare(n => n + 1);
       } else if (e.type === 'spread') {
         const h = (e.hits || []).find(x => !x.dodged && !x.missed);
         if (h && MOVES[h.move]) {
@@ -13558,6 +13560,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           setTimeout(() => shake('jolt-shake', 420), e.learnedFinishing ? 260 : 40);
         } else BattleMusic.sfx('dodge');
         if (isLegend && h && e.side === 0) setBossJolt(n => n + 1);
+        if (isLegend && e.side === 1) setLegendFlare(n => n + 1);
       } else if (e.type === 'synergy') {
         BattleMusic.sfx('synergy');
         if (e.trio) { setTimeout(() => BattleMusic.sfx('synergy'), 140); setTimeout(() => BattleMusic.sfx('synergy'), 280); shake('quake-shake', 700); }
@@ -13570,6 +13573,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
       else if (e.type === 'zmove') {
         BattleMusic.sfx('zmove');
         if (!e.missed && MOVES[e.move]) setTimeout(() => BattleMusic.sfx('hit', { type: MOVES[e.move].type, crit: e.crit, eff: e.effectiveness }), 950);
+        if (isLegend && !e.missed && e.side === 0) setTimeout(() => setBossJolt(n => n + 1), 950);
         setTimeout(() => shake('quake-shake', 800), 900);
       }
       else if (e.type === 'perk') BattleMusic.sfx('synergy');
@@ -13670,6 +13674,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   return (
     <>
     {gym && <ArenaBackdrop leader={gym.leader} intense={leaderLast} />}
+    {gym && gym.tower && <TowerSigilLayer leader={gym.leader} flare={legendFlare} jolt={bossJolt} low={leaderLast} outcome={battle.winner === 0 ? 'fell' : battle.winner === 1 ? 'won' : null} />}
     {gym && <LegendTint heat={heatOn} flood={floodOn} />}
     {leaderLast && <div aria-hidden="true" className="edge-pulse" style={{ position: 'fixed', inset: 0, zIndex: 2, pointerEvents: 'none', boxShadow: `inset 0 0 0 2px ${hexA(opponentColor(gym.leader), 0.9)}, inset 0 0 34px ${hexA(opponentColor(gym.leader), 0.55)}` }} />}
     {myLast && <div aria-hidden="true" className="heartbeat" style={{ position: 'fixed', inset: 0, zIndex: 2, pointerEvents: 'none', background: `radial-gradient(ellipse 75% 70% at 50% 50%, transparent 58%, ${hexA('#D8403A', 0.5)} 100%)` }} />}
@@ -15953,6 +15958,266 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
   );
 }
 
+// ---- Tag Tower: legend sigils ----
+// An original symbol for each legendary, drawn in the same self-drawing line art as the Z-Moves:
+// an emblem of what it stands for, never the Pokémon itself (Articuno is a bird in flight over a
+// snowflake, Dialga an hourglass in a clock ring). 200 x 200 outlines, { d, fill, thin }, built from
+// a few generic shapes placed and scaled by a center (cx, cy) and a size (s, about half the width).
+const SIGIL = (() => {
+  const f = (n) => Math.round(n * 10) / 10;
+  const at = (cx, cy, s) => (x, y) => `${f(cx + x * s)} ${f(cy + y * s)}`;
+  const P = (d, o = {}) => ({ d, ...o });
+  const circle = (cx, cy, r) => `M ${f(cx)} ${f(cy - r)} A ${f(r)} ${f(r)} 0 1 1 ${f(cx)} ${f(cy + r)} A ${f(r)} ${f(r)} 0 1 1 ${f(cx)} ${f(cy - r)} Z`;
+  const ellipse = (cx, cy, rx, ry) => `M ${f(cx)} ${f(cy - ry)} A ${f(rx)} ${f(ry)} 0 1 1 ${f(cx)} ${f(cy + ry)} A ${f(rx)} ${f(ry)} 0 1 1 ${f(cx)} ${f(cy - ry)} Z`;
+  const rot = (cx, cy, a) => (x, y) => { const c = Math.cos(a), s = Math.sin(a), dx = x - cx, dy = y - cy; return `${f(cx + dx * c - dy * s)} ${f(cy + dx * s + dy * c)}`; };
+  // A bird in flight: wings raised, each with four pointed flight feathers, a teardrop body, a fan tail.
+  const bird = (cx, cy, s, o = {}) => {
+    const q = at(cx, cy, s), m = (x, y) => q(-x, y);
+    const wing = (p) => `M ${p(0.09, -0.3)} C ${p(0.3, -0.62)} ${p(0.66, -0.82)} ${p(1, -0.8)} L ${p(0.8, -0.62)} L ${p(0.9, -0.5)} L ${p(0.66, -0.42)} L ${p(0.74, -0.28)} L ${p(0.5, -0.24)} L ${p(0.55, -0.1)} L ${p(0.1, -0.06)} Z`;
+    const vanes = (p) => `M ${p(0.2, -0.24)} L ${p(0.8, -0.62)} M ${p(0.2, -0.16)} L ${p(0.66, -0.42)} M ${p(0.2, -0.1)} L ${p(0.5, -0.24)}`;
+    return [
+      P(wing(q), { fill: true, ...o }), P(wing(m), { fill: true, ...o }),
+      P(`${vanes(q)} ${vanes(m)}`, { thin: true, ...o }),
+      P(`M ${q(0, -0.5)} Q ${q(0.17, -0.3)} ${q(0.1, 0.05)} Q ${q(0.06, 0.24)} ${q(0, 0.3)} Q ${q(-0.06, 0.24)} ${q(-0.1, 0.05)} Q ${q(-0.17, -0.3)} ${q(0, -0.5)} Z`, { fill: true, ...o }),
+      P(`${circle(cx, cy - 0.61 * s, 0.11 * s)} M ${q(0.1, -0.64)} L ${q(0.22, -0.6)} L ${q(0.1, -0.56)}`, { fill: true, ...o }),
+      P(`M ${q(-0.06, 0.24)} L ${q(-0.24, 0.62)} L ${q(-0.09, 0.52)} L ${q(0, 0.74)} L ${q(0.09, 0.52)} L ${q(0.24, 0.62)} L ${q(0.06, 0.24)}`, { fill: true, ...o }),
+    ];
+  };
+  const snowflake = (cx, cy, r, o = {}) => Array.from({ length: 6 }, (_, i) => {
+    const p = rot(cx, cy, (i * Math.PI) / 3);
+    const y = (t) => cy - r * t, b = r * 0.22;
+    return P(`M ${p(cx, cy)} L ${p(cx, y(1))} M ${p(cx, y(0.45))} L ${p(cx - b, y(0.62))} M ${p(cx, y(0.45))} L ${p(cx + b, y(0.62))} M ${p(cx, y(0.72))} L ${p(cx - b * 0.75, y(0.86))} M ${p(cx, y(0.72))} L ${p(cx + b * 0.75, y(0.86))}`, { thin: true, ...o });
+  });
+  const bolt = (cx, cy, s, o = {}) => { const q = at(cx, cy, s); return P(`M ${q(0.25, -1)} L ${q(-0.45, 0.08)} L ${q(-0.02, 0.08)} L ${q(-0.28, 1)} L ${q(0.48, -0.2)} L ${q(0.04, -0.2)} L ${q(0.35, -1)} Z`, { fill: true, ...o }); };
+  const flame = (cx, cy, s, o = {}) => {
+    const q = at(cx, cy, s);
+    return [
+      P(`M ${q(0, 1)} C ${q(-0.75, 1)} ${q(-0.85, 0.2)} ${q(-0.45, -0.25)} Q ${q(-0.4, 0.15)} ${q(-0.15, 0.2)} Q ${q(-0.35, -0.45)} ${q(0.05, -1)} Q ${q(0.1, -0.5)} ${q(0.35, -0.3)} Q ${q(0.4, -0.55)} ${q(0.3, -0.7)} C ${q(0.85, -0.2)} ${q(0.8, 1)} ${q(0, 1)} Z`, { fill: true, ...o }),
+      P(`M ${q(0, 0.85)} C ${q(-0.35, 0.85)} ${q(-0.4, 0.4)} ${q(-0.1, 0.1)} Q ${q(0, 0.35)} ${q(0.12, 0.3)} Q ${q(0.05, 0.05)} ${q(0.2, -0.1)} C ${q(0.45, 0.25)} ${q(0.35, 0.85)} ${q(0, 0.85)} Z`, { thin: true, ...o }),
+    ];
+  };
+  const drop = (cx, cy, s, o = {}) => { const q = at(cx, cy, s); return P(`M ${q(0, -1)} C ${q(0.2, -0.55)} ${q(0.7, -0.1)} ${q(0.7, 0.35)} A ${f(0.7 * s)} ${f(0.7 * s)} 0 0 1 ${q(-0.7, 0.35)} C ${q(-0.7, -0.1)} ${q(-0.2, -0.55)} ${q(0, -1)} Z`, { fill: true, ...o }); };
+  const wave = (cx, cy, s, o = {}) => {
+    const q = at(cx, cy, s);
+    return [
+      P(`M ${q(-1, 0.55)} Q ${q(-0.55, 0.45)} ${q(-0.35, 0)} Q ${q(-0.1, -0.6)} ${q(0.45, -0.62)} Q ${q(0.95, -0.6)} ${q(1, -0.15)} Q ${q(0.7, -0.4)} ${q(0.4, -0.25)} Q ${q(0.15, -0.1)} ${q(0.35, 0.15)} Q ${q(0.5, 0.35)} ${q(0.8, 0.3)} Q ${q(0.6, 0.55)} ${q(0.2, 0.55)} Z`, { fill: true, ...o }),
+      P(`M ${q(-1, 0.8)} Q ${q(-0.75, 0.68)} ${q(-0.5, 0.8)} T ${q(0, 0.8)} T ${q(0.5, 0.8)} T ${q(1, 0.8)}`, { thin: true, ...o }),
+    ];
+  };
+  const paw = (cx, cy, s, o = {}) => {
+    const q = at(cx, cy, s);
+    return [
+      P(`M ${q(0, -0.05)} C ${q(0.42, -0.05)} ${q(0.62, 0.42)} ${q(0.5, 0.62)} C ${q(0.38, 0.82)} ${q(0.12, 0.66)} ${q(0, 0.66)} C ${q(-0.12, 0.66)} ${q(-0.38, 0.82)} ${q(-0.5, 0.62)} C ${q(-0.62, 0.42)} ${q(-0.42, -0.05)} ${q(0, -0.05)} Z`, { fill: true, ...o }),
+      ...[[-0.62, -0.18, 0.15, 0.2], [-0.24, -0.5, 0.15, 0.21], [0.24, -0.5, 0.15, 0.21], [0.62, -0.18, 0.15, 0.2]].map(([x, y, rx, ry]) => P(ellipse(cx + x * s, cy + y * s, rx * s, ry * s), { fill: true, ...o })),
+    ];
+  };
+  const peaks = (cx, cy, s, o = {}) => {
+    const q = at(cx, cy, s);
+    return [
+      P(`M ${q(-1, 0.7)} L ${q(-0.55, -0.15)} L ${q(-0.35, 0.1)} L ${q(0, -0.75)} L ${q(0.35, -0.05)} L ${q(0.55, -0.35)} L ${q(1, 0.7)} Z`, { fill: true, ...o }),
+      P(`M ${q(0, -0.75)} L ${q(-0.1, -0.35)} L ${q(0.08, -0.15)} L ${q(-0.05, 0.2)} M ${q(-0.55, -0.15)} L ${q(-0.62, 0.2)} M ${q(0.55, -0.35)} L ${q(0.62, 0)} L ${q(0.5, 0.25)}`, { thin: true, ...o }),
+    ];
+  };
+  const crystal = (cx, cy, s, o = {}) => {
+    const col = (x, w, top, bot) => P(`M ${at(cx, cy, s)(x - w, bot)} L ${at(cx, cy, s)(x - w, top + w)} L ${at(cx, cy, s)(x, top)} L ${at(cx, cy, s)(x + w, top + w)} L ${at(cx, cy, s)(x + w, bot)} Z M ${at(cx, cy, s)(x, top)} L ${at(cx, cy, s)(x, bot)}`, { fill: true, ...o });
+    return [col(-0.5, 0.2, -0.35, 0.75), col(0.5, 0.2, -0.45, 0.75), col(0, 0.28, -0.95, 0.75)];
+  };
+  const gear = (cx, cy, r, o = {}) => {
+    const teeth = 10, pts = [];
+    for (let i = 0; i < teeth * 2; i++) {
+      const a0 = (i * Math.PI) / teeth, a1 = ((i + 1) * Math.PI) / teeth, rr = i % 2 ? r : r * 0.82;
+      pts.push(`${f(cx + rr * Math.cos(a0))} ${f(cy + rr * Math.sin(a0))}`, `${f(cx + rr * Math.cos(a1))} ${f(cy + rr * Math.sin(a1))}`);
+    }
+    const hex = Array.from({ length: 6 }, (_, i) => `${f(cx + r * 0.38 * Math.cos((i * Math.PI) / 3))} ${f(cy + r * 0.38 * Math.sin((i * Math.PI) / 3))}`);
+    return [P(`M ${pts.join(' L ')} Z`, { fill: true, ...o }), P(`M ${hex.join(' L ')} Z`, { fill: 'solid', ...o }), P(circle(cx, cy, r * 0.6), { thin: true, ...o })];
+  };
+  const sword = (cx, cy, s, a = 0, o = {}) => {
+    const r = rot(cx, cy, a), q = (x, y) => r(cx + x * s, cy + y * s);
+    const pommel = r(cx, cy + 0.9 * s).split(' ').map(Number);
+    return [
+      P(`M ${q(0, -1)} L ${q(0.09, -0.82)} L ${q(0.09, 0.35)} L ${q(-0.09, 0.35)} L ${q(-0.09, -0.82)} Z M ${q(0, -0.8)} L ${q(0, 0.3)}`, { fill: true, ...o }),
+      P(`M ${q(-0.36, 0.35)} L ${q(0.36, 0.35)} L ${q(0.3, 0.44)} L ${q(-0.3, 0.44)} Z`, { fill: true, ...o }),
+      P(`M ${q(-0.05, 0.44)} L ${q(-0.05, 0.8)} L ${q(0.05, 0.8)} L ${q(0.05, 0.44)} Z`, { ...o }),
+      P(circle(pommel[0], pommel[1], 0.09 * s), { fill: true, ...o }),
+    ];
+  };
+  const shield = (cx, cy, s, o = {}) => { const q = at(cx, cy, s); return P(`M ${q(0, -0.9)} Q ${q(0.5, -0.7)} ${q(0.85, -0.78)} Q ${q(0.9, 0.3)} ${q(0, 0.95)} Q ${q(-0.9, 0.3)} ${q(-0.85, -0.78)} Q ${q(-0.5, -0.7)} ${q(0, -0.9)} Z`, { fill: true, ...o }); };
+  const leaf = (cx, cy, s, a = 0, o = {}) => {
+    const r = rot(cx, cy, a), q = (x, y) => r(cx + x * s, cy + y * s);
+    return P(`M ${q(0, 1)} Q ${q(-0.62, 0.1)} ${q(0, -1)} Q ${q(0.62, 0.1)} ${q(0, 1)} Z M ${q(0, 0.95)} L ${q(0, -0.8)} M ${q(0, 0.35)} L ${q(-0.25, 0.05)} M ${q(0, 0.35)} L ${q(0.25, 0.05)} M ${q(0, -0.1)} L ${q(-0.2, -0.38)} M ${q(0, -0.1)} L ${q(0.2, -0.38)}`, { fill: true, ...o });
+  };
+  const shards = (cx, cy, s, o = {}) => [[-0.75, 0.2, 0.32, -0.3], [0.78, 0.1, 0.28, 0.4], [-0.5, -0.7, 0.2, 0.6], [0.55, -0.72, 0.22, -0.5], [0, 0.88, 0.2, 0.1]].map(([x, y, k, a]) => {
+    const r = rot(cx + x * s, cy + y * s, a), c = [cx + x * s, cy + y * s];
+    return P(`M ${r(c[0], c[1] - k * s)} L ${r(c[0] + k * 0.8 * s, c[1] + k * 0.6 * s)} L ${r(c[0] - k * 0.7 * s, c[1] + k * 0.7 * s)} Z`, { fill: true, thin: true, ...o });
+  });
+  const rays = (cx, cy, r0, r1, n, o = {}, phase = 0) => P(Array.from({ length: n }, (_, i) => { const a = phase + (i * 2 * Math.PI) / n; return `M ${f(cx + r0 * Math.cos(a))} ${f(cy + r0 * Math.sin(a))} L ${f(cx + r1 * Math.cos(a))} ${f(cy + r1 * Math.sin(a))}`; }).join(' '), { thin: true, ...o });
+  // A ring of wave scallops around a plain ring: an island and its shore.
+  const islandRing = (cx, cy, r, o = {}) => {
+    const n = 14, pt = (i) => `${f(cx + r * Math.cos((i * 2 * Math.PI) / n - Math.PI / 2))} ${f(cy + r * Math.sin((i * 2 * Math.PI) / n - Math.PI / 2))}`;
+    const chord = 2 * r * Math.sin(Math.PI / n);
+    let d = `M ${pt(0)}`;
+    for (let i = 1; i <= n; i++) d += ` A ${f(chord * 0.6)} ${f(chord * 0.6)} 0 0 1 ${pt(i)}`;
+    return [P(d, { thin: true, ...o }), P(circle(cx, cy, r * 0.86), { ...o })];
+  };
+  const tree = (cx, cy, s, o = {}) => {
+    const q = at(cx, cy, s);
+    return [
+      P(`M ${q(-0.12, 0.9)} L ${q(-0.08, 0.1)} Q ${q(-0.35, -0.05)} ${q(-0.45, -0.3)} M ${q(0.12, 0.9)} L ${q(0.08, 0.1)} Q ${q(0.3, -0.05)} ${q(0.42, -0.25)} M ${q(-0.12, 0.9)} Q ${q(-0.4, 0.92)} ${q(-0.62, 0.98)} M ${q(0.12, 0.9)} Q ${q(0.4, 0.92)} ${q(0.62, 0.98)}`, { ...o }),
+      ...[[0, -0.55, 0.36], [-0.42, -0.3, 0.3], [0.42, -0.3, 0.3], [-0.2, -0.05, 0.26], [0.22, -0.05, 0.26]].map(([x, y, r]) => P(circle(cx + x * s, cy + y * s, r * s), { fill: true, thin: true, ...o })),
+    ];
+  };
+  const flower = (cx, cy, s, o = {}) => [
+    ...Array.from({ length: 6 }, (_, i) => { const a = (i * Math.PI) / 3; const r = rot(cx, cy, a); return P(`M ${r(cx, cy)} Q ${r(cx - 0.32 * s, cy - 0.55 * s)} ${r(cx, cy - 0.92 * s)} Q ${r(cx + 0.32 * s, cy - 0.55 * s)} ${r(cx, cy)} Z`, { fill: true, ...o }); }),
+    P(circle(cx, cy, 0.2 * s), { fill: 'solid', ...o }),
+  ];
+  const sparkle = (cx, cy, r, o = {}) => P(`M ${f(cx)} ${f(cy - r)} Q ${f(cx + r * 0.15)} ${f(cy - r * 0.15)} ${f(cx + r)} ${f(cy)} Q ${f(cx + r * 0.15)} ${f(cy + r * 0.15)} ${f(cx)} ${f(cy + r)} Q ${f(cx - r * 0.15)} ${f(cy + r * 0.15)} ${f(cx - r)} ${f(cy)} Q ${f(cx - r * 0.15)} ${f(cy - r * 0.15)} ${f(cx)} ${f(cy - r)} Z`, { fill: true, ...o });
+  const spiral = (cx, cy, k, n, o = {}) => {
+    let d = `M ${f(cx)} ${f(cy)}`;
+    for (let i = 1; i <= n; i++) { const nx = i % 2 ? cx + k * (i + 1) : cx - k * i; d += ` A ${f(k * i)} ${f(k * i)} 0 0 1 ${f(nx)} ${f(cy)}`; }
+    return P(d, o);
+  };
+  const hourglass = (cx, cy, s, o = {}) => {
+    const q = at(cx, cy, s);
+    return [
+      P(`M ${q(-0.55, -0.85)} L ${q(0.55, -0.85)} M ${q(-0.55, 0.85)} L ${q(0.55, 0.85)}`, { ...o }),
+      P(`M ${q(-0.45, -0.85)} Q ${q(-0.45, -0.25)} ${q(-0.06, 0)} Q ${q(-0.45, 0.25)} ${q(-0.45, 0.85)} L ${q(0.45, 0.85)} Q ${q(0.45, 0.25)} ${q(0.06, 0)} Q ${q(0.45, -0.25)} ${q(0.45, -0.85)} Z`, { fill: true, ...o }),
+      P(`M ${q(-0.28, -0.45)} L ${q(0.28, -0.45)} L ${q(0, -0.08)} Z M ${q(0, 0.08)} L ${q(0, 0.5)} M ${q(-0.32, 0.8)} Q ${q(0, 0.45)} ${q(0.32, 0.8)} Z`, { fill: 'solid', thin: true, ...o }),
+    ];
+  };
+  const orbits = (cx, cy, r, o = {}) => [
+    P(circle(cx, cy, r * 0.42), { fill: true, ...o }),
+    ...[-0.5, 0.5, 0].map((a, i) => {
+      const rr = rot(cx, cy, a);
+      const rx = r, ry = r * (i === 2 ? 0.2 : 0.34);
+      return P(`M ${rr(cx - rx, cy)} A ${f(rx)} ${f(ry)} ${f((a * 180) / Math.PI)} 1 1 ${rr(cx + rx, cy)} A ${f(rx)} ${f(ry)} ${f((a * 180) / Math.PI)} 1 1 ${rr(cx - rx, cy)} Z`, { thin: true, ...o });
+    }),
+    P(`M ${f(cx - r * 0.42)} ${f(cy)} Q ${f(cx)} ${f(cy + r * 0.18)} ${f(cx + r * 0.42)} ${f(cy)} M ${f(cx)} ${f(cy - r * 0.42)} Q ${f(cx + r * 0.18)} ${f(cy)} ${f(cx)} ${f(cy + r * 0.42)}`, { thin: true, ...o }),
+  ];
+  const eye = (cx, cy, s, o = {}) => {
+    const q = at(cx, cy, s);
+    return [
+      P(`M ${q(-1, 0)} Q ${q(0, -0.75)} ${q(1, 0)} Q ${q(0, 0.75)} ${q(-1, 0)} Z`, { fill: true, ...o }),
+      P(circle(cx, cy, 0.32 * s), { fill: 'solid', ...o }),
+      P(ellipse(cx, cy, 0.08 * s, 0.24 * s), { fill: true, ...o }),
+    ];
+  };
+  const wisps = (cx, cy, s, o = {}) => { const q = at(cx, cy, s); return P(`M ${q(-0.7, 0.55)} Q ${q(-0.95, 0.85)} ${q(-0.6, 1)} M ${q(-0.25, 0.62)} Q ${q(-0.4, 0.95)} ${q(-0.05, 1.05)} M ${q(0.25, 0.62)} Q ${q(0.1, 0.95)} ${q(0.45, 1.02)} M ${q(0.7, 0.55)} Q ${q(0.55, 0.85)} ${q(0.9, 0.95)} M ${q(-0.7, -0.55)} Q ${q(-0.95, -0.85)} ${q(-0.6, -1)} M ${q(0.7, -0.55)} Q ${q(0.95, -0.85)} ${q(0.6, -1)}`, { thin: true, ...o }); };
+  const feather = (cx, cy, s, a = 0, o = {}) => {
+    const r = rot(cx, cy, a), q = (x, y) => r(cx + x * s, cy + y * s);
+    return [
+      P(`M ${q(0, 1)} L ${q(0, -1)}`, { ...o }),
+      P(`M ${q(0, -1)} Q ${q(0.42, -0.6)} ${q(0.36, 0.1)} Q ${q(0.32, 0.45)} ${q(0.08, 0.6)} L ${q(0, 0.55)} L ${q(-0.08, 0.6)} Q ${q(-0.32, 0.45)} ${q(-0.36, 0.1)} Q ${q(-0.42, -0.6)} ${q(0, -1)} Z`, { fill: true, ...o }),
+      P(`M ${q(0, -0.55)} L ${q(0.28, -0.35)} M ${q(0, -0.2)} L ${q(0.32, 0)} M ${q(0, 0.15)} L ${q(0.26, 0.35)} M ${q(0, -0.55)} L ${q(-0.28, -0.35)} M ${q(0, -0.2)} L ${q(-0.32, 0)} M ${q(0, 0.15)} L ${q(-0.26, 0.35)}`, { thin: true, ...o }),
+    ];
+  };
+  const flameRing = (cx, cy, r, n, o = {}) => P(Array.from({ length: n }, (_, i) => {
+    const a = (i * 2 * Math.PI) / n, p = rot(cx, cy, a);
+    return `M ${p(cx - r * 0.16, cy - r)} Q ${p(cx - r * 0.1, cy - r * 1.28)} ${p(cx + r * 0.05, cy - r * 1.42)} Q ${p(cx + r * 0.02, cy - r * 1.2)} ${p(cx + r * 0.16, cy - r)}`;
+  }).join(' '), { ...o });
+  const boltRing = (cx, cy, r, n, o = {}) => P(Array.from({ length: n }, (_, i) => {
+    const a = (i * 2 * Math.PI) / n, p = rot(cx, cy, a);
+    return `M ${p(cx, cy - r)} L ${p(cx - r * 0.12, cy - r * 1.18)} L ${p(cx + r * 0.08, cy - r * 1.22)} L ${p(cx - r * 0.04, cy - r * 1.42)}`;
+  }).join(' '), { ...o });
+  const halfOrb = (cx, cy, r, flip, o = {}) => { const k = flip ? -1 : 1; return [P(circle(cx, cy, r), { fill: true, ...o }), P(`M ${f(cx)} ${f(cy - r)} A ${f(r / 2)} ${f(r / 2)} 0 0 ${flip ? 0 : 1} ${f(cx)} ${f(cy)} A ${f(r / 2)} ${f(r / 2)} 0 0 ${flip ? 1 : 0} ${f(cx)} ${f(cy + r)} A ${f(r)} ${f(r)} 0 0 ${flip ? 0 : 1} ${f(cx)} ${f(cy - r)} Z`, { fill: 'solid', ...o }), P(circle(cx, cy + k * r * 0.5 * (flip ? -1 : 1), r * 0.12), { fill: true, ...o })]; };
+  const cracked = (cx, cy, s, o = {}) => {
+    const q = at(cx, cy, s);
+    return [
+      P(`M ${q(-0.15, 0.95)} L ${q(-0.7, 0.2)} L ${q(-0.45, -0.55)} L ${q(-0.1, -0.2)} L ${q(0.05, -1)} L ${q(0.42, -0.35)} L ${q(0.8, -0.5)} L ${q(0.6, 0.35)} L ${q(0.2, 0.95)} Z`, { fill: true, ...o }),
+      P(`M ${q(0.05, -1)} L ${q(0, -0.3)} L ${q(-0.2, 0.1)} L ${q(0.05, 0.5)} L ${q(0, 0.95)} M ${q(-0.2, 0.1)} L ${q(-0.6, 0.15)} M ${q(0.05, 0.5)} L ${q(0.5, 0.3)} M ${q(0, -0.3)} L ${q(0.4, -0.3)}`, { thin: true, ...o }),
+    ];
+  };
+  return { P, circle, ellipse, bird, snowflake, bolt, flame, drop, wave, paw, peaks, crystal, gear, sword, shield, leaf, shards, rays, islandRing, tree, flower, sparkle, spiral, hourglass, orbits, eye, wisps, feather, flameRing, boltRing, halfOrb, cracked };
+})();
+
+function legendSigilPaths(name) {
+  const S = SIGIL, C = 100;
+  switch (name) {
+    // The Legendary Birds: a bird in flight over its element.
+    case 'Articuno': return [...S.bird(C, 74, 80), ...S.snowflake(C, 172, 24)];
+    case 'Zapdos': return [...S.bird(C, 74, 80), S.bolt(C, 172, 25)];
+    case 'Moltres': return [...S.bird(C, 74, 80), ...S.flame(C, 172, 25)];
+    // The Legendary Beasts: a paw print under its element.
+    case 'Raikou': return [S.P(S.circle(C, C, 92), { thin: true }), S.bolt(C, 52, 28), ...S.paw(C, 126, 52)];
+    case 'Entei': return [S.P(S.circle(C, C, 92), { thin: true }), ...S.flame(C, 52, 28), ...S.paw(C, 126, 52)];
+    case 'Suicune': return [S.P(S.circle(C, C, 92), { thin: true }), S.drop(C, 56, 26), ...S.paw(C, 126, 52)];
+    // The Legendary Titans: stone, ice and steel.
+    case 'Regirock': return [...S.peaks(C, 108, 90), ...S.shards(C, 100, 62).slice(2, 4)];
+    case 'Regice': return [...S.crystal(C, 104, 86), S.sparkle(40, 48, 12), S.sparkle(162, 60, 9), S.sparkle(150, 150, 7)];
+    case 'Registeel': return [...S.gear(C, C, 84), S.P(S.circle(C, C, 94), { thin: true })];
+    // The Swords of Justice: a sword, and what each one fights for.
+    case 'Cobalion': return [S.shield(C, 102, 78, { thin: true }), ...S.sword(C, C, 86)];
+    case 'Terrakion': return [...S.shards(C, C, 84), ...S.sword(C, C, 86)];
+    case 'Virizion': return [S.leaf(64, 112, 54, -0.7, { thin: true }), S.leaf(136, 112, 54, 0.7, { thin: true }), ...S.sword(C, C, 86)];
+    // The Guardian Deities: an island ring around each guardian's gift.
+    case 'Tapu Koko': return [...S.islandRing(C, C, 92), S.bolt(C, C, 62)];
+    case 'Tapu Lele': return [...S.islandRing(C, C, 92), ...S.flower(C, C, 58), S.sparkle(150, 52, 9), S.sparkle(52, 150, 7)];
+    case 'Tapu Bulu': return [...S.islandRing(C, C, 92), ...S.tree(C, 104, 62)];
+    case 'Tapu Fini': return [...S.islandRing(C, C, 92), S.drop(C, 98, 56), S.spiral(C, 108, 5, 5, { thin: true })];
+    // The Weather Trio: land, sea and sky.
+    case 'Groudon': return [S.P(S.circle(C, 70, 34), { fill: true }), S.rays(C, 70, 44, 62, 12), ...S.peaks(C, 142, 88)];
+    case 'Kyogre': return [S.P('M 30 30 L 22 50 M 60 20 L 52 40 M 92 26 L 84 46 M 126 18 L 118 38 M 160 28 L 152 48', { thin: true }), ...S.wave(C, 120, 90)];
+    case 'Rayquaza': return [S.spiral(C, C, 9, 9), S.P('M 18 60 Q 50 48 70 58 M 130 142 Q 152 152 184 140 M 22 150 Q 44 140 60 146', { thin: true })];
+    // The Tao Trio: truth, ideals, and the empty shell between them.
+    case 'Reshiram': return [S.flameRing(C, C, 58, 10), ...S.halfOrb(C, C, 54, false)];
+    case 'Zekrom': return [S.boltRing(C, C, 58, 10), ...S.halfOrb(C, C, 54, true)];
+    case 'Kyurem': return [...S.cracked(C, C, 86), ...S.snowflake(C, C, 40).map(p => ({ ...p, thin: true }))];
+    // The Creation Trio: time, space and the world turned inside out.
+    case 'Dialga': return [S.P(S.circle(C, C, 92), { thin: true }), S.rays(C, C, 80, 90, 12), ...S.hourglass(C, C, 64)];
+    case 'Palkia': return [...S.orbits(C, C, 90)];
+    case 'Giratina': return [S.P('M 20 100 Q 30 30 100 22 Q 176 30 180 100 Q 170 174 100 180 Q 24 170 20 100 Z', { thin: true }), ...S.eye(C, C, 66), S.wisps(C, C, 88)];
+    // The Tower Duo: a silver feather over the sea, a rainbow feather in flame.
+    case 'Lugia': return [...S.feather(C, 92, 80, 0.35), S.P('M 14 170 Q 38 156 62 170 T 110 170 T 158 170 T 196 166', { thin: true })];
+    case 'Ho-Oh': return [S.rays(C, C, 70, 94, 16), ...S.feather(C, C, 78, -0.35), S.flameRing(C, C, 88, 6, { thin: true })];
+    // The Apex: a radiant halo.
+    case 'Arceus': return [S.P(S.circle(C, C, 90), { thin: true }), S.P(S.circle(C, C, 62)), S.rays(C, C, 66, 86, 24), S.sparkle(C, C, 42), S.P(S.circle(C, C, 12), { fill: 'solid' })];
+    default: return [S.P(S.circle(C, C, 80)), S.sparkle(C, C, 50)];
+  }
+}
+
+// A legend's sigil: draws itself on (unless `still`), then holds.
+function LegendSigil({ name, color, className, style, still = false, stroke = 1 }) {
+  return (
+    <svg viewBox="-6 -6 212 212" aria-hidden="true" className={className} style={{ overflow: 'visible', ...style }}>
+      {legendSigilPaths(name).filter(Boolean).map((p, i) => (
+        <path key={i} d={p.d} pathLength="1" className={still ? undefined : 'z-art-line'} style={still ? undefined : { animationDelay: `${0.1 + i * 0.06}s`, animationDuration: '1.3s' }}
+          fill={p.fill === 'solid' ? '#060508' : p.fill ? hexA(color, 0.16) : 'none'} stroke={color} strokeWidth={(p.thin ? 2.4 : 4) * stroke}
+          strokeLinejoin="round" strokeLinecap="round" />
+      ))}
+    </svg>
+  );
+}
+
+// The legend's sigil in the battle frame: drawn large and faint behind the boss bar and the tag team,
+// breathing slowly. It flares each time the legendary attacks, shudders when it's hit, pulses fast
+// once it's below a third of its HP, and breaks apart when it falls (or blazes when it wins).
+function TowerSigilLayer({ leader, flare, jolt, low, outcome }) {
+  const c = glowColor(leader.color);
+  const flareRef = useRef(null), joltRef = useRef(null);
+  const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => {
+    if (!flare || !flareRef.current || !flareRef.current.animate) return;
+    flareRef.current.animate([{ opacity: 0.36, transform: 'scale(1)' }, { opacity: 0.95, transform: 'scale(1.06)', offset: 0.25 }, { opacity: 0.36, transform: 'scale(1)' }], { duration: reduce ? 400 : 750, easing: 'ease-out' });
+  }, [flare]);
+  useEffect(() => {
+    if (!jolt || reduce || !joltRef.current || !joltRef.current.animate) return;
+    joltRef.current.animate([{ transform: 'translateX(0)', filter: 'none' }, { transform: 'translateX(-7px) rotate(-1.5deg)', filter: 'brightness(1.8)', offset: 0.2 }, { transform: 'translateX(6px) rotate(1deg)', offset: 0.45 }, { transform: 'translateX(-3px)', offset: 0.7 }, { transform: 'translateX(0)', filter: 'none' }], { duration: 420, easing: 'ease-out' });
+  }, [jolt]);
+  return (
+    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+      <div className={outcome === 'fell' ? 'sigil-fell' : outcome === 'won' ? 'sigil-won' : low ? 'sigil-low' : 'sigil-breathe'} style={{
+        position: 'absolute', left: '50%', top: 'min(160px, 24vh)', width: 'min(94vw, 430px)', aspectRatio: '1', marginLeft: 'calc(min(94vw, 430px) / -2)', marginTop: 'calc(min(94vw, 430px) / -2)',
+        WebkitMaskImage: 'radial-gradient(circle, black 42%, transparent 71%)', maskImage: 'radial-gradient(circle, black 42%, transparent 71%)',
+      }}>
+        <div ref={joltRef} style={{ width: '100%', height: '100%' }}>
+          <div ref={flareRef} style={{ width: '100%', height: '100%', opacity: 0.36, filter: `drop-shadow(0 0 ${low ? 14 : 9}px ${hexA(low ? COLORS.hpLow : c, 0.9)})` }}>
+            <LegendSigil name={leader.name} color={c} style={{ width: '100%', height: '100%' }} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ===================== TAG TOWER: SCREENS =====================
 // What each floor's tier feels like, told in a narration box as the floor is revealed.
 const TOWER_LORE = {
@@ -16184,7 +16449,12 @@ function TowerFloorIntro({ legend, floor, names, best, cleared, onDraft, onQuit 
 
       <div style={{ position: 'relative', textAlign: 'center', marginTop: 8, minHeight: 150 }}>
         {show(3) && (
-          <div className={reduce ? undefined : 'tower-reveal'}>
+          <div aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '50%', width: 250, height: 250, marginLeft: -125, marginTop: -125, pointerEvents: 'none', opacity: 0.55, filter: `drop-shadow(0 0 10px ${hexA(g, 0.9)})` }}>
+            <LegendSigil name={legend.name} color={g} still={reduce} style={{ width: '100%', height: '100%' }} />
+          </div>
+        )}
+        {show(3) && (
+          <div className={reduce ? undefined : 'tower-reveal'} style={{ position: 'relative' }}>
             <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.24em', color: g }}>THE LEGENDARY POKÉMON</div>
             <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: legend.name.length > 8 ? 46 : 58, lineHeight: 0.95, color: COLORS.paper, letterSpacing: '0.02em', WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `0 0 18px ${hexA(g, 0.75)}, 4px 4px 0 ${hexA(c, 0.9)}` }}>{legend.name.toUpperCase()}</div>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: 8 }}>
@@ -16238,7 +16508,9 @@ function TowerReview({ legend, floor, names, rosters, onBattle, onQuit }) {
       <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.14em', color: TOWER_COLOR, marginTop: 4 }}>FLOOR {floor} · {towerTeamName(names).toUpperCase()}</div>
       <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 4, border: `1px solid ${legend.color}`, background: `linear-gradient(120deg, ${hexA(legend.color, 0.22)}, ${COLORS.panel} 60%)` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <BadgeMedallion leader={legend} earned size={32} />
+          <div style={{ width: 44, height: 44, flexShrink: 0, borderRadius: '50%', background: hexA('#000000', 0.45), border: `1px solid ${hexA(g, 0.6)}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <LegendSigil name={legend.name} color={g} still stroke={1.6} style={{ width: 34, height: 34 }} />
+          </div>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 24, color: COLORS.paper, lineHeight: 1 }}>{legend.name}</div>
             <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: g, letterSpacing: '0.1em', marginTop: 3 }}>{mon.types.join(' / ').toUpperCase()} · {mon.stats.hp} HP · {legendAttacksText(legend.actions || 2)}</div>
@@ -16841,6 +17113,14 @@ export default function App() {
         .badge-spin-in { animation: badgeSpinInKf 1s cubic-bezier(.2,.8,.25,1) both; }
         @keyframes stampLandKf { 0% { transform: scale(1.9); } 40% { transform: scale(0.8); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
         .stamp-land { animation: stampLandKf 0.45s cubic-bezier(.2,.9,.3,1.3); }
+        @keyframes sigilBreatheKf { 0%, 100% { opacity: 0.75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
+        .sigil-breathe { animation: sigilBreatheKf 5s ease-in-out infinite; }
+        @keyframes sigilLowKf { 0%, 100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.05); filter: brightness(2); } }
+        .sigil-low { animation: sigilLowKf 1.2s ease-in-out infinite; }
+        @keyframes sigilFellKf { 0% { opacity: 1; transform: scale(1); filter: brightness(2); } 30% { opacity: 1; transform: scale(1.08); filter: brightness(2.6); } 100% { opacity: 0; transform: scale(1.35); filter: blur(8px); } }
+        .sigil-fell { animation: sigilFellKf 1.2s ease-out forwards; }
+        @keyframes sigilWonKf { 0% { filter: brightness(1); } 100% { filter: brightness(2.4); transform: scale(1.06); } }
+        .sigil-won { animation: sigilWonKf 1s ease-out forwards; }
         @keyframes trioBandKf { 0% { opacity: 0; transform: translateX(-60%) skewY(-5deg); } 100% { opacity: 1; } }
         .trio-band { animation: trioBandKf 0.28s cubic-bezier(.2,.9,.3,1) both; }
         @keyframes trioTitleKf { 0% { opacity: 0; transform: scale(2.6); } 60% { opacity: 1; transform: scale(0.92); } 100% { opacity: 1; transform: scale(1); } }
@@ -16893,7 +17173,8 @@ export default function App() {
           .fx-word { animation: aceFadeKf 0.85s linear both; transform: rotate(-10deg); }
           .hit-jolt, .dodge-slide { animation: none; }
           .node-pulse { animation: none; opacity: 1; }
-          .jolt-shake, .quake-shake, .cutin-lines, .edge-pulse, .heartbeat, .arena-surge, .boss-jolt, .flood-crest, .flood-bubbles, .stamp-title, .stamp-backdrop, .case-thump, .dex-drop, .dex-boot, .dex-led, .dex-master, .tower-float, .tower-burst, .tower-slam, .tower-reveal, .tower-grade, .tower-marker, .foil-sheen, .trio-band, .trio-rays { animation: none; }
+          .jolt-shake, .quake-shake, .cutin-lines, .edge-pulse, .heartbeat, .arena-surge, .boss-jolt, .flood-crest, .flood-bubbles, .stamp-title, .stamp-backdrop, .case-thump, .dex-drop, .dex-boot, .dex-led, .dex-master, .tower-float, .tower-burst, .tower-slam, .tower-reveal, .tower-grade, .tower-marker, .foil-sheen, .trio-band, .trio-rays, .sigil-breathe, .sigil-low, .sigil-won { animation: none; }
+          .sigil-fell { animation: aceFadeKf 0.6s linear forwards; }
           .trio-title { animation: none; }
           .foil-sheen { background-position: 50% 0; opacity: 0.5; }
           .foil-twinkle { animation: none; opacity: 0.8; }
