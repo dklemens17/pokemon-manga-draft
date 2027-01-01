@@ -16131,6 +16131,11 @@ const SIGIL = (() => {
 
 function legendSigilPaths(name) {
   const S = SIGIL, C = 100;
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const pol = (r, a, cx = C, cy = C) => `${r1(cx + r * Math.sin(a))} ${r1(cy - r * Math.cos(a))}`;   // a = 0 points up
+  const around = (n, fn) => Array.from({ length: n }, (_, i) => fn((i * 2 * Math.PI) / n, i));
+  // A shape drawn pointing up from the center, turned to angle a.
+  const turn = (a, pts) => pts.map(([x, y]) => { const c = Math.cos(a), sn = Math.sin(a); return `${r1(C + x * c - y * sn)} ${r1(C + x * sn + y * c)}`; });
   switch (name) {
     // The Legendary Birds: a bird in flight over its element.
     case 'Articuno': return [...S.bird(C, 74, 80), ...S.snowflake(C, 172, 24)];
@@ -16141,9 +16146,34 @@ function legendSigilPaths(name) {
     case 'Entei': return [S.P(S.circle(C, C, 92), { thin: true }), ...S.flame(C, 52, 28), ...S.paw(C, 126, 52)];
     case 'Suicune': return [S.P(S.circle(C, C, 92), { thin: true }), S.drop(C, 56, 26), ...S.paw(C, 126, 52)];
     // The Legendary Titans: stone, ice and steel.
-    case 'Regirock': return [...S.peaks(C, 108, 90), ...S.shards(C, 100, 62).slice(2, 4)];
-    case 'Regice': return [...S.crystal(C, 104, 86), S.sparkle(40, 48, 12), S.sparkle(162, 60, 9), S.sparkle(150, 150, 7)];
-    case 'Registeel': return [...S.gear(C, C, 84), S.P(S.circle(C, C, 94), { thin: true })];
+    // Regirock: a towering monolith, split by a fissure that glows from inside, rubble at its feet.
+    case 'Regirock': return [
+      S.P('M 66 190 L 58 60 L 70 22 L 98 10 L 128 18 L 142 52 L 136 190 Z', { fill: true }),
+      S.P('M 52 92 L 38 88 M 50 118 L 30 120 M 52 146 L 36 154 M 148 90 L 164 84 M 146 118 L 168 118 M 146 146 L 164 152', { thin: true }),
+      S.P('M 98 12 L 92 46 L 106 70 L 90 104 L 108 132 L 94 160 L 102 190 L 110 190 L 104 160 L 118 132 L 100 104 L 116 70 L 102 46 L 106 12 Z', { fill: 'solid' }),
+      S.P('M 70 22 L 80 48 M 128 18 L 120 40 M 58 60 L 74 74 M 142 52 L 128 70', { thin: true }),
+      S.P('M 30 192 L 40 178 L 54 182 L 58 192 Z M 146 192 L 152 176 L 168 180 L 174 192 Z M 14 192 L 186 192', { fill: true, thin: true }),
+    ];
+    // Regice: a jagged iceberg, a cold light burning inside, a vast mass hidden under the waterline.
+    case 'Regice': return [
+      S.P('M 30 112 L 38 140 L 52 156 L 60 178 L 88 186 L 104 194 L 128 184 L 150 172 L 158 152 L 174 136 L 170 112', { thin: true }),
+      S.P('M 30 112 L 58 62 L 70 74 L 92 14 L 112 56 L 124 40 L 148 86 L 158 78 L 170 112 Z', { fill: true }),
+      S.P('M 92 14 L 96 64 L 112 56 M 96 64 L 70 74 M 96 64 L 100 112 M 124 40 L 128 90 L 148 86', { thin: true }),
+      S.P('M 6 112 Q 20 104 34 112 T 62 112 T 90 112 T 118 112 T 146 112 T 174 112 T 196 110', { thin: true }),
+      S.sparkle(100, 86, 14), S.P(around(8, a => `M ${pol(18, a, 100, 86)} L ${pol(30, a, 100, 86)}`).join(' '), { thin: true }),
+    ];
+    // Registeel: a riveted iron bulwark with braces and a bolted boss.
+    case 'Registeel': {
+      const oct = (r) => around(8, a => pol(r, a + Math.PI / 8)).join(' L ');
+      return [
+        S.P(`M ${oct(94)} Z`, { fill: true }), S.P(`M ${oct(80)} Z`, { thin: true }),
+        S.P('M 48 48 L 152 152 M 152 48 L 48 152', { thin: true }),
+        S.P(around(16, a => S.circle(Number(pol(87, a).split(' ')[0]), Number(pol(87, a).split(' ')[1]), 3.2)).join(' '), { fill: true, thin: true }),
+        S.P(S.circle(C, C, 34), { fill: true }),
+        S.P(`M ${around(6, a => pol(18, a)).join(' L ')} Z`, { fill: 'solid' }),
+        S.P(S.circle(C, C, 6), { thin: true }),
+      ];
+    }
     // The Swords of Justice: a sword, and what each one fights for.
     case 'Cobalion': return [S.shield(C, 102, 78, { thin: true }), ...S.sword(C, C, 86)];
     case 'Terrakion': return [...S.shards(C, C, 84), ...S.sword(C, C, 86)];
@@ -16154,16 +16184,73 @@ function legendSigilPaths(name) {
     case 'Tapu Bulu': return [...S.islandRing(C, C, 92), ...S.tree(C, 104, 62)];
     case 'Tapu Fini': return [...S.islandRing(C, C, 92), S.drop(C, 98, 56), S.spiral(C, 108, 5, 5, { thin: true })];
     // The Weather Trio: land, sea and sky.
-    case 'Groudon': return [S.P(S.circle(C, 70, 34), { fill: true }), S.rays(C, 70, 44, 62, 12), ...S.peaks(C, 142, 88)];
-    case 'Kyogre': return [S.P('M 30 30 L 22 50 M 60 20 L 52 40 M 92 26 L 84 46 M 126 18 L 118 38 M 160 28 L 152 48', { thin: true }), ...S.wave(C, 120, 90)];
-    case 'Rayquaza': return [S.spiral(C, C, 9, 9), S.P('M 18 60 Q 50 48 70 58 M 130 142 Q 152 152 184 140 M 22 150 Q 44 140 60 146', { thin: true })];
+    // Groudon: the ground splits. A volcano erupting under a towering ash plume, lava arcing out,
+    // magma bursting from a fissure across the land.
+    case 'Groudon': return [
+      S.P('M 84 76 Q 70 70 66 56 Q 46 56 48 38 Q 40 20 60 16 Q 66 2 86 8 Q 100 -2 114 8 Q 134 2 140 16 Q 160 20 152 38 Q 154 56 134 56 Q 130 70 116 76 Z', { fill: true }),
+      S.P('M 48 38 Q 58 44 66 56 M 152 38 Q 142 44 134 56 M 86 8 Q 92 18 100 20 Q 108 18 114 8', { thin: true }),
+      S.P('M 88 78 Q 50 60 24 88 M 112 78 Q 150 60 176 88', { thin: true }),
+      S.P('M 6 168 L 56 92 L 76 96 L 88 76 L 112 76 L 124 96 L 144 92 L 194 168 Z', { fill: true }),
+      S.P(`${S.circle(24, 88, 4.5)} ${S.circle(176, 88, 4.5)} ${S.circle(40, 72, 3)} ${S.circle(162, 70, 3)}`, { fill: true, thin: true }),
+      S.P('M 88 76 L 96 112 L 86 140 L 100 168 L 112 140 L 102 112 L 112 76 Z', { fill: 'solid' }),
+      S.P('M 6 182 L 40 178 L 52 190 L 74 176 L 100 188 L 126 176 L 148 190 L 160 178 L 194 182 L 194 196 L 6 196 Z', { fill: 'solid' }),
+    ];
+    // Kyogre: the deluge. A tsunami curling over a tiny lighthouse on the horizon, spray flying off
+    // its crest and rain slashing behind.
+    case 'Kyogre': return [
+      S.P('M 152 10 L 146 26 M 170 14 L 164 30 M 188 20 L 182 36 M 178 40 L 172 56', { thin: true }),
+      S.P('M 196 190 L 196 120 C 192 60 150 22 100 22 C 52 22 20 52 24 92 C 26 118 50 128 64 114 C 50 104 54 80 76 74 C 110 66 136 100 138 140 C 140 162 132 178 120 190 Z', { fill: true }),
+      S.P(`${S.circle(84, 12, 3.5)} ${S.circle(64, 14, 3)} ${S.circle(44, 24, 3.5)} ${S.circle(28, 38, 3)} ${S.circle(16, 56, 3.5)} ${S.circle(10, 78, 2.5)} ${S.circle(54, 6, 2)} ${S.circle(30, 18, 2)}`, { fill: true, thin: true }),
+      S.P('M 104 30 Q 70 30 48 48 Q 34 62 34 82', { thin: true }),
+      S.P('M 86 84 C 116 80 128 116 126 150 M 160 60 C 178 90 180 140 168 186', { thin: true }),
+      S.P('M 4 190 L 196 190', { thin: true }),
+      S.P('M 40 190 L 43 172 L 49 172 L 52 190 Z M 46 166 L 46 172 M 38 168 L 30 164 M 54 168 L 62 164', { fill: true, thin: true }),
+    ];
+    // Rayquaza: the sky's fury. A funnel of wind pouring from a jagged storm bank, split top to
+    // bottom by one great bolt.
+    case 'Rayquaza': return [
+      S.P('M 14 58 Q 18 34 42 40 Q 50 16 78 26 Q 94 4 118 22 Q 140 8 154 32 Q 182 26 188 52 Q 198 64 180 68 L 22 68 Q 6 66 14 58 Z', { fill: true }),
+      S.P('M 38 80 Q 100 98 162 80 M 52 102 Q 100 118 148 102 M 66 124 Q 100 138 134 124 M 78 146 Q 100 158 122 146 M 88 166 Q 100 174 112 166', { thin: true }),
+      S.P('M 38 80 Q 62 136 94 190 M 162 80 Q 138 136 106 190', { thin: true }),
+      S.P('M 114 20 L 88 92 L 108 92 L 82 160 L 102 160 L 88 198 L 126 146 L 106 146 L 130 80 L 110 80 L 132 20 Z', { fill: 'solid' }),
+    ];
     // The Tao Trio: truth, ideals, and the empty shell between them.
     case 'Reshiram': return [S.flameRing(C, C, 58, 10), ...S.halfOrb(C, C, 54, false)];
     case 'Zekrom': return [S.boltRing(C, C, 58, 10), ...S.halfOrb(C, C, 54, true)];
-    case 'Kyurem': return [...S.cracked(C, C, 86), ...S.snowflake(C, C, 40).map(p => ({ ...p, thin: true }))];
+    // Kyurem: a frozen explosion. Jagged ice spikes bursting out of a cracked, hollow core.
+    case 'Kyurem': {
+      const len = [96, 70, 88, 62, 94, 74, 84, 66, 92, 72];
+      return [
+        ...around(10, (a, i) => S.P(`M ${turn(a + (i % 2 ? 0.08 : -0.05), [[-9, -26], [0, -len[i]], [9, -26]]).join(' L ')} Z M ${turn(a + (i % 2 ? 0.08 : -0.05), [[0, -30], [0, -len[i] + 8]]).join(' L ')}`, { fill: true })),
+        S.P(around(10, (a, i) => `M ${pol(len[i] + 4, a + 0.3)} l 3 -3 l 3 3 l -3 3 Z`).join(' '), { thin: true, fill: true }),
+        S.P(S.circle(C, C, 28), { fill: 'solid' }),
+        S.P('M 100 72 L 96 88 L 104 96 L 92 110 L 100 128 M 96 88 L 80 84 M 104 96 L 122 92 M 92 110 L 76 118 M 92 110 L 112 116', { thin: true }),
+      ];
+    }
     // The Creation Trio: time, space and the world turned inside out.
-    case 'Dialga': return [S.P(S.circle(C, C, 92), { thin: true }), S.rays(C, C, 80, 90, 12), ...S.hourglass(C, C, 64)];
-    case 'Palkia': return [...S.orbits(C, C, 90)];
+    // Dialga: time locked. A cracked hourglass in a spiked ring, the clock's hands frozen at midnight,
+    // a diamond core burning at its neck.
+    case 'Dialga': return [
+      S.P(`M ${around(24, (a, i) => pol(i % 2 ? 96 : 82, a)).join(' L ')} Z`, { fill: true }),
+      S.P(S.circle(C, C, 74), { thin: true }),
+      S.P(around(12, a => `M ${pol(62, a)} L ${pol(70, a)}`).join(' '), { thin: true }),
+      S.P('M 96 56 L 100 18 L 104 56 Z M 97 56 L 100 34 L 103 56', { fill: true }),
+      ...S.hourglass(C, 104, 46),
+      S.P('M 76 76 L 84 86 L 80 94 L 90 100 M 124 128 L 116 120 L 120 112 L 110 106', { thin: true }),
+      S.P('M 100 94 L 108 104 L 100 114 L 92 104 Z', { fill: true }),
+    ];
+    // Palkia: space torn open. A sphere ripped by a jagged rift, its grid warping around the tear,
+    // shards of space flying out.
+    case 'Palkia': return [
+      S.P(S.circle(C, C, 60), { fill: true }),
+      S.P('M 100 40 Q 70 70 76 100 Q 80 132 100 160 M 100 40 Q 132 64 124 100 Q 120 132 100 160 M 44 80 Q 100 92 156 80 M 42 118 Q 100 106 158 118', { thin: true }),
+      S.P('M 158 16 L 130 70 L 146 76 L 108 110 L 122 116 L 66 180 L 94 124 L 78 118 L 112 86 L 96 80 Z', { fill: 'solid' }),
+      S.P('M 166 30 Q 182 46 190 40 M 150 8 Q 172 14 176 4 M 48 178 Q 30 170 22 184 M 64 192 Q 50 198 40 194', { thin: true }),
+      ...[[30, 50, 0.4], [176, 96, -0.6], [40, 136, 0.9], [150, 160, -0.3], [170, 58, 1.2], [24, 96, -1]].map(([x, y, a]) => {
+        const p = (dx, dy) => `${r1(x + dx * Math.cos(a) - dy * Math.sin(a))} ${r1(y + dx * Math.sin(a) + dy * Math.cos(a))}`;
+        return S.P(`M ${p(0, -9)} L ${p(8, 6)} L ${p(-7, 7)} Z`, { fill: true, thin: true });
+      }),
+    ];
     case 'Giratina': return [S.P('M 20 100 Q 30 30 100 22 Q 176 30 180 100 Q 170 174 100 180 Q 24 170 20 100 Z', { thin: true }), ...S.eye(C, C, 66), S.wisps(C, C, 88)];
     // The Tower Duo: a silver feather over the sea, a rainbow feather in flame.
     // Lugia: the storm diver. Vast upswept wings with long blade feathers, a spear of wind with a
@@ -16180,9 +16267,25 @@ function legendSigilPaths(name) {
         S.P('M 100 44 L 106 72 L 100 106 L 94 72 Z', { fill: 'solid' }),
       ];
     }
-    case 'Ho-Oh': return [S.rays(C, C, 70, 94, 16), ...S.feather(C, C, 78, -0.35), S.flameRing(C, C, 88, 6, { thin: true })];
+    // Ho-Oh: a blazing sun-wheel of flame blades with spear-point rays, a feather burning at its heart.
+    case 'Ho-Oh': return [
+      S.P(around(12, a => `M ${pol(84, a + Math.PI / 12)} L ${pol(98, a + Math.PI / 12)} M ${turn(a + Math.PI / 12, [[-4, -90], [0, -100], [4, -90]]).join(' L ')}`).join(' '), { thin: true }),
+      ...around(12, a => S.P(`M ${turn(a, [[-8, -40]])} Q ${turn(a, [[-20, -68]])} ${turn(a, [[6, -96]])} Q ${turn(a, [[-2, -68]])} ${turn(a, [[10, -40]])} Z`, { fill: true })),
+      S.P(S.circle(C, C, 42), { fill: 'solid' }),
+      ...S.feather(C, C, 34, -0.4),
+      S.flameRing(C, C, 30, 8, { thin: true }),
+    ];
     // The Apex: a radiant halo.
-    case 'Arceus': return [S.P(S.circle(C, C, 90), { thin: true }), S.P(S.circle(C, C, 62)), S.rays(C, C, 66, 86, 24), S.sparkle(C, C, 42), S.P(S.circle(C, C, 12), { fill: 'solid' })];
+    // Arceus: judgment. A crown of sword-blade rays around a double ring set with eighteen stones, a
+    // four-point star at its center with an eye that doesn't blink.
+    case 'Arceus': return [
+      ...around(16, (a, i) => S.P(`M ${turn(a, [[-5, -64], [0, i % 2 ? -84 : -99], [5, -64]]).join(' L ')} Z`, { fill: true })),
+      S.P(S.circle(C, C, 62), { fill: true }), S.P(S.circle(C, C, 53), { thin: true }),
+      S.P(around(18, a => S.circle(Number(pol(57.5, a).split(' ')[0]), Number(pol(57.5, a).split(' ')[1]), 2.4)).join(' '), { fill: true, thin: true }),
+      S.sparkle(C, C, 40),
+      S.P('M 84 100 Q 100 88 116 100 Q 100 112 84 100 Z', { fill: 'solid' }),
+      S.P(S.circle(C, C, 4), { fill: true }),
+    ];
     default: return [S.P(S.circle(C, C, 80)), S.sparkle(C, C, 50)];
   }
 }
