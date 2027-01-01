@@ -47,6 +47,7 @@ const MOVES = {
   'Precipice Blades':{type:'Ground',power:100}, 'Origin Pulse':{type:'Water',power:100}, 'Dragon Ascent':{type:'Flying',power:100},
   'Roar of Time':{type:'Dragon',power:100}, 'Shadow Force':{type:'Ghost',power:100}, 'Bolt Strike':{type:'Electric',power:100}, 'Luster Purge':{type:'Psychic',power:90},
   'Aura Sphere':{type:'Fighting',power:80},
+  'Blue Flare':{type:'Fire',power:100}, 'Spacial Rend':{type:'Dragon',power:100}, 'Aeroblast':{type:'Flying',power:100}, 'Judgment':{type:'Normal',power:100},
   // Water
   'Aqua Jet':{type:'Water',power:40}, 'Bubble':{type:'Water',power:40}, 'Water Gun':{type:'Water',power:40}, 'Whirlpool':{type:'Water',power:40},
   'Chilling Water':{type:'Water',power:45}, 'Water Shuriken':{type:'Water',power:45}, 'Brine':{type:'Water',power:55}, 'Bubble Beam':{type:'Water',power:55},
@@ -2593,6 +2594,11 @@ function cpuTakeTurn(state, side, skill) {
 //
 // A "solo" side (Rayquaza at the Sky Pillar) has a single Pokémon that acts twice on its attack turn
 // and answers every attack aimed at it. One Pokémon can't make synergy with itself.
+//
+// A tag team (the Tag Tower) is one side shared by two trainers: `owners[side]` maps each team
+// member to the slot its trainer holds, so each slot only ever refills from its own trainer's
+// Pokémon, and `slotNames[side]` names the trainer who decides for each slot. On the Tower's key
+// floors, `powers[side]` gives each trainer one charge: a Mega Evolution or a Z-Move, once.
 const SYNERGY_MULT = 1.5;
 
 function cloneTeams(teams) {
@@ -2612,8 +2618,14 @@ function attackActions(state, side) {
   const live = liveSlots(state, side);
   return state.solo[side] ? (live.length ? [live[0], live[0]] : []) : live;
 }
-function benchIndices(state, side) {
-  return state.teams[side].map((m, i) => i).filter(i => !state.teams[side][i].fainted && !state.active[side].includes(i));
+function benchIndices(state, side, slot = null) {
+  const own = state.owners && state.owners[side];
+  return state.teams[side].map((m, i) => i)
+    .filter(i => !state.teams[side][i].fainted && !state.active[side].includes(i) && (slot === null || !own || own[i] === slot));
+}
+// Who decides for a slot: its tag-team trainer, or the side's one trainer.
+function slotTrainerName(state, side, slot, fallback) {
+  return (state.slotNames && state.slotNames[side] && state.slotNames[side][slot]) || fallback;
 }
 
 function makeDoublesSnapshot(teams, active) {
@@ -2638,21 +2650,40 @@ function doublesLineupText(teams, active, side) {
 function initDoubles(roster0, roster1, trainerNames, gym, opts = {}) {
   resetVarietyTracking();
   const solo = opts.solo || [false, false];
+  const owners = opts.owners || [null, null];
   const teams = [roster0.map(makeBattler), roster1.map(makeBattler)];
   teams.forEach((t, side) => t.forEach(b => { b.side = side; }));
   const active = [0, 1].map(side => {
     const n = solo[side] ? 1 : 2;
+    // A tag team opens with each trainer's first Pokémon.
+    if (owners[side]) return Array.from({ length: n }, (_, slot) => { const i = teams[side].findIndex((m, k) => owners[side][k] === slot && !m.fainted); return i >= 0 ? i : null; });
     return Array.from({ length: n }, (_, i) => (i < teams[side].length && !teams[side][i].fainted ? i : null));
   });
   active.forEach((slots, side) => slots.forEach(i => { if (i !== null) teams[side][i].everActive = true; }));
   const fastest = side => Math.max(...active[side].filter(i => i !== null).map(i => teams[side][i].stats.spd));
   const initiator = fastest(0) >= fastest(1) ? 0 : 1;
   const names = trainerNames || ['Trainer 1', 'Trainer 2'];
-  const lineup = `${names[0]} sends out ${doublesLineupText(teams, active, 0)}; ${solo[1] ? `${doublesLineupText(teams, active, 1)} looms over them alone` : `${names[1]} answers with ${doublesLineupText(teams, active, 1)}`}!`;
+  const sideIntro = (side) => (opts.slotNames && opts.slotNames[side]
+    ? active[side].map((i, slot) => (i === null ? null : `${opts.slotNames[side][slot]} sends out ${teams[side][i].name}`)).filter(Boolean).join(' and ')
+    : `${names[side]} sends out ${doublesLineupText(teams, active, side)}`);
+  const lineup = `${sideIntro(0)}; ${solo[1] ? `${doublesLineupText(teams, active, 1)} looms over them alone` : `${names[1]} answers with ${doublesLineupText(teams, active, 1)}`}!`;
   const startEvent = { type: 'start', t0: names[0], t1: names[1], gym: { line: gym ? `${opponentStartLine(gym, names[0])} ${lineup}` : lineup } };
   const log = [{ id: 0, event: startEvent, mechanicalText: narrate(startEvent), aiText: null, snapshotAfter: makeDoublesSnapshot(teams, active) }];
-  return { format: 'doubles', solo, teams, active, log, pendingBeats: [], beatCounter: 1, initiator, plan: null, winner: null, needsSwitch: [] };
+  return { format: 'doubles', solo, owners, slotNames: opts.slotNames || null, powers: opts.powers || null, teams, active, log, pendingBeats: [], beatCounter: 1, initiator, plan: null, winner: null, needsSwitch: [] };
 }
+// Tag Tower power moves: whose charge a slot uses, whether it's still there, the Mega a drafted
+// Pokémon becomes (an official one where it exists, an original one otherwise; each trainer's Key
+// Stone sits in a different device), and the Z-Moves of its own types.
+function slotOwner(state, side, slot) {
+  const own = state.owners && state.owners[side];
+  const idx = state.active[side][slot];
+  return own && idx !== null && idx !== undefined ? own[idx] : slot;
+}
+function hasPowerCharge(state, side, slot) { return !!(state.powers && state.powers[side] && state.powers[side][slotOwner(state, side, slot)]); }
+const TOWER_DEVICES = ['ring', 'wristband'];
+function towerMegaSpec(b, owner) { const f = megaFormFor(b.name); return { name: f.name, types: f.types, boost: f.boost, device: TOWER_DEVICES[owner] || 'ring' }; }
+function towerZChoices(b) { return [...new Set(b.types)].map(type => ({ name: Z_MOVES[type], type, match: true, power: Math.round(Z_POWER * Z_SAME_TYPE) })); }
+function towerHasMega(b) { return !!b && !b.megaActive && !/^Mega /.test(b.name); }
 
 // The attacking side's choices: [{ slot, move, target }], one per action (see attackActions).
 function chooseDoublesAttack(state, plan) {
@@ -2727,6 +2758,7 @@ function chooseDoublesDefense(state, defenses) {
     source.battleRecord.hitsLanded += 1;
     target.battleRecord.damageTaken += roll.damage;
     if (roll.crit) source.battleRecord.critsLanded += 1;
+    if (roll.effectiveness > 1) source.battleRecord.superHits = (source.battleRecord.superHits || 0) + 1;
     if (target.currentHp <= 0) source.battleRecord.koScored += 1;
     perkAfterHit(source, target, roll);
   };
@@ -2735,11 +2767,37 @@ function chooseDoublesDefense(state, defenses) {
   };
 
   // Transform resolves first and deals no damage.
-  const plan = state.plan || [];
+  let plan = (state.plan || []).map(a => ({ ...a }));
   for (const a of plan.filter(x => x.move === 'Transform')) {
     const user = at(A, a.slot), target = at(D, a.target);
     if (user && target && !user.fainted && !target.fainted) pushBeat({ type: 'transform', side: A, ...applyTransform(user, target) });
   }
+  // Tag Tower power moves, each using its trainer's one charge: a Mega Evolution happens first (and
+  // lasts the battle); a Z-Move then lands on its own, too fast to dodge and too big to answer.
+  const powers = state.powers ? state.powers.map(p => (p ? [...p] : p)) : null;
+  for (const a of plan.filter(x => x.mega || x.z)) {
+    const user = at(A, a.slot);
+    const owner = state.owners && state.owners[A] ? state.owners[A][active[A][a.slot]] : a.slot;
+    if (!user || user.fainted || !powers || !powers[A] || !powers[A][owner] || (a.mega && !towerHasMega(user))) { a.mega = false; a.z = null; continue; }
+    powers[A][owner] = false;
+    if (a.mega) {
+      user.mega = towerMegaSpec(user, owner);
+      pushBeat({ type: 'mega', side: A, ...applyMega(user) });
+      continue;
+    }
+    const target = at(D, a.target) && !at(D, a.target).fainted ? at(D, a.target) : at(D, liveSlots({ ...state, teams, active }, D)[0]);
+    if (!target) continue;
+    const match = user.types.includes(a.z);
+    const power = Math.round(Z_POWER * (match ? Z_SAME_TYPE : 1));
+    const roll = rollMove(user, target, Z_MOVES[a.z], power / 100);
+    roll.missed = false;
+    if (roll.damage === 0 && roll.effectiveness !== 0) roll.damage = 1;
+    applyDamage(user, target, roll);
+    user.battleRecord.zMoves = (user.battleRecord.zMoves || 0) + 1;
+    pushBeat({ type: 'zmove', side: A, attacker: user.name, defender: target.name, zType: a.z, power, match, crystal: Z_CRYSTAL_NAMES[a.z], dodgeFailed: false, pierced: true, healed: 0, ...roll, move: Z_MOVES[a.z] });
+    faintCheck(D, target);
+  }
+  plan = plan.filter(x => !x.z);
   const attacks = plan.filter(x => x.move !== 'Transform').map(a => {
     const attacker = at(A, a.slot);
     const acting = resolveActingMove(attacker, a.move);
@@ -2794,6 +2852,7 @@ function chooseDoublesDefense(state, defenses) {
       return { ...note, ...roll, move: a.move };
     }));
     for (const [slotKey, ok] of Object.entries(evaded)) if (ok) responses[slotKey].defender.battleRecord.dodgesSucceeded += 1;
+    attacks.forEach(a => { a.attacker.battleRecord.synergies = (a.attacker.battleRecord.synergies || 0) + 1; });
     pushBeat({ type: 'synergy', side: A, names: attacks.map(a => a.attacker.name), moveType: typeOf(attacks[0].move), moves: attacks.map(a => a.move), hits });
     for (const [slotKey, r] of Object.entries(responses)) {
       const aimers = attacks.filter(a => hitsSlot(a, Number(slotKey))).map(a => a.attacker);
@@ -2884,6 +2943,7 @@ function chooseDoublesDefense(state, defenses) {
       applyDamage(x.r.defender, x.victim, roll);
       return { attacker: x.r.defender.name, defender: x.victim.name, learnedFinishing: x.r.learned, ...roll, move: x.r.move };
     });
+    returns.forEach(x => { x.r.defender.battleRecord.synergies = (x.r.defender.battleRecord.synergies || 0) + 1; });
     pushBeat({ type: 'synergy', side: D, names: returns.map(x => x.r.defender.name), moveType: typeOf(returns[0].r.move), moves: returns.map(x => x.r.move), hits, defending: true });
   } else {
     for (const x of returns) {
@@ -2913,11 +2973,13 @@ function chooseDoublesDefense(state, defenses) {
   const needsSwitch = [];
   if (winner === null) {
     for (const side of [A, D]) {
-      const bench = benchIndices({ teams, active }, side).length;
-      let available = bench;
+      const own = state.owners && state.owners[side];
+      let available = benchIndices({ teams, active }, side).length;
       active[side].forEach((idx, slot) => {
         if (idx !== null && teams[side][idx].fainted) {
-          if (available > 0) { needsSwitch.push({ side, slot }); available -= 1; }
+          // A tag-team slot refills only from its own trainer's Pokémon.
+          const can = own ? benchIndices({ teams, active, owners: state.owners }, side, slot).length > 0 : available > 0;
+          if (can) { needsSwitch.push({ side, slot }); if (!own) available -= 1; }
           else active[side][slot] = null;
         }
       });
@@ -2926,7 +2988,7 @@ function chooseDoublesDefense(state, defenses) {
   const [firstBeat, ...restBeats] = beats.length ? beats : [{ id: beatId++, event: { type: 'noop' }, mechanicalText: 'Nothing lands this time.', aiText: null, snapshotAfter: makeDoublesSnapshot(teams, active) }];
   return {
     ...state, teams, active, log: [...state.log, firstBeat], pendingBeats: [...state.pendingBeats, ...restBeats],
-    beatCounter: beatId, initiator: D, plan: null, winner, needsSwitch,
+    beatCounter: beatId, initiator: D, plan: null, winner, needsSwitch, powers: powers || state.powers || null,
   };
 }
 
@@ -3035,9 +3097,9 @@ function cpuDoublesDefense(state, side, skill) {
   return best;
 }
 
-function cpuDoublesSwitch(state, side, skill) {
+function cpuDoublesSwitch(state, side, skill, slot = null) {
   const other = side === 0 ? 1 : 0;
-  const bench = benchIndices(state, side);
+  const bench = benchIndices(state, side, slot);
   if (bench.length <= 1 || Math.random() >= skill) return bench[0];
   const foes = liveSlots(state, other).map(s => slotBattler(state, other, s));
   let best = bench[0], bestScore = -Infinity;
@@ -3055,7 +3117,7 @@ function cpuTakeTurnDoubles(state, side, skill) {
   if (state.needsSwitch.length > 0) {
     const n = state.needsSwitch[0];
     if (n.side !== side) return null;
-    return applyDoublesSwitch(state, side, n.slot, cpuDoublesSwitch(state, side, skill));
+    return applyDoublesSwitch(state, side, n.slot, cpuDoublesSwitch(state, side, skill, n.slot));
   }
   const D = state.initiator === 0 ? 1 : 0;
   if (state.plan === null) {
@@ -3218,6 +3280,267 @@ async function fetchBattleIntro(trainers, rosters, fetchImpl, timeoutMs, gym, do
   fetchPromise.catch(() => {});
   const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(null), ms));
   return Promise.race([fetchPromise, timeoutPromise]);
+}
+
+// ===================== TAG TOWER: CO-OP BATTLES AGAINST LEGENDARIES =====================
+// Two trainers team up on one phone against a legendary Pokémon, floor after floor. Every floor is
+// a fresh co-op draft from a pool of fully evolved Pokémon: the two trainers snake-pick three each
+// (six in all), then fight as a tag team in a double battle -- each trainer holds one slot on the
+// field and only ever sends in their own Pokémon -- against a lone legendary that attacks twice a
+// turn. Same-type moves from both partners in the same exchange make Synergy, as in Hoenn.
+//
+// Floors climb through fixed tiers, weakest first, so every run starts the same way (floor 1 is
+// always a legendary bird), and which member of the tier appears is random. After the tenth floor
+// the top five tiers repeat, 15% stronger each time around. A run ends with the first loss, and the
+// leaderboard keeps each team's highest floor. After every floor, each trainer gets a grade for
+// their own three Pokémon and awards for what they did best.
+// Each tier sets the legendary's HP (for a base-100 legendary; bulkier ones get a little more),
+// how hard it hits, its defense and speed, and how sharply it fights. HP climbs every floor.
+const TOWER_TIERS = [
+  { id: 'birds', name: 'The Legendary Birds', legends: ['Articuno', 'Zapdos', 'Moltres'], hp: 480, atk: 0.8, def: 0.8, spd: 0.9, skill: 0.45 },
+  { id: 'beasts', name: 'The Legendary Beasts', legends: ['Raikou', 'Entei', 'Suicune'], hp: 520, atk: 0.8, def: 0.82, spd: 0.92, skill: 0.55 },
+  { id: 'regis', name: 'The Legendary Titans', legends: ['Regirock', 'Regice', 'Registeel'], hp: 560, atk: 0.8, def: 0.72, spd: 0.95, skill: 0.6 },
+  { id: 'swords', name: 'The Swords of Justice', legends: ['Cobalion', 'Terrakion', 'Virizion'], hp: 600, atk: 0.8, def: 0.88, spd: 0.95, skill: 0.65 },
+  { id: 'tapus', name: 'The Guardian Deities', legends: ['Tapu Koko', 'Tapu Lele', 'Tapu Bulu', 'Tapu Fini'], hp: 650, atk: 0.8, def: 0.92, spd: 0.95, skill: 0.7 },
+  { id: 'weather', name: 'The Weather Trio', legends: ['Groudon', 'Kyogre', 'Rayquaza'], hp: 700, atk: 0.8, def: 0.88, spd: 1, skill: 0.75 },
+  { id: 'tao', name: 'The Tao Trio', legends: ['Reshiram', 'Zekrom', 'Kyurem'], hp: 760, atk: 0.8, def: 0.9, spd: 1, skill: 0.8 },
+  { id: 'creation', name: 'The Creation Trio', legends: ['Dialga', 'Palkia', 'Giratina'], hp: 820, atk: 0.8, def: 0.92, spd: 1, skill: 0.85 },
+  { id: 'towerduo', name: 'The Tower Duo', legends: ['Lugia', 'Ho-Oh'], hp: 880, atk: 0.8, def: 0.9, spd: 1, skill: 0.9 },
+  { id: 'apex', name: 'The Apex', legends: ['Mewtwo', 'Arceus'], hp: 950, atk: 0.8, def: 0.92, spd: 1, skill: 0.95 },
+];
+const TOWER_REPEAT_FROM = 5;      // after the last tier, floors cycle through tiers 6-10 again...
+const TOWER_LAP_SCALE = 0.15;     // ...each time around 15% stronger
+const TOWER_POOL_SIZE = 15;
+const TOWER_PICK_ORDER = [0, 1, 1, 0, 0, 1];  // a snake: three each
+const TOWER_OWNERS = [0, 0, 0, 1, 1, 1];      // the tag team's six: trainer one's three, then trainer two's
+// Key floors (every fifth): each trainer gets one power move for the battle, a Mega Evolution or a Z-Move.
+const TOWER_KEY_EVERY = 5;
+function isTowerKeyFloor(floor) { return floor % TOWER_KEY_EVERY === 0; }
+
+// Each legendary's shape: types, base stats (HP, the better attack, the average defense, speed),
+// its four move roles, and a color. The tier scales the base into battle stats.
+const TOWER_LEGENDS = {
+  Articuno:  { types: ['Ice', 'Flying'], base: [90, 95, 112, 85], color: '#8FD3F0', moves: [['Ice Shard', 'Gust'], ['Icy Wind', 'Air Cutter'], ['Ice Beam', 'Air Slash'], ['Blizzard', 'Hurricane']], k: 1.81 },
+  Zapdos:    { types: ['Electric', 'Flying'], base: [90, 125, 88, 100], color: '#F2CF3A', moves: [['Thunder Shock', 'Peck'], ['Spark', 'Air Cutter'], ['Thunderbolt', 'Drill Peck'], ['Thunder', 'Zap Cannon']], k: 1.2 },
+  Moltres:   { types: ['Fire', 'Flying'], base: [90, 125, 88, 90], color: '#F28A3A', moves: [['Ember', 'Wing Attack'], ['Fire Spin', 'Air Cutter'], ['Flamethrower', 'Air Slash'], ['Heat Wave', 'Sky Attack']], k: 1.85 },
+  Raikou:    { types: ['Electric'], base: [90, 115, 88, 115], color: '#E8C23A', moves: [['Spark', 'Bite'], ['Thunder Fang', 'Shock Wave'], ['Thunderbolt', 'Crunch'], ['Thunder', 'Zap Cannon']], k: 1.37 },
+  Entei:     { types: ['Fire'], base: [115, 115, 80, 100], color: '#C8643A', moves: [['Fire Fang', 'Stomp'], ['Flame Wheel', 'Bite'], ['Flamethrower', 'Crunch'], ['Fire Blast', 'Eruption']], k: 1.65 },
+  Suicune:   { types: ['Water'], base: [100, 90, 120, 85], color: '#5FB8D8', moves: [['Water Pulse', 'Bite'], ['Aurora Beam', 'Bubble Beam'], ['Surf', 'Ice Beam'], ['Hydro Pump', 'Blizzard']], k: 1 },
+  Regirock:  { types: ['Rock'], base: [80, 100, 150, 50], color: '#C08A58', moves: [['Rock Throw', 'Rock Smash'], ['Ancient Power', 'Hammer Arm'], ['Rock Slide', 'Iron Head'], ['Stone Edge', 'Superpower']], k: 1.3 },
+  Regice:    { types: ['Ice'], base: [80, 100, 150, 50], color: '#8ED0E8', moves: [['Icy Wind', 'Ancient Power'], ['Ice Shard', 'Rock Smash'], ['Ice Beam', 'Thunderbolt'], ['Blizzard', 'Zap Cannon']], k: 1.12 },
+  Registeel: { types: ['Steel'], base: [80, 85, 150, 50], color: '#9AA6B8', moves: [['Metal Claw', 'Ancient Power'], ['Iron Head', 'Hammer Arm'], ['Flash Cannon', 'Iron Tail'], ['Heavy Slam', 'Zap Cannon']], k: 1.09 },
+  Cobalion:  { types: ['Steel', 'Fighting'], base: [91, 90, 100, 108], color: '#5C8FC8', moves: [['Metal Claw', 'Double Kick'], ['Iron Head', 'Quick Attack'], ['Sacred Sword', 'Flash Cannon'], ['Close Combat', 'Steel Beam']], k: 1.52 },
+  Terrakion: { types: ['Rock', 'Fighting'], base: [91, 129, 80, 108], color: '#A8845A', moves: [['Rock Tomb', 'Double Kick'], ['Smack Down', 'Brick Break'], ['Sacred Sword', 'Rock Slide'], ['Close Combat', 'Stone Edge']], k: 1.94 },
+  Virizion:  { types: ['Grass', 'Fighting'], base: [91, 90, 100, 108], color: '#5CB86A', moves: [['Magical Leaf', 'Double Kick'], ['Giga Drain', 'Brick Break'], ['Sacred Sword', 'Leaf Blade'], ['Close Combat', 'Leaf Storm']], k: 2.37 },
+  'Tapu Koko': { types: ['Electric', 'Fairy'], base: [70, 115, 80, 130], color: '#F5C542', moves: [['Thunder Shock', 'Fairy Wind'], ['Spark', 'Draining Kiss'], ['Thunderbolt', 'Dazzling Gleam'], ["Nature's Madness", 'Thunder']], k: 2.5 },
+  'Tapu Lele': { types: ['Psychic', 'Fairy'], base: [70, 130, 95, 95], color: '#E89CC6', moves: [['Psybeam', 'Fairy Wind'], ['Extrasensory', 'Draining Kiss'], ['Psychic', 'Moonblast'], ["Nature's Madness", 'Future Sight']], k: 1.58 },
+  'Tapu Bulu': { types: ['Grass', 'Fairy'], base: [70, 130, 105, 75], color: '#C2405A', moves: [['Seed Bomb', 'Horn Attack'], ['Mega Drain', 'Draining Kiss'], ['Wood Hammer', 'Play Rough'], ["Nature's Madness", 'Leaf Storm']], k: 2.48 },
+  'Tapu Fini': { types: ['Water', 'Fairy'], base: [70, 95, 122, 85], color: '#7FB6E0', moves: [['Water Pulse', 'Fairy Wind'], ['Brine', 'Draining Kiss'], ['Surf', 'Moonblast'], ["Nature's Madness", 'Hydro Pump']], k: 1.57 },
+  Groudon:   { types: ['Ground'], base: [100, 150, 120, 90], color: '#C84A3A', moves: [['Mud Shot', 'Fire Fang'], ['Bulldoze', 'Slash'], ['Earth Power', 'Fire Punch'], ['Precipice Blades', 'Eruption']], k: 0.65 },
+  Kyogre:    { types: ['Water'], base: [100, 150, 120, 90], color: '#3A6AC8', moves: [['Water Pulse', 'Ice Fang'], ['Brine', 'Aqua Tail'], ['Surf', 'Ice Beam'], ['Origin Pulse', 'Hydro Pump']], k: 0.56 },
+  Rayquaza:  { types: ['Dragon', 'Flying'], base: [105, 150, 90, 95], color: '#3E9B5A', moves: [['Dragon Breath', 'Air Slash'], ['Extreme Speed', 'Crunch'], ['Dragon Claw', 'Fly'], ['Dragon Ascent', 'Outrage']], k: 0.88 },
+  Reshiram:  { types: ['Dragon', 'Fire'], base: [100, 150, 110, 90], color: '#D8D4E8', moves: [['Dragon Breath', 'Fire Fang'], ['Dragon Tail', 'Flame Burst'], ['Dragon Pulse', 'Flamethrower'], ['Blue Flare', 'Draco Meteor']], k: 0.67 },
+  Zekrom:    { types: ['Dragon', 'Electric'], base: [100, 150, 110, 90], color: '#5B6FA8', moves: [['Dragon Breath', 'Thunder Fang'], ['Spark', 'Crunch'], ['Dragon Claw', 'Wild Charge'], ['Bolt Strike', 'Outrage']], k: 0.61 },
+  Kyurem:    { types: ['Dragon', 'Ice'], base: [125, 130, 95, 95], color: '#8FB8D0', moves: [['Dragon Breath', 'Ice Fang'], ['Icy Wind', 'Dragon Tail'], ['Dragon Pulse', 'Ice Beam'], ['Blizzard', 'Draco Meteor']], k: 1.01 },
+  Dialga:    { types: ['Steel', 'Dragon'], base: [100, 150, 110, 90], color: '#5A78A8', moves: [['Dragon Breath', 'Metal Claw'], ['Ancient Power', 'Iron Tail'], ['Dragon Claw', 'Flash Cannon'], ['Roar of Time', 'Draco Meteor']], k: 0.52 },
+  Palkia:    { types: ['Water', 'Dragon'], base: [90, 150, 110, 100], color: '#C89AC8', moves: [['Water Pulse', 'Dragon Breath'], ['Aqua Tail', 'Dragon Tail'], ['Surf', 'Dragon Claw'], ['Spacial Rend', 'Hydro Pump']], k: 0.52 },
+  Giratina:  { types: ['Ghost', 'Dragon'], base: [150, 120, 120, 90], color: '#8A6DB0', moves: [['Shadow Claw', 'Dragon Breath'], ['Shadow Sneak', 'Ancient Power'], ['Dragon Claw', 'Shadow Ball'], ['Shadow Force', 'Outrage']], k: 0.56 },
+  Lugia:     { types: ['Psychic', 'Flying'], base: [106, 90, 140, 110], color: '#B8C8E0', moves: [['Extrasensory', 'Gust'], ['Zen Headbutt', 'Air Cutter'], ['Psychic', 'Air Slash'], ['Aeroblast', 'Future Sight']], k: 1.01 },
+  'Ho-Oh':   { types: ['Fire', 'Flying'], base: [106, 130, 110, 90], color: '#E0A83A', moves: [['Ember', 'Wing Attack'], ['Flame Wheel', 'Extrasensory'], ['Flamethrower', 'Brave Bird'], ['Sacred Fire', 'Sky Attack']], k: 1.32 },
+  Mewtwo:    { types: ['Psychic'], base: [106, 154, 90, 130], color: '#B89AD8', moves: [['Confusion', 'Swift'], ['Psycho Cut', 'Shadow Ball'], ['Psychic', 'Aura Sphere'], ['Psystrike', 'Focus Blast']], k: 0.79 },
+  Arceus:    { types: ['Normal'], base: [120, 120, 120, 120], color: '#E8DCA8', moves: [['Extreme Speed', 'Swift'], ['Shadow Claw', 'Earth Power'], ['Hyper Voice', 'Flash Cannon'], ['Judgment', 'Hyper Beam']], k: 0.63 },
+};
+
+// Which tier a floor draws from, and how many times round the top tiers it is (0 for floors 1-10).
+function towerTierFor(floor) {
+  const n = TOWER_TIERS.length;
+  if (floor <= n) return { tier: TOWER_TIERS[floor - 1], index: floor - 1, lap: 0 };
+  const k = floor - n - 1, span = n - TOWER_REPEAT_FROM;
+  const index = TOWER_REPEAT_FROM + (k % span);
+  return { tier: TOWER_TIERS[index], index, lap: 1 + Math.floor(k / span) };
+}
+function towerSlug(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
+
+// The opponent for a floor: a lone legendary set up like Rayquaza at the Sky Pillar (doubles, one
+// Pokémon acting twice, no draft picks), registered so the rest of the battle code can find its
+// "ace" -- the legendary itself -- and its badge, arena and music.
+function towerLegend(floor, name) {
+  const { tier, index, lap } = towerTierFor(floor);
+  const L = TOWER_LEGENDS[name];
+  // `k` is how hard this legendary hits, tuned by simulation so each floor is about as hard as its
+  // target whichever member of the tier turns up.
+  const scale = 1 + TOWER_LAP_SCALE * lap, k = L.k || 1;
+  const [bh, ba, bd, bs] = L.base;
+  const id = `tower-${floor}-${towerSlug(name)}`;
+  const stats = [Math.round(tier.hp * (0.8 + 0.2 * bh / 100) * scale), Math.round(ba * tier.atk * k * scale), Math.round(bd * tier.def * scale), Math.round(bs * tier.spd)];
+  GYM_ACES[id] = gymAce(id, mon(name, L.types, ...stats, L.moves[0], L.moves[1], L.moves[2], L.moves[3], null));
+  GYM_SIGNATURES[id] = [];
+  BADGE_ART[id] = TOWER_ART;
+  ARENA_THEMES[id] = { pattern: index >= 5 ? 'rays' : 'sparkle', base: '#0E0E1A', strength: index >= 5 ? 0.1 : 0.16, storm: index >= 7 };
+  const song = { Rayquaza: 'rayquaza', Giratina: 'giratina', Zekrom: 'zekrom', Groudon: 'teams', Kyogre: 'teams', Dialga: 'galactic', Kyurem: 'plasma', 'Ho-Oh': 'silver' }[name] || 'tower';
+  const place = `Tag Tower · Floor ${floor}`;
+  return {
+    id, kind: 'legend', tower: true, floor, tierName: tier.name, tierIndex: index, lap, key: isTowerKeyFloor(floor),
+    name, poss: 'its', mark: name.charAt(0), type: null, color: L.color, title: 'Legendary Pokémon',
+    place, placeAt: `on floor ${floor} of the Tag Tower`, badge: `Floor ${floor}`, song,
+    skill: tier.skill, loyalty: 0, trainedPct: 0, draftPicks: 0, maxAces: 0, solo: true, doubles: true,
+    startLine: `Floor ${floor} of the Tag Tower: ${name} descends, and {name} stand back to back to face it!`,
+    storyLine: `This is floor ${floor} of the Tag Tower, a co-op climb against legendary Pokémon. Two trainers, {name}, fight as one tag team with three Pokémon each, one of each trainer's on the field at a time, against ${name}, one of ${tier.name.toLowerCase()}. ${name} has no trainer: it fights alone and attacks twice every turn.`,
+    stake: `floor ${floor}`,
+    winLine: `{name} worked together and brought down ${name} on floor ${floor} of the Tag Tower, and the stairs to floor ${floor + 1} opened.`,
+    loseLine: `${name} proved too strong on floor ${floor}, and {name}'s climb up the Tag Tower ended there.`,
+    drawLine: `${name} and the last of {name}'s Pokémon fell together on floor ${floor}, and the climb ended there.`,
+    lines: {
+      ace: '', last: `${name} lets out a furious cry! It isn't finished yet.`,
+      lose: `${name} sinks to the floor, then rises and steps aside. The way up is open.`,
+      win: `${name} stands over the tag team, untouched by doubt. The climb ends here.`,
+      draw: `${name} and the last of its challengers fall together. The tower goes quiet.`,
+    },
+    style: { name: 'Legendary Pokémon', desc: `One of ${tier.name.toLowerCase()}` },
+    taunt: `${tier.name}. On this floor, it's ${name}, and it fights two trainers at once.`,
+  };
+}
+// A run's floors, rolled as it climbs: the tier is fixed by the floor, the legendary random within it.
+function rollTowerLegend(floor) {
+  const { tier } = towerTierFor(floor);
+  return towerLegend(floor, tier.legends[Math.floor(Math.random() * tier.legends.length)]);
+}
+// A fresh co-op pool: fully evolved Pokémon only, like the League.
+function towerPool(count = TOWER_POOL_SIZE) {
+  const seen = new Set();
+  return shuffle(POKEMON_DB.map(fullyEvolved)).filter(p => (seen.has(p.name) ? false : (seen.add(p.name), true))).slice(0, count);
+}
+
+// ---- Grades and awards, one report card per trainer ----
+// A trainer's floor score: the share of the legendary's HP their three Pokémon took off (out of
+// 100), plus small bonuses for landing the final blow, Synergy, crits, super-effective hits, dodges
+// and New Moves, and for keeping their own Pokémon standing. That maps to S/A/B/C/D.
+function towerTrainerScore(team, owners, who, legendMaxHp) {
+  const mine = team.filter((m, i) => owners[i] === who);
+  const sum = (k) => mine.reduce((t, m) => t + (m.battleRecord[k] || 0), 0);
+  const share = (sum('damageDealt') / Math.max(1, legendMaxHp)) * 100;
+  const standing = mine.filter(m => !m.fainted).length;
+  return share + sum('koScored') * 10 + sum('synergies') * 1.5 + sum('critsLanded') * 2 + sum('superHits') * 1
+    + sum('dodgesSucceeded') * 2 + sum('finishingMovesUsed') * 2 + standing * 4;
+}
+function towerGrade(score) {
+  if (score >= 62) return 'S';
+  if (score >= 46) return 'A';
+  if (score >= 32) return 'B';
+  if (score >= 18) return 'C';
+  return 'D';
+}
+// The awards are the Tag Tower's own: moments from a co-op fight against a legendary. Each one
+// names what happened on that floor. The best score on the floor is the TOWER TITAN; the rest are
+// earned by what a trainer's three Pokémon did (or survived). Every trainer leaves with at least one,
+// and shows up to three. The team's Synergy count is shown as a banner of its own (IN SYNC).
+const TOWER_AWARD_INFO = {
+  titan:     { label: 'TOWER TITAN', color: '#D9B54A' },
+  lastlaugh: { label: 'LAST LAUGH', color: '#E86B5A' },
+  breaker:   { label: 'LEGEND BREAKER', color: '#E86B5A' },
+  carry:     { label: 'SOLO CARRY', color: '#F2A23A' },
+  lucky:     { label: 'LUCKY SURVIVOR', color: '#7FE3C8' },
+  bullseye:  { label: 'BULLSEYE', color: '#9AD86A' },
+  shield:    { label: 'TAG SHIELD', color: '#8FA0C8' },
+  untouch:   { label: 'UNTOUCHABLE', color: '#B89AE8' },
+  star:      { label: 'SHOOTING STAR', color: '#F2D27A' },
+  glass:     { label: 'GLASS CANNON', color: '#E0904A' },
+  breakthru: { label: 'BREAKTHROUGH', color: '#6FB8E8' },
+  steady:    { label: 'STEADY CLIMBER', color: '#8FCB98' },
+};
+function towerAward(id, desc) { return { id, ...TOWER_AWARD_INFO[id], desc }; }
+function towerReport(battle, floor = null) {
+  const team = battle.teams[0], owners = battle.owners[0];
+  const legend = battle.teams[1][0];
+  const names = battle.slotNames[0];
+  const won = battle.winner === 0;
+  const trainers = [0, 1].map(who => {
+    const mine = team.map((m, i) => ({ m, i })).filter(x => owners[x.i] === who).map(x => x.m);
+    const sum = (k) => mine.reduce((t, m) => t + (m.battleRecord[k] || 0), 0);
+    const score = towerTrainerScore(team, owners, who, legend.maxHp);
+    const standing = mine.filter(m => !m.fainted);
+    return {
+      name: names[who], score: Math.round(score), grade: towerGrade(score), mine, standing,
+      dealt: sum('damageDealt'), taken: sum('damageTaken'), ko: sum('koScored'), crits: sum('critsLanded'), superHits: sum('superHits'),
+      dodges: sum('dodgesSucceeded'), synergies: sum('synergies'), newMoves: sum('finishingMovesUsed'),
+      mons: mine.map(m => ({ name: m.name, dealt: m.battleRecord.damageDealt, taken: m.battleRecord.damageTaken, hp: m.currentHp, maxHp: m.maxHp, fainted: m.fainted, played: m.everActive })),
+      awards: [],
+    };
+  });
+  const L = legend.name;
+  const titan = trainers[0].score === trainers[1].score ? (trainers[0].dealt >= trainers[1].dealt ? 0 : 1) : trainers[0].score > trainers[1].score ? 0 : 1;
+  trainers[titan].awards.push(towerAward('titan', floor ? `Best score on floor ${floor}` : 'Best score on the floor'));
+  trainers.forEach((t, who) => {
+    const partner = trainers[1 - who];
+    const teamLeft = t.standing.length + partner.standing.length;
+    // The final blow: LAST LAUGH if it came from the team's last Pokémon standing.
+    if (won && t.ko > 0) t.awards.push(teamLeft === 1 ? towerAward('lastlaugh', `Finished off ${L} as the team's last Pokémon`) : towerAward('breaker', `Landed the final blow on ${L}`));
+    // Won with every one of the partner's Pokémon already down.
+    if (won && t.standing.length > 0 && partner.standing.length === 0) t.awards.push(towerAward('carry', `Kept fighting alone after ${partner.name}'s team went down`));
+    // Hung on to the end on a sliver of HP.
+    const clinging = t.standing.filter(m => m.currentHp / m.maxHp <= 0.2).sort((a, b) => a.currentHp - b.currentHp)[0];
+    if (won && clinging) t.awards.push(towerAward('lucky', `${clinging.name} hung on with ${clinging.currentHp} HP`));
+  });
+  // Head-to-head awards: won outright (a tie gives it to no one).
+  const duel = (id, stat, desc, min = 1) => {
+    const [x, y] = trainers.map(stat);
+    if (x === y || Math.max(x, y) < min) return;
+    const w = x > y ? 0 : 1;
+    trainers[w].awards.push(towerAward(id, desc(trainers[w])));
+  };
+  duel('bullseye', t => t.superHits, t => `${t.superHits} super-effective hit${t.superHits === 1 ? '' : 's'} on ${L}`);
+  duel('shield', t => t.taken, t => `Took ${t.taken} damage so the team could keep swinging`);
+  duel('untouch', t => t.dodges, t => `Dodged ${L}'s attacks ${t.dodges} time${t.dodges === 1 ? '' : 's'}`);
+  duel('star', t => t.crits, t => `${t.crits} critical hit${t.crits === 1 ? '' : 's'}`);
+  // Hit the hardest, but none of their Pokémon made it.
+  const hardest = trainers[0].dealt === trainers[1].dealt ? -1 : trainers[0].dealt > trainers[1].dealt ? 0 : 1;
+  if (hardest >= 0 && trainers[hardest].standing.length === 0 && trainers[hardest].dealt > 0) trainers[hardest].awards.push(towerAward('glass', `Dealt the most damage (${trainers[hardest].dealt}) and went down swinging`));
+  trainers.forEach(t => { if (t.newMoves > 0) t.awards.push(towerAward('breakthru', `Discovered a New Move mid-battle`)); });
+  const order = ['titan', 'lastlaugh', 'breaker', 'carry', 'lucky', 'glass', 'breakthru', 'bullseye', 'untouch', 'star', 'shield'];
+  trainers.forEach(t => {
+    if (!t.awards.length) t.awards.push(towerAward('steady', 'Held their slot and kept the climb going'));
+    t.awards = t.awards.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)).slice(0, 3);
+  });
+  const synergies = Math.max(...trainers.map(t => t.synergies));
+  return { trainers: trainers.map(({ mine, standing, ...t }) => t), titan, synergies, legend: L, won };
+}
+
+// ---- The leaderboard: each tag team's best floor (the pair, in either order, is one team) ----
+const TOWER_BOARD_KEY = 'tower:board';
+function towerTeamKey(names) { return names.map(n => n.trim().toLowerCase()).sort().join(' & '); }
+async function loadTowerBoard() {
+  try { const r = await window.storage.get(TOWER_BOARD_KEY); return r && r.value ? JSON.parse(r.value) : {}; } catch (e) { return {}; }
+}
+// Records a finished run; returns the updated entry, whether it's a new best, and the team's rank.
+async function recordTowerRun(names, floorsCleared, titans) {
+  const board = await loadTowerBoard();
+  const key = towerTeamKey(names);
+  const prev = board[key] || { names: [...names], best: 0, runs: 0, titans: {} };
+  const newBest = floorsCleared > prev.best;
+  const entry = {
+    names: [...names], runs: prev.runs + 1, best: Math.max(prev.best, floorsCleared),
+    bestAt: newBest ? Date.now() : (prev.bestAt || Date.now()), lastPlayed: Date.now(),
+    titans: { ...(prev.titans || {}) },
+  };
+  names.forEach((n, i) => { const k = n.trim().toLowerCase(); entry.titans[k] = (entry.titans[k] || 0) + (titans[i] || 0); });
+  board[key] = entry;
+  let persisted = false;
+  try { persisted = !!(await window.storage.set(TOWER_BOARD_KEY, JSON.stringify(board))); } catch (e) { persisted = false; }
+  const ranked = towerRanking(board);
+  return { entry, newBest, rank: ranked.findIndex(e => e.key === key) + 1, persisted };
+}
+function towerRanking(board) {
+  return Object.entries(board).map(([key, e]) => ({ key, ...e })).sort((a, b) => b.best - a.best || (a.bestAt || 0) - (b.bestAt || 0));
+}
+
+// The tag team's star for the floor's epilogue: the Pokémon that dealt the legendary the most,
+// credited to the trainer who drafted it (never the legendary itself).
+function towerEpilogueStar(battle, names) {
+  const team = battle.teams[0];
+  let best = 0;
+  const dealt = team.map(m => (m.battleRecord ? m.battleRecord.damageDealt || 0 : 0));
+  dealt.forEach((d, i) => { if (d > dealt[best]) best = i; });
+  return { name: team[best].name, trainerName: names[(battle.owners && battle.owners[0] ? battle.owners[0][best] : 0)] || names[0] };
 }
 
 // ===================== POST-BATTLE: MVP, GRADES, EPILOGUE =====================
@@ -4307,7 +4630,7 @@ function storyCanEvolve(m) {
 // path, say): that one becomes the next move of the same type, at least as strong, that it doesn't
 // know yet (or the strongest it doesn't know, if none is that strong). Legendary signatures stay
 // with their owners.
-const NEW_MOVE_NO_SUB = new Set(['Transform', 'Dragon Ascent', 'Sacred Fire', 'Origin Pulse', 'Precipice Blades', 'Roar of Time', 'Shadow Force', 'Bolt Strike', 'Luster Purge']);
+const NEW_MOVE_NO_SUB = new Set(['Transform', 'Dragon Ascent', 'Sacred Fire', 'Origin Pulse', 'Precipice Blades', 'Roar of Time', 'Shadow Force', 'Bolt Strike', 'Luster Purge', 'Blue Flare', 'Spacial Rend', 'Aeroblast', 'Judgment']);
 function storyFinishing(finishing, moves) {
   const known = new Set(['attack', 'counter', 'dodge'].flatMap(r => moves[r] || []));
   const out = [];
@@ -7631,7 +7954,7 @@ function ScoutingSheet({ pokemon, accent, pickerName, opponentName, opponentRost
         ))}
       </div>
       <div style={{ marginTop: 12 }}>
-        <div style={{ ...label, marginBottom: 3 }}>VS {possessive(opponentName).toUpperCase()} TEAM</div>
+        <div style={{ ...label, marginBottom: 3 }}>{opponentRoster.length === 1 && opponentRoster[0].name === opponentName ? `VS ${opponentName.toUpperCase()}` : `VS ${possessive(opponentName).toUpperCase()} TEAM`}</div>
         {opponentRoster.length === 0 ? (
           <div style={{ ...line, color: COLORS.ash }}>{opponentName} hasn't picked yet.</div>
         ) : (
@@ -7902,6 +8225,17 @@ const ROCKET_ART = {
     <circle cx="48" cy="54" r="13" fill="none" stroke="#8A6A12" strokeWidth="2" />
     <path d={starPath(77, 22, 4, 11, 3, 0)} fill="#FFFFFF" />
     <path d={starPath(22, 26, 4, 6, 2, 0)} fill="#FFFFFF" opacity="0.8" />
+  </>),
+};
+// The Tag Tower's emblem: a stepped tower climbing to a star, with two stars at its foot for the tag
+// team. Used for every floor's legendary.
+const TOWER_ART = {
+  light: '#EFE4FF', mid: '#7A5CC8', dark: '#2E1E66', edge: '#1C1244', body: CREST_BODY,
+  emblem: c => (<>
+    <path d="M38 84 L42 62 L58 62 L62 84 Z M42 60 L45 44 L55 44 L58 60 Z M45 42 L47 30 L53 30 L55 42 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+    <path d={starPath(50, 20, 5, 9, 4)} fill="#F2D27A" stroke={c.dark} strokeWidth="1.5" strokeLinejoin="round" />
+    <path d={starPath(30, 78, 5, 5, 2.2)} fill={c.light} />
+    <path d={starPath(70, 78, 5, 5, 2.2)} fill={c.light} />
   </>),
 };
 
@@ -8882,6 +9216,7 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
     : kind === 'boss' ? GYM_ACES[leader.id].name : kind === 'legend' ? (leader.stake || 'the sky') : 'the final battle';
   const leads = doubles ? rosters[1].slice(0, leader.solo ? 1 : 2).map(p => p.name.toUpperCase()).join(' & ') : rosters[1][0].name.toUpperCase();
   const myLeads = doubles ? 2 : 1;
+  const isLead = (i) => (leader.tower ? TOWER_OWNERS[i] !== TOWER_OWNERS[i - 1] : i < myLeads);
   return (
     <div role="dialog" aria-label={`${leader.name} versus ${trainers[0].name}`} style={{ position: 'fixed', inset: 0, zIndex: 60, background: COLORS.ink, overflowY: 'auto' }}>
       <div style={{ minHeight: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column' }}>
@@ -8915,15 +9250,15 @@ function VersusSplash({ leader, trainers, rosters, onBegin }) {
           <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.14em', color: COLORS.jadeBright }}>CHALLENGER · FOR {stake.toUpperCase()}</div>
           <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 44, lineHeight: 0.95, color: COLORS.paper, overflowWrap: 'anywhere' }}>{trainers[0].name.toUpperCase()}</div>
           <BrushUnderline width={180} opacity={0.7} />
-          <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', color: COLORS.ash, marginTop: 10 }}>YOUR TEAM</div>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', color: COLORS.ash, marginTop: 10 }}>{leader.tower ? 'YOUR TAG TEAM' : 'YOUR TEAM'}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {rosters[0].map((p, i) => (
               <span key={`${p.name}${i}`} style={{
                 fontFamily: FONT_MONO, fontSize: 11, padding: '4px 10px', borderRadius: 20,
-                color: COLORS.paper, background: i < myLeads ? hexA(COLORS.jade, 0.55) : 'rgba(255,255,255,0.04)',
-                border: `1px solid ${p.earnedAce ? '#D9B54A' : i < myLeads ? COLORS.jadeBright : COLORS.hairline}`,
+                color: COLORS.paper, background: isLead(i) ? hexA(leader.tower ? TAG_COLORS[TOWER_OWNERS[i]] : COLORS.jade, 0.55) : 'rgba(255,255,255,0.04)',
+                border: `1px solid ${p.earnedAce ? '#D9B54A' : leader.tower ? TAG_COLORS[TOWER_OWNERS[i]] : isLead(i) ? COLORS.jadeBright : COLORS.hairline}`,
               }}>
-                {p.earnedAce ? '★ ' : ''}{p.name}{p.level ? ` ${p.level}` : ''}{i < myLeads ? ' · LEAD' : ''}
+                {p.earnedAce ? '★ ' : ''}{p.name}{p.level ? ` ${p.level}` : ''}{isLead(i) ? ' · LEAD' : ''}
               </span>
             ))}
           </div>
@@ -9681,7 +10016,7 @@ function Leaderboard({ data, onRefresh }) {
 }
 
 // ===================== SCREENS =====================
-function TitleScreen({ onStart, onStartCpu, onStartStory }) {
+function TitleScreen({ onStart, onStartCpu, onStartStory, onStartTower }) {
   const [leaderboard, setLeaderboard] = useState(null);
 
   const loadLeaderboard = () => {
@@ -9740,6 +10075,16 @@ function TitleScreen({ onStart, onStartCpu, onStartStory }) {
           <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>STORY MODE</span>
           <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: BLOOM_COLOR, letterSpacing: '0.12em' }}>YOUR PARTNER · KANTO TO ALOLA</span>
         </button>
+        <button
+          onClick={onStartTower}
+          style={{
+            background: COLORS.panel, color: COLORS.paper, border: `1px solid ${TOWER_COLOR}`, borderRadius: 4,
+            padding: '12px 24px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
+          }}
+        >
+          <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>TAG TOWER</span>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: TOWER_COLOR, letterSpacing: '0.12em' }}>CO-OP · 2 TRAINERS VS LEGENDS</span>
+        </button>
       </div>
 
       <Leaderboard data={leaderboard} onRefresh={loadLeaderboard} />
@@ -9792,7 +10137,7 @@ function VsSetupScreen({ onContinue, onBack }) {
           GYM CHALLENGE
         </div>
         <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, marginTop: 10, letterSpacing: '0.12em' }}>
-          KANTO, JOHTO &amp; HOENN · 24 BADGES
+          KANTO TO UNOVA · 40 BADGES
         </div>
       </div>
       <div style={{ width: '100%', maxWidth: 340, display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -10194,7 +10539,9 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
   );
 }
 
-function DraftScreen({ trainers, pool, rosters, pickOrder, pickIndex, onPick, onReset, cpuSide = null, backLabel = 'NEW DRAFT', leader = null }) {
+// The Tag Tower passes a `banner` (the floor's legendary), a `scout` target for the scouting sheet
+// (the legendary, not the other drafter, who's a teammate) and its pool label.
+function DraftScreen({ trainers, pool, rosters, pickOrder, pickIndex, onPick, onReset, cpuSide = null, backLabel = 'NEW DRAFT', leader = null, banner = null, scout = null, poolLabel = null }) {
   const [selected, setSelected] = useState(null);
   const currentIdx = pickOrder[pickIndex];
   const cpuTurn = cpuSide !== null && currentIdx === cpuSide;
@@ -10246,6 +10593,7 @@ function DraftScreen({ trainers, pool, rosters, pickOrder, pickIndex, onPick, on
             ? <span className="loading-pulse">{trainers[currentIdx].name.toUpperCase()} IS CHOOSING…</span>
             : <>PICK {pickIndex + 1} / {pickOrder.length} — {trainers[currentIdx].name.toUpperCase()}'S TURN</>}
         </div>
+        {banner}
       </div>
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '10px 16px 0', paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
@@ -10256,7 +10604,7 @@ function DraftScreen({ trainers, pool, rosters, pickOrder, pickIndex, onPick, on
         </div>
 
         <div style={{ flexShrink: 0, display: 'flex', justifyContent: 'space-between', fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, letterSpacing: '0.1em', marginBottom: 7, borderBottom: `1px solid ${COLORS.hairline}`, paddingBottom: 5 }}>
-          <span>{leader && opponentKind(leader) !== 'gym' ? 'FULLY EVOLVED' : 'THE POOL'} — {pool.length} LEFT</span>
+          <span>{poolLabel || (leader && opponentKind(leader) !== 'gym' ? 'FULLY EVOLVED' : 'THE POOL')} — {pool.length} LEFT</span>
           <span>BY ATTACK &#9660;</span>
         </div>
         <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridAutoRows: 'minmax(0, 1fr)', gap: 6, overflow: 'hidden' }}>
@@ -10278,8 +10626,8 @@ function DraftScreen({ trainers, pool, rosters, pickOrder, pickIndex, onPick, on
           pokemon={selected}
           accent={accent}
           pickerName={trainers[currentIdx].name}
-          opponentName={trainers[1 - currentIdx].name}
-          opponentRoster={rosters[1 - currentIdx]}
+          opponentName={scout ? scout.name : trainers[1 - currentIdx].name}
+          opponentRoster={scout ? scout.roster : rosters[1 - currentIdx]}
           onCancel={() => setSelected(null)}
           onDraft={confirmPick}
         />
@@ -11212,6 +11560,17 @@ Object.assign(MUSIC_SONGS, {
       'C6:2 E6:2 G6:2 E6:2 C6:2 E6:2 G6:4', 'D6:2 F#6:2 A6:2 F#6:2 D6:2 F#6:2 A6:4', 'G6:4 D6:4 B5:4 G5:4', 'F#5:2 A5:2 D6:2 F#6:2 A6:4 .:4',
     ],
   },
+  // The Tag Tower: "Climb Together" -- a bright, driving climb that keeps reaching higher, D major.
+  tower: {
+    title: 'Climb Together', bpm: 168, drums: 'drive', crash: true, bass: 'drive', harm: 'mixed', arpBars: [8, 16], lead: { duty: 0.25, vib: 0.006 },
+    chords: ['D', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A', 'Bm', 'F#m', 'G', 'D', 'Em', 'A', 'D', 'A'],
+    melody: [
+      'D5:2 F#5:2 A5:2 D6:2 C#6:2 D6:2 A5:4', 'C#6:4 E6:2 A5:2 E5:8', 'B5:2 D6:2 F#6:2 B5:2 A5:2 B5:2 D6:4', 'G5:4 B5:2 D6:2 G6:8',
+      'F#6:3 E6:1 D6:4 A5:4 D6:4', 'E6:3 D6:1 C#6:4 A5:4 E6:4', 'D6:2 E6:2 G6:4 F#6:2 E6:2 D6:4', 'E6:8 C#6:4 A5:4',
+      'B5:1 C#6:1 D6:2 F#6:4 E6:2 D6:2 B5:4', 'A5:1 B5:1 C#6:2 F#6:4 E6:2 C#6:2 A5:4', 'G5:1 A5:1 B5:2 D6:4 G6:4 F#6:4', 'F#6:8 A6:8',
+      'G6:2 F#6:2 E6:2 B5:2 G5:4 B5:4', 'A5:2 C#6:2 E6:2 A6:2 G6:4 E6:4', 'F#6:4 D6:4 A5:4 F#5:4', 'E5:2 A5:2 C#6:2 E6:2 A6:4 .:4',
+    ],
+  },
   // Zekrom at the Dragonspiral Tower: "Black Thunder" -- the fastest finale yet, taiko and lightning, C minor.
   zekrom: {
     title: 'Black Thunder', bpm: 190, drums: 'taiko', crash: true, bass: 'boss', harm: 'mixed', arpBars: [8, 16], lead: { duty: 0.5, gate: 0.85, vib: 0.008 },
@@ -11439,6 +11798,11 @@ const SFX = {
   stamp: (c, o, k, t) => {
     sfxTone(c, o, t, { wave: 'sine', from: 130, to: 40, dur: 0.28, gain: 0.8 }); sfxNoise(c, o, k, t, { dur: 0.16, freq: 900, type: 'lowpass', gain: 0.5 });
     [1567.98, 2093, 2637].forEach((f, i) => sfxTone(c, o, t + 0.12 + i * 0.07, { wave: 'triangle', from: f, dur: 0.45, gain: 0.13 }));
+  },
+  // The Tag Tower: the climb to the next floor, a rising whoosh with a chime at the top.
+  towerRise: (c, o, k, t) => {
+    sfxNoise(c, o, k, t, { dur: 0.7, freq: 400, q: 1.5, sweepTo: 2600, gain: 0.18, attack: 0.15 });
+    sfxTone(c, o, t + 0.62, { wave: 'triangle', from: 1568, dur: 0.3, gain: 0.1 });
   },
   // The region-complete Pokédex: a power-on beep, the lid's click and whirr, and the check-off chime.
   dexBeep: (c, o, k, t) => sfxTone(c, o, t, { wave: 'square', from: 1760, dur: 0.07, gain: 0.1 }),
@@ -12146,7 +12510,7 @@ function RegionCompleteStamp({ regionId, league, onDone }) {
 // ===================== DOUBLES BATTLE UI =====================
 // The header in a doubles battle: each side's Pokémon on the field (two, or one for a solo side),
 // with HP. Slots under attack this exchange glow red.
-function DoublesSlotCard({ b, align, ace, targeted, fx = null }) {
+function DoublesSlotCard({ b, align, ace, targeted, fx = null, tag = null }) {
   const right = align === 'right';
   if (!b) {
     return (
@@ -12159,8 +12523,10 @@ function DoublesSlotCard({ b, align, ace, targeted, fx = null }) {
     <div style={{
       position: 'relative', boxSizing: 'border-box', padding: '4px 7px 5px', borderRadius: 4, opacity: b.fainted ? 0.45 : 1,
       border: `1px solid ${targeted ? COLORS.hpLow : COLORS.hairline}`, background: targeted ? hexA(COLORS.hpLow, 0.16) : 'rgba(255,255,255,0.03)',
+      borderTop: tag && !targeted ? `3px solid ${tag.color}` : undefined,
       transition: 'border-color 0.2s ease, background 0.2s ease',
     }}>
+      {tag && <div style={{ fontFamily: FONT_MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: '0.12em', color: tag.color, marginBottom: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tag.name.toUpperCase()}{tag.power ? <span style={{ color: TOWER_GOLD }}> · ◆ POWER READY</span> : null}</div>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexDirection: right ? 'row-reverse' : 'row' }}>
         <div style={{ flex: 1, minWidth: 0, fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, lineHeight: 1.1, color: COLORS.paper, textAlign: align, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {ace && <span title="Ace" style={{ color: '#D9B54A' }}>★ </span>}{b.name}{b.hasEvolved && <span style={{ color: COLORS.jadeBright }}> &#10022;</span>}
@@ -12239,13 +12605,18 @@ function DoublesAttackPicker({ battle, trainer, pending, onPending, onSubmit }) 
   const foes = liveSlots(battle, D);
   const first = pending.plan[0];
   const distinct = actions.length === 2 && actions[0] !== actions[1];
-  const synergyType = step === 1 && distinct && first.move !== 'Transform' ? MOVES[first.move].type : null;
+  const synergyType = step === 1 && distinct && first.move !== 'Transform' && !first.z ? MOVES[first.move].type : null;
+  // Tag Tower key floors: this trainer's one power move, a Mega Evolution (with the move picked
+  // next) or a Z-Move (instead of a move).
+  const charged = hasPowerCharge(battle, A, slot) && !pending.plan.some(p => (p.mega || p.z) && slotOwner(battle, A, p.slot) === slotOwner(battle, A, slot));
+  const power = charged ? pending.power || null : null;
   const add = (action) => {
-    const plan = [...pending.plan, action];
+    const act = power === 'mega' ? { ...action, mega: true } : action;
+    const plan = [...pending.plan, act];
     if (plan.length === actions.length) onSubmit(plan);
-    else onPending({ plan, move: null });
+    else onPending({ plan, move: null, power: null });
   };
-  const pickMove = (move) => (foes.length === 1 || isSpreadMove(move) ? add({ slot, move, target: foes[0] }) : onPending({ plan: pending.plan, move }));
+  const pickMove = (move) => (foes.length === 1 || isSpreadMove(move) ? add({ slot, move, target: foes[0] }) : onPending({ plan: pending.plan, move, power: pending.power || null }));
   const spreads = foes.length > 1;
   const counterLabel = actions.length > 1 ? ` (${step + 1}/${actions.length})` : '';
   const header = (text, color = COLORS.jadeBright) => (
@@ -12281,12 +12652,46 @@ function DoublesAttackPicker({ battle, trainer, pending, onPending, onSubmit }) 
   }
   return (
     <div>
-      {header(`${trainer.name.toUpperCase()}: ${b.name.toUpperCase()}'S ATTACK${counterLabel}`)}
-      {synergyType && (
+      {header(`${slotTrainerName(battle, A, slot, trainer.name).toUpperCase()}: ${b.name.toUpperCase()}'S ATTACK${counterLabel}`)}
+      {synergyType && power !== 'z' && (
         <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, textAlign: 'center', margin: '-2px 0 6px' }}>
           Match {slotBattler(battle, A, first.slot).name}'s {synergyType}-type move for Synergy: one tandem strike, both at ×{SYNERGY_MULT}.
         </div>
       )}
+      {charged && (
+        <div style={{ display: 'grid', gridTemplateColumns: towerHasMega(b) ? '1fr 1fr' : '1fr', gap: 6, marginBottom: 6 }}>
+          {towerHasMega(b) && (
+            <button onClick={() => onPending({ plan: pending.plan, move: null, power: power === 'mega' ? null : 'mega' })} style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer', borderRadius: 4, padding: '7px 6px',
+              background: power === 'mega' ? hexA(MEGA_DEVICES[TOWER_DEVICES[slotOwner(battle, A, slot)]].color, 0.35) : COLORS.panel,
+              border: `1px solid ${MEGA_DEVICES[TOWER_DEVICES[slotOwner(battle, A, slot)]].color}`, color: COLORS.paper, fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 14,
+            }}><KeyStoneIcon size={16} />MEGA EVOLVE {power === 'mega' ? '· ON' : ''}</button>
+          )}
+          <button onClick={() => onPending({ plan: pending.plan, move: null, power: power === 'z' ? null : 'z' })} style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer', borderRadius: 4, padding: '7px 6px',
+            background: power === 'z' ? hexA('#F5C542', 0.3) : COLORS.panel, border: '1px solid #F5C542', color: COLORS.paper, fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 14,
+          }}><ZCrystalIcon type={b.types[0]} size={14} />Z-MOVE {power === 'z' ? '· PICK ONE' : ''}</button>
+          <div style={{ gridColumn: '1 / -1', fontFamily: FONT_BODY, fontSize: 10.5, color: COLORS.ash, textAlign: 'center', marginTop: -2 }}>
+            {power === 'mega' ? `${b.name} Mega Evolves before this attack and stays that way. Your one power move this floor.` : power === 'z' ? 'A Z-Move can’t be dodged. Your one power move this floor.' : 'Key battle: you have one power move this floor.'}
+          </div>
+        </div>
+      )}
+      {power === 'z' ? (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
+          {towerZChoices(b).map(z => {
+            const eff = effectLabel(getEffectiveness(z.type, slotBattler(battle, D, foes[0]).types));
+            return (
+              <button key={z.type} onClick={() => add({ slot, move: z.name, target: foes[0], z: z.type })} style={{
+                textAlign: 'left', cursor: 'pointer', borderRadius: 4, padding: '9px 10px', background: `linear-gradient(100deg, ${hexA(TYPE_COLORS[z.type], 0.4)}, ${COLORS.panel})`,
+                border: '1px solid #F5C542', color: COLORS.paper,
+              }}>
+                <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 17, lineHeight: 1 }}>{z.name.toUpperCase()}</div>
+                <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: eff ? eff.color : COLORS.jadeBright, marginTop: 3, letterSpacing: '0.08em' }}>{z.type.toUpperCase()} · {z.power}{eff ? ` · ${eff.text}` : ''}</div>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
         {b.movesByRole.attack.map(m => (
           <MoveButton key={m} move={m} onClick={() => pickMove(m)} synergy={!!synergyType && m !== 'Transform' && MOVES[m].type === synergyType} spread={spreads && isSpreadMove(m)} />
@@ -12295,6 +12700,7 @@ function DoublesAttackPicker({ battle, trainer, pending, onPending, onSubmit }) 
           <MoveButton key={m} move={m} finishing onClick={() => pickMove(m)} synergy={!!synergyType && MOVES[m].type === synergyType} spread={spreads && isSpreadMove(m)} />
         ))}
       </div>
+      )}
       {step > 0 && back(`← REDO ${slotBattler(battle, A, first.slot).name.toUpperCase()}'S ATTACK`, () => onPending({ plan: [], move: null }))}
     </div>
   );
@@ -12320,7 +12726,7 @@ function DoublesDefensePicker({ battle, trainer, pending, onPending, onSubmit })
   return (
     <div>
       <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, letterSpacing: '0.1em', marginBottom: 6, textAlign: 'center' }}>
-        {trainer.name.toUpperCase()}: HOW DOES {d.name.toUpperCase()} RESPOND?{slots.length > 1 ? ` (${answered.length + 1}/${slots.length})` : ''}
+        {slotTrainerName(battle, D, slot, trainer.name).toUpperCase()}: HOW DOES {d.name.toUpperCase()} RESPOND?{slots.length > 1 ? ` (${answered.length + 1}/${slots.length})` : ''}
       </div>
       {synergyType && (
         <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, textAlign: 'center', margin: '-2px 0 6px' }}>
@@ -12429,7 +12835,11 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const aceIndex1 = gym ? rosters[1].findIndex(p => p.aceOf) : -1;
   const aceIndices = [rosters[0].map((p, i) => (p.earnedAce ? i : -1)).filter(i => i >= 0), aceIndex1 >= 0 ? [aceIndex1] : []];
   const [battle, setBattle] = useState(() => (isDoubles
-    ? initDoubles(rosters[0], rosters[1], [trainers[0].name, trainers[1].name], gym ? gym.leader : null, { solo: [false, !!(gym && gym.leader.solo)] })
+    ? initDoubles(rosters[0], rosters[1], [trainers[0].name, trainers[1].name], gym ? gym.leader : null, {
+      solo: [false, !!(gym && gym.leader.solo)],
+      // The Tag Tower: two trainers share side 0, three Pokémon each, with a power move each on key floors.
+      ...(gym && gym.tower ? { owners: [TOWER_OWNERS, null], slotNames: [gym.tower.names, null], powers: gym.leader.key ? [[true, true], null] : null } : {}),
+    })
     : (() => {
       const b = initBattle(rosters[0], rosters[1], [trainers[0].name, trainers[1].name], gym ? gym.leader : null);
       return story ? { ...b, log: b.log.map((x, i) => (i === 0 ? { ...x, aiText: '' } : x)) } : b;
@@ -12565,7 +12975,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   useEffect(() => {
     if (battle.winner === null) return;
     if (story) { setEpilogueText(''); return; }
-    const mvpForPrompt = computeMVP(battle.teams, trainers);
+    const mvpForPrompt = gym && gym.tower ? towerEpilogueStar(battle, gym.tower.names) : computeMVP(battle.teams, trainers);
     fetchEpilogue(trainers, battle.winner, mvpForPrompt, battle.teams, undefined, undefined, gym).then(text => {
       if (!mountedRef.current) return;
       setEpilogueText(text || fallbackEpilogue(trainers, battle.winner, mvpForPrompt, gym));
@@ -12584,8 +12994,15 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   // skipped for a guest -- since prior silent-failure handling made this impossible to diagnose.
   const [recordingStatus, setRecordingStatus] = useState(null);
   const [gymResult, setGymResult] = useState(null);
+  const [towerCard, setTowerCard] = useState(null);
   useEffect(() => {
     if (battle.winner === null) return;
+    if (gym && gym.tower) {
+      setRecordingStatus({ ok: true, skipped: true });
+      setTowerCard(gym.tower.onFinish(battle));
+      setGymResult({ won: battle.winner === 0, tower: true });
+      return;
+    }
     if (story) {
       setRecordingStatus({ ok: true, skipped: true });
       if (battle.winner === 0 && story.newBadge) setGymResult({ won: true, newBadge: true, badges: story.badgesAfter });
@@ -12858,6 +13275,22 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battle.log.length, splashOpen]);
 
+  // The Tag Tower: when a trainer sends in their next Pokémon, TAG IN! in that trainer's color.
+  useEffect(() => {
+    if (!gym || !gym.tower || splashOpen) return;
+    const latest = battle.log[battle.log.length - 1];
+    if (!latest || latest.event.type !== 'switch' || latest.event.side !== 0) return;
+    const idx = battle.teams[0].findIndex(m => m.name === latest.event.name);
+    const owner = idx >= 0 && battle.owners && battle.owners[0] ? battle.owners[0][idx] : 0;
+    // A beat after the switch, so it doesn't land on top of the faint that caused it.
+    const t = setTimeout(() => {
+      setCallout({ key: `tag-${latest.id}`, text: 'TAG IN!', sub: `${gym.tower.names[owner].toUpperCase()} SENDS IN ${latest.event.name.toUpperCase()}`, color: TAG_COLORS[owner] });
+      BattleMusic.sfx('synergy');
+    }, 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [battle.log.length, splashOpen]);
+
   // Groudon and Kyogre: the first time each steps onto the field (either side), heat or flood.
   useEffect(() => {
     if (!gym || splashOpen) return;
@@ -12961,7 +13394,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', color: COLORS.ash, padding: '4px 0' }}>{story.place ? story.place.toUpperCase() : ''}</div>
         ) : (
         <button onClick={onBack} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: '4px 0' }}>
-          &larr; TEAMS
+          &larr; {gym && gym.tower ? 'END RUN' : 'TEAMS'}
         </button>
         )}
         <button
@@ -13003,10 +13436,22 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
                 <BossBar name={ray.name} current={legendSlot ? legendSlot.currentHp : 0} max={ray.maxHp} color={opponentColor(gym.leader)} jolt={bossJolt} fx={fxFor(1, ray.name)} />
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
                   {snap.sides[0].slots.map((b, slot) => (
-                    <DoublesSlotCard key={slot} b={b} align="left" ace={!!b && aceIndices[0].includes(b.index)} targeted={underFire(0).includes(slot)} fx={b ? fxFor(0, b.name) : null} />
+                    <DoublesSlotCard key={slot} b={b} align="left" ace={!!b && aceIndices[0].includes(b.index)} targeted={underFire(0).includes(slot)} fx={b ? fxFor(0, b.name) : null}
+                      tag={gym.tower ? { name: gym.tower.names[slot], color: TAG_COLORS[slot], power: !!(battle.powers && battle.powers[0] && battle.powers[0][slot]) } : null} />
                   ))}
                 </div>
+                {gym.tower ? (
+                  // Each trainer's three, under their own Pokémon.
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6, marginTop: -6 }}>
+                    {[0, 1].map(t => {
+                      const mine = snap.sides[0].team.map((m, i) => ({ m, i })).filter(x => battle.owners[0][x.i] === t);
+                      const activeIdx = snap.sides[0].slots.filter(Boolean).map(b => b.index);
+                      return <TeamPips key={t} snapshot={{ team: mine.map(x => x.m), activeIndices: mine.map((x, k) => (activeIdx.includes(x.i) ? k : -1)).filter(k => k >= 0) }} align="left" />;
+                    })}
+                  </div>
+                ) : (
                 <TeamPips snapshot={{ team: snap.sides[0].team, activeIndices: snap.sides[0].slots.filter(Boolean).map(b => b.index) }} align="left" aceIndices={aceIndices[0]} />
+                )}
               </div>
             );
           }
@@ -13153,7 +13598,9 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               <Screentone fade="to top" reach={80} alpha={0.16} />
               <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 34, lineHeight: 1, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${FX_INK}`, overflowWrap: 'anywhere' }}>
                 {battle.caught !== null && battle.caught !== undefined ? 'GOTCHA!' : battle.winner === 'draw' ? "IT'S A DRAW!"
-                  : story && story.kind === 'wild' && battle.winner === 1 ? 'YOUR TEAM IS DOWN!' : `${trainers[battle.winner].name.toUpperCase()} WINS!`}
+                  : story && story.kind === 'wild' && battle.winner === 1 ? 'YOUR TEAM IS DOWN!'
+                  : gym && gym.tower ? (battle.winner === 0 ? `FLOOR ${gym.tower.floor} CLEARED!` : `${gym.leader.name.toUpperCase()} HOLDS FLOOR ${gym.tower.floor}`)
+                  : `${trainers[battle.winner].name.toUpperCase()} WINS!`}
               </div>
               {battle.caught !== null && battle.caught !== undefined && (
                 <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 11, letterSpacing: '0.12em', color: COLORS.paper, marginTop: 8 }}>
@@ -13169,7 +13616,8 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               </div>
             )}
 
-            {gym && !story && <GymResultPanel gym={gym} result={gymResult} />}
+            {gym && gym.tower && towerCard && <TowerFloorResult report={towerCard} floor={gym.tower.floor} won={battle.winner === 0} />}
+            {gym && !story && !gym.tower && <GymResultPanel gym={gym} result={gymResult} />}
 
             {story ? null : epilogueText === null ? (
               <div className="loading-pulse" style={{ fontFamily: FONT_MONO, fontSize: 12, color: COLORS.ash, letterSpacing: '0.12em', marginBottom: 24 }}>
@@ -13194,10 +13642,12 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               </div>
             )}
 
+            {!(gym && gym.tower) && (
             <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: COLORS.jadeBright, letterSpacing: '0.12em', marginBottom: 14, textAlign: 'left' }}>
               ★ MVP — {mvp.name} ({mvp.trainerName}'s team)
             </div>
-            {!story && (
+            )}
+            {!story && !(gym && gym.tower) && (
             <div style={{ textAlign: 'left', marginBottom: 24 }}>
               <BattleStatsTable statsByTeam={statsByTeam} />
             </div>
@@ -13207,6 +13657,17 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               <button onClick={() => story.onDone(battle)} style={{ width: '100%', background: COLORS.jade, color: COLORS.paper, border: 'none', borderRadius: 4, padding: '14px 28px', fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 20, letterSpacing: '0.05em', cursor: 'pointer' }}>
                 CONTINUE &rarr;
               </button>
+            ) : gym && gym.tower ? (
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+                {battle.winner === 0 && (
+                  <button onClick={gym.tower.onEnd} style={{ background: 'none', color: COLORS.ash, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '12px 16px', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+                    END RUN
+                  </button>
+                )}
+                <button onClick={battle.winner === 0 ? gym.tower.onNext : gym.tower.onEnd} style={{ flex: 1, background: TOWER_COLOR, color: COLORS.ink, border: 'none', borderRadius: 4, padding: '12px 20px', fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 17, letterSpacing: '0.04em', cursor: 'pointer' }}>
+                  {battle.winner === 0 ? `CLIMB TO FLOOR ${gym.tower.floor + 1} ▲` : 'SEE THE CLIMB →'}
+                </button>
+              </div>
             ) : gym ? (
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
                 <button onClick={onHome} style={{ background: 'none', color: COLORS.ash, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '12px 20px', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
@@ -13232,8 +13693,8 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           ? (() => {
             const { side, slot } = battle.needsSwitch[0];
             const down = battle.teams[side][battle.active[side][slot]];
-            return <SwitchPicker trainer={trainers[side]} roster={battle.teams[side]} onPick={handleSwitch} only={benchIndices(battle, side)}
-              title={`${trainers[side].name.toUpperCase()}, WHO REPLACES ${down.name.toUpperCase()}?`} />;
+            return <SwitchPicker trainer={trainers[side]} roster={battle.teams[side]} onPick={handleSwitch} only={benchIndices(battle, side, slot)}
+              title={`${slotTrainerName(battle, side, slot, trainers[side].name).toUpperCase()}, WHO REPLACES ${down.name.toUpperCase()}?`} />;
           })()
           : <SwitchPicker trainer={trainers[switchSide]} roster={battle.teams[switchSide]} onPick={handleSwitch} />
       )}
@@ -15190,6 +15651,482 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
   );
 }
 
+// ===================== TAG TOWER: SCREENS =====================
+// What each floor's tier feels like, told in a narration box as the floor is revealed.
+const TOWER_LORE = {
+  birds: 'Wind howls across the open floor. Three birds of legend guard the tower’s first steps: ice, lightning and fire. Tonight one of them has come down to meet you.',
+  beasts: 'Footsteps pound somewhere in the dark. The beasts that rose from a burned tower roam this floor, and one of them has caught your scent.',
+  regis: 'The walls here are carved stone, older than any city, and something inside them is humming. The ancient titans were sealed away once. One of them is awake.',
+  swords: 'Three warriors once stood against the whole world to protect the Pokémon in it. One of them waits here, to see whether you’re worth protecting.',
+  tapus: 'Warm rain falls on this floor, though there’s no sky above it. The island guardians play by their own rules, and this one wants to play rough.',
+  weather: 'The floor floods, then scorches, then the air itself starts to scream. Land, sea and sky don’t share a stage, so only one of them has come.',
+  tao: 'Truth, ideals, and the cold shell left between them. Each dragon of the Tao Trio tests what you believe, and this one will not hold back.',
+  creation: 'Time slows. Space folds. The shadows run the wrong way. This is the floor where the world was made, and one of its makers is here.',
+  towerduo: 'Two towers once stood, one of silver wings and one of rainbow flame. A guardian of one of them now circles the top of yours.',
+  apex: 'There’s nothing above this floor but the stars. What waits here is the strongest Pokémon there is, and it already knows your names.',
+};
+const TOWER_COLOR = '#9A7CE8';
+const TOWER_GOLD = '#E3B84A';
+const TAG_COLORS = [TRAINER_RED, TRAINER_BLUE];
+
+// The tower itself: ten stepped floors, narrowing toward a star, with the floors you've cleared
+// lit gold, the floor you're on glowing, key floors marked with a gem and your best floor flagged.
+// Past floor ten it shows the current lap (the bottom five stay lit, the top five are the lap).
+function TowerSpire({ cleared = 0, current = null, best = 0, height = 300, climb = false, lightUpTo = null }) {
+  const n = TOWER_TIERS.length;
+  const lap = current ? towerTierFor(current).lap : 0;
+  const floorAt = (i) => (lap === 0 ? i + 1 : i < TOWER_REPEAT_FROM ? null : n + (lap - 1) * (n - TOWER_REPEAT_FROM) + (i - TOWER_REPEAT_FROM + 1));
+  const W = 132, top = 34, bandH = (height - top - 8) / n;
+  const yOf = (i) => height - 8 - (i + 1) * bandH;
+  const lit = (i) => { const f = floorAt(i); const upTo = lightUpTo !== null ? lightUpTo : cleared; return f === null ? lap > 0 : f <= upTo; };
+  const curIdx = current ? [...Array(n).keys()].find(i => floorAt(i) === current) : null;
+  const bestIdx = best ? [...Array(n).keys()].find(i => floorAt(i) === best) : null;
+  const [arrived, setArrived] = useState(!climb);
+  useEffect(() => { if (!climb) return undefined; const t = setTimeout(() => setArrived(true), 80); return () => clearTimeout(t); }, [climb]);
+  const markerI = curIdx === null || curIdx === undefined ? null : arrived ? curIdx : Math.max(0, curIdx - 1);
+  return (
+    <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} role="img" aria-label={`The Tag Tower${current ? `, floor ${current}` : ''}`} style={{ display: 'block', overflow: 'visible' }}>
+      <defs>
+        <linearGradient id="towerGold" x1="0" x2="1"><stop offset="0" stopColor="#A8801E" /><stop offset="0.5" stopColor="#F2D27A" /><stop offset="1" stopColor="#A8801E" /></linearGradient>
+        <linearGradient id="towerStone" x1="0" x2="1"><stop offset="0" stopColor="#1E1A2C" /><stop offset="0.5" stopColor="#2E2842" /><stop offset="1" stopColor="#1E1A2C" /></linearGradient>
+      </defs>
+      {/* the spire tip and its star */}
+      <path d={`M${W / 2 - 10} ${top} L${W / 2} ${top - 22} L${W / 2 + 10} ${top} Z`} fill={lit(n - 1) ? 'url(#towerGold)' : 'url(#towerStone)'} stroke="#0C0A14" strokeWidth="1.5" />
+      <path d={starPath(W / 2, top - 27, 5, 7, 3)} fill={lit(n - 1) ? '#FFF1B8' : '#5A5270'} />
+      {[...Array(n).keys()].map(i => {
+        const w = 112 - i * 7, x = (W - w) / 2, y = yOf(i), f = floorAt(i);
+        const on = lit(i), here = i === curIdx;
+        return (
+          <g key={i}>
+            <rect x={x} y={y} width={w} height={bandH - 2} rx="2" fill={on ? 'url(#towerGold)' : 'url(#towerStone)'} stroke={here ? COLORS.jadeBright : '#0C0A14'} strokeWidth={here ? 2 : 1.2}
+              style={lightUpTo !== null && on && f !== null ? { animation: `towerLightKf 0.4s ease-out both` } : undefined} />
+            {[0.25, 0.5, 0.75].map(p => <rect key={p} x={x + w * p - 3} y={y + bandH * 0.28} width="6" height={Math.max(3, bandH * 0.38)} rx="1" fill={on ? '#FFF6D0' : here ? COLORS.jadeBright : '#0C0A14'} opacity={on ? 0.9 : here ? 0.8 : 0.6} />)}
+            {f !== null && <text x={x - 6} y={y + bandH * 0.68} textAnchor="end" fontFamily={FONT_MONO} fontSize="9" fill={on ? TOWER_GOLD : here ? COLORS.jadeBright : '#6E6688'}>{f}</text>}
+            {f !== null && isTowerKeyFloor(f) && <path d={`M${x + w + 7} ${y + bandH / 2 - 5} L${x + w + 12} ${y + bandH / 2} L${x + w + 7} ${y + bandH / 2 + 5} L${x + w + 2} ${y + bandH / 2} Z`} fill={on ? '#F2D27A' : TOWER_COLOR} />}
+          </g>
+        );
+      })}
+      {bestIdx !== null && bestIdx !== undefined && (
+        <g transform={`translate(${(W - (112 - bestIdx * 7)) / 2 - 22}, ${yOf(bestIdx) - 4})`}>
+          <path d="M0 0 V14 M0 0 L9 3 L0 6" stroke={TOWER_GOLD} strokeWidth="1.5" fill={TOWER_GOLD} />
+        </g>
+      )}
+      {markerI !== null && (
+        <rect x={(W - (112 - markerI * 7)) / 2 - 4} y="0" width={112 - markerI * 7 + 8} height={bandH + 4} rx="4" fill="none" stroke={COLORS.jadeBright} strokeWidth="2" className="tower-marker"
+          style={{ transform: `translateY(${yOf(markerI) - 3}px)`, transition: 'transform 0.75s cubic-bezier(.3,.8,.3,1)' }} />
+      )}
+      {lap > 0 && <text x={W / 2} y={height} textAnchor="middle" fontFamily={FONT_MONO} fontSize="9" fill={TOWER_GOLD} letterSpacing="1.5">LAP {lap + 1}</text>}
+    </svg>
+  );
+}
+
+function TowerBoard({ board, highlight = null, limit = 8 }) {
+  const ranked = towerRanking(board || {}).slice(0, limit);
+  if (!ranked.length) return <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash, textAlign: 'center', padding: '8px 0' }}>No teams have climbed yet. Be the first.</div>;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {ranked.map((e, i) => (
+        <div key={e.key} style={{
+          display: 'grid', gridTemplateColumns: '22px 1fr auto', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 4,
+          background: e.key === highlight ? hexA(TOWER_COLOR, 0.22) : COLORS.panel, border: `1px solid ${e.key === highlight ? TOWER_COLOR : COLORS.hairline}`,
+        }}>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: i === 0 ? TOWER_GOLD : COLORS.ash }}>{i + 1}</span>
+          <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, color: COLORS.paper, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.names[0]} &amp; {e.names[1]}</span>
+          <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: e.best ? TOWER_GOLD : COLORS.ash, letterSpacing: '0.08em' }}>{e.best ? `FLOOR ${e.best}` : '—'}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TowerLobby({ names, setNames, board, onStart, onHome }) {
+  const [a, b] = names;
+  return (
+    <div className="min-screen" style={{ padding: '24px 18px 40px', maxWidth: 460, margin: '0 auto', position: 'relative' }}>
+      <button onClick={onHome} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: 0 }}>&larr; HOME</button>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 14 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.2em', color: TOWER_COLOR }}>CO-OP · 2 TRAINERS</div>
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 48, lineHeight: 0.9, color: COLORS.paper, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${TOWER_COLOR}` }}>TAG<br />TOWER</div>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.paper, lineHeight: 1.5, marginTop: 12 }}>
+            Two trainers, one phone, one legendary per floor. Draft three each, fight as a tag team, and climb as high as you can. One loss ends the run.
+          </div>
+        </div>
+        <div className="tower-float" style={{ flexShrink: 0 }}><TowerSpire height={220} /></div>
+      </div>
+
+      <div style={{ marginTop: 18, display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'end', gap: 8 }}>
+        <TrainerInput label="Trainer 1" value={a} onChange={v => setNames([v, b])} />
+        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 26, color: TOWER_COLOR, paddingBottom: 8 }}>&amp;</div>
+        <TrainerInput label="Trainer 2" value={b} onChange={v => setNames([a, v])} />
+      </div>
+      <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 8, lineHeight: 1.5 }}>
+        Enter both names to put your team on the tower board. Leave one blank to practice; nothing is saved.
+      </div>
+      <button onClick={onStart} style={{
+        width: '100%', marginTop: 14, background: TOWER_COLOR, color: COLORS.ink, border: 'none', borderRadius: 4, padding: '14px',
+        fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 20, letterSpacing: '0.06em', cursor: 'pointer',
+      }}>START THE CLIMB ▲</button>
+
+      <div style={{ marginTop: 24 }}>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.14em', color: COLORS.ash, marginBottom: 8 }}>THE FLOORS</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 10, rowGap: 3 }}>
+          {TOWER_TIERS.map((t, i) => (
+            <React.Fragment key={t.id}>
+              <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: isTowerKeyFloor(i + 1) ? TOWER_GOLD : COLORS.ash }}>{isTowerKeyFloor(i + 1) ? '◆' : ' '} {i + 1}</span>
+              <span style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.paper }}>{t.name}{isTowerKeyFloor(i + 1) && <span style={{ fontFamily: FONT_MONO, fontSize: 8.5, color: TOWER_GOLD, letterSpacing: '0.08em' }}> · KEY BATTLE</span>}</span>
+            </React.Fragment>
+          ))}
+          <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}>  11+</span>
+          <span style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash }}>The top five again, stronger each lap</span>
+        </div>
+        <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 8, lineHeight: 1.5 }}>
+          ◆ Key battles: each trainer gets one Mega Evolution or Z-Move.
+        </div>
+      </div>
+
+      <div style={{ marginTop: 22 }}>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.14em', color: COLORS.ash, marginBottom: 8 }}>THE TOWER BOARD · HIGHEST FLOOR CLEARED</div>
+        <TowerBoard board={board} highlight={a.trim() && b.trim() ? towerTeamKey([a, b]) : null} />
+      </div>
+    </div>
+  );
+}
+
+// A floor's reveal: the tower climbs to the floor, FLOOR N slams down, the tier is named, the
+// legendary bursts onto the screen in its own color with its types and HP, and the narration sets
+// the scene. Key floors add the power-move banner. Tap anywhere to skip to the end.
+function TowerFloorIntro({ legend, floor, names, best, cleared, onDraft, onQuit }) {
+  const mon = GYM_ACES[legend.id];
+  const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [step, setStep] = useState(reduce ? 6 : 0); // 1 floor, 2 tier, 3 legend, 4 HP, 5 lore, 6 button
+  useEffect(() => {
+    if (reduce) return undefined;
+    const at = [[650, 1, 'stamp'], [1150, 2, null], [1700, 3, 'quake'], [2250, 4, 'dexBeep'], [2800, 5, null], [3300, 6, null]];
+    const timers = at.map(([ms, n, sfx]) => setTimeout(() => { setStep(s => Math.max(s, n)); if (sfx) BattleMusic.sfx(sfx); }, ms));
+    BattleMusic.sfx('towerRise');
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const c = legend.color, g = glowColor(c);
+  const { tier, lap } = towerTierFor(floor);
+  const show = (n) => step >= n;
+  return (
+    <div className="min-screen" onClick={() => setStep(6)} style={{ position: 'relative', overflow: 'hidden', padding: '20px 16px 28px', maxWidth: 460, margin: '0 auto' }}>
+      {show(3) && <div aria-hidden="true" className={reduce ? undefined : 'tower-burst'} style={{
+        position: 'absolute', left: '50%', top: 250, width: 760, height: 760, marginLeft: -380, marginTop: -380, pointerEvents: 'none',
+        background: `repeating-conic-gradient(from 0deg, ${hexA(g, 0.22)} 0deg 5deg, transparent 5deg 13deg)`,
+        WebkitMaskImage: 'radial-gradient(circle, black 18%, transparent 62%)', maskImage: 'radial-gradient(circle, black 18%, transparent 62%)',
+      }} />}
+      {show(3) && !reduce && <div aria-hidden="true" key="flash" style={{ position: 'absolute', inset: 0, background: g, pointerEvents: 'none', animation: 'towerFlashKf 0.5s ease-out both' }} />}
+      <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <button onClick={(e) => { e.stopPropagation(); onQuit(); }} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: 0 }}>&larr; END RUN</button>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: TOWER_COLOR }}>{names[0].toUpperCase()} &amp; {names[1].toUpperCase()}</div>
+      </div>
+      <div style={{ position: 'relative', display: 'flex', gap: 10, marginTop: 10, alignItems: 'flex-start' }}>
+        <div style={{ flexShrink: 0 }}><TowerSpire height={250} current={floor} cleared={cleared} best={best} climb={!reduce} /></div>
+        <div style={{ flex: 1, minWidth: 0, paddingTop: 20 }}>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.2em', color: COLORS.ash, opacity: show(1) ? 1 : 0, transition: 'opacity 0.3s' }}>{lap > 0 ? `LAP ${lap + 1} · ` : ''}FLOOR</div>
+          <div className={show(1) && !reduce ? 'tower-slam' : undefined} style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 96, lineHeight: 0.85, color: COLORS.paper, WebkitTextStroke: `2px ${FX_INK}`, textShadow: `4px 4px 0 ${TOWER_COLOR}`, opacity: show(1) ? 1 : 0 }}>{floor}</div>
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 18, color: TOWER_GOLD, marginTop: 8, letterSpacing: '0.04em', opacity: show(2) ? 1 : 0, transform: show(2) ? 'none' : 'translateX(24px)', transition: 'all 0.4s ease' }}>{tier.name.toUpperCase()}</div>
+          {legend.key && (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, padding: '3px 8px', borderRadius: 12, border: `1px solid ${TOWER_GOLD}`, opacity: show(2) ? 1 : 0, transition: 'opacity 0.4s 0.2s' }}>
+              <KeyStoneIcon size={14} /><ZCrystalIcon type={mon.types[0]} size={12} />
+              <span style={{ fontFamily: FONT_MONO, fontSize: 8.5, letterSpacing: '0.12em', color: TOWER_GOLD }}>KEY BATTLE</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div style={{ position: 'relative', textAlign: 'center', marginTop: 8, minHeight: 150 }}>
+        {show(3) && (
+          <div className={reduce ? undefined : 'tower-reveal'}>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.24em', color: g }}>THE LEGENDARY POKÉMON</div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: legend.name.length > 8 ? 46 : 58, lineHeight: 0.95, color: COLORS.paper, letterSpacing: '0.02em', WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `0 0 18px ${hexA(g, 0.75)}, 4px 4px 0 ${hexA(c, 0.9)}` }}>{legend.name.toUpperCase()}</div>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: 8 }}>
+              {mon.types.map((t, i) => (
+                <span key={t} className={reduce ? undefined : 'badge-pop'} style={{ animationDelay: `${0.15 + i * 0.12}s`, fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', color: COLORS.ink, background: glowColor(TYPE_COLORS[t]), borderRadius: 10, padding: '3px 10px' }}>{t.toUpperCase()}</span>
+              ))}
+            </div>
+          </div>
+        )}
+        {show(4) && (
+          <div style={{ margin: '12px auto 0', maxWidth: 320 }}>
+            <div style={{ height: 12, borderRadius: 6, background: hexA('#000000', 0.5), border: `1px solid ${hexA(g, 0.6)}`, overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: '100%', background: `linear-gradient(90deg, ${c}, ${g})`, transformOrigin: 'left', animation: reduce ? undefined : 'towerFillKf 0.8s cubic-bezier(.3,.8,.3,1) both' }} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.1em', color: COLORS.paper, marginTop: 4 }}>
+              <span>{mon.stats.hp} HP</span><span style={{ color: g }}>ATTACKS TWICE A TURN</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div style={{ position: 'relative', opacity: show(5) ? 1 : 0, transform: show(5) ? 'none' : 'translateY(8px)', transition: 'all 0.45s ease', marginTop: 6 }}>
+        <SpeechBubble narration>{lap > 0 ? `The stairs keep climbing, and the legends are back, stronger than before. ` : ''}{TOWER_LORE[tier.id]}</SpeechBubble>
+        {legend.key && (
+          <div style={{ marginTop: 10, padding: '8px 10px', borderRadius: 4, border: `1px solid ${TOWER_GOLD}`, background: hexA(TOWER_GOLD, 0.1), fontFamily: FONT_BODY, fontSize: 12, color: COLORS.paper, lineHeight: 1.5 }}>
+            <b style={{ color: TOWER_GOLD }}>Key battle.</b> Each of you gets one power move this floor: Mega Evolve one of your Pokémon for the rest of the fight, or unleash one Z-Move that can’t be dodged.
+          </div>
+        )}
+      </div>
+
+      <button onClick={(e) => { e.stopPropagation(); onDraft(); }} style={{
+        position: 'relative', width: '100%', marginTop: 16, background: TOWER_COLOR, color: COLORS.ink, border: 'none', borderRadius: 4, padding: '14px',
+        fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 19, letterSpacing: '0.05em', cursor: 'pointer', opacity: show(6) ? 1 : 0, pointerEvents: show(6) ? 'auto' : 'none', transition: 'opacity 0.3s',
+      }}>DRAFT YOUR TAG TEAM →</button>
+    </div>
+  );
+}
+
+// The team screen: the legendary waiting, each trainer's three (tap one to lead), and the toggles.
+function TowerReview({ legend, floor, names, rosters, onBattle, onQuit }) {
+  const mon = GYM_ACES[legend.id];
+  const [leads, setLeads] = useState([0, 0]);
+  const [audioEnabled, setAudioEnabled] = useState(false);
+  const [musicOn, setMusicOn] = useState(BattleMusic.isEnabled());
+  const ordered = () => rosters.map((r, t) => [r[leads[t]], ...r.filter((_, i) => i !== leads[t])]);
+  const g = glowColor(legend.color);
+  return (
+    <div className="min-screen" style={{ padding: '24px 16px 48px', maxWidth: 460, margin: '0 auto' }}>
+      <button onClick={onQuit} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: 0 }}>&larr; END RUN</button>
+      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 34, color: COLORS.paper, marginTop: 10, lineHeight: 1 }}>TAG TEAM</div>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.14em', color: TOWER_COLOR, marginTop: 4 }}>FLOOR {floor} · {names[0].toUpperCase()} &amp; {names[1].toUpperCase()}</div>
+      <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 4, border: `1px solid ${legend.color}`, background: `linear-gradient(120deg, ${hexA(legend.color, 0.22)}, ${COLORS.panel} 60%)` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <BadgeMedallion leader={legend} earned size={32} />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 24, color: COLORS.paper, lineHeight: 1 }}>{legend.name}</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: g, letterSpacing: '0.1em', marginTop: 3 }}>{mon.types.join(' / ').toUpperCase()} · {mon.stats.hp} HP · ATTACKS TWICE A TURN</div>
+          </div>
+        </div>
+        <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.paper, lineHeight: 1.5, marginTop: 8 }}>
+          One of each trainer’s Pokémon is on the field at a time. When one goes down, its trainer sends in their next. Match move types in the same turn for Synergy (×{SYNERGY_MULT}).
+          {legend.key && <span style={{ color: TOWER_GOLD }}> Key battle: one Mega Evolution or Z-Move each.</span>}
+        </div>
+      </div>
+      {rosters.map((r, t) => (
+        <div key={t} style={{ marginTop: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `2px solid ${TAG_COLORS[t]}`, paddingBottom: 6, marginBottom: 8 }}>
+            <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 20, color: TAG_COLORS[t] }}>{names[t]}</span>
+            <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, letterSpacing: '0.1em' }}>TAP ONE TO LEAD</span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {r.map((p, k) => (
+              <div key={p.name} style={{ position: 'relative' }}>
+                <PokemonCard pokemon={p} selected={leads[t] === k} onClick={() => setLeads(prev => prev.map((x, i) => (i === t ? k : x)))} />
+                {leads[t] === k && <span style={{ position: 'absolute', top: 46, right: 12, fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, letterSpacing: '0.1em', color: COLORS.ink, background: TAG_COLORS[t], borderRadius: 3, padding: '2px 6px' }}>LEADS</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 24 }}>
+        <ToggleOption label="Battle music" desc="Original chiptune themes, a new one on the tower" checked={musicOn} onChange={v => { setMusicOn(v); BattleMusic.setEnabled(v); }} />
+        <ToggleOption label="Narrate aloud" desc="Read the story with text-to-speech" checked={audioEnabled} onChange={setAudioEnabled} />
+      </div>
+      <button onClick={() => { BattleMusic.unlock(); onBattle(ordered(), audioEnabled); }} style={{
+        width: '100%', marginTop: 20, background: TOWER_COLOR, color: COLORS.ink, border: 'none', borderRadius: 4, padding: '14px',
+        fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 19, letterSpacing: '0.05em', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+      }}><Swords size={18} /> ENTER FLOOR {floor}</button>
+    </div>
+  );
+}
+
+// After each floor: a trainer's report card, with their grade stamped on and their awards popping in.
+function TowerReportCard({ t, idx, delay = 0 }) {
+  const gradeColors = { S: TOWER_GOLD, A: COLORS.jadeBright, B: '#8FA0AC', C: COLORS.ash, D: COLORS.hpLow };
+  const col = TAG_COLORS[idx];
+  return (
+    <div style={{ position: 'relative', textAlign: 'left', background: COLORS.panel, border: `1px solid ${hexA(col, 0.7)}`, borderTop: `4px solid ${col}`, borderRadius: 4, padding: '10px 10px 12px', minWidth: 0 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 18, color: col, lineHeight: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</div>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 8.5, color: COLORS.ash, letterSpacing: '0.1em', marginTop: 3 }}>FLOOR GRADE · {t.score} PTS</div>
+        </div>
+        <div className="tower-grade" style={{ animationDelay: `${delay}s`, fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 44, lineHeight: 0.8, color: COLORS.ink, background: gradeColors[t.grade], borderRadius: 6, padding: '4px 9px 2px', transform: 'rotate(-6deg)', boxShadow: `3px 3px 0 ${FX_INK}` }}>{t.grade}</div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 8 }}>
+        {t.mons.map(m => (
+          <div key={m.name} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 6, fontFamily: FONT_BODY, fontSize: 11, color: m.played ? COLORS.paper : COLORS.ash }}>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: m.fainted ? 'line-through' : 'none', textDecorationColor: hexA(COLORS.hpLow, 0.8) }}>{m.name}</span>
+            <span style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: m.fainted ? COLORS.hpLow : COLORS.jadeBright }}>{m.played ? `${m.dealt} DMG` : 'BENCH'}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 10 }}>
+        {t.awards.map((a, i) => (
+          <div key={a.id} className="badge-pop" style={{ animationDelay: `${delay + 0.45 + i * 0.25}s`, borderRadius: 4, padding: '5px 7px', background: hexA(a.color, 0.14), border: `1px solid ${hexA(a.color, 0.75)}` }}>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 13, letterSpacing: '0.04em', color: a.color, lineHeight: 1.05 }}>★ {a.label}</div>
+            <div style={{ fontFamily: FONT_BODY, fontSize: 10.5, color: COLORS.paper, lineHeight: 1.35, marginTop: 1 }}>{a.desc}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+function TowerFloorResult({ report, floor, won }) {
+  return (
+    <div style={{ marginBottom: 18 }}>
+      {report.synergies > 0 && (
+        <div className="badge-pop" style={{ display: 'inline-block', marginBottom: 12, fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 20, color: COLORS.ink, background: TOWER_COLOR, borderRadius: 4, padding: '3px 12px', boxShadow: `3px 3px 0 ${FX_INK}` }}>
+          IN SYNC ×{report.synergies}
+        </div>
+      )}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        {report.trainers.map((t, i) => <TowerReportCard key={i} t={t} idx={i} delay={0.35 + i * 0.35} />)}
+      </div>
+      <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash, marginTop: 10, lineHeight: 1.5 }}>
+        {won ? `Floor ${floor} is yours. Next, the stairs climb to floor ${floor + 1}: a new draft, a new legendary.` : `The climb ends on floor ${floor}. You cleared ${floor - 1} floor${floor - 1 === 1 ? '' : 's'}.`}
+      </div>
+    </div>
+  );
+}
+
+// The end of a run: the tower lights up floor by floor to how high you got, with your best floor,
+// your rank on the tower board, and each trainer's run: a grade per floor and every award earned.
+function TowerSummary({ names, history, result, board, guest, onAgain, onHome }) {
+  const cleared = history.filter(h => h.won).length;
+  const [lightUpTo, setLightUpTo] = useState(0);
+  const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => {
+    if (reduce) { setLightUpTo(cleared); return undefined; }
+    let f = 0;
+    const iv = setInterval(() => {
+      f += 1;
+      if (f > cleared) { clearInterval(iv); if (result && result.newBest) BattleMusic.jingle('complete'); return; }
+      setLightUpTo(f); BattleMusic.sfx('dexBeep');
+    }, 260);
+    return () => clearInterval(iv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const done = lightUpTo >= cleared;
+  const lastFloor = history.length ? history[history.length - 1].floor : 1;
+  const best = result ? result.entry.best : cleared;
+  const tally = (who) => {
+    const out = {};
+    history.forEach(h => h.report.trainers[who].awards.forEach(a => { out[a.id] = out[a.id] || { ...a, n: 0 }; out[a.id].n += 1; }));
+    return Object.values(out).sort((a, b) => b.n - a.n);
+  };
+  return (
+    <div className="min-screen" style={{ padding: '24px 16px 48px', maxWidth: 460, margin: '0 auto' }}>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.2em', color: TOWER_COLOR, textAlign: 'center' }}>{names[0].toUpperCase()} &amp; {names[1].toUpperCase()}</div>
+      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 40, lineHeight: 0.95, color: COLORS.paper, textAlign: 'center', marginTop: 6, WebkitTextStroke: `1.5px ${FX_INK}`, textShadow: `3px 3px 0 ${TOWER_COLOR}` }}>THE CLIMB</div>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'center', justifyContent: 'center', marginTop: 14 }}>
+        <TowerSpire height={260} cleared={cleared} lightUpTo={lightUpTo} best={best} current={lastFloor} />
+        <div style={{ minWidth: 120 }}>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.16em', color: COLORS.ash }}>FLOORS CLEARED</div>
+          <div key={lightUpTo} className={reduce ? undefined : 'finish-pop'} style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 84, lineHeight: 0.9, color: TOWER_GOLD }}>{lightUpTo}</div>
+          {done && result && result.newBest && <div className="tower-slam" style={{ display: 'inline-block', marginTop: 6, fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 18, color: COLORS.ink, background: TOWER_GOLD, borderRadius: 4, padding: '2px 8px', transform: 'rotate(-6deg)', boxShadow: `3px 3px 0 ${FX_INK}` }}>NEW BEST!</div>}
+          {done && result && <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', color: COLORS.paper, marginTop: 10 }}>#{result.rank} ON THE TOWER BOARD</div>}
+          {done && result && !result.newBest && <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.1em', color: COLORS.ash, marginTop: 4 }}>{result.entry.best ? `BEST: FLOOR ${result.entry.best}` : 'NO FLOORS CLEARED YET'}</div>}
+          {guest && <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 8, lineHeight: 1.4 }}>Practice run: enter both names to be on the board.</div>}
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 20, opacity: done ? 1 : 0, transition: 'opacity 0.5s' }}>
+        {[0, 1].map(who => (
+          <div key={who} style={{ background: COLORS.panel, border: `1px solid ${hexA(TAG_COLORS[who], 0.7)}`, borderTop: `4px solid ${TAG_COLORS[who]}`, borderRadius: 4, padding: 10, minWidth: 0 }}>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 18, color: TAG_COLORS[who], overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{names[who]}</div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 8.5, color: COLORS.ash, letterSpacing: '0.1em', margin: '6px 0 4px' }}>GRADE BY FLOOR</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
+              {history.map(h => <span key={h.floor} title={`Floor ${h.floor}`}><GradeBadge grade={h.report.trainers[who].grade} /></span>)}
+            </div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 8.5, color: COLORS.ash, letterSpacing: '0.1em', margin: '10px 0 4px' }}>AWARDS</div>
+            {tally(who).map(a => (
+              <div key={a.id} style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 12.5, color: a.color, lineHeight: 1.35 }}>★ {a.label}{a.n > 1 ? <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.paper }}> ×{a.n}</span> : null}</div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      {!guest && (
+        <div style={{ marginTop: 20 }}>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.14em', color: COLORS.ash, marginBottom: 8 }}>THE TOWER BOARD</div>
+          <TowerBoard board={board} highlight={towerTeamKey(names)} limit={5} />
+        </div>
+      )}
+      <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+        <button onClick={onHome} style={{ flex: 1, background: 'none', color: COLORS.ash, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '13px', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>HOME</button>
+        <button onClick={onAgain} style={{ flex: 2, background: TOWER_COLOR, color: COLORS.ink, border: 'none', borderRadius: 4, padding: '13px', fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 18, letterSpacing: '0.04em', cursor: 'pointer' }}>CLIMB AGAIN ▲</button>
+      </div>
+    </div>
+  );
+}
+
+// The whole mode: the lobby, then floor after floor (reveal, draft, team, battle) until a loss.
+function TagTower({ onHome }) {
+  const [names, setNames] = useState(['', '']);
+  const [board, setBoard] = useState({});
+  const [run, setRun] = useState(null);       // { names, guest, floor, legend, history, phase, pool, rosters, pickIndex, battleRosters, audio }
+  const [summary, setSummary] = useState(null); // { names, history, result, guest }
+  const runRef = useRef(null);
+  runRef.current = run;
+  useEffect(() => { loadTowerBoard().then(setBoard); }, []);
+  // Every new screen of the climb starts at the top.
+  const screenKey = summary ? 'summary' : run ? `${run.floor}-${run.phase}` : 'lobby';
+  useEffect(() => { if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0); }, [screenKey]);
+
+  const startRun = (pair = names) => {
+    const guest = !pair[0].trim() || !pair[1].trim();
+    const ns = pair.map((n, i) => n.trim() || `Guest ${i + 1}`);
+    BattleMusic.unlock();
+    setSummary(null);
+    setRun({ names: ns, guest, floor: 1, legend: rollTowerLegend(1), history: [], phase: 'intro' });
+  };
+  const endRun = (r) => {
+    const cleared = r.history.filter(h => h.won).length;
+    const titans = [0, 1].map(who => r.history.filter(h => h.report.titan === who).length);
+    const finish = (result) => { setSummary({ names: r.names, history: r.history, result, guest: r.guest }); setRun(null); };
+    if (r.guest || !r.history.length) { finish(null); return; }
+    recordTowerRun(r.names, cleared, titans).then(result => { loadTowerBoard().then(setBoard); finish(result); }).catch(() => finish(null));
+  };
+  const toDraft = () => setRun(r => ({ ...r, phase: 'draft', pool: towerPool(), rosters: [[], []], pickIndex: 0 }));
+  const draftPick = (p) => setRun(r => {
+    const side = TOWER_PICK_ORDER[r.pickIndex];
+    const rosters = r.rosters.map((x, i) => (i === side ? [...x, p] : x));
+    const pickIndex = r.pickIndex + 1;
+    return { ...r, rosters, pool: r.pool.filter(q => q.name !== p.name), pickIndex, phase: pickIndex >= TOWER_PICK_ORDER.length ? 'review' : 'draft' };
+  });
+  const onFinish = (battle) => {
+    const report = towerReport(battle, run.floor);
+    const won = battle.winner === 0;
+    setRun(r => (r.history.some(h => h.floor === r.floor) ? r : { ...r, history: [...r.history, { floor: r.floor, legend: r.legend.name, won, report }] }));
+    return report;
+  };
+  const nextFloor = () => setRun(r => ({ ...r, floor: r.floor + 1, legend: rollTowerLegend(r.floor + 1), phase: 'intro', pool: null, rosters: null, battleRosters: null }));
+
+  if (summary) return <TowerSummary {...summary} board={board} onHome={onHome} onAgain={() => startRun(summary.guest ? names : summary.names)} />;
+  if (!run) return <TowerLobby names={names} setNames={setNames} board={board} onStart={() => startRun()} onHome={onHome} />;
+  const best = run.guest ? 0 : ((board[towerTeamKey(run.names)] || {}).best || 0);
+  const cleared = run.history.filter(h => h.won).length;
+  if (run.phase === 'intro') return <TowerFloorIntro key={run.floor} legend={run.legend} floor={run.floor} names={run.names} best={best} cleared={cleared} onDraft={toDraft} onQuit={() => endRun(run)} />;
+  const mon = GYM_ACES[run.legend.id];
+  if (run.phase === 'draft') {
+    const banner = (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 6, fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.08em', color: glowColor(run.legend.color) }}>
+        <span>FLOOR {run.floor} · VS {run.legend.name.toUpperCase()}</span>
+        {mon.types.map(t => <TypePill key={t} type={t} />)}
+        <span style={{ color: COLORS.ash }}>{mon.stats.hp} HP</span>
+      </div>
+    );
+    return <DraftScreen trainers={run.names.map((n, i) => ({ name: n, style: { name: `Tag partner · ${run.names[1 - i]}` } }))} pool={run.pool} rosters={run.rosters} pickOrder={TOWER_PICK_ORDER} pickIndex={run.pickIndex}
+      onPick={draftPick} onReset={() => endRun(run)} backLabel="END RUN" banner={banner} scout={{ name: run.legend.name, roster: [mon] }} poolLabel="FULLY EVOLVED" />;
+  }
+  if (run.phase === 'review') {
+    return <TowerReview legend={run.legend} floor={run.floor} names={run.names} rosters={run.rosters} onQuit={() => endRun(run)}
+      onBattle={(ordered, audio) => setRun(r => ({ ...r, phase: 'battle', battleRosters: ordered, audio }))} />;
+  }
+  // The battle: the tag team is one side (trainer one's three, then trainer two's), the legendary the other.
+  const team = { name: `${run.names[0]} & ${run.names[1]}`, isGuest: run.guest, style: BATTLE_STYLES[0] };
+  return (
+    <BattleScreen key={`floor-${run.floor}`} trainers={[team, { name: run.legend.name, isGuest: false, isCpu: true, style: run.legend.style }]}
+      rosters={[[...run.battleRosters[0], ...run.battleRosters[1]], [mon]]} audioEnabled={!!run.audio} quickBattle={false}
+      onBack={() => endRun(run)} onHome={onHome} onPlayAgain={() => {}}
+      gym={{ leader: run.legend, challengerIsGuest: run.guest, tower: { names: run.names, floor: run.floor, onFinish, onNext: nextFloor, onEnd: () => endRun(runRef.current) } }} />
+  );
+}
+
 function StoryMode({ onHome }) {
   const [screen, setScreen] = useState({ type: 'lobby' });
   if (screen.type === 'partner') {
@@ -15545,6 +16482,21 @@ export default function App() {
         .badge-spin-in { animation: badgeSpinInKf 1s cubic-bezier(.2,.8,.25,1) both; }
         @keyframes stampLandKf { 0% { transform: scale(1.9); } 40% { transform: scale(0.8); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
         .stamp-land { animation: stampLandKf 0.45s cubic-bezier(.2,.9,.3,1.3); }
+        @keyframes towerFlashKf { 0% { opacity: 0.55; } 100% { opacity: 0; } }
+        @keyframes towerLightKf { 0% { opacity: 0.2; } 60% { opacity: 1; filter: brightness(1.6); } 100% { opacity: 1; filter: none; } }
+        @keyframes towerPulseKf { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+        .tower-marker { animation: towerPulseKf 1.4s ease-in-out infinite; }
+        @keyframes towerFloatKf { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        .tower-float { animation: towerFloatKf 3.2s ease-in-out infinite; }
+        @keyframes towerSpinKf { to { transform: rotate(360deg); } }
+        .tower-burst { animation: towerSpinKf 40s linear infinite, fadeIn 0.4s ease both; }
+        @keyframes towerSlamKf { 0% { opacity: 0; transform: scale(2.6) rotate(-8deg); } 70% { opacity: 1; transform: scale(0.92); } 100% { transform: scale(1); } }
+        .tower-slam { animation: towerSlamKf 0.42s cubic-bezier(.55,0,.9,.4) both; }
+        @keyframes towerRevealKf { 0% { opacity: 0; transform: scale(0.6); letter-spacing: 0.4em; filter: blur(6px); } 60% { opacity: 1; transform: scale(1.06); filter: none; } 100% { transform: scale(1); } }
+        .tower-reveal { animation: towerRevealKf 0.6s cubic-bezier(.2,.9,.3,1.1) both; }
+        @keyframes towerFillKf { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+        @keyframes towerGradeKf { 0% { opacity: 0; transform: scale(3) rotate(-24deg); } 70% { opacity: 1; transform: scale(0.9) rotate(-4deg); } 100% { opacity: 1; transform: rotate(-6deg); } }
+        .tower-grade { animation: towerGradeKf 0.45s cubic-bezier(.55,0,.9,.4) both; }
         @keyframes dexDropKf { 0% { opacity: 0; transform: translateY(-28px) scale(0.86); } 100% { opacity: 1; transform: none; } }
         .dex-drop { animation: dexDropKf 0.4s cubic-bezier(.2,.9,.3,1.15) both; }
         @keyframes dexBootKf { 0% { opacity: 0; } 20% { opacity: 0.8; } 30% { opacity: 0.2; } 45% { opacity: 1; } 55% { opacity: 0.5; } 100% { opacity: 1; } }
@@ -15570,7 +16522,7 @@ export default function App() {
           .fx-word { animation: aceFadeKf 0.85s linear both; transform: rotate(-10deg); }
           .hit-jolt, .dodge-slide { animation: none; }
           .node-pulse { animation: none; opacity: 1; }
-          .jolt-shake, .quake-shake, .cutin-lines, .edge-pulse, .heartbeat, .arena-surge, .boss-jolt, .flood-crest, .flood-bubbles, .stamp-title, .stamp-backdrop, .case-thump, .dex-drop, .dex-boot, .dex-led, .dex-master { animation: none; }
+          .jolt-shake, .quake-shake, .cutin-lines, .edge-pulse, .heartbeat, .arena-surge, .boss-jolt, .flood-crest, .flood-bubbles, .stamp-title, .stamp-backdrop, .case-thump, .dex-drop, .dex-boot, .dex-led, .dex-master, .tower-float, .tower-burst, .tower-slam, .tower-reveal, .tower-grade, .tower-marker { animation: none; }
           .cutin-band { animation: aceFadeKf 1.4s linear both; transform: skewY(-4deg); }
           .cutin-text { animation: none; transform: skewX(-8deg); }
           .callout-stamp { animation: aceFadeKf 1.6s linear both; transform: rotate(-7deg); }
@@ -15593,8 +16545,9 @@ export default function App() {
       `}</style>
       <PaperGrain />
       <div className="screen" key={phase}>
-        {phase === 'title' && <TitleScreen onStart={() => setPhase('setup')} onStartCpu={() => setPhase('vs-setup')} onStartStory={() => setPhase('story')} />}
+        {phase === 'title' && <TitleScreen onStart={() => setPhase('setup')} onStartCpu={() => setPhase('vs-setup')} onStartStory={() => setPhase('story')} onStartTower={() => setPhase('tower')} />}
         {phase === 'story' && <StoryMode onHome={reset} />}
+        {phase === 'tower' && <TagTower onHome={reset} />}
         {phase === 'setup' && <SetupScreen onStart={startDraft} onBack={() => setPhase('title')} />}
         {phase === 'vs-setup' && <VsSetupScreen onContinue={enterGyms} onBack={() => setPhase('title')} />}
         {phase === 'gym-hub' && challenger && <GymHubScreen challenger={challenger} region={region} onRegion={setRegion} onChallenge={startGymChallenge} onBack={reset} />}
