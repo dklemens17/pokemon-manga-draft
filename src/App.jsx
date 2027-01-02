@@ -3497,10 +3497,22 @@ function towerLegend(floor, name, party = 2) {
     taunt: `${tier.name}. On this floor, it's ${name}, and it ${party === 1 ? 'meets you one on one' : `fights ${party === 2 ? 'two' : 'three'} trainers at once`}.`,
   };
 }
-// A run's floors, rolled as it climbs: the tier is fixed by the floor, the legendary random within it.
+// A run's floors, rolled as it climbs: the tier is fixed by the floor, and the legendary is random
+// within it, but each tier works through all its legendaries before any comes back (remembered on
+// this device), and never the same one twice in a row. Three climbs in a row meet all three birds.
+const TOWER_RECENT_KEY = 'the-draft:tower:recent';
 function rollTowerLegend(floor, party = 2) {
   const { tier } = towerTierFor(floor);
-  return towerLegend(floor, tier.legends[Math.floor(Math.random() * tier.legends.length)], party);
+  if (tier.legends.length < 2) return towerLegend(floor, tier.legends[0], party);
+  let recent = {};
+  try { recent = JSON.parse(localStorage.getItem(TOWER_RECENT_KEY) || '{}') || {}; } catch (e) { recent = {}; }
+  let seen = (Array.isArray(recent[tier.id]) ? recent[tier.id] : []).filter(n => tier.legends.includes(n));
+  let options = tier.legends.filter(n => !seen.includes(n));
+  if (!options.length) { options = tier.legends.filter(n => n !== seen[seen.length - 1]); seen = []; }
+  const name = options[Math.floor(Math.random() * options.length)];
+  recent[tier.id] = [...seen, name];
+  try { localStorage.setItem(TOWER_RECENT_KEY, JSON.stringify(recent)); } catch (e) { /* private mode: plain random */ }
+  return towerLegend(floor, name, party);
 }
 // A fresh co-op pool: fully evolved Pokémon only, like the League.
 function towerPool(count = TOWER_POOL_SIZE) {
