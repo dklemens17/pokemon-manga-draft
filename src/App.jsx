@@ -4347,6 +4347,108 @@ function buildStatsTable(teams, trainers, mvp) {
   }));
 }
 
+// ---- Match report cards (2-player and Gym Challenge results) ----
+// Each trainer gets a grade from what their Pokémon did (the per-Pokémon battle score, averaged over
+// the ones that took the field), their Pokémon with the damage each dealt, and up to three awards.
+// The cuts were set on simulated drafts and battles: about one trainer in seven gets an S, and a
+// typical winner an A or B. The awards are the mode's own: a 2-player match is a rivalry, a gym
+// battle is a challenge for a badge.
+function matchGrade(perMon) { return perMon >= 31 ? 'S' : perMon >= 27 ? 'A' : perMon >= 22 ? 'B' : perMon >= 17 ? 'C' : 'D'; }
+const MATCH_AWARD_INFO = {
+  // 2-player
+  mvp:      { label: 'MATCH MVP', color: '#D9B54A' },
+  sweep:    { label: 'CLEAN SWEEP', color: '#7FE3C8' },
+  clutch:   { label: 'CLUTCH', color: '#E86B5A' },
+  typeace:  { label: 'TYPE ACE', color: '#9AD86A' },
+  sharp:    { label: 'SHARPSHOOTER', color: '#F2D27A' },
+  escape:   { label: 'ESCAPE ARTIST', color: '#B89AE8' },
+  wall:     { label: 'IRON WALL', color: '#8FA0C8' },
+  bloomed:  { label: 'BLOOMED', color: '#F2A23A' },
+  trick:    { label: 'NEW TRICK', color: '#6FB8E8' },
+  gg:       { label: 'GOOD GAME', color: '#8FCB98' },
+  // Gym Challenge
+  badge:    { label: 'BADGE EARNED', color: '#D9B54A' },
+  victory:  { label: 'VICTORY', color: '#D9B54A' },
+  gymmvp:   { label: 'GYM MVP', color: '#F2C14E' },
+  flawless: { label: 'FLAWLESS', color: '#7FE3C8' },
+  acebreak: { label: 'ACE BREAKER', color: '#E86B5A' },
+  laststand:{ label: 'LAST STAND', color: '#E0904A' },
+  counter:  { label: 'TYPE COUNTER', color: '#9AD86A' },
+  eagle:    { label: 'EAGLE EYE', color: '#F2D27A' },
+  slippery: { label: 'SLIPPERY', color: '#B89AE8' },
+  trained:  { label: 'TRAINING PAID OFF', color: '#6FB8E8' },
+  underfire:{ label: 'EVOLVED UNDER FIRE', color: '#F2A23A' },
+  defended: { label: 'HELD THE LINE', color: '#C8A0E8' },
+  aceup:    { label: 'ACE UNLEASHED', color: '#E86BB0' },
+  brave:    { label: 'BRAVE CHALLENGER', color: '#8FCB98' },
+  leader:   { label: 'WELL BATTLED', color: '#8FCB98' },
+};
+function matchAward(id, desc) { return { id, ...MATCH_AWARD_INFO[id], desc }; }
+function matchReport(battle, trainers, gym = null, aceIndices = [[], []]) {
+  const isGym = !!gym;
+  const sides = [0, 1].map(side => {
+    const team = battle.teams[side];
+    const sum = k => team.reduce((t, m) => t + ((m.battleRecord && m.battleRecord[k]) || 0), 0);
+    const played = team.filter(m => m.everActive);
+    const score = team.reduce((t, m) => t + computeBattleScore(m), 0);
+    const perMon = score / Math.max(1, played.length);
+    return {
+      side, name: trainers[side] ? trainers[side].name : (side === 1 && gym ? gym.leader.name : `Trainer ${side + 1}`),
+      score: Math.round(score), grade: matchGrade(perMon), won: battle.winner === side, team,
+      standing: team.filter(m => !m.fainted), dealt: sum('damageDealt'), taken: sum('damageTaken'), ko: sum('koScored'),
+      crits: sum('critsLanded'), superHits: sum('superHits'), dodges: sum('dodgesSucceeded'), newMoves: sum('finishingMovesUsed'),
+      evolved: team.filter(m => m.hasEvolved).map(m => m.name),
+      mons: team.map((m, i) => ({ name: m.name, dealt: (m.battleRecord || {}).damageDealt || 0, fainted: m.fainted, played: m.everActive, evolved: m.hasEvolved, ace: (aceIndices[side] || []).includes(i) })),
+      awards: [],
+    };
+  });
+  const mvp = computeMVP(battle.teams, sides.map(x => ({ name: x.name })));
+  if (mvp) { sides[mvp.side].mons[mvp.index].mvp = true; }
+  // Head-to-head: won outright, no award on a tie.
+  const duel = (id, stat, desc, min = 1) => {
+    const v = sides.map(stat); if (Math.max(...v) < min || v[0] === v[1]) return;
+    const w = v[0] > v[1] ? 0 : 1; sides[w].awards.push(matchAward(id, desc(sides[w])));
+  };
+  const opp = x => sides[1 - x.side];
+  if (!isGym) {
+    if (mvp) sides[mvp.side].awards.push(matchAward('mvp', `${mvp.name} was the standout of the match`));
+    sides.forEach(x => {
+      if (x.won && x.standing.length === x.team.length) x.awards.push(matchAward('sweep', `Won without losing a single Pokémon`));
+      else if (x.won && x.standing.length === 1 && x.team.length > 1) x.awards.push(matchAward('clutch', `${x.standing[0].name} won it as the last one standing`));
+      if (x.evolved.length) x.awards.push(matchAward('bloomed', `${andList(x.evolved)} evolved mid-battle`));
+    });
+    duel('typeace', x => x.superHits, x => `${x.superHits} super-effective hit${x.superHits === 1 ? '' : 's'}`, 2);
+    duel('sharp', x => x.crits, x => `${x.crits} critical hit${x.crits === 1 ? '' : 's'}`);
+    duel('escape', x => x.dodges, x => `Dodged ${x.dodges} attack${x.dodges === 1 ? '' : 's'}`, 2);
+    duel('trick', x => x.newMoves, x => `Discovered ${x.newMoves === 1 ? 'a New Move' : `${x.newMoves} New Moves`} mid-battle`);
+    duel('wall', x => x.taken, x => `Soaked up ${x.taken} damage`, 60);
+    sides.forEach(x => { if (!x.awards.length) x.awards.push(matchAward('gg', x.won ? 'Took the win' : `Pushed ${opp(x).name} all the way`)); });
+  } else {
+    const L = gym.leader, c = sides[0], l = sides[1];
+    const named = trainers[0] && !trainers[0].isGuest;
+    if (c.won) c.awards.push(opponentKind(L) === 'gym' && named ? matchAward('badge', `Earned the ${L.badge}`) : matchAward('victory', `Beat ${L.name}`));
+    if (mvp && mvp.side === 0) c.awards.push(matchAward('gymmvp', `${mvp.name} led the charge`));
+    if (c.won && c.standing.length === c.team.length) c.awards.push(matchAward('flawless', `Didn't lose a single Pokémon`));
+    else if (c.won && c.standing.length === 1 && c.team.length > 1) c.awards.push(matchAward('laststand', `${c.standing[0].name} finished it alone`));
+    const aceIdx = (aceIndices[1] || [])[0];
+    if (aceIdx !== undefined && l.team[aceIdx] && l.team[aceIdx].fainted) c.awards.push(matchAward('acebreak', `Took down ${L.name}'s ${l.team[aceIdx].name}`));
+    if (c.superHits >= 3) c.awards.push(matchAward('counter', `${c.superHits} super-effective hits${L.type ? ` on ${L.name}'s ${L.type} team` : ''}`));
+    if (c.crits >= 2) c.awards.push(matchAward('eagle', `${c.crits} critical hits`));
+    if (c.dodges >= 3) c.awards.push(matchAward('slippery', `Dodged ${c.dodges} attacks`));
+    if (c.newMoves) c.awards.push(matchAward('trained', `Discovered ${c.newMoves === 1 ? 'a New Move' : `${c.newMoves} New Moves`} mid-battle`));
+    if (c.evolved.length) c.awards.push(matchAward('underfire', `${andList(c.evolved)} evolved mid-battle`));
+    if (!c.awards.length) c.awards.push(matchAward('brave', `Took on ${L.name} and learned a lot`));
+    // The opponent's card
+    if (l.won) l.awards.push(matchAward('defended', opponentKind(L) === 'gym' ? `Kept the ${L.badge}` : `Stopped ${c.name}`));
+    if (aceIdx !== undefined && l.team[aceIdx] && (l.team[aceIdx].battleRecord || {}).koScored >= 2) l.awards.push(matchAward('aceup', `${l.team[aceIdx].name} knocked out ${l.team[aceIdx].battleRecord.koScored}`));
+    if (mvp && mvp.side === 1) l.awards.push(matchAward('gymmvp', `${mvp.name} was the standout`));
+    if (!l.awards.length) l.awards.push(matchAward('leader', `Gave ${c.name} a real fight`));
+  }
+  const order = Object.keys(MATCH_AWARD_INFO);
+  sides.forEach(x => { x.awards = x.awards.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)).slice(0, 3); });
+  return sides.map(({ team, standing, ...x }) => x);
+}
+
 // What the Gym result means for the story: badge won (and the ace the leader entrusts to a named
 // challenger), or the badge defended.
 function gymResultLine(trainers, winnerIdx, gym) {
@@ -8457,17 +8559,53 @@ async function fetchLeaderboard() {
   return { ok: true, persisted: false, reason: `${lastReason} (after ${maxAttempts} attempts)`, records };
 }
 
+// ===================== TYPE ICONS =====================
+// An original symbol for each type, drawn bold enough to read at 10-12px: a ring for Normal, a
+// flame, a drop, a bolt, a leaf, a snowflake, a fist, bubbles, a split mountain, a wing, a spiral,
+// a beetle, a faceted boulder, a sheet ghost, a slit dragon's eye, a crescent moon, a gear and a
+// sparkle. Filled shapes cut their details out (even-odd), a few are strokes.
+const TYPE_GLYPHS = {
+  Normal: { d: 'M12 2.5a9.5 9.5 0 1 0 0 19a9.5 9.5 0 1 0 0-19Zm0 4.2a5.3 5.3 0 1 1 0 10.6a5.3 5.3 0 1 1 0-10.6Zm0 3.1a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4Z' },
+  Fire: { d: 'M12.2 1.8c.6 4.2 6.3 6.4 6.3 12.6a6.5 6.5 0 0 1-13 0c0-3.3 1.9-5.6 3.3-7.4.3 2 1.3 3.3 2.8 3.7-.9-3.2-.2-6.2.6-8.9Zm-.2 11.4c-1.6 1.5-2.6 2.7-2.6 4.2a2.6 2.6 0 0 0 5.2 0c0-1.5-1-2.7-2.6-4.2Z' },
+  Water: { d: 'M12 2.2C9 6.8 5.2 10.4 5.2 14.8a6.8 6.8 0 0 0 13.6 0C18.8 10.4 15 6.8 12 2.2Zm-3.9 12.4h1.7a2.3 2.3 0 0 0 2.3 2.3v1.7a4 4 0 0 1-4-4Z' },
+  Electric: { d: 'M14 1.8 4.6 13.6h6.1L9.2 22.2l10.2-13h-6.3Z' },
+  Grass: { d: 'M20.6 3.2C11.2 3.4 4.8 8 4.8 14.7c0 1.5.3 2.9.9 4.1l-2.3 2.6 1.3 1.1 2.2-2.6c1.4.8 3 1.2 4.8 1.2 6.6 0 8.9-7.6 8.9-17.9ZM8.2 19.1l-.9-.8c2.6-3.7 5.6-7.1 9.2-9.9l.7.9c-3.5 2.8-6.5 6.1-9 9.8Z' },
+  Ice: { stroke: 'M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6M9.3 3.9 12 6.4l2.7-2.5M9.3 20.1 12 17.6l2.7 2.5M3.5 10.9l3.4-.6-1.2-3.3M20.5 13.1l-3.4.6 1.2 3.3M3.5 13.1l3.4.6-1.2 3.3M20.5 10.9l-3.4-.6 1.2-3.3', w: 2.1 },
+  Fighting: { d: 'M4.4 9.75a1.75 1.75 0 0 1 3.50 0V11.4H4.4ZM8.7 8.35a1.75 1.75 0 0 1 3.50 0V11.4H8.7ZM13.0 8.35a1.75 1.75 0 0 1 3.50 0V11.4H13.0ZM17.3 9.45a1.45 1.45 0 0 1 2.90 0V11.4H17.3ZM4.4 11.4h15.8v4.3c0 3.5-2.8 6.3-6.3 6.3h-3.2c-3.5 0-6.3-2.8-6.3-6.3ZM6 13.4h8.6a1.45 1.45 0 0 1 0 2.9H6Z' },
+  Poison: { d: 'M13 8.2a5.9 5.9 0 1 0 0 11.8a5.9 5.9 0 1 0 0-11.8Zm-1.4 2.2a1.7 1.7 0 1 1 0 3.4a1.7 1.7 0 1 1 0-3.4ZM6 4.6a2.7 2.7 0 1 0 0 5.4a2.7 2.7 0 1 0 0-5.4ZM15.6 1.9a2 2 0 1 0 0 4a2 2 0 1 0 0-4ZM5.2 16.8a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2Z' },
+  Ground: { d: 'M1.8 20.6 8.9 7.4l3 4.2 3.2-6.6 7.1 15.6ZM6.3 15.7l-.8 1.5h12.9l-.7-1.5Z' },
+  Flying: { d: 'M2.4 15.2C5.6 8.5 11.6 4.3 21.6 3.2c-1.7 2.9-3.8 4.9-6.4 6.3 1.9 0 3.6-.3 5.2-1-1.8 2.9-4.4 4.7-7.7 5.5 1.5.3 3.1.2 4.7-.3-2.9 3.8-7.5 5.4-11.6 4.8l-2.7 2.8-1.3-1.1Z' },
+  Psychic: { stroke: 'M12.6 12.1a.9.9 0 1 0-1.3 0a2.7 2.7 0 1 0 3.9-.2a4.6 4.6 0 1 0-6.9 5a6.5 6.5 0 1 0 2.6-11.8a8.4 8.4 0 1 0 9 3.7', w: 2.1 },
+  Bug: { d: 'M12 6.2c-3.8 0-6 3.6-6 7.9s2.7 7.6 6 7.6 6-3.2 6-7.6-2.2-7.9-6-7.9Zm-.6 3h1.2v11.4h-1.2ZM9.7 5.6a2.3 2.3 0 0 1 4.6 0Z', stroke: 'M9.6 3.6 8 1.8M14.4 3.6 16 1.8M6 12.2 3 11M6 16.4l-3 1.3M18 12.2l3-1.2M18 16.4l3 1.3', w: 1.6 },
+  Rock: { d: 'M7.2 4.4 15.6 2.6l5.8 6.1-1.6 9.2-7.8 3.9-8.3-4.4L2.6 9.9Zm4.1 7.2-3.9-5-.8.5 3.9 5v8.6h.9v-8.5l7.2-2.3-.3-.8Z' },
+  Ghost: { d: 'M12 2.2c-4.5 0-7.6 3.5-7.6 8.3v11.3l2.5-2.1 2.6 2.1 2.5-2.1 2.5 2.1 2.6-2.1 2.5 2.1V10.5c0-4.8-3.1-8.3-7.6-8.3ZM10 8.6a1.5 2 0 1 1 0 4a1.5 2 0 1 1 0-4Zm4 0a1.5 2 0 1 1 0 4a1.5 2 0 1 1 0-4Z' },
+  Dragon: { d: 'M1.6 12c3-5 7.3-7.7 10.4-7.7S19.4 7 22.4 12c-3 5-7.3 7.7-10.4 7.7S4.6 17 1.6 12Zm9.3-5.2c-1.2 3.4-1.2 7 0 10.4h2.2c1.2-3.4 1.2-7 0-10.4Z' },
+  Dark: { d: 'M15.2 2.4a9.6 9.6 0 1 0 6.3 16.4A8 8 0 0 1 15.2 2.4Z' },
+  Steel: { d: 'M19.45 10.49 L22.11 10.68 L22.11 13.32 L19.45 13.51 L18.33 16.20 L20.09 18.22 L18.22 20.09 L16.20 18.33 L13.51 19.45 L13.32 22.11 L10.68 22.11 L10.49 19.45 L7.80 18.33 L5.78 20.09 L3.91 18.22 L5.67 16.20 L4.55 13.51 L1.89 13.32 L1.89 10.68 L4.55 10.49 L5.67 7.80 L3.91 5.78 L5.78 3.91 L7.80 5.67 L10.49 4.55 L10.68 1.89 L13.32 1.89 L13.51 4.55 L16.20 5.67 L18.22 3.91 L20.09 5.78 L18.33 7.80Z M12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z' },
+  Fairy: { d: 'M10 1.8l1.9 6.4 6.4 1.9-6.4 1.9L10 18.4l-1.9-6.4-6.4-1.9 6.4-1.9ZM18.2 13.6l1 2.9 2.9 1-2.9 1-1 2.9-1-2.9-2.9-1 2.9-1Z' },
+};
+function TypeGlyph({ type, size = 12, color = null, title = null }) {
+  const g = TYPE_GLYPHS[type];
+  if (!g) return null;
+  const c = color || glowColor(TYPE_COLORS[type] || '#888');
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden={title ? undefined : 'true'} role={title ? 'img' : undefined} aria-label={title || undefined} style={{ flexShrink: 0, display: 'block' }}>
+      {g.d && <path d={g.d} fill={c} fillRule="evenodd" />}
+      {g.stroke && <path d={g.stroke} fill="none" stroke={c} strokeWidth={g.w || 2} strokeLinecap="round" strokeLinejoin="round" />}
+    </svg>
+  );
+}
+
 // ===================== UI PIECES =====================
 function StampBadge({ type, size = 30 }) {
   const color = glowColor(TYPE_COLORS[type] || '#888');
   return (
-    <div style={{
+    <div title={type} style={{
       width: size, height: size, borderRadius: '50%', flexShrink: 0,
-      border: `2px solid ${color}`, color,
+      border: `${size >= 24 ? 2 : 1.5}px solid ${color}`, background: hexA(TYPE_COLORS[type] || '#888', 0.14),
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontFamily: FONT_MONO, fontWeight: 600, fontSize: size * 0.3, letterSpacing: '0.02em',
     }}>
-      {type.slice(0, 3).toUpperCase()}
+      <TypeGlyph type={type} size={Math.round(size * 0.58)} color={color} title={type} />
     </div>
   );
 }
@@ -8573,8 +8711,8 @@ function typeColorPair(p) {
 function TypePill({ type }) {
   const c = glowColor(TYPE_COLORS[type] || COLORS.ash);
   return (
-    <span style={{ display: 'inline-block', height: 12, lineHeight: '10px', boxSizing: 'border-box', padding: '0 4px', borderRadius: 6, border: `1px solid ${hexA(c, 0.8)}`, color: c, fontFamily: FONT_MONO, fontWeight: 600, fontSize: 7.5, letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
-      {type.toUpperCase()}
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, height: 12, boxSizing: 'border-box', padding: '0 4px 0 2px', borderRadius: 6, border: `1px solid ${hexA(c, 0.8)}`, color: c, fontFamily: FONT_MONO, fontWeight: 600, fontSize: 7.5, letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
+      <TypeGlyph type={type} size={8} color={c} />{type.toUpperCase()}
     </span>
   );
 }
@@ -8610,13 +8748,14 @@ function StatTile({ label, value, color }) {
 // .pool-card in the App's style block, so it follows the card's real size).
 // Long names (Crabominable, Galarian Zigzagoon) shrink to fit a pool card, and a regional form's
 // name shortens to its initial ("G. Zigzagoon") when it still wouldn't fit.
-function cardName(name) {
-  const short = name.length > 13 ? name.replace(/^(Alolan|Galarian|Hisuian|Paldean) /, m => `${m[0]}. `) : name;
-  return { text: short, size: short.length <= 9 ? 15 : short.length <= 11 ? 13.5 : 12.5 };
+function cardName(name, tagged = false) {
+  const short = name.length > (tagged ? 10 : 13) ? name.replace(/^(Alolan|Galarian|Hisuian|Paldean) /, m => `${m[0]}. `) : name;
+  const n = short.length + (tagged ? 3 : 0);
+  return { text: short, size: n <= 9 ? 15 : n <= 11 ? 13.5 : n <= 13 ? 12.5 : 11.5 };
 }
 function PoolCard({ pokemon, selected, dimmed, accent, onClick }) {
   const [c1, c2] = typeColorPair(pokemon);
-  const nm = cardName(pokemon.name);
+  const nm = cardName(pokemon.name, lateBloom(pokemon) !== null || evolutionCount(pokemon) >= 2);
   const twice = evolutionCount(pokemon) >= 2;
   const bloomer = lateBloom(pokemon) !== null;
   const partner = pokemon.partnerOf !== undefined;
@@ -8646,7 +8785,7 @@ function PoolCard({ pokemon, selected, dimmed, accent, onClick }) {
           {nm.text}
         </div>
         <div className="pool-types-inline" aria-hidden="true" style={{ gap: 2 }}>
-          {[c1, c2].slice(0, pokemon.types.length).map((c, i) => <span key={i} style={{ width: 7, height: 7, borderRadius: '50%', background: c }} />)}
+          {pokemon.types.map(t => <TypeGlyph key={t} type={t} size={10} />)}
         </div>
         {bloomer
           ? <span title="Late bloomer: weak now, a powerhouse if it evolves" style={{ flexShrink: 0, fontFamily: FONT_MONO, fontSize: 8, fontWeight: 600, letterSpacing: '0.04em', color: BLOOM_COLOR }}>BLOOM</span>
@@ -8894,6 +9033,58 @@ function BattlerPanel({ battler, align, aceIndices = [], fx = null }) {
   );
 }
 
+// The battle stage in a singles battle: each fighter on a card of its own, tinted in its type, with
+// a big name, its types, a big HP number over a thick bar and its team's pips. The two cards face
+// each other on a diagonal like a manga spread: the opponent up on the right, the near side down
+// on the left, each cut on a slant toward the other. Hits land on the far end of the card, away
+// from the name, and the card jolts. `who` is the trainer's name in their color.
+function FighterCard({ battler, side, who = null, whoColor = null, aceIndices = [], fx = null, turn = false, full = false }) {
+  const right = side === 1;
+  const isAce = aceIndices.includes(battler.activeIndex);
+  const [c1, c2] = [TYPE_COLORS[battler.types[0]] || COLORS.ash, TYPE_COLORS[battler.types[1] || battler.types[0]] || COLORS.ash];
+  const pct = battler.maxHp ? battler.currentHp / battler.maxHp : 0;
+  const hpColor = pct > 0.6 ? COLORS.hpGood : pct > 0.3 ? COLORS.hpMid : COLORS.hpLow;
+  const slant = full ? 'none' : right ? 'polygon(14px 0, 100% 0, 100% 100%, 0 100%)' : 'polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%)';
+  return (
+    <div data-jolt="" style={{ position: 'relative', width: full ? '100%' : '84%', marginLeft: right && !full ? 'auto' : 0 }}>
+      <div style={{
+        position: 'relative', overflow: 'hidden', clipPath: slant, WebkitClipPath: slant,
+        padding: right ? '7px 10px 7px 24px' : '7px 24px 7px 10px',
+        backgroundColor: COLORS.panel,
+        backgroundImage: `linear-gradient(${right ? 250 : 110}deg, ${hexA(c1, 0.42)}, ${hexA(c2, 0.16)} 55%, transparent 90%)`,
+        boxShadow: `inset 0 0 0 1px ${turn ? glowColor(whoColor || c1) : hexA(glowColor(c1), 0.35)}`,
+      }}>
+        <div aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, [right ? 'right' : 'left']: 0, width: 4, background: `linear-gradient(${c1} 50%, ${c2} 50%)` }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexDirection: right ? 'row-reverse' : 'row' }}>
+          <div style={{ display: 'flex', gap: 3, flexDirection: right ? 'row-reverse' : 'row' }}>
+            {battler.types.map(t => <StampBadge key={t} type={t} size={20} />)}
+          </div>
+          <div style={{ flex: 1, minWidth: 0, textAlign: right ? 'right' : 'left' }}>
+            {who && <div style={{ fontFamily: FONT_MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: '0.12em', color: whoColor || COLORS.ash, lineHeight: 1, marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{turn ? '▶ ' : ''}{who.toUpperCase()}</div>}
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 22, lineHeight: 1, color: COLORS.paper, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {isAce && <span title="Ace" style={{ color: '#D9B54A' }}>★ </span>}{battler.name}{battler.hasEvolved && <span style={{ color: COLORS.jadeBright }}> &#10022;</span>}
+            </div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexDirection: right ? 'row-reverse' : 'row' }}>
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 17, lineHeight: 1, color: hpColor, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+            {battler.currentHp}<span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 600, color: COLORS.ash }}>/{battler.maxHp}{battler.level ? ` · LV ${battler.level}` : ''}</span>
+          </div>
+          <div style={{ flex: 1, minWidth: 0, height: 8, borderRadius: 4, background: hexA('#000000', 0.45), border: `1px solid ${COLORS.hairline}`, overflow: 'hidden', transform: right ? 'scaleX(-1)' : 'none' }}>
+            <div style={{ width: `${Math.max(0, Math.min(100, pct * 100))}%`, height: '100%', background: hpColor, transition: 'width 0.35s ease, background-color 0.3s ease' }} />
+          </div>
+        </div>
+        <TeamPips snapshot={battler} align={right ? 'right' : 'left'} aceIndices={aceIndices} />
+      </div>
+      {fx && (
+        <div aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '42%', [right ? 'left' : 'right']: 0, pointerEvents: 'none' }}>
+          <HitFx key={fx.key} fx={fx} size={104} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 // `only` limits the choices to those roster indices (the bench, in a doubles battle).
 function SwitchPicker({ trainer, roster, onPick, title = null, only = null }) {
   return (
@@ -8917,49 +9108,87 @@ function SwitchPicker({ trainer, roster, onPick, title = null, only = null }) {
   );
 }
 
-function MoveButton({ move, onClick, finishing, synergy = false, trio = false, spread = false, asType = null }) {
+// How a move lands on what it's aimed at, as a small tag: ▲ SUPER (x2, ▲▲ at x4), ▼ RESISTED (half,
+// ▼▼ at a quarter), ✕ NO EFFECT. Normal damage shows nothing. `vs` is a list of targets, each a list
+// of types; with two targets (doubles), the tag names who it's good against.
+function effectTag(type, vs) {
+  if (!vs || !vs.length) return null;
+  const effs = vs.map(t => getEffectiveness(type, t.types || t));
+  const one = e => (e === 0 ? { text: '✕ NO EFFECT', color: COLORS.ash, rank: -2 }
+    : e >= 4 ? { text: '▲▲ SUPER', color: COLORS.hpGood, rank: 2 } : e >= 2 ? { text: '▲ SUPER', color: COLORS.hpGood, rank: 1 }
+    : e <= 0.25 ? { text: '▼▼ RESISTED', color: COLORS.hpMid, rank: -1.5 } : e < 1 ? { text: '▼ RESISTED', color: COLORS.hpMid, rank: -1 } : null);
+  if (vs.length === 1) return one(effs[0]);
+  const tags = effs.map(one);
+  const supers = tags.map((t, i) => (t && t.rank > 0 ? i : -1)).filter(i => i >= 0);
+  if (supers.length === vs.length) return { ...tags[supers[0]], text: `${tags[supers[0]].text} · BOTH` };
+  if (supers.length === 1 && vs[supers[0]].name) return { ...tags[supers[0]], text: `${tags[supers[0]].text} · ${vs[supers[0]].name.toUpperCase()}` };
+  if (tags.every(t => t && t.rank < 0)) return tags.sort((x, y) => y.rank - x.rank)[0];
+  return null;
+}
+function EffectChip({ tag }) {
+  if (!tag) return null;
+  return <span style={{ flexShrink: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: FONT_MONO, fontSize: 8, fontWeight: 700, letterSpacing: '0.04em', color: tag.rank > 0 ? FX_INK : tag.color, background: tag.rank > 0 ? tag.color : 'transparent', border: `1px solid ${tag.color}`, borderRadius: 8, padding: '0 5px', lineHeight: '12px' }}>{tag.text}</span>;
+}
+
+// A move to pick: tinted in its type's color with the type's symbol, its power, and how it lands on
+// the current target. The New Move (finishing) keeps its jade glow.
+function MoveButton({ move, onClick, finishing, synergy = false, trio = false, spread = false, asType = null, vs = null }) {
   const data = asType ? { ...MOVES[move], type: asType } : MOVES[move];
   const isTransform = move === 'Transform';
+  const tc = TYPE_COLORS[data.type] || COLORS.ash, glow = glowColor(tc);
+  const tag = !isTransform && data.power > 0 ? effectTag(data.type, vs) : null;
   return (
     <button onClick={onClick} style={{
-      background: finishing ? COLORS.jade : COLORS.panel,
-      border: `1px solid ${synergy ? glowColor(TYPE_COLORS[data.type]) : finishing ? COLORS.jadeBright : COLORS.hairline}`,
-      boxShadow: synergy ? `0 0 10px ${hexA(glowColor(TYPE_COLORS[data.type]), 0.45)}` : 'none',
-      borderRadius: 4, padding: '10px 8px', color: COLORS.paper, fontFamily: FONT_BODY,
-      fontWeight: 600, fontSize: 13, cursor: 'pointer', textAlign: 'left',
+      position: 'relative', overflow: 'hidden', minWidth: 0,
+      backgroundColor: finishing ? COLORS.jade : COLORS.panel,
+      backgroundImage: finishing ? `linear-gradient(115deg, ${hexA(tc, 0.45)}, transparent 75%)` : `linear-gradient(115deg, ${hexA(tc, 0.3)}, ${hexA(tc, 0.06)} 65%, transparent)`,
+      border: `1px solid ${synergy ? glow : finishing ? COLORS.jadeBright : hexA(glow, 0.35)}`, borderLeft: `3px solid ${glow}`,
+      boxShadow: synergy ? `0 0 10px ${hexA(glow, 0.45)}` : 'none',
+      borderRadius: 4, padding: '8px 8px 8px 9px', color: COLORS.paper, cursor: 'pointer', textAlign: 'left',
     }}>
-      {(finishing || spread) && <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.1em', marginBottom: 3 }}>{finishing ? '★ NEW MOVE' : ''}{finishing && spread ? ' · ' : ''}{spread ? '◎ HITS BOTH' : ''}</div>}
-      <div>{move}</div>
-      <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: finishing ? COLORS.paper : glowColor(TYPE_COLORS[data.type]), marginTop: 3 }}>
-        {isTransform ? 'Copies your opponent!' : `${data.type.toUpperCase()} · ${data.power}`}{synergy && <SynergyTag type={data.type} trio={trio} />}
+      {(finishing || spread) && <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.1em', marginBottom: 2 }}>{finishing ? '★ NEW MOVE' : ''}{finishing && spread ? ' · ' : ''}{spread ? '◎ HITS BOTH' : ''}</div>}
+      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 16, lineHeight: 1.05 }}>{move}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4, minWidth: 0 }}>
+        <TypeGlyph type={data.type} size={11} color={finishing ? COLORS.paper : glow} />
+        <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: finishing ? COLORS.paper : glow, whiteSpace: 'nowrap' }}>{isTransform ? 'Copies your opponent!' : `${data.type.toUpperCase()} · ${data.power}`}</span>
+        <span style={{ flex: 1 }} />
+        <EffectChip tag={tag} />
       </div>
+      {synergy && <div style={{ marginTop: 3 }}><SynergyTag type={data.type} trio={trio} /></div>}
     </button>
   );
 }
 
-function DefenseButton({ role, move, onClick, chance, synergy = false, trio = false }) {
+// A counter or a dodge: counters strike back at the attacker, so they show how they'd land on it.
+function DefenseButton({ role, move, onClick, chance, synergy = false, trio = false, vs = null }) {
   const data = MOVES[move];
   const showChance = typeof chance === 'number';
   const chanceColor = showChance ? dodgeChanceColor(chance) : null;
+  const tc = TYPE_COLORS[data.type] || COLORS.ash, glow = glowColor(tc);
+  const tag = data.power > 0 ? effectTag(data.type, vs) : null;
   return (
     <button onClick={onClick} style={{
-      background: COLORS.panel, border: `1px solid ${synergy ? glowColor(TYPE_COLORS[data.type]) : COLORS.hairline}`, borderRadius: 4, padding: '9px 8px',
-      boxShadow: synergy ? `0 0 10px ${hexA(glowColor(TYPE_COLORS[data.type]), 0.45)}` : 'none',
+      minWidth: 0, backgroundColor: COLORS.panel, backgroundImage: `linear-gradient(115deg, ${hexA(tc, 0.24)}, ${hexA(tc, 0.05)} 65%, transparent)`,
+      border: `1px solid ${synergy ? glow : hexA(glow, 0.35)}`, borderLeft: `3px solid ${glow}`, borderRadius: 4, padding: '8px 8px 8px 9px',
+      boxShadow: synergy ? `0 0 10px ${hexA(glow, 0.45)}` : 'none',
       color: COLORS.paper, fontFamily: FONT_BODY, fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left',
     }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
         <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.1em', color: role === 'DODGE' ? COLORS.hpMid : COLORS.jadeBright }}>{role}</div>
         {showChance && (
-          <div style={{
-            fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, color: COLORS.ink,
-            background: chanceColor, borderRadius: 10, padding: '1px 6px', flexShrink: 0,
-          }}>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, color: COLORS.ink, background: chanceColor, borderRadius: 10, padding: '1px 6px', flexShrink: 0 }}>
             {Math.round(chance * 100)}%
           </div>
         )}
       </div>
       <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, marginTop: 2 }}>{move}</div>
-      <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: glowColor(TYPE_COLORS[data.type]), marginTop: 2 }}>{data.type.toUpperCase()} · {data.power}{synergy && <SynergyTag type={data.type} trio={trio} />}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 3, minWidth: 0 }}>
+        <TypeGlyph type={data.type} size={11} color={glow} />
+        <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: glow, whiteSpace: 'nowrap' }}>{data.type.toUpperCase()} · {data.power}</span>
+        <span style={{ flex: 1 }} />
+        <EffectChip tag={tag} />
+      </div>
+      {synergy && <div style={{ marginTop: 3 }}><SynergyTag type={data.type} trio={trio} /></div>}
       {showChance && (
         <div style={{ width: '100%', height: 4, background: COLORS.hairline, borderRadius: 2, marginTop: 5, overflow: 'hidden' }}>
           <div style={{ width: `${Math.round(chance * 100)}%`, height: '100%', background: chanceColor }} />
@@ -10084,7 +10313,7 @@ function PokedexSheet({ record: r, accent, onClose }) {
                 }}>
                   <span aria-hidden="true" style={{ width: 4, borderRadius: 2, flexShrink: 0, background: ts.length > 1 ? `linear-gradient(${glowColor(TYPE_COLORS[ts[0]])} 50%, ${glowColor(TYPE_COLORS[ts[1]])} 50%)` : ts.length ? glowColor(TYPE_COLORS[ts[0]]) : hexA(COLORS.ash, 0.2) }} />
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash }}>#{String(e.num).padStart(4, '0')}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 3, fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash }}>#{String(e.num).padStart(4, '0')}<span style={{ flex: 1 }} />{ts.map(t => <TypeGlyph key={t} type={t} size={11} />)}</div>
                     <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, lineHeight: 1.1, color: has ? COLORS.paper : hexA(COLORS.ash, 0.6), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{has ? e.name : '???'}</div>
                     {has && (picks > 0 || wins > 0) && (
                       <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: accent, marginTop: 1 }}>{picks > 0 ? `◆${picks}` : ''}{picks > 0 && wins > 0 ? '  ' : ''}{wins > 0 ? `★${wins}` : ''}</div>
@@ -11284,8 +11513,51 @@ function Leaderboard({ data, onRefresh }) {
 }
 
 // ===================== SCREENS =====================
-function TitleScreen({ onStart, onStartCpu, onStartStory, onStartTower }) {
+// ===================== HOME =====================
+// The home screen is built around whoever's playing: pick a trainer (the last one picked is
+// remembered on the device) and the screen shows their way back in (the story they're in the middle
+// of, their next gym or their best Tag Tower climb), each mode's progress, and their Pokédex. The
+// scoreboard stays underneath. With no trainers yet, it's a plain menu.
+const HOME_TRAINER_KEY = 'the-draft:home-trainer';
+function homeNextGym(record) {
+  const owned = Array.isArray(record.badges) ? record.badges : [];
+  for (const id of REGION_IDS) { const g = REGIONS[id].gyms.find(l => !owned.includes(l.id)); if (g) return { region: REGIONS[id], leader: g }; }
+  return null;
+}
+// Each mode's emblem, original line art: two draft cards fanned out, a gym badge, a manga page, a tower.
+function HomeEmblem({ kind, color, size = 54 }) {
+  const st = { fill: 'none', stroke: color, strokeWidth: 2.2, strokeLinejoin: 'round', strokeLinecap: 'round' };
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" style={{ display: 'block' }}>
+      {kind === 'pvp' && <g {...st}><rect x="9" y="10" width="18" height="26" rx="2.5" transform="rotate(-14 18 23)" /><rect x="21" y="10" width="18" height="26" rx="2.5" transform="rotate(12 30 23)" fill={hexA(color, 0.18)} /><path d="M27.5 19.5l3.5 3.8-3.5 3.8-3.5-3.8z" transform="rotate(12 30 23)" /></g>}
+      {kind === 'gym' && <g {...st}><path d="M24 5l6 6.5h8.5v8.5L45 24l-6.5 6v8.5H30L24 45l-6-6.5H9.5V30L3 24l6.5-6v-8.5H18z" fill={hexA(color, 0.14)} /><circle cx="24" cy="24" r="7" /><path d="M24 17v14M17 24h14" /></g>}
+      {kind === 'story' && <g {...st}><path d="M6 10h36v30H6z" fill={hexA(color, 0.1)} /><path d="M6 24h19M25 10l-4 30M21 30h21" /><path d="M31 15c2.5-1.5 6-1 7.5 1.5" /><circle cx="13" cy="17" r="3" /></g>}
+      {kind === 'tower' && <g {...st}><path d="M18 42V16l6-10 6 10v26z" fill={hexA(color, 0.14)} /><path d="M12 42V26h6M36 42V26h-6M8 42h32M18 22h12M18 29h12M18 36h12" /></g>}
+    </svg>
+  );
+}
+function HomeTile({ kind, title, status, sub, color, filled = false, onClick }) {
+  return (
+    <button onClick={onClick} style={{
+      position: 'relative', overflow: 'hidden', minWidth: 0, minHeight: 118, textAlign: 'left', cursor: 'pointer', borderRadius: 6, padding: '12px 12px 10px', gap: 8,
+      background: filled ? `linear-gradient(135deg, ${color}, ${hexA(color, 0.72)})` : `linear-gradient(135deg, ${hexA(color, 0.2)}, ${COLORS.panel} 70%)`,
+      border: `1px solid ${filled ? color : hexA(color, 0.75)}`, color: COLORS.paper, display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+    }}>
+      <div style={{ position: 'absolute', right: -6, bottom: -8, opacity: filled ? 0.5 : 0.9 }}><HomeEmblem kind={kind} color={filled ? COLORS.paper : color} size={60} /></div>
+      <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 21, lineHeight: 0.95, letterSpacing: '0.01em', maxWidth: '80%' }}>{title}</div>
+      <div style={{ position: 'relative' }}>
+        <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.08em', color: filled ? COLORS.paper : glowColor(color), lineHeight: 1.3 }}>{status}</div>
+        {sub && <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: filled ? hexA(COLORS.paper, 0.85) : COLORS.ash, marginTop: 2, lineHeight: 1.3, maxWidth: '78%' }}>{sub}</div>}
+      </div>
+    </button>
+  );
+}
+function TitleScreen({ onStart, onStartCpu, onStartStory, onStartTower, onContinueGym = null, onOpenStory = null, onOpenTower = null }) {
   const [leaderboard, setLeaderboard] = useState(null);
+  const [board, setBoard] = useState({});
+  const [who, setWho] = useState(() => { try { return localStorage.getItem(HOME_TRAINER_KEY) || ''; } catch (e) { return ''; } });
+  const [story, setStory] = useState(null);
+  const [dexOpen, setDexOpen] = useState(false);
 
   const loadLeaderboard = () => {
     setLeaderboard(null);
@@ -11299,63 +11571,118 @@ function TitleScreen({ onStart, onStartCpu, onStartStory, onStartTower }) {
     fetchLeaderboard()
       .then(result => { if (!cancelled) setLeaderboard(result); })
       .catch(e => { if (!cancelled) setLeaderboard({ ok: false, reason: (e && e.message) ? e.message : String(e), records: [] }); });
+    loadTowerBoard().then(b => { if (!cancelled) setBoard(b || {}); }).catch(() => {});
     return () => { cancelled = true; };
   }, []);
 
+  const records = ((leaderboard && leaderboard.records) || []).filter(r => r && r.displayName);
+  const lastOf = r => (r.journal && r.journal.lastPlayed) || 0;
+  const recent = [...records].sort((x, y) => lastOf(y) - lastOf(x) || (y.wins + y.losses) - (x.wins + x.losses));
+  const me = recent.find(r => r.displayName.trim().toLowerCase() === who.trim().toLowerCase()) || recent[0] || null;
+  const meName = me ? me.displayName : '';
+  useEffect(() => {
+    if (!meName) { setStory(null); return undefined; }
+    let live = true;
+    loadStory(meName).then(sv => { if (live) setStory(sv && sv.mons ? sv : null); }).catch(() => { if (live) setStory(null); });
+    return () => { live = false; };
+  }, [meName]);
+  const pick = name => { setWho(name); try { localStorage.setItem(HOME_TRAINER_KEY, name); } catch (e) { /* not saved; fine */ } };
+
+  const badges = me ? badgeTotal(me) : 0;
+  const next = me ? homeNextGym(me) : null;
+  const climbs = me ? towerRanking(board).filter(e => e.names.some(n => n.trim().toLowerCase() === meName.trim().toLowerCase())) : [];
+  const climb = climbs[0] || null;
+  const st = story ? (() => { const reg = STORY_REGIONS[story.region] || STORY_REGIONS.kanto; return { reg, ch: reg.chapters[story.chapter], p: story.mons[story.partnerUid] }; })() : null;
+  const J = me && me.journal ? me.journal : null;
+  const dex = dexAll();
+  const seen = J ? (J.seen || []).filter(n => dex.has(n)).length : 0;
+
+  // The way back in: the story if it's the newest thing they've touched, else their next gym, else
+  // their best climb.
+  let cont = null;
+  if (me) {
+    const storyFirst = st && (story.updated || 0) >= lastOf(me);
+    if (st && (storyFirst || !((J && (J.battles || {}).gym) || badges || climb))) {
+      cont = { kind: 'story', color: BLOOM_COLOR, label: 'STORY MODE', title: `${st.reg.name} · Chapter ${story.chapter + 1}`, sub: `${st.ch ? st.ch.title : ''}${st.p ? ` · ${st.p.form} Lv ${st.p.level}` : ''}`, go: () => onOpenStory && onOpenStory(story) };
+    } else if (next && ((J && (J.battles || {}).gym) || badges)) {
+      cont = { kind: 'gym', color: REGION_HUES[next.region.id] || COLORS.jadeBright, label: 'GYM CHALLENGE', title: `Next: ${next.leader.name}`, sub: `${next.region.name} · ${next.leader.city || next.leader.place || ''}${next.leader.badge ? ` · ${next.leader.badge}` : ''}`.replace(/ · $/, ''), go: () => onContinueGym && onContinueGym(meName) };
+    } else if (climb) {
+      cont = { kind: 'tower', color: TOWER_COLOR, label: 'TAG TOWER', title: `Best: floor ${climb.best}`, sub: climb.names.length > 1 ? `With ${andList(climb.names.filter(n => n.trim().toLowerCase() !== meName.trim().toLowerCase()))}` : 'Solo climb', go: () => onOpenTower && onOpenTower(climb.names) };
+    } else if (st) {
+      cont = { kind: 'story', color: BLOOM_COLOR, label: 'STORY MODE', title: `${st.reg.name} · Chapter ${story.chapter + 1}`, sub: st.ch ? st.ch.title : '', go: () => onOpenStory && onOpenStory(story) };
+    }
+  }
+
   return (
-    <div className="min-screen" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '48px 24px 40px' }}>
-      <div style={{ textAlign: 'center', marginBottom: 32 }}>
-        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 48, color: COLORS.paper, lineHeight: 0.95 }}>
+    <div className="min-screen" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '34px 16px 40px' }}>
+      <div style={{ position: 'relative', textAlign: 'center', marginBottom: 20, width: '100%', maxWidth: 420 }}>
+        <div aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '42%', width: 380, height: 160, marginLeft: -190, marginTop: -80, background: FOCUS_LINES, WebkitMaskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)', maskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)', pointerEvents: 'none' }} />
+        <h1 style={{ position: 'relative', margin: 0, fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 62, lineHeight: 0.9, color: COLORS.paper, letterSpacing: '0.01em', WebkitTextStroke: `2px ${FX_INK}`, textShadow: `4px 4px 0 ${FX_INK}, 6px 6px 0 ${hexA(COLORS.jade, 0.8)}`, transform: 'rotate(-3deg)' }}>
           THE DRAFT
-        </div>
-        <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: COLORS.jadeBright, marginTop: 10, letterSpacing: '0.15em' }}>
-          A NEW POKÉMON ROSTER, EVERY GAME
+        </h1>
+        <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', marginTop: 2 }}><BrushUnderline width="62%" height={11} /></div>
+        <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 10.5, color: COLORS.jadeBright, marginTop: 6, letterSpacing: '0.14em' }}>
+          THE WHOLE POKÉDEX · A NEW DRAFT EVERY GAME
         </div>
       </div>
 
-      <div style={{ width: '100%', maxWidth: 300, display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 32 }}>
-        <button
-          onClick={onStart}
-          style={{
-            background: COLORS.jade, color: COLORS.paper, border: 'none', borderRadius: 4,
-            padding: '14px 24px', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em', cursor: 'pointer',
-          }}
-        >
-          2-PLAYER DRAFT
-        </button>
-        <button
-          onClick={onStartCpu}
-          style={{
-            background: COLORS.panel, color: COLORS.paper, border: `1px solid ${COLORS.jadeBright}`, borderRadius: 4,
-            padding: '12px 24px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-          }}
-        >
-          <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>GYM CHALLENGE</span>
-          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.jadeBright, letterSpacing: '0.12em' }}>WIN THEIR ACES · CLAIM THE LEAGUE</span>
-        </button>
-        <button
-          onClick={onStartStory}
-          style={{
-            background: COLORS.panel, color: COLORS.paper, border: `1px solid ${BLOOM_COLOR}`, borderRadius: 4,
-            padding: '12px 24px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-          }}
-        >
-          <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>STORY MODE</span>
-          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: BLOOM_COLOR, letterSpacing: '0.12em' }}>YOUR PARTNER · KANTO TO ALOLA</span>
-        </button>
-        <button
-          onClick={onStartTower}
-          style={{
-            background: COLORS.panel, color: COLORS.paper, border: `1px solid ${TOWER_COLOR}`, borderRadius: 4,
-            padding: '12px 24px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-          }}
-        >
-          <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '0.05em' }}>TAG TOWER</span>
-          <span style={{ fontFamily: FONT_MONO, fontSize: 9, color: TOWER_COLOR, letterSpacing: '0.12em' }}>1–3 TRAINERS VS LEGENDS</span>
-        </button>
+      <div style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 26 }}>
+        {recent.length > 0 && (
+          <div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: COLORS.ash, marginBottom: 6 }}>WHO'S PLAYING?</div>
+            <div role="radiogroup" aria-label="Who's playing" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, WebkitOverflowScrolling: 'touch' }}>
+              {recent.slice(0, 12).map(r => {
+                const on = me && r.displayName === meName;
+                return (
+                  <button key={r.displayName} role="radio" aria-checked={!!on} onClick={() => pick(r.displayName)} style={{
+                    flexShrink: 0, cursor: 'pointer', borderRadius: 16, padding: '6px 12px', fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, letterSpacing: '0.02em',
+                    background: on ? COLORS.paper : COLORS.panel, color: on ? COLORS.ink : COLORS.paper, border: `1px solid ${on ? COLORS.paper : COLORS.hairline}`,
+                  }}>{r.displayName}</button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {cont && (
+          <button onClick={cont.go} style={{
+            position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', cursor: 'pointer', borderRadius: 6, padding: '12px 12px 12px 16px',
+            background: `linear-gradient(110deg, ${hexA(cont.color, 0.32)}, ${COLORS.panel} 75%)`, border: `1px solid ${hexA(cont.color, 0.8)}`, color: COLORS.paper,
+          }}>
+            <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, background: cont.color }} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, letterSpacing: '0.14em', color: glowColor(cont.color) }}>CONTINUE · {cont.label}</div>
+              <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 24, lineHeight: 1, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cont.title}</div>
+              {cont.sub && <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cont.sub}</div>}
+            </div>
+            <span aria-hidden="true" style={{ flexShrink: 0, width: 38, height: 38, borderRadius: '50%', background: cont.color, color: COLORS.ink, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 900 }}>▶</span>
+          </button>
+        )}
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+          <HomeTile kind="pvp" filled color={COLORS.jade} title="2-PLAYER DRAFT" onClick={onStart}
+            status={me ? `${me.wins}–${me.losses}${me.draws ? `–${me.draws}` : ''} · GRADE ${me.grade}` : 'ONE PHONE, TWO TRAINERS'} sub={me ? null : 'Draft from the whole Pokédex'} />
+          <HomeTile kind="gym" color={next ? (REGION_HUES[next.region.id] || COLORS.jadeBright) : COLORS.jadeBright} title="GYM CHALLENGE" onClick={onStartCpu}
+            status={me ? `${badges}/${ALL_GYMS.length} BADGES` : 'WIN THEIR ACES'} sub={me ? (next ? `Next: ${next.leader.name}` : 'Every badge won') : 'Claim the League'} />
+          <HomeTile kind="story" color={BLOOM_COLOR} title="STORY MODE" onClick={onStartStory}
+            status={st && st.p ? `${st.p.form.toUpperCase()} · LV ${st.p.level}` : 'YOUR PARTNER'} sub={st ? `${st.reg.name}, chapter ${story.chapter + 1}` : 'Kanto to Alola'} />
+          <HomeTile kind="tower" color={TOWER_COLOR} title="TAG TOWER" onClick={onStartTower}
+            status={climb ? `BEST FLOOR ${climb.best}` : '1–3 TRAINERS'} sub={climb ? (climb.names.length > 1 ? `With ${andList(climb.names.filter(n => n.trim().toLowerCase() !== meName.trim().toLowerCase()))}` : 'Solo') : 'Versus legends'} />
+        </div>
+
+        {me && (
+          <button onClick={() => setDexOpen(true)} aria-label={`Open ${meName}'s Pokédex: ${seen} of ${dex.size} seen`} style={{ display: 'flex', alignItems: 'center', gap: 10, background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 6, padding: '10px 12px', cursor: 'pointer', textAlign: 'left' }}>
+            <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 16, color: COLORS.paper, letterSpacing: '0.02em' }}>POKÉDEX</span>
+            <span style={{ flex: 1, height: 8, borderRadius: 4, background: hexA('#000000', 0.45), border: `1px solid ${COLORS.hairline}`, overflow: 'hidden' }}>
+              <span style={{ display: 'block', height: '100%', width: `${Math.min(100, (seen / dex.size) * 100)}%`, background: `linear-gradient(90deg, ${hexA(COLORS.jadeBright, 0.7)}, ${COLORS.jadeBright})` }} />
+            </span>
+            <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.paper }}>{seen}/{dex.size} <span style={{ color: COLORS.jadeBright }}>›</span></span>
+          </button>
+        )}
       </div>
 
       <Leaderboard data={leaderboard} onRefresh={loadLeaderboard} />
+      {dexOpen && me && <PokedexSheet record={me} accent={COLORS.jadeBright} onClose={() => setDexOpen(false)} />}
     </div>
   );
 }
@@ -11646,6 +11973,63 @@ function RegionTabs({ region, onRegion, counts, progress }) {
   );
 }
 
+// A region's eight gyms as a journey: a winding route from the first gym to the eighth, each gym a
+// badge on the trail (stamped once it's won, glowing when it's next, dim while it's locked), with the
+// leader, their type and their city beside it. The road walked so far is solid; the rest is dashed,
+// and it runs on at the end toward the region's finale. Tap an open gym to pick it.
+function GymJourneyMap({ region, gyms, isOpen, isBeaten, activeId, ready, onSelect }) {
+  const STEP = 66, TOP = 34;
+  const H = TOP + STEP * (gyms.length - 1) + 58;
+  const pos = i => ({ x: i % 2 ? 73 : 27, y: TOP + i * STEP });
+  const hue = REGION_HUES[region] || COLORS.jadeBright;
+  const lastBeaten = gyms.reduce((k, l, i) => (isBeaten(l) ? i : k), -1);
+  const seg = (i) => { const a = pos(i), b = pos(i + 1), my = (a.y + b.y) / 2; return `M${a.x} ${a.y} C${a.x} ${my} ${b.x} ${my} ${b.x} ${b.y}`; };
+  const tail = (() => { const a = pos(gyms.length - 1); return `M${a.x} ${a.y} C${a.x} ${a.y + 30} 50 ${H - 30} 50 ${H}`; })();
+  return (
+    <div style={{ position: 'relative', height: H, margin: '10px 0 6px', borderRadius: 6, background: `radial-gradient(ellipse at 50% 0%, ${hexA(hue, 0.12)}, transparent 70%), ${COLORS.panel}`, border: `1px solid ${COLORS.hairline}`, overflow: 'hidden' }}>
+      <svg aria-hidden="true" width="100%" height={H} viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0 }}>
+        {gyms.slice(0, -1).map((_, i) => (
+          <path key={i} d={seg(i)} fill="none" vectorEffect="non-scaling-stroke"
+            stroke={i < lastBeaten ? glowColor(hue) : hexA(COLORS.ash, 0.55)} strokeWidth={i < lastBeaten ? 4 : 2.5} strokeDasharray={i < lastBeaten ? 'none' : '2 7'} strokeLinecap="round" />
+        ))}
+        <path d={tail} fill="none" vectorEffect="non-scaling-stroke" stroke={hexA('#D9B54A', lastBeaten === gyms.length - 1 ? 0.9 : 0.4)} strokeWidth={2.5} strokeDasharray="2 7" strokeLinecap="round" />
+      </svg>
+      {gyms.map((l, i) => {
+        const p = pos(i), open = isOpen(l), beaten = isBeaten(l), selected = l.id === activeId;
+        const nextUp = open && !beaten;
+        const right = i % 2 === 1;
+        const c = glowColor(opponentColor(l));
+        return (
+          <button key={l.id} disabled={!open || !ready} onClick={() => onSelect(l.id)} aria-pressed={selected}
+            aria-label={`${i + 1}. ${l.name}, ${l.type} type, ${l.city}, ${l.badge}: ${beaten ? 'won' : open ? 'open' : 'locked'}`}
+            style={{
+              position: 'absolute', top: p.y - 24, left: right ? 'auto' : `calc(${p.x}% - 24px)`, right: right ? `calc(${100 - p.x}% - 24px)` : 'auto',
+              display: 'flex', alignItems: 'center', gap: 9, flexDirection: right ? 'row-reverse' : 'row',
+              background: 'none', border: 'none', padding: 0, cursor: open && ready ? 'pointer' : 'default', color: COLORS.paper, textAlign: right ? 'right' : 'left',
+              opacity: open ? 1 : 0.5,
+            }}>
+            <span className={nextUp && !selected ? 'journey-next' : undefined} style={{
+              position: 'relative', flexShrink: 0, width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: COLORS.ink, boxShadow: selected ? `0 0 0 2px ${COLORS.ink}, 0 0 0 4px ${c}, 0 0 16px ${hexA(c, 0.6)}` : nextUp ? `0 0 0 2px ${hexA(c, 0.8)}` : `0 0 0 1px ${COLORS.hairline}`,
+            }}>
+              <BadgeMedallion leader={l} earned={beaten} size={38} />
+              <span style={{ position: 'absolute', top: -4, [right ? 'right' : 'left']: -4, width: 17, height: 17, borderRadius: '50%', background: beaten ? glowColor(hue) : COLORS.panel, border: `1px solid ${beaten ? glowColor(hue) : COLORS.hairline}`, color: beaten ? COLORS.ink : COLORS.ash, fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{beaten ? '✓' : i + 1}</span>
+            </span>
+            <span style={{ minWidth: 0, maxWidth: 150 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 5, flexDirection: right ? 'row-reverse' : 'row' }}>
+                <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 18, lineHeight: 1, color: selected ? c : COLORS.paper }}>{l.name}</span>
+                <TypeGlyph type={l.type} size={13} />
+              </span>
+              <span style={{ display: 'block', fontFamily: FONT_MONO, fontSize: 8.5, color: COLORS.ash, letterSpacing: '0.04em', marginTop: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.city.toUpperCase()}</span>
+              <span style={{ display: 'block', fontFamily: FONT_MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: '0.08em', marginTop: 2, color: beaten ? glowColor(hue) : nextUp ? c : COLORS.ash }}>{beaten ? `${l.badge.toUpperCase()} ✓` : nextUp ? 'NEXT UP' : 'LOCKED'}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
   const isGuest = challenger.isGuest;
   const [progress, setProgress] = useState(isGuest ? { badges: [], league: [], rocket: [] } : null);
@@ -11727,17 +12111,6 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
       <RegionTabs region={region} onRegion={(id) => { setSelectedId(null); setAceIds([]); onRegion(id); }} counts={ready && !isGuest ? counts : null}
         progress={ready && !isGuest ? Object.fromEntries(REGION_IDS.map(id => [id, regionProgress({ badges: earned, league }, id)])) : null} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 2, margin: '10px 0 14px', padding: '10px 6px', background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4 }}>
-        {R.gyms.map(l => (
-          <div key={l.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, minWidth: 0 }}>
-            <BadgeMedallion leader={l} earned={earned.includes(l.id)} size={34} />
-            <div style={{ fontFamily: FONT_MONO, fontSize: 7, color: earned.includes(l.id) ? COLORS.paper : COLORS.ash, letterSpacing: '0.02em' }}>
-              {l.badge.split(' ')[0].toUpperCase()}
-            </div>
-          </div>
-        ))}
-      </div>
-
       {rocketWon && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, padding: '8px 12px', background: hexA(TEAM_ROCKET[0].color, 0.16), border: `1px solid ${hexA(TEAM_ROCKET[0].color, 0.7)}`, borderRadius: 4 }}>
           <BadgeIcon id={R.rocket} size={26} label="Team Rocket" />
@@ -11747,12 +12120,7 @@ function GymHubScreen({ challenger, region, onRegion, onChallenge, onBack }) {
         </div>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {R.gyms.map((l, i) => (
-          <OpponentRow key={l.id} o={l} label={String(i + 1)} tag={l.type.toUpperCase()} sub={`${l.city} · ${l.badge}`}
-            open={isOpen(l)} beaten={isBeaten(l)} selected={l.id === activeId} disabled={!isOpen(l) || !ready} onSelect={() => setSelectedId(l.id)} />
-        ))}
-      </div>
+      <GymJourneyMap region={region} gyms={R.gyms} isOpen={isOpen} isBeaten={isBeaten} activeId={activeId} ready={ready} onSelect={setSelectedId} />
 
       {leagueShown.length > 0 && (
         <>
@@ -13373,7 +13741,7 @@ function FxFrame({ shapes, pal, className }) {
 function HitFx({ fx, size = 118 }) {
   const ref = useRef(null);
   useEffect(() => {
-    const el = ref.current && ref.current.parentElement;
+    const el = ref.current && (ref.current.closest('[data-jolt]') || ref.current.parentElement);
     if (!el) return undefined;
     const cls = fx.whiff ? 'dodge-slide' : 'hit-jolt';
     el.classList.remove('hit-jolt', 'dodge-slide'); void el.offsetWidth; el.classList.add(cls);
@@ -13826,10 +14194,13 @@ function DoublesSlotCard({ b, align, ace, targeted, fx = null, tag = null, compa
       </div>
     );
   }
+  const c1 = TYPE_COLORS[b.types[0]] || COLORS.ash, c2 = TYPE_COLORS[b.types[1] || b.types[0]] || COLORS.ash;
   return (
-    <div style={{
+    <div data-jolt="" style={{
       position: 'relative', boxSizing: 'border-box', padding: '4px 7px 5px', borderRadius: 4, opacity: b.fainted ? 0.45 : 1,
-      border: `1px solid ${targeted ? COLORS.hpLow : COLORS.hairline}`, background: targeted ? hexA(COLORS.hpLow, 0.16) : 'rgba(255,255,255,0.03)',
+      border: `1px solid ${targeted ? COLORS.hpLow : hexA(glowColor(c1), 0.35)}`,
+      backgroundColor: targeted ? hexA(COLORS.hpLow, 0.16) : COLORS.panel,
+      backgroundImage: targeted ? 'none' : `linear-gradient(${right ? 250 : 110}deg, ${hexA(c1, 0.34)}, ${hexA(c2, 0.12)} 60%, transparent)`,
       borderTop: tag && !targeted ? `3px solid ${tag.color}` : undefined,
       transition: 'border-color 0.2s ease, background 0.2s ease',
     }}>
@@ -13842,9 +14213,9 @@ function DoublesSlotCard({ b, align, ace, targeted, fx = null, tag = null, compa
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: compact ? 4 : 6, marginTop: 4, flexDirection: right ? 'row-reverse' : 'row' }}>
         <div style={{ flex: 1, minWidth: 0 }}><HPBar current={b.currentHp} max={b.maxHp} /></div>
-        <div style={{ fontFamily: FONT_MONO, fontSize: compact ? 8 : 9, color: COLORS.ash, flexShrink: 0 }}>{b.fainted ? 'DOWN' : `${b.currentHp}/${b.maxHp}`}</div>
+        <div style={{ fontFamily: FONT_MONO, fontSize: compact ? 9 : 10.5, fontWeight: 700, color: b.fainted ? COLORS.ash : COLORS.paper, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{b.fainted ? 'DOWN' : `${b.currentHp}/${b.maxHp}`}</div>
       </div>
-      {fx && <HitFx key={fx.key} fx={fx} size={96} />}
+      {fx && <div aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '50%', [right ? 'left' : 'right']: 0, pointerEvents: 'none' }}><HitFx key={fx.key} fx={fx} size={92} /></div>}
     </div>
   );
 }
@@ -13947,6 +14318,7 @@ function DoublesAttackPicker({ battle, trainer, pending, onPending, onSubmit }) 
   const slot = actions[step];
   const b = slotBattler(battle, A, slot);
   const foes = liveSlots(battle, D);
+  const foeTargets = foes.map(f => { const fb = slotBattler(battle, D, f); return { name: fb.name, types: fb.types }; });
   // Synergy hints: a move that shares a type with a partner's pick this turn. In a trio, a third
   // move matching two partners who already match makes Trio Synergy.
   const partnerPicks = pending.plan.filter(p => p.slot !== slot && p.move !== 'Transform' && (p.z || MOVES[p.move]));
@@ -14048,10 +14420,10 @@ function DoublesAttackPicker({ battle, trainer, pending, onPending, onSubmit }) 
       ) : (
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
         {b.movesByRole.attack.map(m => (
-          <MoveButton key={m} move={m} onClick={() => pickMove(m)} synergy={synergyFor(m)} trio={!!trioType && synergyFor(m) && MOVES[m].type === trioType} spread={spreads && isSpreadMove(m)} />
+          <MoveButton key={m} move={m} onClick={() => pickMove(m)} synergy={synergyFor(m)} trio={!!trioType && synergyFor(m) && MOVES[m].type === trioType} spread={spreads && isSpreadMove(m)} vs={foeTargets} />
         ))}
         {b.learnedFinishing.map(m => (
-          <MoveButton key={m} move={m} finishing onClick={() => pickMove(m)} synergy={synergyFor(m)} trio={!!trioType && synergyFor(m) && MOVES[m].type === trioType} spread={spreads && isSpreadMove(m)} />
+          <MoveButton key={m} move={m} finishing onClick={() => pickMove(m)} synergy={synergyFor(m)} trio={!!trioType && synergyFor(m) && MOVES[m].type === trioType} spread={spreads && isSpreadMove(m)} vs={foeTargets} />
         ))}
       </div>
       )}
@@ -14094,10 +14466,10 @@ function DoublesDefensePicker({ battle, trainer, pending, onPending, onSubmit })
       )}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
         {d.movesByRole.counter.map(m => (
-          <DefenseButton key={m} role="COUNTER" move={m} onClick={() => pick(m)} synergy={synergyFor(m)} trio={trioType === MOVES[m].type} />
+          <DefenseButton key={m} role="COUNTER" move={m} onClick={() => pick(m)} synergy={synergyFor(m)} trio={trioType === MOVES[m].type} vs={incoming.slice(0, 1).map(x => x.types)} />
         ))}
         {d.movesByRole.dodge.map(m => (
-          <DefenseButton key={m} role="DODGE" move={m} onClick={() => pick(m)} chance={chance} synergy={synergyFor(m)} trio={trioType === MOVES[m].type} />
+          <DefenseButton key={m} role="DODGE" move={m} onClick={() => pick(m)} chance={chance} synergy={synergyFor(m)} trio={trioType === MOVES[m].type} vs={incoming.slice(0, 1).map(x => x.types)} />
         ))}
       </div>
       {answered.length > 0 && (
@@ -14172,6 +14544,7 @@ function isKeyDoublesDefense(state) {
 }
 
 function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, onPlayAgain, gym = null, onHome, onGymResult, doubles = false }) {
+  const [historyOpen, setHistoryOpen] = useState(false);
   const cpuSide = gym ? 1 : null;
   // Hoenn battles (and two-player drafts with 2v2 on) are doubles; Rayquaza is a solo side.
   const isDoubles = gym ? isDoublesOpponent(gym.leader) : doubles;
@@ -14792,22 +15165,29 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
         {(() => {
           const snap = battle.log[battle.log.length - 1].snapshotAfter;
           const vs = <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: isDoubles ? 16 : 20, color: COLORS.ash, alignSelf: 'center' }}>VS</div>;
+          const sideWho = (side) => (trainers && trainers[side] ? trainers[side].name : null);
+          const sideColor = (side) => (gym && side === 1 ? glowColor(opponentColor(gym.leader)) : TAG_COLORS[side]);
+          const onTurn = (side) => !showWinner && !snap.doubles && battle.winner === null && (showDefenseChoice ? defenderSide === side : attackerSide === side);
           if (!snap.doubles && isLegend) {
             // A singles legendary (Giratina, Zekrom) gets the same boss bar; below it, whichever of
             // the challenger's six is facing it.
             return (
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <BossBar name={snap[1].name} current={snap[1].currentHp} max={snap[1].maxHp} color={opponentColor(gym.leader)} jolt={bossJolt} fx={fxFor(1, snap[1].name)} note="NO TRAINER" />
-                <BattlerPanel battler={snap[0]} align="left" aceIndices={aceIndices[0]} fx={fxFor(0, snap[0].name)} />
+                <FighterCard battler={snap[0]} side={0} full who={sideWho(0)} whoColor={sideColor(0)} aceIndices={aceIndices[0]} fx={fxFor(0, snap[0].name)} />
               </div>
             );
           }
           if (!snap.doubles) {
-            return (<>
-              <BattlerPanel battler={snap[0]} align="left" aceIndices={aceIndices[0]} fx={fxFor(0, snap[0].name)} />
-              {vs}
-              <BattlerPanel battler={snap[1]} align="right" aceIndices={aceIndices[1]} fx={fxFor(1, snap[1].name)} />
-            </>);
+            // The stage: the opponent up on the right, the near side down on the left, a slanted VS
+            // in the gap.
+            return (
+              <div style={{ flex: 1, minWidth: 0, position: 'relative', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <FighterCard battler={snap[1]} side={1} who={sideWho(1)} whoColor={sideColor(1)} aceIndices={aceIndices[1]} fx={fxFor(1, snap[1].name)} turn={onTurn(1)} />
+                <div aria-hidden="true" style={{ position: 'absolute', left: 4, top: 10, fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 30, lineHeight: 1, color: hexA(COLORS.paper, 0.22), transform: 'rotate(-10deg)', pointerEvents: 'none' }}>VS</div>
+                <FighterCard battler={snap[0]} side={0} who={sideWho(0)} whoColor={sideColor(0)} aceIndices={aceIndices[0]} fx={fxFor(0, snap[0].name)} turn={onTurn(0)} />
+              </div>
+            );
           }
           const underFire = (side) => (showDefenseChoice && defenderSide === side ? targetedSlots(battle) : []);
           if (isLegend) {
@@ -14846,7 +15226,19 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
       </div>
 
       <div ref={logBoxRef} data-story="" style={{ position: 'relative', ...(showWinner ? { maxHeight: '40vh' } : { flex: 1, minHeight: 0 }), overflowY: 'auto', WebkitOverflowScrolling: 'touch', display: 'flex', flexDirection: 'column', gap: 9, marginBottom: 10, paddingRight: 4 }}>
+        {battle.log.length > 2 && (
+          // Earlier beats fold into one strip: the newest beat (and the one before it) stay open.
+          <button onClick={() => setHistoryOpen(o => !o)} aria-expanded={historyOpen} style={{
+            flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, width: '100%', background: 'none', border: 'none', padding: '2px 0 6px', cursor: 'pointer',
+            fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.12em', color: COLORS.ash,
+          }}>
+            <span style={{ flex: 1, height: 1, background: COLORS.hairline }} />
+            <span>{historyOpen ? '▴ FOLD THE STORY SO FAR' : `▸ STORY SO FAR · ${battle.log.length - 2} EARLIER BEAT${battle.log.length - 2 === 1 ? '' : 'S'}`}</span>
+            <span style={{ flex: 1, height: 1, background: COLORS.hairline }} />
+          </button>
+        )}
         {battle.log.map((entry, i) => {
+          if (!historyOpen && i < battle.log.length - 2) return null;
           const isLatest = i === battle.log.length - 1;
           if (entry.event.type === 'leader_line') {
             const lc = gym ? opponentColor(gym.leader) : COLORS.jadeBright;
@@ -14969,9 +15361,9 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
 
       {showWinner && (() => {
         const mvp = computeMVP(battle.teams, trainers);
-        const statsByTeam = buildStatsTable(battle.teams, trainers, mvp);
-        return (
-          <div style={{ textAlign: 'center' }}>
+        return (<>
+          <div className="page-edge" aria-hidden="true" />
+          <div className="page-turn" style={{ textAlign: 'center' }}>
             <div data-texture="result" style={{
               position: 'relative', overflow: 'hidden', marginBottom: 16, padding: '18px 10px 16px',
               borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`,
@@ -15024,14 +15416,17 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               </div>
             )}
 
-            {!(gym && gym.tower) && (
+            {story && (
             <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: COLORS.jadeBright, letterSpacing: '0.12em', marginBottom: 14, textAlign: 'left' }}>
               ★ MVP — {mvp.name} ({mvp.trainerName}'s team)
             </div>
             )}
             {!story && !(gym && gym.tower) && (
-            <div style={{ textAlign: 'left', marginBottom: 24 }}>
-              <BattleStatsTable statsByTeam={statsByTeam} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left', marginBottom: 24 }}>
+              {matchReport(battle, trainers, gym, aceIndices).map((t, i) => (
+                <MatchReportCard key={i} t={t} delay={0.2 + i * 0.35} label={gym ? (i === 0 ? 'CHALLENGE GRADE' : 'LEADER GRADE') : 'MATCH GRADE'}
+                  color={gym && i === 1 ? glowColor(opponentColor(gym.leader)) : TAG_COLORS[i]} />
+              ))}
             </div>
             )}
 
@@ -15065,7 +15460,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               </button>
             )}
           </div>
-        );
+        </>);
       })()}
 
       <div style={{ flexShrink: 0 }}>
@@ -15138,10 +15533,10 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               ))
               : (<>
                 {attackerBattler.movesByRole.attack.map(m => (
-                  <MoveButton key={m} move={m} asType={m === 'Multi-Attack' ? attackerBattler.types[0] : null} onClick={() => handleAttack(m, { mega: power.mega })} />
+                  <MoveButton key={m} move={m} asType={m === 'Multi-Attack' ? attackerBattler.types[0] : null} onClick={() => handleAttack(m, { mega: power.mega })} vs={[defenderBattler.types]} />
                 ))}
                 {attackerBattler.learnedFinishing.map(m => (
-                  <MoveButton key={m} move={m} finishing onClick={() => handleAttack(m, { mega: power.mega })} />
+                  <MoveButton key={m} move={m} finishing onClick={() => handleAttack(m, { mega: power.mega })} vs={[defenderBattler.types]} />
                 ))}
               </>)}
           </div>
@@ -15185,10 +15580,10 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
             {defenderBattler.movesByRole.counter.map(m => (
-              <DefenseButton key={m} role="COUNTER" move={m} onClick={() => handleDefense(m)} />
+              <DefenseButton key={m} role="COUNTER" move={m} onClick={() => handleDefense(m)} vs={[attackerBattler.types]} />
             ))}
             {defenderBattler.movesByRole.dodge.map(m => (
-              <DefenseButton key={m} role="DODGE" move={m} onClick={() => handleDefense(m)} chance={getDodgeChance(attackerBattler, defenderBattler)} />
+              <DefenseButton key={m} role="DODGE" move={m} onClick={() => handleDefense(m)} chance={getDodgeChance(attackerBattler, defenderBattler)} vs={[attackerBattler.types]} />
             ))}
           </div>
           </>)}
@@ -17023,12 +17418,116 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
           </span>
         </div>
       )}
-      <div onClick={beat && beat.t === 'panel' && !showTitle ? () => { push(current); next(); } : undefined} style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 10, cursor: beat && beat.t === 'panel' ? 'pointer' : 'default' }}>
+      <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <StoryScene kind={storySceneOf(chapter)} tint={(chapter && chapter.color) || region.color || COLORS.jade} />
+      <div onClick={beat && beat.t === 'panel' && !showTitle ? () => { push(current); next(); } : undefined} style={{ position: 'relative', zIndex: 1, flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 10, cursor: beat && beat.t === 'panel' ? 'pointer' : 'default' }}>
         {!(current && current.kind === 'showdown') && history.map(p => <StoryPanelView key={p.key + (p.kind || '')} panel={p} latest={false} />)}
         {current && <StoryPanelView key={current.key + (current.kind || '')} panel={current} latest />}
       </div>
+      </div>
       <div style={{ flexShrink: 0 }}>{actions}</div>
       <div style={{ flexShrink: 0 }}><StoryPartyStrip save={save} onOpen={() => setView({ type: 'team' })} /></div>
+    </div>
+  );
+}
+
+// ---- Story scenery ----
+// The top of a story page gets an ink drawing of where the chapter is: a route through the hills, a
+// town's rooftops, a forest, a cave mouth, the coast, a volcano, a tall old tower or a gym's battle
+// hall. Original line art in the paper's ink, washed and screentoned in the chapter's color, fading
+// into the page where the story panels sit.
+function storySceneOf(chapter) {
+  const t = chapter ? `${chapter.place || ''} ${chapter.title || ''}` : '';
+  if (/Volcano|Chimney|Cinnabar|Lava|Magma/i.test(t)) return 'volcano';
+  if (/Gym|Plateau|Conference|League|Stadium|Dojo/i.test(t)) return 'hall';
+  if (/Tower|Pillar|Ruins|Sprout|Bell|Altar|Shrine/i.test(t)) return 'tower';
+  if (/Cave|Cavern|Mt\.|Moon|Tunnel|Well|Hill|Canyon|Victory Road|Rock|Wormhole/i.test(t)) return 'cave';
+  if (/Sea|Ocean|Island|Beach|Shoal|Cove|Lake|Bay|Whirl|Brooklet|Port|Harbor|Lighthouse|Olivine|Slateport|Vermilion|Sootopolis|Lilycove|Dewford/i.test(t)) return 'coast';
+  if (/Forest|Jungle|Woods|Safari|Grove|Garden|Meadow|Conservation/i.test(t)) return 'forest';
+  if (/City|Town|Village|Megamart|Institute|Paradise|Lab|House|Po Town/i.test(t)) return 'town';
+  return 'route';
+}
+const SCENE_PATHS = (() => {
+  const house = (x, w, h, gy = 150, chimney = false) => ({
+    wall: `M${x} ${gy} V${gy - h} H${x + w} V${gy} Z`,
+    roof: `M${x - 6} ${gy - h} L${x + w / 2} ${gy - h - w * 0.42} L${x + w + 6} ${gy - h} Z`,
+    bits: `M${x + w * 0.2} ${gy - h * 0.55} h${w * 0.2} v${h * 0.22} h-${w * 0.2} Z M${x + w * 0.6} ${gy} v-${h * 0.42} h${w * 0.18} v${h * 0.42}${chimney ? ` M${x + w * 0.72} ${gy - h - w * 0.2} v-${w * 0.22} h${w * 0.1} v${w * 0.3}` : ''}`,
+  });
+  const cloud = (x, y, k = 1) => `M${x} ${y} c${-4 * k} 0 ${-8 * k} -3 ${-6 * k} -7 c${-2 * k} -6 ${8 * k} -9 ${12 * k} -5 c${3 * k} -7 ${16 * k} -7 ${18 * k} 1 c${8 * k} -2 ${12 * k} 5 ${8 * k} 11 Z`;
+  const tuft = (x, y) => `M${x} ${y} l3 -9 l2 9 l3 -11 l2 11 l3 -8`;
+  const tree = (x, y, r) => `M${x} ${y} v${-r * 1.1} M${x - r} ${y - r * 1.1} a${r} ${r} 0 1 1 ${r * 2} 0 a${r} ${r * 0.8} 0 0 1 ${-r * 2} 0 Z`;
+  const houses = [house(14, 64, 40), house(100, 56, 52, 150, true), house(182, 78, 36), house(282, 52, 58, 150, true), house(348, 46, 40)];
+  return {
+    route: {
+      tone: 'M0 108 C60 86 120 96 170 100 S 280 80 400 94 L400 180 L0 180 Z',
+      wash: 'M0 142 C80 122 160 136 220 131 S 340 118 400 128 L400 180 L0 180 Z',
+      ink: `M0 108 C60 86 120 96 170 100 S 280 80 400 94 M0 142 C80 122 160 136 220 131 S 340 118 400 128 M150 180 C176 160 216 150 208 135 S 188 118 207 104 M232 180 C246 160 262 150 250 135 S 221 118 221 104 ${tuft(36, 158)} ${tuft(86, 170)} ${tuft(300, 160)} ${tuft(350, 172)} M322 146 v-28 M306 112 h32 v10 h-32 Z ${tree(58, 100, 8)} ${tree(78, 97, 6)} ${tree(344, 92, 9)}`,
+      sky: `${cloud(70, 44, 1.2)} ${cloud(268, 30, 1.5)}`,
+    },
+    town: {
+      tone: houses.map(h => h.wall).join(' '),
+      wash: houses.map(h => h.roof).join(' '),
+      ink: `${houses.map(h => `${h.wall} ${h.roof} ${h.bits}`).join(' ')} M0 150 H400 M0 164 H400 ${Array.from({ length: 21 }, (_, i) => `M${i * 20} 164 v-9`).join(' ')} ${tree(170, 150, 9)}`,
+      sky: `${cloud(60, 36)} ${cloud(300, 26, 1.3)} M210 40 l5 4 l5 -4 M226 48 l4 3 l4 -3`,
+    },
+    forest: {
+      tone: 'M0 180 V90 C40 60 80 80 120 62 S 200 50 240 66 S 330 52 400 70 V180 Z',
+      wash: 'M0 180 V150 C60 140 120 158 200 150 S 330 140 400 152 V180 Z',
+      ink: `M0 90 C40 60 80 80 120 62 S 200 50 240 66 S 330 52 400 70 ${[30, 74, 128, 176, 236, 290, 338, 382].map((x, i) => `M${x} 180 V${70 + (i % 3) * 8} M${x + 9} 180 V${72 + (i % 3) * 8}`).join(' ')} M0 150 C60 140 120 158 200 150 S 330 140 400 152 M40 170 q10 -16 20 0 M52 170 q6 -12 14 -2 M250 172 q10 -16 20 0 M262 172 q6 -12 14 -2 M330 168 q9 -14 18 0`,
+      sky: 'M40 0 L120 110 M90 0 L170 110 M150 0 L215 100',
+    },
+    cave: {
+      tone: 'M0 0 H400 V180 H312 C302 120 272 72 200 68 C128 72 98 120 88 180 H0 Z',
+      wash: 'M88 180 C98 120 128 72 200 68 C272 72 302 120 312 180 Z',
+      ink: 'M0 0 H400 V180 H312 C302 120 272 72 200 68 C128 72 98 120 88 180 H0 Z M150 78 l6 18 l5 -16 M188 69 l4 22 l5 -21 M226 71 l5 16 l4 -14 M262 86 l4 12 l4 -10 M30 40 l26 20 l-10 22 M350 30 l-20 26 l16 18 M370 120 l-24 10 M20 130 l28 -6 M120 180 c4 -14 24 -16 30 0 M250 180 c6 -10 20 -12 26 0 M196 180 c2 -8 12 -8 14 0',
+      sky: '',
+    },
+    coast: {
+      tone: 'M0 152 C80 136 150 146 204 180 L0 180 Z',
+      wash: 'M0 100 H400 V180 H0 Z',
+      ink: `M0 100 H400 M150 100 a50 50 0 0 1 100 0 ${Array.from({ length: 7 }, (_, i) => `M${120 + i * 26} ${44 - (i === 3 ? 6 : 0)} L${200 + (i - 3) * 14} 60`).join(' ')} ${[116, 128, 142, 158].map((y, i) => `M${i * 30} ${y} q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0`).join(' ')} M0 152 C80 136 150 146 204 180 M330 180 l10 -30 l22 -8 l18 14 l6 24 M360 142 l4 -10 l10 4 M70 60 l6 4 l6 -4 M90 50 l5 3 l5 -3`,
+      sky: `${cloud(330, 40, 1.2)}`,
+    },
+    volcano: {
+      tone: 'M84 180 L168 82 L190 88 L212 80 L304 180 Z',
+      wash: 'M176 86 l-10 30 l8 -4 l-6 26 M204 84 l8 34 l-8 -6 l10 30',
+      ink: 'M84 180 L168 82 L190 88 L212 80 L304 180 M168 82 C176 78 204 76 212 80 M176 86 l-10 30 l8 -4 l-6 26 M204 84 l8 34 l-8 -6 l10 30 M0 160 C40 150 60 156 84 164 M304 164 C340 152 370 158 400 150 M186 74 c-10 -8 -6 -20 6 -20 c0 -14 18 -16 22 -6 c12 -4 20 8 12 16 M196 46 c-6 -8 0 -18 10 -14 c4 -10 18 -8 18 2 M210 24 c-2 -8 8 -12 14 -6',
+      sky: '',
+    },
+    tower: {
+      tone: 'M176 160 V124 H224 V160 Z M182 118 V88 H218 V118 Z M188 82 V56 H212 V82 Z',
+      wash: 'M160 124 L176 114 H224 L240 124 Z M168 88 L182 78 H218 L232 88 Z M176 56 L188 46 H212 L224 56 Z',
+      ink: 'M176 160 V124 H224 V160 M182 118 V88 H218 V118 M188 82 V56 H212 V82 M160 124 L176 114 H224 L240 124 Z M168 88 L182 78 H218 L232 88 Z M176 56 L188 46 H212 L224 56 Z M200 46 V22 M196 30 h8 M194 160 v-18 h12 v18 M150 180 L176 160 H224 L250 180 M0 170 C80 160 120 172 150 172 M250 172 C300 170 340 160 400 168',
+      sky: `${cloud(120, 70, 1.6)} ${cloud(300, 96, 1.4)} ${cloud(60, 30)}`,
+    },
+    hall: {
+      tone: 'M0 0 H400 V96 C300 80 100 80 0 96 Z',
+      wash: 'M58 180 L128 110 H272 L342 180 Z',
+      ink: 'M58 180 L128 110 H272 L342 180 M200 110 V180 M93 145 H307 M200 145 m-26 0 a26 9 0 1 0 52 0 a26 9 0 1 0 -52 0 M0 96 C100 80 300 80 400 96 M0 74 C100 58 300 58 400 74 M0 52 C100 36 300 36 400 52 M40 0 V20 l12 -6 l12 6 V0 M336 0 V20 l12 -6 l12 6 V0',
+      sky: 'M0 0 L150 150 M400 0 L250 150 M20 0 L170 150 M380 0 L230 150',
+    },
+  };
+})();
+function StoryScene({ kind, tint }) {
+  const P = SCENE_PATHS[kind] || SCENE_PATHS.route;
+  const id = `st-${kind}`;
+  const ink = hexA(COLORS.paper, 0.62);
+  return (
+    <div aria-hidden="true" style={{
+      position: 'absolute', left: -14, right: -14, top: 0, height: 'min(46%, 250px)', pointerEvents: 'none', zIndex: 0,
+      WebkitMaskImage: 'linear-gradient(black 45%, transparent 98%)', maskImage: 'linear-gradient(black 45%, transparent 98%)', opacity: 0.9,
+    }}>
+      <svg width="100%" height="100%" viewBox="0 0 400 180" preserveAspectRatio="xMidYMax slice" style={{ display: 'block' }}>
+        <defs>
+          <pattern id={id} width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r="0.8" fill={hexA(tint, 0.55)} /></pattern>
+          <linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={hexA(tint, 0.22)} /><stop offset="1" stopColor={hexA(tint, 0)} /></linearGradient>
+        </defs>
+        <rect x="0" y="0" width="400" height="180" fill={`url(#${id}-sky)`} />
+        {P.sky && <path d={P.sky} fill="none" stroke={hexA(COLORS.paper, kind === 'forest' || kind === 'hall' ? 0.1 : 0.35)} strokeWidth={kind === 'forest' || kind === 'hall' ? 10 : 1.4} strokeLinecap="round" strokeLinejoin="round" />}
+        <path d={P.tone} fill={`url(#${id})`} />
+        <path d={P.wash} fill={kind === 'cave' ? 'rgba(0,0,0,0.45)' : hexA(tint, 0.24)} />
+        <path d={P.ink} fill="none" stroke={ink} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </div>
   );
 }
@@ -17743,6 +18242,42 @@ function TowerReview({ legend, floor, names, rosters, onBattle, onQuit }) {
 
 // After each floor: a trainer's report card, with their grade stamped on and their awards popping in.
 // `wide`: a full-width card (a solo climber, or each of a trio), with the awards beside the Pokémon.
+// A 2-player or gym report card, styled like the Tag Tower's: the trainer in their color, a big grade,
+// their Pokémon (★ the match MVP, ✦ evolved, struck through if they fell, BENCH if they never came
+// out) and their awards.
+function MatchReportCard({ t, color, label = 'MATCH GRADE', delay = 0 }) {
+  const gradeColors = { S: TOWER_GOLD, A: COLORS.jadeBright, B: '#8FA0AC', C: COLORS.ash, D: COLORS.hpLow };
+  return (
+    <div style={{ position: 'relative', textAlign: 'left', background: COLORS.panel, border: `1px solid ${hexA(color, 0.7)}`, borderTop: `4px solid ${color}`, borderRadius: 4, padding: '10px 10px 12px', minWidth: 0 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 20, color, lineHeight: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}{t.won && <span style={{ fontFamily: FONT_MONO, fontSize: 9, fontWeight: 700, letterSpacing: '0.12em', color: COLORS.ink, background: color, borderRadius: 8, padding: '1px 6px', marginLeft: 8, verticalAlign: 'middle' }}>WIN</span>}</div>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 8.5, color: COLORS.ash, letterSpacing: '0.1em', marginTop: 3 }}>{label} · {t.score} PTS · {t.ko} KO{t.ko === 1 ? '' : 'S'}</div>
+        </div>
+        <div className="tower-grade" style={{ animationDelay: `${delay}s`, fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 44, lineHeight: 0.8, color: COLORS.ink, background: gradeColors[t.grade], borderRadius: 6, padding: '4px 9px 2px', flexShrink: 0 }}>{t.grade}</div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.15fr)', gap: 10, alignItems: 'start' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 8 }}>
+          {t.mons.map((m, i) => (
+            <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 6, fontFamily: FONT_BODY, fontSize: 11, color: m.played ? COLORS.paper : COLORS.ash }}>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: m.fainted ? 'line-through' : 'none', textDecorationColor: hexA(COLORS.hpLow, 0.8) }}>{m.mvp && <span style={{ color: TOWER_GOLD }}>★ </span>}{m.ace && <span style={{ color: '#D9B54A' }}>◆ </span>}{m.name}{m.evolved && <span style={{ color: COLORS.jadeBright }}> ✦</span>}</span>
+              <span style={{ fontFamily: FONT_MONO, fontSize: 9.5, color: m.fainted ? COLORS.hpLow : COLORS.jadeBright }}>{m.played ? `${m.dealt} DMG` : 'BENCH'}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 8 }}>
+          {t.awards.map((a, i) => (
+            <div key={a.id} className="badge-pop" style={{ animationDelay: `${delay + 0.45 + i * 0.25}s`, borderRadius: 4, padding: '5px 7px', background: hexA(a.color, 0.14), border: `1px solid ${hexA(a.color, 0.75)}` }}>
+              <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 13, letterSpacing: '0.04em', color: a.color, lineHeight: 1.05 }}>★ {a.label}</div>
+              <div style={{ fontFamily: FONT_BODY, fontSize: 10.5, color: COLORS.paper, lineHeight: 1.35, marginTop: 1 }}>{a.desc}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function TowerReportCard({ t, idx, delay = 0, wide = false }) {
   const gradeColors = { S: TOWER_GOLD, A: COLORS.jadeBright, B: '#8FA0AC', C: COLORS.ash, D: COLORS.hpLow };
   const col = TAG_COLORS[idx];
@@ -17871,9 +18406,17 @@ function TowerSummary({ names, history, result, board, guest, onAgain, onHome })
 }
 
 // The whole mode: the lobby, then floor after floor (reveal, draft, team, battle) until a loss.
-function TagTower({ onHome }) {
-  const [names, setNames] = useState(['', '', '']);
-  const [party, setParty] = useState(2);
+// A page turn into the next screen (see .page-turn in the App's styles).
+function PageTurn({ turnKey, children }) {
+  return (<>
+    <div key={turnKey} className="page-turn">{children}</div>
+    <div key={`edge-${turnKey}`} className="page-edge" aria-hidden="true" />
+  </>);
+}
+
+function TagTower({ onHome, initialNames = null }) {
+  const [names, setNames] = useState(() => (initialNames ? [...initialNames, '', '', ''].slice(0, 3) : ['', '', '']));
+  const [party, setParty] = useState(initialNames ? Math.min(3, Math.max(1, initialNames.length)) : 2);
   const [board, setBoard] = useState({});
   const [run, setRun] = useState(null);       // { names, guest, floor, legend, history, phase, pool, rosters, pickIndex, battleRosters, audio }
   const [summary, setSummary] = useState(null); // { names, history, result, guest }
@@ -17914,11 +18457,11 @@ function TagTower({ onHome }) {
   };
   const nextFloor = () => setRun(r => ({ ...r, floor: r.floor + 1, legend: rollTowerLegend(r.floor + 1, r.names.length), phase: 'intro', pool: null, rosters: null, battleRosters: null }));
 
-  if (summary) return <TowerSummary {...summary} board={board} onHome={onHome} onAgain={() => startRun(summary.guest ? names.slice(0, summary.names.length) : summary.names)} />;
+  if (summary) return <PageTurn turnKey="summary"><TowerSummary {...summary} board={board} onHome={onHome} onAgain={() => startRun(summary.guest ? names.slice(0, summary.names.length) : summary.names)} /></PageTurn>;
   if (!run) return <TowerLobby names={names} setNames={setNames} party={party} setParty={setParty} board={board} onStart={() => startRun()} onHome={onHome} />;
   const best = run.guest ? 0 : ((board[towerTeamKey(run.names)] || {}).best || 0);
   const cleared = run.history.filter(h => h.won).length;
-  if (run.phase === 'intro') return <TowerFloorIntro key={run.floor} legend={run.legend} floor={run.floor} names={run.names} best={best} cleared={cleared} onDraft={toDraft} onQuit={() => endRun(run)} />;
+  if (run.phase === 'intro') return <PageTurn turnKey={`intro-${run.floor}`}><TowerFloorIntro key={run.floor} legend={run.legend} floor={run.floor} names={run.names} best={best} cleared={cleared} onDraft={toDraft} onQuit={() => endRun(run)} /></PageTurn>;
   const mon = GYM_ACES[run.legend.id];
   if (run.phase === 'draft') {
     const banner = (
@@ -17929,25 +18472,27 @@ function TagTower({ onHome }) {
       </div>
     );
     const P = towerParty(run.names.length);
-    return <DraftScreen trainers={run.names.map((n, i) => ({ name: n, style: { name: run.names.length === 1 ? 'Solo climb · 6 picks' : `${P.label} · ${P.each} picks` } }))} pool={run.pool} rosters={run.rosters} pickOrder={P.pickOrder} pickIndex={run.pickIndex}
-      onPick={draftPick} onReset={() => endRun(run)} backLabel="END RUN" banner={banner} scout={{ name: run.legend.name, roster: [mon] }} poolLabel="FULLY EVOLVED" colors={TAG_COLORS} />;
+    return <PageTurn turnKey={`draft-${run.floor}`}><DraftScreen trainers={run.names.map((n, i) => ({ name: n, style: { name: run.names.length === 1 ? 'Solo climb · 6 picks' : `${P.label} · ${P.each} picks` } }))} pool={run.pool} rosters={run.rosters} pickOrder={P.pickOrder} pickIndex={run.pickIndex}
+      onPick={draftPick} onReset={() => endRun(run)} backLabel="END RUN" banner={banner} scout={{ name: run.legend.name, roster: [mon] }} poolLabel="FULLY EVOLVED" colors={TAG_COLORS} /></PageTurn>;
   }
   if (run.phase === 'review') {
-    return <TowerReview legend={run.legend} floor={run.floor} names={run.names} rosters={run.rosters} onQuit={() => endRun(run)}
-      onBattle={(ordered, audio) => setRun(r => ({ ...r, phase: 'battle', battleRosters: ordered, audio }))} />;
+    return <PageTurn turnKey={`review-${run.floor}`}><TowerReview legend={run.legend} floor={run.floor} names={run.names} rosters={run.rosters} onQuit={() => endRun(run)}
+      onBattle={(ordered, audio) => setRun(r => ({ ...r, phase: 'battle', battleRosters: ordered, audio }))} /></PageTurn>;
   }
   // The battle: the team is one side (each trainer's Pokémon in turn), the legendary the other.
   const team = { name: towerTeamName(run.names), isGuest: run.guest, style: BATTLE_STYLES[0] };
   return (
+    <PageTurn turnKey={`battle-${run.floor}`}>
     <BattleScreen key={`floor-${run.floor}`} trainers={[team, { name: run.legend.name, isGuest: false, isCpu: true, style: run.legend.style }]}
       rosters={[run.battleRosters.flat(), [mon]]} audioEnabled={!!run.audio} quickBattle={false}
       onBack={() => endRun(run)} onHome={onHome} onPlayAgain={() => {}}
       gym={{ leader: run.legend, challengerIsGuest: run.guest, tower: { names: run.names, floor: run.floor, onFinish, onNext: nextFloor, onEnd: () => endRun(runRef.current) } }} />
+    </PageTurn>
   );
 }
 
-function StoryMode({ onHome }) {
-  const [screen, setScreen] = useState({ type: 'lobby' });
+function StoryMode({ onHome, openSave = null }) {
+  const [screen, setScreen] = useState(() => (openSave ? { type: 'play', save: openSave } : { type: 'lobby' }));
   if (screen.type === 'partner') {
     return <PartnerPick name={screen.name} onBack={() => setScreen({ type: 'lobby' })} onPick={form => { BattleMusic.unlock(); const s = newStorySave(screen.name, form); saveStory(s); setScreen({ type: 'play', save: s, fresh: true }); }} />;
   }
@@ -18054,7 +18599,10 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, gym, pickIndex]);
 
-  const reset = () => { setPhase('title'); setGym(null); };
+  // The home screen's CONTINUE card can open a story or a Tag Tower team directly.
+  const [storyOpen, setStoryOpen] = useState(null);
+  const [towerNames, setTowerNames] = useState(null);
+  const reset = () => { setPhase('title'); setGym(null); setStoryOpen(null); setTowerNames(null); };
   const backToGyms = () => { setPhase('gym-hub'); setGym(null); };
   const leader = useMemo(() => (gym ? withAmbush(getLeader(gym.leaderId), gym.ambushedAt) : null), [gym]);
 
@@ -18072,6 +18620,19 @@ export default function App() {
         button:focus-visible, input:focus-visible, div[role="button"]:focus-visible { outline: 2px solid ${COLORS.jadeBright}; outline-offset: 2px; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         .screen { animation: fadeIn 0.35s ease; }
+        /* Page turns: the next screen is revealed behind a slanted edge that sweeps from right to
+           left, with an ink shadow riding the edge. No clip is left behind once it lands. */
+        .journey-next { animation: journeyPulseKf 1.8s ease-in-out infinite; }
+        @keyframes journeyPulseKf { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+        .page-turn { animation: pageTurnKf 0.52s cubic-bezier(.55,.1,.25,1) backwards; }
+        @keyframes pageTurnKf {
+          from { clip-path: polygon(112% 0, 100% 0, 100% 100%, 128% 100%); }
+          to { clip-path: polygon(-28% 0, 100% 0, 100% 100%, -12% 100%); }
+        }
+        .page-edge { position: fixed; top: -5%; bottom: -5%; right: -90px; width: 70px; z-index: 45; pointer-events: none;
+          background: linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,0.42) 46%, rgba(233,217,166,0.32) 54%, rgba(233,217,166,0)); transform: skewX(5deg);
+          animation: pageEdgeKf 0.52s cubic-bezier(.55,.1,.25,1) forwards; }
+        @keyframes pageEdgeKf { from { transform: translateX(0) skewX(5deg); opacity: 1; } to { transform: translateX(calc(-100vw - 220px)) skewX(5deg); opacity: 0.3; } }
         .screen-fit { height: 100vh; height: 100dvh; }
         .min-screen { min-height: 100vh; min-height: 100dvh; }
         @keyframes finishFlashKf { 0% { background: transparent; } 20% { background: rgba(79, 163, 147, 0.32); } 100% { background: transparent; } }
@@ -18384,16 +18945,19 @@ export default function App() {
           .join-root, .join-lines, .join-rays, .join-burst, .join-name, .join-label, .join-band, .join-card, .join-bar, .join-tap, .join-spark { animation: none; }
           .join-ball, .join-flash, .join-pop { display: none; }
           .showdown, .showdown-lines, .showdown-name, .showdown-vs, .showdown-label, .showdown-taunt, .showdown-info, .showdown-pip, .showdown-go { animation: none; }
-          .screen, .finish-flash, .finish-pop, .loading-pulse, .sheet-rise, .badge-pop, .arena-layer, .vs-slide-r, .vs-slide-l, .vs-pop { animation: none; }
+          .screen, .finish-flash, .finish-pop, .loading-pulse, .sheet-rise, .badge-pop, .arena-layer, .vs-slide-r, .vs-slide-l, .vs-pop, .page-turn, .journey-next { animation: none; }
+          .page-edge { display: none; }
           .ace-sweep { animation: none; transform: skewY(-7deg); }
           .ace-fade { animation: none; }
         }
       `}</style>
       <PaperGrain />
-      <div className="screen" key={phase}>
-        {phase === 'title' && <TitleScreen onStart={() => setPhase('setup')} onStartCpu={() => setPhase('vs-setup')} onStartStory={() => setPhase('story')} onStartTower={() => setPhase('tower')} />}
-        {phase === 'story' && <StoryMode onHome={reset} />}
-        {phase === 'tower' && <TagTower onHome={reset} />}
+      <div key={`edge-${phase}`} className="page-edge" aria-hidden="true" />
+      <div className="screen page-turn" key={phase}>
+        {phase === 'title' && <TitleScreen onStart={() => setPhase('setup')} onStartCpu={() => setPhase('vs-setup')} onStartStory={() => setPhase('story')} onStartTower={() => setPhase('tower')}
+          onContinueGym={name => enterGyms(name)} onOpenStory={save => { setStoryOpen(save); setPhase('story'); }} onOpenTower={names => { setTowerNames(names); setPhase('tower'); }} />}
+        {phase === 'story' && <StoryMode onHome={reset} openSave={storyOpen} />}
+        {phase === 'tower' && <TagTower onHome={reset} initialNames={towerNames} />}
         {phase === 'setup' && <SetupScreen onStart={startDraft} onBack={() => setPhase('title')} />}
         {phase === 'vs-setup' && <VsSetupScreen onContinue={enterGyms} onBack={() => setPhase('title')} />}
         {phase === 'gym-hub' && challenger && <GymHubScreen challenger={challenger} region={region} onRegion={setRegion} onChallenge={startGymChallenge} onBack={reset} />}
