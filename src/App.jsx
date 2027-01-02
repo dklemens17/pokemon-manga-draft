@@ -13223,11 +13223,11 @@ function HomeTile({ kind, title, status, sub, color, filled = false, onClick }) 
       background: filled ? `linear-gradient(135deg, ${color}, ${hexA(color, 0.72)})` : `linear-gradient(135deg, ${hexA(color, 0.2)}, ${COLORS.panel} 70%)`,
       border: `1px solid ${filled ? color : hexA(color, 0.75)}`, color: COLORS.paper, display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
     }}>
-      <div style={{ position: 'absolute', right: -6, bottom: -8, opacity: filled ? 0.5 : 0.9 }}><HomeEmblem kind={kind} color={filled ? COLORS.paper : color} size={60} /></div>
-      <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 21, lineHeight: 0.95, letterSpacing: '0.01em', maxWidth: '80%' }}>{title}</div>
+      <div style={{ position: 'absolute', right: 6, top: 6, opacity: filled ? 0.55 : 0.9 }}><HomeEmblem kind={kind} color={filled ? COLORS.paper : color} size={40} /></div>
+      <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 21, lineHeight: 0.95, letterSpacing: '0.01em', maxWidth: '74%' }}>{title}</div>
       <div style={{ position: 'relative' }}>
         <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.08em', color: filled ? COLORS.paper : glowColor(color), lineHeight: 1.3 }}>{status}</div>
-        {sub && <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: filled ? hexA(COLORS.paper, 0.85) : COLORS.ash, marginTop: 2, lineHeight: 1.3, maxWidth: '78%' }}>{sub}</div>}
+        {sub && <div style={{ fontFamily: FONT_BODY, fontSize: 11.5, color: filled ? hexA(COLORS.paper, 0.88) : COLORS.ash, marginTop: 3, lineHeight: 1.3 }}>{sub}</div>}
       </div>
     </button>
   );
@@ -13276,6 +13276,7 @@ function TitleScreen({ onStart, onStartCpu, onStartStory, onStartTower, onContin
   const J = me && me.journal ? me.journal : null;
   const dex = dexAll();
   const seen = J ? (J.seen || []).filter(n => dex.has(n)).length : 0;
+  const storyLastRegion = Object.values(STORY_REGIONS).filter(r => !r.vacation).slice(-1)[0].name;
 
   // The way back in: the story if it's the newest thing they've touched, else their next gym, else
   // their best climb.
@@ -13307,8 +13308,18 @@ function TitleScreen({ onStart, onStartCpu, onStartStory, onStartTower, onContin
       </div>
 
       <div style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 26 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+          <HomeTile kind="pvp" filled color={COLORS.jade} title="2-PLAYER DRAFT" onClick={onStart}
+            status="ONE PHONE · TWO TRAINERS" sub="Draft from one shared pool, then battle." />
+          <HomeTile kind="gym" color={COLORS.jadeBright} title="GYM CHALLENGE" onClick={onStartCpu}
+            status="WIN THEIR ACES · CLAIM THE LEAGUE" sub={`${REGION_IDS.length} regions of Gym Leaders.`} />
+          <HomeTile kind="story" color={BLOOM_COLOR} title="STORY MODE" onClick={onStartStory}
+            status={`YOUR PARTNER · KANTO TO ${storyLastRegion.toUpperCase()}`} sub="A journey told in manga panels." />
+          <HomeTile kind="tower" color={TOWER_COLOR} title="TAG TOWER" onClick={onStartTower}
+            status="1–3 TRAINERS VS LEGENDS" sub="Climb ten floors together." />
+        </div>
         {recent.length > 0 && (
-          <div>
+          <div style={{ marginTop: 10 }}>
             <div style={{ fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: COLORS.ash, marginBottom: 6 }}>WHO'S PLAYING?</div>
             <div role="radiogroup" aria-label="Who's playing" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, WebkitOverflowScrolling: 'touch' }}>
               {recent.slice(0, 12).map(r => {
@@ -13324,6 +13335,11 @@ function TitleScreen({ onStart, onStartCpu, onStartStory, onStartTower, onContin
           </div>
         )}
 
+        {me && (
+          <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.08em', color: COLORS.ash, lineHeight: 1.5 }}>
+            {[`${me.wins}–${me.losses}${me.draws ? `–${me.draws}` : ''} · GRADE ${me.grade}`, `${badges}/${ALL_GYMS.length} BADGES`, st && st.p ? `${st.p.form.toUpperCase()} LV ${st.p.level}` : null, climb ? `TOWER FLOOR ${climb.best}` : null].filter(Boolean).join('  ·  ')}
+          </div>
+        )}
         {cont && (
           <button onClick={cont.go} style={{
             position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', cursor: 'pointer', borderRadius: 6, padding: '12px 12px 12px 16px',
@@ -13338,17 +13354,6 @@ function TitleScreen({ onStart, onStartCpu, onStartStory, onStartTower, onContin
             <span aria-hidden="true" style={{ flexShrink: 0, width: 38, height: 38, borderRadius: '50%', background: cont.color, color: COLORS.ink, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 900 }}>▶</span>
           </button>
         )}
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-          <HomeTile kind="pvp" filled color={COLORS.jade} title="2-PLAYER DRAFT" onClick={onStart}
-            status={me ? `${me.wins}–${me.losses}${me.draws ? `–${me.draws}` : ''} · GRADE ${me.grade}` : 'ONE PHONE, TWO TRAINERS'} sub={me ? null : 'Draft from the whole Pokédex'} />
-          <HomeTile kind="gym" color={next ? (REGION_HUES[next.region.id] || COLORS.jadeBright) : COLORS.jadeBright} title="GYM CHALLENGE" onClick={onStartCpu}
-            status={me ? `${badges}/${ALL_GYMS.length} BADGES` : 'WIN THEIR ACES'} sub={me ? (next ? `Next: ${next.leader.name}` : 'Every badge won') : 'Claim the League'} />
-          <HomeTile kind="story" color={BLOOM_COLOR} title="STORY MODE" onClick={onStartStory}
-            status={st && st.p ? `${st.p.form.toUpperCase()} · LV ${st.p.level}` : 'YOUR PARTNER'} sub={st ? `${st.reg.name}, chapter ${story.chapter + 1}` : 'Kanto to Alola'} />
-          <HomeTile kind="tower" color={TOWER_COLOR} title="TAG TOWER" onClick={onStartTower}
-            status={climb ? `BEST FLOOR ${climb.best}` : '1–3 TRAINERS'} sub={climb ? (climb.names.length > 1 ? `With ${andList(climb.names.filter(n => n.trim().toLowerCase() !== meName.trim().toLowerCase()))}` : 'Solo') : 'Versus legends'} />
-        </div>
 
         {me && (
           <button onClick={() => setDexOpen(true)} aria-label={`Open ${meName}'s Pokédex: ${seen} of ${dex.size} seen`} style={{ display: 'flex', alignItems: 'center', gap: 10, background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 6, padding: '10px 12px', cursor: 'pointer', textAlign: 'left' }}>

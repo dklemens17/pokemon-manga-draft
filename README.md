@@ -25,10 +25,10 @@ On the draft screen each trainer has a color, and a row of pips shows the snake 
 
 ## Modes
 
-**Home.** The home screen opens with the inked THE DRAFT title, then asks who's playing: a row of the trainers on the device (the last one picked is remembered). For that trainer it shows:
+**Home.** The home screen opens with the inked THE DRAFT title, then the four modes as tiles, each with an emblem of its own (two draft cards, a gym badge, a manga page, a tower), its line and a sentence about it: **2-Player Draft** ("One phone · Two trainers"), **Gym Challenge** ("Win their aces · Claim the League"), **Story Mode** ("Your partner · Kanto to Sinnoh") and **Tag Tower** ("1–3 trainers vs legends"). Under the modes, it asks who's playing: a row of the trainers on the device (the last one picked is remembered). For that trainer it shows:
 
+- One line of their progress: their 2-player record and grade, their badges, their Story partner and their best Tag Tower floor.
 - A **CONTINUE** card with their way back in: the story they're in the middle of (its region, chapter and partner) if that's the newest thing they've played, otherwise their next gym (it opens the gym menu with their badges loaded), otherwise their best Tag Tower climb (it opens the tower lobby with that team's names filled in).
-- The four modes as tiles, each with an emblem of its own (two draft cards, a gym badge, a manga page, a tower) and that trainer's progress: their 2-player record and grade, their badges and next Gym Leader, their Story partner and chapter, and their best Tag Tower floor.
 - Their **Pokédex**, as a progress bar that opens it.
 
 The scoreboard stays underneath. With no trainers yet, the home screen is the four tiles and the scoreboard.
