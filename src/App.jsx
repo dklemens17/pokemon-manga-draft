@@ -45,7 +45,7 @@ const MOVES = {
   'Gigavolt Havoc':{type:'Electric',power:100,z:true}, 'Shattered Psyche':{type:'Psychic',power:100,z:true}, 'Subzero Slammer':{type:'Ice',power:100,z:true},
   'Devastating Drake':{type:'Dragon',power:100,z:true}, 'Black Hole Eclipse':{type:'Dark',power:100,z:true}, 'Twinkle Tackle':{type:'Fairy',power:100,z:true},
   'Precipice Blades':{type:'Ground',power:100}, 'Origin Pulse':{type:'Water',power:100}, 'Dragon Ascent':{type:'Flying',power:100},
-  'Roar of Time':{type:'Dragon',power:100}, 'Shadow Force':{type:'Ghost',power:100}, 'Bolt Strike':{type:'Electric',power:100}, 'Luster Purge':{type:'Psychic',power:90},
+  'Roar of Time':{type:'Dragon',power:100}, 'Oblivion Wing':{type:'Flying',power:90}, 'Thousand Arrows':{type:'Ground',power:100}, "Land's Wrath":{type:'Ground',power:90}, 'Shadow Force':{type:'Ghost',power:100}, 'Bolt Strike':{type:'Electric',power:100}, 'Luster Purge':{type:'Psychic',power:90},
   'Aura Sphere':{type:'Fighting',power:80},
   'Blue Flare':{type:'Fire',power:100}, 'Spacial Rend':{type:'Dragon',power:100}, 'Aeroblast':{type:'Flying',power:100}, 'Judgment':{type:'Normal',power:100},
   // Water
@@ -886,7 +886,7 @@ const DEX_NUMBERS = {
   Glimmet:969, Glimmora:970, Greavard:971, Houndstone:972, Flamigo:973, Cetoddle:974, Cetitan:975, Veluza:976, Dondozo:977, Tatsugiri:978,
   Annihilape:979, Clodsire:980, Farigiraf:981, Dudunsparce:982, Frigibax:996, Arctibax:997, Baxcalibur:998, Gimmighoul:999, Gholdengo:1000,
   Dipplin:1011, Poltchageist:1012, Sinistcha:1013, Archaludon:1018, Hydrapple:1019,
-  Nidoran:32,
+  Nidoran:32, Yveltal:717, Zygarde:718,
 };
 const DEX_REGIONS = [
   { id: 'kanto', name: 'Kanto', last: 151 }, { id: 'johto', name: 'Johto', last: 251 }, { id: 'hoenn', name: 'Hoenn', last: 386 },
@@ -1708,6 +1708,157 @@ Object.assign(GYM_SIGNATURES, {
   ],
 });
 
+// ===================== KALOS: TEAM FLARE, THE LUMIOSE CONFERENCE, AND TERMINUS CAVE =====================
+// The sixth region, singles. The eight leaders come in the order Ash earned their badges in the
+// anime; the first four field four and the last four a full six. Kalos is where Mega Evolution was
+// discovered, so every Kalos ace can Mega Evolve: a leader's ace does on its first attack, and the
+// ace a challenger earns can once a battle. After the badges, two paths open in either order -- Team
+// Flare (Aliana, then Lysandre and Yveltal at his lab) and the Lumiose Conference (Sawyer in the
+// semifinal, Alain and his Charizard in the final) -- and with both done, Zygarde waits in Terminus
+// Cave: no trainer, no draft, just six of yours against one Pokémon.
+const KALOS_GYM_LEADERS = [
+  { id: 'viola', region: 'kalos', name: 'Viola', city: 'Santalune City', badge: 'Bug Badge', type: 'Bug',
+    skill: 0.59, loyalty: 1.5, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A photographer who waits for the perfect shot' },
+    taunt: `Every battle is a picture waiting to be taken. Hold still... I want to capture the exact moment you lose!` },
+  { id: 'grant', region: 'kalos', name: 'Grant', city: 'Cyllage City', badge: 'Cliff Badge', type: 'Rock',
+    skill: 0.05, loyalty: 1.5, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A climber who reads a battle like a rock wall' },
+    taunt: `A cliff face never moves, so you have to find your own way up. Let's see what route you take against my Pokémon.` },
+  { id: 'korrina', region: 'kalos', name: 'Korrina', city: 'Shalour City', badge: 'Rumble Badge', type: 'Fighting',
+    skill: 0.05, loyalty: 1.2, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'Heir to the Mega Evolution legacy, always on roller skates' },
+    taunt: `I'm the heir to the Mega Evolution legacy of Shalour! Lucario and I have trained at the Tower of Mastery for this. Let's roll!` },
+  { id: 'ramos', region: 'kalos', name: 'Ramos', city: 'Coumarine City', badge: 'Plant Badge', type: 'Grass',
+    skill: 0.76, loyalty: 1.2, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'An old gardener whose Pokémon grow at their own pace' },
+    taunt: `Hohoho! A garden doesn't grow in a day, young one. My Pokémon took their time getting strong. Let's see how patient you are.` },
+  { id: 'clemont', region: 'kalos', name: 'Clemont', city: 'Lumiose City', badge: 'Voltage Badge', type: 'Electric',
+    skill: 0.1, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'An inventor whose gadgets only sometimes explode' },
+    taunt: `The future is now, thanks to science! I've calculated every possible outcome of this battle, and in most of them, I win!` },
+  { id: 'valerie', region: 'kalos', name: 'Valerie', city: 'Laverre City', badge: 'Fairy Badge', type: 'Fairy',
+    skill: 0.05, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A dress designer who moves like she is in a dream' },
+    taunt: `Oh... a challenger. How lovely. My Fairy Pokémon are as delicate as silk, and just as strong. Shall we begin?` },
+  { id: 'olympia', region: 'kalos', name: 'Olympia', city: 'Anistar City', badge: 'Psychic Badge', type: 'Psychic',
+    skill: 0.13, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A seer who says she already knows how this ends' },
+    taunt: `I have seen the stars, and they have shown me this battle. The future is already written. Do you wish to read it?` },
+  { id: 'wulfric', region: 'kalos', name: 'Wulfric', city: 'Snowbelle City', badge: 'Iceberg Badge', type: 'Ice',
+    skill: 0.05, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A big, warm man who battles like an avalanche' },
+    taunt: `Har har! An iceberg only shows you a little of itself. The rest is hiding under the water. Let's see how deep you can go!` },
+];
+
+const KALOS_PATH = [
+  { id: 'aliana', region: 'kalos', kind: 'admin', team: 'flare', teamName: 'Team Flare', name: 'Aliana', poss: 'her', mark: 'A', type: null, color: '#E0483A',
+    title: 'Team Flare Scientist', tag: 'SCIENTIST', place: 'Kalos Power Plant', placeAt: 'at the Kalos Power Plant', song: 'flare',
+    goal: 'Team Flare is stealing power for a weapon that will wipe away everything they find ugly',
+    skill: 0.95, loyalty: 0, trainedPct: 8,
+    style: { name: 'Team Flare Scientist', desc: 'Stylish, scornful, and sure she is on the right side' },
+    taunt: `Team Flare is making a beautiful world, and beautiful worlds need power. You're standing in front of my generator. How ugly.` },
+  { id: 'lysandre', region: 'kalos', kind: 'boss', team: 'flare', teamName: 'Team Flare', name: 'Lysandre', poss: 'his', mark: 'L', type: null, color: '#C8302A',
+    title: 'Team Flare Boss', place: 'Lysandre Labs', placeAt: 'at Lysandre Labs', song: 'flare',
+    skill: 0.38, loyalty: 0, trainedPct: 0,
+    style: { name: 'Team Flare Boss', desc: 'A soft-spoken genius who wants to burn the world clean' },
+    taunt: `The world is full of people who take and never give. With Yveltal's power, I will make it beautiful again. Don't stand in the way.` },
+  { id: 'sawyer', region: 'kalos', kind: 'conference', round: 'Semifinal', name: 'Sawyer', poss: 'his', mark: 'S', type: null, color: '#5AA66A',
+    path: 'Beat Astrid in the quarterfinals', song: 'lumiose',
+    skill: 0.3, loyalty: 0, trainedPct: 0,
+    style: { name: 'Rival', desc: 'A note-taker who has studied every battle you have ever had' },
+    taunt: `I've filled three notebooks watching you battle. I know your every move. But there's one thing I can't write down: how it feels to beat you!` },
+  { id: 'alain', region: 'kalos', kind: 'conference', round: 'Final', name: 'Alain', poss: 'his', mark: 'A', type: null, color: '#3A4A78',
+    path: 'Won every round with Mega Evolution', song: 'lumiose', winTitle: 'LUMIOSE CONFERENCE CHAMPION!',
+    skill: 0.42, loyalty: 0, trainedPct: 0,
+    style: { name: 'Mega Evolution Master', desc: 'A quiet trainer who has beaten every Mega Evolution user in Kalos' },
+    taunt: `Charizard and I have beaten every Mega Evolution user in Kalos. You're the last one. Let's finish this.` },
+  { id: 'zygarde', region: 'kalos', kind: 'legend', name: 'Zygarde', poss: 'its', mark: 'Z', type: null, color: '#3F9A5A',
+    title: 'Legendary Pokémon', place: 'Terminus Cave', placeAt: 'in Terminus Cave', song: 'zygarde',
+    skill: 0.95, loyalty: 0, trainedPct: 0, draftPicks: 0, maxAces: 3,
+    startLine: `Deep in Terminus Cave, green light gathers from every crack in the rock. Zygarde rises, whole, to face {name}!`,
+    storyLine: `This is the final battle of the Kalos region, deep in Terminus Cave, where Zygarde has watched over the ecosystem of Kalos for centuries. With Team Flare stopped and the Lumiose Conference won, the guardian of order has come to see who is worthy of protecting Kalos.`,
+    stake: 'the order of Kalos', winTitle: 'ORDER IS RESTORED!', loseTitle: 'ZYGARDE HOLDS TERMINUS CAVE',
+    winLine: `{name} stood firm in Terminus Cave, and Zygarde acknowledged them as a true Pokémon Master of Kalos, choosing to go at their side in other regions.`,
+    loseLine: `Zygarde proved too powerful this time, and its cells scattered into the dark, leaving {name} to find the way out and train harder.`,
+    drawLine: `The battle with Zygarde ended in a standstill, and it broke apart into a hundred glowing cells and sank into the rock.`,
+    winBody: `Zygarde lowers its great head, and the green light settles. Terminus Cave is quiet, and Kalos is in balance.`,
+    againBody: `You faced Zygarde once again. The cave is calm.`,
+    mapDone: '★ KALOS IS IN BALANCE ★', mapHint: 'TERMINUS CAVE · CLEAR BOTH PATHS TO ENTER',
+    style: { name: 'Legendary Pokémon', desc: 'The guardian of order, whole at last' },
+    taunt: `The walls of Terminus Cave hum with green light. A hundred cells come together into one shape, and Zygarde is waiting.` },
+];
+
+TEAM_ROCKET.push({ id: 'rocket-kalos', region: 'kalos', kind: 'rocket', name: 'Team Rocket', poss: 'their', mark: 'R', type: null, color: '#B8304A',
+  skill: 0.05, loyalty: 0, trainedPct: 0,
+  style: { name: 'Villains', desc: 'Scheming, dramatic, and always one plan from victory' },
+  taunt: `Bonjour, twerp! We crossed an ocean to get to Kalos, and we're not leaving without every Pokémon you've got!` });
+
+Object.assign(GYM_ACES, {
+  viola:    gymAce('viola',    mon('Vivillon',   ['Bug','Flying'],     82,94,66,92, ['Bug Bite','Gust'],['Struggle Bug','Air Cutter'],['Bug Buzz','Air Slash'], ['Hurricane','Signal Beam'], null)),
+  grant:    gymAce('grant',    mon('Tyrantrum',  ['Rock','Dragon'],    84,112,96,70, ['Rock Tomb','Dragon Tail'],['Smack Down','Crunch'],['Rock Slide','Dragon Claw'], ['Head Smash','Outrage'], null)),
+  korrina:  gymAce('korrina',  mon('Lucario',    ['Fighting','Steel'], 76,110,72,92, ['Force Palm','Metal Claw'],['Drain Punch','Bullet Punch'],['Aura Sphere','Flash Cannon'], ['Close Combat','Meteor Mash'], null)),
+  ramos:    gymAce('ramos',    mon('Gogoat',     ['Grass'],            110,98,76,68, ['Razor Leaf','Take Down'],['Seed Bomb','Bulldoze'],['Horn Leech','Earthquake'], ['Leaf Blade','Giga Impact'], null)),
+  clemont:  gymAce('clemont',  mon('Heliolisk',  ['Electric','Normal'], 70,106,62,110, ['Thunder Shock','Quick Attack'],['Parabolic Charge','Hyper Voice'],['Thunderbolt','Surf'], ['Thunder','Hyper Beam'], null)),
+  valerie:  gymAce('valerie',  mon('Sylveon',    ['Fairy'],            92,106,84,64, ['Fairy Wind','Swift'],['Draining Kiss','Quick Attack'],['Moonblast','Shadow Ball'], ['Dazzling Gleam','Hyper Voice'], null)),
+  olympia:  gymAce('olympia',  mon('Meowstic',   ['Psychic'],          78,100,86,104, ['Confusion','Fury Swipes'],['Psybeam','Shadow Ball'],['Psychic','Dark Pulse'], ['Future Sight','Energy Ball'], null)),
+  wulfric:  gymAce('wulfric',  mon('Avalugg',    ['Ice'],              104,112,148,28, ['Ice Fang','Rock Tomb'],['Ice Shard','Crunch'],['Avalanche','Iron Head'], ['Icicle Crash','Earthquake'], null)),
+  aliana:   gymAce('aliana',   mon('Mightyena',  ['Dark'],             88,102,76,88, ['Bite','Fire Fang'],['Sucker Punch','Ice Fang'],['Crunch','Play Rough'], ['Foul Play','Giga Impact'], null)),
+  // The legendary a challenger earns from Team Flare.
+  lysandre: gymAce('lysandre', mon('Yveltal',    ['Dark','Flying'],    120,136,96,100, ['Bite','Gust'],['Sucker Punch','Air Cutter'],['Dark Pulse','Air Slash'], ['Oblivion Wing','Hurricane'], null)),
+  sawyer:   gymAce('sawyer',   mon('Sceptile',   ['Grass'],            80,110,72,120, ['Bullet Seed','Quick Attack'],['Leaf Blade','Dragon Breath'],['Energy Ball','Dragon Pulse'], ['Leaf Storm','Earthquake'], null)),
+  alain:    gymAce('alain',    mon('Charizard',  ['Fire','Flying'],    86,114,86,100, ['Flamethrower','Dragon Breath'],['Fire Fang','Dragon Claw'],['Flare Blitz','Air Slash'], ['Blast Burn','Outrage'], null)),
+  // Zygarde alone in Terminus Cave: enormous HP against a whole team, one of them at a time.
+  zygarde:  gymAce('zygarde',  mon('Zygarde',    ['Dragon','Ground'],  600,130,118,95, ['Dragon Breath','Mud Shot'],['Dragon Tail','Bulldoze'],['Dragon Pulse','Land\'s Wrath'], ['Thousand Arrows','Outrage'], null)),
+  'rocket-kalos': gymAce('rocket-kalos', mon('Meowth', ['Normal'],     70,84,64,104, ['Fury Swipes','Pay Day'],['Scratch','Bite'],['Slash','Night Slash'], ['Foul Play','Hyper Beam'], null)),
+});
+Object.assign(GYM_SIGNATURES, {
+  viola:    [gymSignature('viola',    mon('Masquerain', ['Bug','Flying'],    70,82,64,82, ['Bug Bite','Gust'],['Silver Wind','Water Gun'],['Bug Buzz','Air Slash'], ['Hurricane'], null))],
+  grant:    [gymSignature('grant',    mon('Aurorus',    ['Rock','Ice'],      104,90,74,58, ['Rock Throw','Powder Snow'],['Ancient Power','Aurora Beam'],['Rock Slide','Ice Beam'], ['Blizzard'], null))],
+  korrina:  [gymSignature('korrina',  mon('Hawlucha',   ['Fighting','Flying'], 74,92,76,108, ['Karate Chop','Wing Attack'],['Low Sweep','Aerial Ace'],['High Jump Kick','Fly'], ['Sky Attack'], null))],
+  ramos:    [gymSignature('ramos',    mon('Jumpluff',   ['Grass','Flying'],  76,74,78,106, ['Bullet Seed','Gust'],['Mega Drain','Acrobatics'],['Giga Drain','Air Slash'], ['Leaf Storm'], null))],
+  clemont: [
+    gymSignature('clemont', mon('Magnezone',  ['Electric','Steel'],  72,100,100,60, ['Thunder Shock','Mirror Shot'],['Spark','Metal Claw'],['Discharge','Flash Cannon'], ['Zap Cannon'], null)),
+    gymSignature('clemont', mon('Luxray',     ['Electric'],          82,104,76,72, ['Thunder Fang','Bite'],['Spark','Ice Fang'],['Wild Charge','Crunch'], ['Thunder'], null)),
+    gymSignature('clemont', mon('Dedenne',    ['Electric','Fairy'],  70,82,62,100, ['Nuzzle','Fairy Wind'],['Thunder Shock','Draining Kiss'],['Discharge','Dazzling Gleam'], ['Thunder'], null)),
+  ],
+  valerie: [
+    gymSignature('valerie', mon('Mawile',     ['Steel','Fairy'],     68,90,88,52, ['Iron Head','Fairy Wind'],['Bite','Sucker Punch'],['Play Rough','Crunch'], ['Iron Tail'], null)),
+    gymSignature('valerie', mon('Aromatisse', ['Fairy'],             96,92,74,32, ['Fairy Wind','Psybeam'],['Draining Kiss','Psyshock'],['Moonblast','Psychic'], ['Dazzling Gleam'], null)),
+    gymSignature('valerie', mon('Slurpuff',   ['Fairy'],             84,88,86,72, ['Fairy Wind','Headbutt'],['Draining Kiss','Covet'],['Play Rough','Energy Ball'], ['Dazzling Gleam'], null)),
+  ],
+  olympia: [
+    gymSignature('olympia', mon('Sigilyph',   ['Psychic','Flying'],  74,96,78,96, ['Psybeam','Gust'],['Confusion','Air Cutter'],['Psychic','Air Slash'], ['Sky Attack'], null)),
+    gymSignature('olympia', mon('Slowking',   ['Water','Psychic'],   96,92,88,30, ['Water Pulse','Confusion'],['Headbutt','Zen Headbutt'],['Surf','Psychic'], ['Hydro Pump'], null)),
+    gymSignature('olympia', mon('Gothitelle', ['Psychic'],           74,94,94,64, ['Psybeam','Feint Attack'],['Confusion','Shadow Ball'],['Psychic','Thunderbolt'], ['Future Sight'], null)),
+  ],
+  wulfric: [
+    gymSignature('wulfric', mon('Abomasnow',  ['Grass','Ice'],       90,94,76,60, ['Razor Leaf','Ice Shard'],['Icy Wind','Magical Leaf'],['Wood Hammer','Ice Punch'], ['Blizzard'], null)),
+    gymSignature('wulfric', mon('Cryogonal',  ['Ice'],               78,92,62,100, ['Ice Shard','Rapid Spin'],['Icy Wind','Aurora Beam'],['Ice Beam','Flash Cannon'], ['Blizzard'], null)),
+    gymSignature('wulfric', mon('Beartic',    ['Ice'],               96,114,78,50, ['Ice Punch','Slash'],['Icicle Spear','Brick Break'],['Icicle Crash','Superpower'], ['Blizzard'], null)),
+  ],
+  aliana:   [gymSignature('aliana', mon('Druddigon', ['Dragon'],       84,104,88,50, ['Dragon Tail','Bite'],['Dragon Claw','Revenge'],['Dragon Rush','Crunch'], ['Outrage'], null))],
+  lysandre: [
+    gymSignature('lysandre', mon('Gyarados',  ['Water','Flying'],    94,110,80,82, ['Bite','Aqua Tail'],['Ice Fang','Twister'],['Waterfall','Crunch'], ['Hydro Pump'], null)),
+    gymSignature('lysandre', mon('Pyroar',    ['Fire','Normal'],     86,102,72,104, ['Ember','Headbutt'],['Fire Fang','Hyper Voice'],['Flamethrower','Crunch'], ['Overheat'], null)),
+    gymSignature('lysandre', mon('Honchkrow', ['Dark','Flying'],     96,108,62,76, ['Wing Attack','Pursuit'],['Feint Attack','Air Cutter'],['Night Slash','Drill Peck'], ['Brave Bird'], null)),
+  ],
+  sawyer: [
+    gymSignature('sawyer',  mon('Slaking',    ['Normal'],            118,118,88,70, ['Slash','Headbutt'],['Feint Attack','Shadow Claw'],['Body Slam','Hammer Arm'], ['Giga Impact'], null)),
+    gymSignature('sawyer',  mon('Clawitzer',  ['Water'],             76,106,86,60, ['Water Pulse','Aura Sphere'],['Crabhammer','Dragon Pulse'],['Surf','Dark Pulse'], ['Hydro Pump'], null)),
+    gymSignature('sawyer',  mon('Aegislash',  ['Steel','Ghost'],     68,104,120,60, ['Shadow Sneak','Metal Claw'],['Fury Cutter','Night Slash'],['Iron Head','Shadow Claw'], ['Sacred Sword'], null)),
+  ],
+  alain: [
+    gymSignature('alain',   mon('Metagross',  ['Steel','Psychic'],   88,112,110,70, ['Metal Claw','Confusion'],['Bullet Punch','Zen Headbutt'],['Meteor Mash','Psychic'], ['Hammer Arm'], null)),
+    gymSignature('alain',   mon('Weavile',    ['Dark','Ice'],        74,104,64,114, ['Ice Shard','Feint Attack'],['Quick Attack','Night Slash'],['Icicle Crash','Throat Chop'], ['Foul Play'], null)),
+    gymSignature('alain',   mon('Tyranitar',  ['Rock','Dark'],       98,114,100,60, ['Rock Tomb','Bite'],['Smack Down','Crunch'],['Stone Edge','Dark Pulse'], ['Earthquake'], null)),
+  ],
+  'rocket-kalos': [
+    gymSignature('rocket-kalos', mon('Gourgeist', ['Ghost','Grass'],  84,94,98,62, ['Astonish','Razor Leaf'],['Shadow Sneak','Bullet Seed'],['Shadow Ball','Seed Bomb'], ['Phantom Force'], null)),
+    gymSignature('rocket-kalos', mon('Malamar',   ['Dark','Psychic'], 86,98,88,74, ['Pluck','Psybeam'],['Night Slash','Psycho Cut'],['Foul Play','Superpower'], ['Psycho Cut'], null)),
+  ],
+});
+
 for (const o of [...GYM_LEADERS, ...LEAGUE]) o.region = 'kanto';
 
 // Each region's gyms, its endgame, its Team Rocket, its partner -- the legendary or mythical
@@ -1736,6 +1887,11 @@ const REGIONS = {
     conference: 'Vertress Conference', conferenceTag: 'VERTRESS CONFERENCE', leagueAces: ['ghetsis'], leagueAcesNote: 'Beat Ghetsis and Kyurem joins your Unova aces too.',
     paths: [{ label: 'TEAM PLASMA', color: '#8FCB98', ids: ['n', 'ghetsis'] }, { label: 'VERTRESS CONFERENCE', color: '#7FA6E8', ids: ['trip', 'cameron'] }], finale: 'zekrom',
     blurb: 'Stop Team Plasma and win the Vertress Conference, in either order. Drafts use fully evolved Pokémon.' },
+  // Beating Lysandre earns Yveltal as a Kalos ace. Every Kalos ace can Mega Evolve.
+  kalos: { id: 'kalos', name: 'Kalos', gyms: KALOS_GYM_LEADERS, league: KALOS_PATH, leagueName: 'FLARE & THE LUMIOSE CONFERENCE', rocket: 'rocket-kalos', partner: 'zygarde',
+    conference: 'Lumiose Conference', conferenceTag: 'LUMIOSE CONFERENCE', leagueAces: ['lysandre'], leagueAcesNote: 'Beat Lysandre and Yveltal joins your Kalos aces too.',
+    paths: [{ label: 'TEAM FLARE', color: '#F07A6A', ids: ['aliana', 'lysandre'] }, { label: 'LUMIOSE CONFERENCE', color: '#8FB4E8', ids: ['sawyer', 'alain'] }], finale: 'zygarde', mega: true,
+    blurb: 'Stop Team Flare and win the Lumiose Conference, in either order. Drafts use fully evolved Pokémon. Every Kalos ace can Mega Evolve.' },
 };
 const REGION_IDS = Object.keys(REGIONS);
 // A region's aces from elsewhere: every other region's partner, in region order.
@@ -1955,6 +2111,38 @@ Object.assign(LEADER_LINES, {
               lose: `Zekrom's thunder fades to a low rumble. It lowers its great head in respect.`, win: `Zekrom roars, and lightning splits the sky. Your ideals weren't strong enough this time.` },
   'rocket-unova': { ace: `This is our moment! {ace}, show them Team Rocket means business!`, last: `This was supposed to go perfectly! We had a whole plan!`,
               lose: `We've been outsmarted! Team Rocket is flying off over Unova!`, win: `Mission accomplished! Team Rocket's Unova operation is a success!` },
+});
+
+Object.assign(LEADER_LINES, {
+  viola:    { ace: `Say cheese! {ace}, this is our close-up!`, last: `Hold it... the light's still good. One more shot!`,
+              lose: `What a picture! You've earned the Bug Badge. I'm framing this one.`, win: `Got it! The perfect shot of a challenger who wasn't quite ready.` },
+  grant:    { ace: `Time for the hardest pitch on the wall. {ace}, climb!`, last: `Every climber slips. What matters is the next hold.`,
+              lose: `You found a route I never saw. The Cliff Badge is yours.`, win: `You lost your grip near the top. Chalk up and try again.` },
+  korrina:  { ace: `Lucario, it's time! Let's show them the power of Mega Evolution!`, last: `We're not rolling out of here yet! Lucario, one more!`,
+              lose: `Whoa, you knocked me right off my skates! The Rumble Badge is yours, and you earned every bit of it.`, win: `Yes! The heir of Shalour comes out on top! Come back when you're ready to roll again.` },
+  ramos:    { ace: `Hohoho! Now for the old goat. {ace}, show 'em your roots!`, last: `A weed doesn't quit just 'cause you step on it!`,
+              lose: `Well, I'll be! You grew strong, young'un. Here's the Plant Badge.`, win: `Hohoho! Not quite in bloom yet. Give it some time and some sunshine.` },
+  clemont:  { ace: `The future is now, thanks to science! {ace}, full power!`, last: `This is within my calculations! ...Probably!`,
+              lose: `My calculations were off by one challenger! The Voltage Badge is yours. I'll go back to my lab and figure out what went wrong.`, win: `Science wins again! Come back once you've run a few more experiments.` },
+  valerie:  { ace: `Oh, how lovely... {ace}, let's dance for them.`, last: `A butterfly is at its most beautiful just before it flies away...`,
+              lose: `Your battle was like a dress stitched by hand... beautiful. The Fairy Badge is yours.`, win: `The dream is over... for now. Do come back and visit me.` },
+  olympia:  { ace: `The stars foretold this moment. {ace}, come forth.`, last: `Even the stars cannot see every ending.`,
+              lose: `The future I saw was not yours. You have changed it. Take the Psychic Badge.`, win: `It was written. Return when the stars are on your side.` },
+  wulfric:  { ace: `Har har! Here comes the rest of the iceberg! {ace}, let's go!`, last: `You've got me on thin ice now! I love it!`,
+              lose: `Har har har! What a battle! You've earned the Iceberg Badge. Go warm up, you look frozen.`, win: `Har har! Don't feel bad. Most folks sink on their first try.` },
+  aliana:   { ace: `How tiresome. {ace}, tear this child's plan apart.`, last: `You're ruining my beautiful experiment!`,
+              lose: `Ugh, fine! Go bother Lysandre. He'll deal with you personally.`, win: `You're finished. Team Flare's power plant runs on schedule.` },
+  lysandre: { ace: `Yveltal. Show them the end of all things.`, last: `You would fight for a world that doesn't deserve it?`,
+              lose: `So this is the strength of someone who believes in people... Take Yveltal. Perhaps you will use it better than I did.`, win: `Then it ends here. The world will be beautiful again.` },
+  sawyer:   { ace: `This is the page I've been waiting to write! {ace}, go!`, last: `I have a note for this! I know I do!`,
+              lose: `I lost... but I'm going to write down everything about this battle. Thank you for teaching me.`, win: `I did it! I actually did it! Chapter one of my notebook is finally finished!` },
+  alain:    { ace: `Charizard. Let's go. Mega Evolve!`, last: `We've come too far to stop now, Charizard.`,
+              lose: `...You're stronger than I thought. The Lumiose Conference is yours. Charizard and I will train harder.`, win: `That's the power of Mega Evolution. We're done here.` },
+  zygarde:  { ace: ``, last: `Zygarde's cells blaze green! It isn't finished yet.`,
+              draw: `Zygarde and the last of the challengers fall together. When the light fades, its cells drift apart into the dark.`,
+              lose: `Zygarde's glow softens. It lowers its head to the challenger who proved they can protect Kalos.`, win: `Zygarde's light flares, and the cave shakes. Kalos is not yet yours to protect.` },
+  'rocket-kalos': { ace: `Au revoir to your Pokémon, twerp! {ace}, show them some Kalos style!`, last: `This isn't how the French version goes!`,
+              lose: `Sacre bleu! Team Rocket is blasting off over Kalos!`, win: `Magnifique! Team Rocket's Kalos operation is a smashing success!` },
 });
 
 function leaderLine(leader, moment, vars = {}) {
@@ -2193,6 +2381,11 @@ Object.assign(EARNED_ACES, {
   giratina: gymAce('giratina', mon('Giratina', ['Ghost','Dragon'], 124,136,112,96, ['Shadow Claw','Dragon Breath'],['Shadow Sneak','Ancient Power'],['Dragon Claw','Shadow Ball'], ['Shadow Force','Outrage'], null)),
   zekrom: gymAce('zekrom', mon('Zekrom', ['Dragon','Electric'], 120,140,110,100, ['Dragon Breath','Thunder Fang'],['Spark','Crunch'],['Dragon Claw','Wild Charge'], ['Bolt Strike','Outrage'], null)),
 });
+// The legendary partner a challenger earns from Terminus Cave, in line with the other regions' partners.
+Object.assign(EARNED_ACES, {
+  zygarde: gymAce('zygarde', mon('Zygarde', ['Dragon','Ground'], 122,130,118,96, ['Dragon Breath','Mud Shot'],['Dragon Tail','Bulldoze'],['Dragon Pulse','Land\'s Wrath'], ['Thousand Arrows','Outrage'], null)),
+});
+
 function earnedAce(id) { return EARNED_ACES[id] || GYM_ACES[id]; }
 
 // Both teams before the draft: the challenger starts with their brought-along aces (an id, a list
@@ -4996,6 +5189,15 @@ const MEGA_FORMS = {
   Lucario: { boost: { atk: 30, def: 5, spd: 15 } }, Gyarados: { boost: { atk: 25, def: 20, spd: 0 }, types: ['Water', 'Dark'] },
 };
 const MEGA_DEFAULT_BOOST = { atk: 20, def: 15, spd: 10 };
+// Kalos is where Mega Evolution was discovered: every Kalos ace (not the legendaries) can Mega Evolve.
+// A leader's ace does on its first attack; the ace a challenger earns can, once a battle, with the
+// MEGA button. Alain's Charizard goes Mega X.
+for (const o of [...KALOS_GYM_LEADERS, ...KALOS_PATH]) {
+  const a = GYM_ACES[o.id];
+  if (!a || o.kind === 'legend' || o.id === 'lysandre') continue;
+  const pick = MEGA_FORMS[a.name];
+  GYM_ACES[o.id] = { ...a, mega: { name: (pick && pick.name) || `Mega ${a.name}`, types: (pick && pick.types) || null, boost: (pick && pick.boost) || MEGA_DEFAULT_BOOST } };
+}
 function megaFormFor(form, alt = false) {
   const m = MEGA_FORMS[form];
   const pick = m && alt && m.alt ? m.alt : m;
@@ -5501,7 +5703,7 @@ function storyCanEvolve(m) {
 // path, say): that one becomes the next move of the same type, at least as strong, that it doesn't
 // know yet (or the strongest it doesn't know, if none is that strong). Legendary signatures stay
 // with their owners.
-const NEW_MOVE_NO_SUB = new Set(['Transform', 'Dragon Ascent', 'Sacred Fire', 'Origin Pulse', 'Precipice Blades', 'Roar of Time', 'Shadow Force', 'Bolt Strike', 'Luster Purge', 'Blue Flare', 'Spacial Rend', 'Aeroblast', 'Judgment']);
+const NEW_MOVE_NO_SUB = new Set(['Transform', 'Dragon Ascent', 'Sacred Fire', 'Origin Pulse', 'Precipice Blades', 'Roar of Time', 'Shadow Force', 'Bolt Strike', 'Luster Purge', 'Blue Flare', 'Spacial Rend', 'Aeroblast', 'Judgment', 'Oblivion Wing', 'Thousand Arrows', "Land's Wrath"]);
 function storyFinishing(finishing, moves) {
   const known = new Set(['attack', 'counter', 'dodge'].flatMap(r => moves[r] || []));
   const out = [];
@@ -9969,6 +10171,136 @@ Object.assign(BADGE_ART, {
   'rocket-unova': ROCKET_ART,
 });
 
+// ---- Kalos (original designs) ----
+const KALOS_GEAR = (() => {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a0 = (Math.PI * 2 * i) / 10;
+    for (const [da, r] of [[-0.19, 36], [-0.11, 46], [0.11, 46], [0.19, 36]]) pts.push(`${(50 + r * Math.cos(a0 + da)).toFixed(1)} ${(50 + r * Math.sin(a0 + da)).toFixed(1)}`);
+  }
+  return `M${pts.join(' L')} Z`;
+})();
+Object.assign(BADGE_ART, {
+  // Bug: a beetle's shell split down the middle, spotted like a wing case
+  viola: {
+    light: '#FFF2C8', mid: '#D8B83A', dark: '#7A6010', edge: '#4A3A08',
+    body: 'M50 6 C78 6 94 28 94 52 C94 78 74 94 50 94 C26 94 6 78 6 52 C6 28 22 6 50 6 Z',
+    emblem: c => (<>
+      <path d="M50 16 V88" stroke={c.dark} strokeWidth="4" strokeLinecap="round" />
+      <circle cx="34" cy="40" r="7" fill={c.dark} /><circle cx="66" cy="40" r="7" fill={c.dark} />
+      <circle cx="30" cy="64" r="5.5" fill={c.dark} /><circle cx="70" cy="64" r="5.5" fill={c.dark} />
+      <path d="M42 12 Q50 6 58 12" fill="none" stroke={c.light} strokeWidth="3" strokeLinecap="round" />
+    </>),
+  },
+  // Cliff: a rock face with a climbing rope running up it
+  grant: {
+    light: '#F2E6D2', mid: '#B08A5A', dark: '#5A4024', edge: '#3A2814',
+    body: 'M6 90 L24 36 L38 50 L56 10 L94 90 Z',
+    emblem: c => (<>
+      <path d="M20 74 H84 M28 58 H70 M40 40 H62" stroke={c.dark} strokeWidth="3" strokeLinecap="round" opacity="0.6" />
+      <path d="M30 86 C40 70 46 66 50 54 C54 42 52 30 56 18" fill="none" stroke={c.light} strokeWidth="3.5" strokeLinecap="round" strokeDasharray="6 4" />
+    </>),
+  },
+  // Rumble: a ring that bursts out in four punches
+  korrina: {
+    light: '#FFE2D6', mid: '#E0704A', dark: '#7C2E14', edge: '#4E1A0A',
+    body: CIRCLE_BODY,
+    emblem: c => (<>
+      <circle cx="50" cy="50" r="20" fill="none" stroke={c.light} strokeWidth="6" />
+      {[0, 90, 180, 270].map(a => <path key={a} d="M50 8 L58 24 L42 24 Z" fill={c.light} transform={`rotate(${a} 50 50)`} />)}
+      <circle cx="50" cy="50" r="8" fill={c.dark} />
+    </>),
+  },
+  // Plant: a leaf with its veins
+  ramos: {
+    light: '#E4F6D4', mid: '#6AB04A', dark: '#2E5A1C', edge: '#1C3A10',
+    body: 'M50 6 C82 24 90 62 50 94 C10 62 18 24 50 6 Z',
+    emblem: c => <path d="M50 20 V84 M50 40 L34 30 M50 40 L66 30 M50 56 L30 44 M50 56 L70 44 M50 72 L36 62 M50 72 L64 62" fill="none" stroke={c.dark} strokeWidth="3.5" strokeLinecap="round" />,
+  },
+  // Voltage: a gear with a bolt through it
+  clemont: {
+    light: '#FFF6C8', mid: '#E8C43A', dark: '#7A620C', edge: '#4A3C06',
+    body: KALOS_GEAR,
+    emblem: c => (<>
+      <circle cx="50" cy="50" r="22" fill={c.dark} />
+      <path d="M55 30 L40 54 L50 54 L44 72 L62 46 L51 46 Z" fill={c.light} />
+    </>),
+  },
+  // Fairy: five petals around a ribbon bow
+  valerie: {
+    light: '#FFE6F2', mid: '#E88AB8', dark: '#8A2E5A', edge: '#561A38',
+    body: 'M50 4 C60 18 60 30 50 36 C62 28 78 24 92 36 C86 50 74 56 62 52 C72 62 78 78 72 92 C58 90 52 78 50 66 C48 78 42 90 28 92 C22 78 28 62 38 52 C26 56 14 50 8 36 C22 24 38 28 50 36 C40 30 40 18 50 4 Z',
+    emblem: c => (<>
+      <path d="M50 50 C42 40 30 42 32 52 C34 60 44 56 50 50 C56 56 66 60 68 52 C70 42 58 40 50 50 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M46 54 L40 70 M54 54 L60 70" stroke={c.dark} strokeWidth="3" strokeLinecap="round" />
+    </>),
+  },
+  // Psychic: an almond-shaped eye holding a crescent moon and a star
+  olympia: {
+    light: '#F4E6FF', mid: '#B07AE0', dark: '#4E2478', edge: '#321450',
+    body: 'M4 50 C24 14 76 14 96 50 C76 86 24 86 4 50 Z',
+    emblem: c => (<>
+      <path d="M56 30 A20 20 0 1 0 56 70 A15 15 0 1 1 56 30 Z" fill={c.light} />
+      <path d="M64 42 l2.4 5 5.2 .6 -3.8 3.6 1 5.2 -4.8 -2.6 -4.8 2.6 1 -5.2 -3.8 -3.6 5.2 -.6 Z" fill={c.light} />
+    </>),
+  },
+  // Iceberg: a berg with its waterline, most of it hidden below
+  wulfric: {
+    light: '#E8F8FF', mid: '#7CC8E8', dark: '#24607E', edge: '#143E54',
+    body: 'M50 4 L82 40 L72 96 H28 L18 40 Z',
+    emblem: c => (<>
+      <path d="M12 48 Q30 42 50 48 T88 48" fill="none" stroke={c.light} strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M50 10 L40 40 M50 10 L62 38 M36 58 L50 86 L64 58" fill="none" stroke={c.dark} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />
+    </>),
+  },
+  // Team Flare's scientist: a flame split into three tongues
+  aliana: {
+    light: '#FFE0D0', mid: '#E0483A', dark: '#7A1A10', edge: '#4A0E08',
+    body: 'M50 4 C66 26 88 40 80 70 C74 90 58 96 50 96 C42 96 26 90 20 70 C12 40 34 26 50 4 Z',
+    emblem: c => <path d="M50 30 C56 44 64 50 60 66 C58 76 54 80 50 80 C46 80 42 76 40 66 C36 50 44 44 50 30 Z M36 52 C30 60 30 72 38 78 M64 52 C70 60 70 72 62 78" fill="none" stroke={c.light} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />,
+  },
+  // Team Flare's boss: dark wings folded around a dying ember
+  lysandre: {
+    light: '#FFD8C8', mid: '#B8302A', dark: '#4A0A08', edge: '#2A0604',
+    body: CREST_BODY,
+    emblem: c => (<>
+      <path d="M50 36 C36 30 22 34 14 48 C26 46 34 50 40 58 M50 36 C64 30 78 34 86 48 C74 46 66 50 60 58" fill="none" stroke={c.light} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="50" cy="60" r="9" fill={c.light} /><circle cx="50" cy="60" r="4" fill={c.dark} />
+    </>),
+  },
+  // Sawyer: an open notebook with a leaf pressed in it
+  sawyer: {
+    light: '#E8F6E0', mid: '#5AA66A', dark: '#1E4A28', edge: '#123018',
+    body: CONFERENCE_BODY,
+    emblem: c => (<>
+      <path d="M22 30 L50 36 L78 30 V70 L50 76 L22 70 Z M50 36 V76" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M28 44 L44 47 M28 52 L44 55 M28 60 L44 63" stroke={c.dark} strokeWidth="2" strokeLinecap="round" />
+      <path d="M62 44 C72 48 72 60 62 64 C56 58 56 50 62 44 Z" fill={c.mid} />
+    </>),
+  },
+  // Alain: a flame wrapped around a glowing stone
+  alain: {
+    light: '#E2E8FF', mid: '#3A4A78', dark: '#141C36', edge: '#0C1024',
+    body: CONFERENCE_BODY,
+    emblem: c => (<>
+      <path d="M50 18 C62 34 72 44 68 60 C66 72 58 80 50 80 C42 80 34 72 32 60 C28 44 38 34 50 18 Z" fill="none" stroke={c.light} strokeWidth="4" strokeLinejoin="round" />
+      <circle cx="50" cy="58" r="11" fill={c.light} />
+      <path d="M44 58 C46 52 54 52 56 58 C54 63 46 63 44 58 Z" fill={c.mid} />
+    </>),
+  },
+  // Zygarde: a honeycomb of cells gathering into one
+  zygarde: {
+    light: '#DFF8E4', mid: '#3F9A5A', dark: '#14401E', edge: '#0A2812',
+    body: 'M50 4 L90 27 V73 L50 96 L10 73 V27 Z',
+    emblem: c => (<g fill="none" stroke={c.light} strokeWidth="3" strokeLinejoin="round">
+      {[[50, 50], [36, 42], [64, 42], [36, 58], [64, 58], [50, 34], [50, 66]].map(([x, y], i) => (
+        <path key={i} d={`M${x} ${y - 8} L${x + 7} ${y - 4} V${y + 4} L${x} ${y + 8} L${x - 7} ${y + 4} V${y - 4} Z`} fill={i === 0 ? c.light : 'none'} />
+      ))}
+    </g>),
+  },
+  'rocket-kalos': BADGE_ART['rocket-unova'],
+});
+
 // Stable per-instance id for SVG gradients (several badges share a page, so ids must not collide).
 function useSvgId() {
   const ref = useRef(null);
@@ -10038,6 +10370,7 @@ const TIER_LABELS = {
   hoenn: [null, null, 'ALL 8 BADGES', 'ONE BOSS DOWN', 'HOENN HERO', 'SKY PILLAR'],
   sinnoh: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'SINNOH HERO', 'DISTORTION'],
   unova: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'UNOVA HERO', 'DRAGONSPIRAL'],
+  kalos: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'KALOS HERO', 'TERMINUS'],
 };
 const TIER_DETAILS = {
   kanto: [null, null, 'all 8 badges', 'Elite Four cleared', 'Pokémon League Champion', 'Hall of Fame'],
@@ -10045,6 +10378,7 @@ const TIER_DETAILS = {
   hoenn: [null, null, 'all 8 badges', 'beat Maxie or Archie', 'beat both Maxie and Archie', 'conquered the Sky Pillar'],
   sinnoh: [null, null, 'all 8 badges', 'beat Cyrus or won the Lily of the Valley', 'beat Cyrus and won the Lily of the Valley', 'faced down Giratina in the Distortion World'],
   unova: [null, null, 'all 8 badges', 'beat Ghetsis or won the Vertress Conference', 'beat Ghetsis and won the Vertress Conference', 'won over Zekrom at the Dragonspiral Tower'],
+  kalos: [null, null, 'all 8 badges', 'beat Lysandre or won the Lumiose Conference', 'beat Lysandre and won the Lumiose Conference', 'won over Zygarde in Terminus Cave'],
 };
 function regionProgress(record, regionId) {
   const R = REGIONS[regionId];
@@ -10106,6 +10440,7 @@ const REGION_TITLES = {
   hoenn: { name: 'SKY CHAMP', champ: 'rayquaza', complete: 'rayquaza', won: 'calmed Rayquaza at the Sky Pillar', finished: 'calmed Rayquaza at the Sky Pillar' },
   sinnoh: { name: 'LILY CHAMP', champ: 'tobias', complete: 'giratina', won: 'won the Lily of the Valley Conference', finished: 'faced down Giratina in the Distortion World' },
   unova: { name: 'VERTRESS CHAMP', champ: 'cameron', complete: 'zekrom', won: 'won the Vertress Conference', finished: 'won over Zekrom at the Dragonspiral Tower' },
+  kalos: { name: 'LUMIOSE CHAMP', champ: 'alain', complete: 'zygarde', won: 'won the Lumiose Conference', finished: 'won over Zygarde in Terminus Cave' },
 };
 function regionTitle(record, regionId) {
   const w = (record && Array.isArray(record.league)) ? record.league : [];
@@ -10114,8 +10449,11 @@ function regionTitle(record, regionId) {
   if (!complete && !w.includes(t.champ)) return null;
   return { region: regionId, name: t.name, complete, detail: `${REGIONS[regionId].name}: ${complete ? t.finished : t.won}` };
 }
+// Pokémon Master is the original five regions (Kanto to Unova), so nobody loses the title as new regions
+// arrive; the newer regions add their own titles on top.
+const MASTER_REGION_IDS = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova'];
 function isPokemonMaster(record) {
-  return REGION_IDS.every(id => { const t = regionTitle(record, id); return t && t.complete; });
+  return MASTER_REGION_IDS.every(id => { const t = regionTitle(record, id); return t && t.complete; });
 }
 function badgeTotal(record) {
   const owned = Array.isArray(record.badges) ? record.badges : [];
@@ -10134,7 +10472,7 @@ function badgeTotal(record) {
 //   sweeps across it every few seconds, twinkling sparkles and an all-gold badge rail.
 // Each region's color, after its games: Kanto red, Johto crystal, Hoenn emerald, Sinnoh's lilac
 // Lily of the Valley, Unova's Zekrom blue. None is gold, which means a finished region.
-const REGION_HUES = { kanto: '#E25A4E', johto: '#6ED3DE', hoenn: '#52BE5A', sinnoh: '#B88AE8', unova: '#5B78EA' };
+const REGION_HUES = { kanto: '#E25A4E', johto: '#6ED3DE', hoenn: '#52BE5A', sinnoh: '#B88AE8', unova: '#5B78EA', kalos: '#E584B3' };
 const FOIL = { gold: '#D9B54A', light: '#FFF1B8', bright: '#F2D27A', dark: '#8A6A12' };
 const FOIL_FRAME = `linear-gradient(135deg, ${FOIL.dark}, ${FOIL.light} 28%, ${FOIL.gold} 45%, ${FOIL.dark} 70%, ${FOIL.bright} 88%, ${FOIL.dark})`;
 
@@ -10147,24 +10485,27 @@ function scoreboardTier(record) {
   return { kind, titles, badges, top };
 }
 function scoreboardSummary(record, tier) {
-  if (tier.kind === 'master') return `Pokémon Master: finished ${andList(REGION_IDS.map(id => REGIONS[id].name))}; all ${tier.badges} badges`;
+  if (tier.kind === 'master') return `Pokémon Master: finished ${andList(MASTER_REGION_IDS.map(id => REGIONS[id].name))}; ${tier.badges} badges`;
   return [...tier.titles.map(t => `${t.name.toLowerCase()} (${t.detail})`), tier.badges ? `${tier.badges} of ${ALL_GYMS.length} badges` : null].filter(Boolean).join('; ');
 }
 
 function BadgeRail({ record, gold = false }) {
   const owned = Array.isArray(record.badges) ? record.badges : [];
   const total = badgeTotal(record);
+  // The studs shrink as regions are added, so every region's eight still fit on one line.
+  const many = REGION_IDS.length > 5;
+  const stud = many ? 3.5 : 4.5, gap = many ? 1.5 : 2, groupGap = many ? 4 : 7;
   return (
-    <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'nowrap', minWidth: 0 }}>
+    <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: groupGap, flexWrap: 'nowrap', minWidth: 0 }}>
       {REGION_IDS.map(id => {
         const hue = gold ? FOIL.bright : REGION_HUES[id];
         const got = REGIONS[id].gyms.map(g => owned.includes(g.id));
         const full = got.every(Boolean);
         return (
-          <div key={id} style={{ display: 'flex', gap: 2, padding: '2px 1px 3px', borderBottom: `1.5px solid ${full ? hue : 'transparent'}` }}>
+          <div key={id} style={{ display: 'flex', gap, padding: '2px 1px 3px', borderBottom: `1.5px solid ${full ? hue : 'transparent'}` }}>
             {got.map((on, i) => (
               <span key={i} style={{
-                width: 4.5, height: 4.5, flexShrink: 0, boxSizing: 'border-box', transform: 'rotate(45deg)',
+                width: stud, height: stud, flexShrink: 0, boxSizing: 'border-box', transform: 'rotate(45deg)',
                 background: on ? hue : 'transparent', border: `1px solid ${on ? hue : hexA('#E8E2D0', 0.2)}`,
                 boxShadow: on ? `0 0 ${gold ? 5 : 3}px ${hexA(hue, gold ? 0.9 : 0.6)}` : 'none',
               }} />
@@ -10651,6 +10992,15 @@ Object.assign(ARENA_THEMES, {
   n: { pattern: 'ripples', base: '#0F1E14', strength: 0.2 }, ghetsis: { pattern: 'snow', base: '#0C1624', strength: 0.3 },
   trip: { pattern: 'grid', base: '#0F1C24', strength: 0.06 }, cameron: { pattern: 'speedlines', base: '#0E1430', strength: 0.08 },
   zekrom: { pattern: 'rays', base: '#0B0F1C', strength: 0.1, storm: true }, 'rocket-unova': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
+});
+
+Object.assign(ARENA_THEMES, {
+  viola: { pattern: 'sparkle', strength: 0.14 }, grant: { pattern: 'cracks', strength: 0.14 }, korrina: { pattern: 'speedlines', strength: 0.08 },
+  ramos: { pattern: 'petals', strength: 0.14 }, clemont: { pattern: 'hazard', base: '#1F1C10', strength: 0.07 }, valerie: { pattern: 'petals', base: '#24141E', strength: 0.16 },
+  olympia: { pattern: 'ripples', base: '#1A1226', strength: 0.2 }, wulfric: { pattern: 'snow', strength: 0.32 },
+  aliana: { pattern: 'embers', base: '#1E1210', strength: 0.18 }, lysandre: { pattern: 'embers', base: '#1A0C0C', strength: 0.22 },
+  sawyer: { pattern: 'grid', base: '#10201A', strength: 0.07 }, alain: { pattern: 'rays', base: '#0E1224', strength: 0.08 },
+  zygarde: { pattern: 'honeycomb', base: '#0C1A10', strength: 0.2 }, 'rocket-kalos': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
 });
 
 function arenaLayers(leader, boost = 1) {
@@ -11769,7 +12119,7 @@ function VsSetupScreen({ onContinue, onBack }) {
           GYM CHALLENGE
         </div>
         <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, marginTop: 10, letterSpacing: '0.12em' }}>
-          KANTO TO UNOVA · 40 BADGES
+          {`${REGIONS[REGION_IDS[0]].name.toUpperCase()} TO ${REGIONS[REGION_IDS[REGION_IDS.length - 1]].name.toUpperCase()} · ${ALL_GYMS.length} BADGES`}
         </div>
       </div>
       <div style={{ width: '100%', maxWidth: 340, display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -11944,9 +12294,18 @@ function RegionPathMap({ region, league }) {
 
 // A finished region (its Hall of Fame, or its finale legendary) is checked off on its tab, the
 // same check its Pokédex drew when it was completed.
+// Five tabs fit across a phone; with more regions the row scrolls sideways, keeping the chosen one in view.
 function RegionTabs({ region, onRegion, counts, progress }) {
+  const rowRef = useRef(null);
+  const many = REGION_IDS.length > 5;
+  useEffect(() => {
+    const row = rowRef.current, tab = row && row.querySelector('[aria-selected="true"]');
+    if (many && row && tab) row.scrollTo({ left: Math.max(0, tab.offsetLeft - row.clientWidth / 2 + tab.offsetWidth / 2), behavior: 'smooth' });
+  }, [region, many]);
   return (
-    <div role="tablist" aria-label="Region" style={{ display: 'grid', gridTemplateColumns: `repeat(${REGION_IDS.length}, minmax(0, 1fr))`, gap: 5, marginTop: 14 }}>
+    <div ref={rowRef} role="tablist" aria-label="Region" style={many
+      ? { display: 'flex', gap: 5, marginTop: 14, overflowX: 'auto', paddingBottom: 3, WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }
+      : { display: 'grid', gridTemplateColumns: `repeat(${REGION_IDS.length}, minmax(0, 1fr))`, gap: 5, marginTop: 14 }}>
       {REGION_IDS.map(id => {
         const active = id === region;
         const complete = !!progress && progress[id].tier >= 5;
@@ -11956,6 +12315,7 @@ function RegionTabs({ region, onRegion, counts, progress }) {
             background: active ? '#33413C' : COLORS.panel, color: active ? COLORS.paper : COLORS.ash,
             border: `${active ? 2 : 1}px solid ${active ? COLORS.jadeBright : COLORS.hairline}`, borderRadius: 4,
             padding: active ? '6px 1px' : '7px 2px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, minWidth: 0,
+            ...(many ? { flex: '0 0 calc((100% - 20px) / 5)' } : {}),
           }}>
             {complete && (
               <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style={{ position: 'absolute', top: 3, right: 3 }}>
@@ -13255,6 +13615,131 @@ Object.assign(MUSIC_SONGS, {
       'Eb6:2 D6:2 C6:2 G5:2 C6:2 Eb6:2 G6:4', 'G6:2 F6:2 Eb6:2 D6:2 C6:8', 'F6:2 Ab6:2 C6:2 F6:2 Ab5:4 C6:4', 'B5:4 D6:4 G6:8',
       'C6:4 Eb6:4 Ab6:4 G6:4', 'D6:4 F6:4 Bb6:4 Ab6:4', 'G6:4 Eb6:4 C6:4 G5:4', 'Ab5:4 C6:4 Eb6:8',
       'F6:2 Eb6:2 C6:2 Ab5:2 F5:4 Ab5:4', 'G5:2 B5:2 D6:2 G6:2 F6:4 D6:4', 'Eb6:4 C6:4 G5:4 Eb5:4', 'D5:2 G5:2 B5:2 D6:2 G6:4 .:4',
+    ],
+  },
+});
+
+// ---- Kalos (original, synthesized) ----
+Object.assign(MUSIC_SONGS, {
+  // Viola, Bug: "Santalune Snapshot" -- bright and bouncy, with a shutter-click lead, F major.
+  viola: {
+    title: 'Santalune Snapshot', bpm: 162, drums: 'light', bass: 'roll', harm: 'arp', lead: { duty: 0.125, vib: 0.01 },
+    chords: ['F', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'F', 'C'],
+    melody: [
+      'C6:2 A5:2 F5:2 A5:2 C6:4 F6:4', 'E6:2 D6:2 C6:2 G5:2 E5:8', 'D6:2 C6:2 A5:2 F5:2 D5:4 A5:4', 'Bb5:4 D6:4 F6:4 D6:4',
+      'F6:2 .:2 F6:2 E6:2 F6:4 C6:4', 'G6:2 .:2 G6:2 F6:2 E6:4 C6:4', 'D6:2 F6:2 Bb6:4 A6:2 F6:2 D6:4', 'E6:4 G6:4 C7:8',
+      'A5:3 D6:1 F6:4 E6:2 D6:2 A5:4', 'Bb5:3 D6:1 F6:4 D6:4 Bb5:4', 'C6:2 F6:2 A6:4 G6:2 F6:2 C6:4', 'E6:2 G6:2 C7:4 Bb6:2 G6:2 E6:4',
+      'F6:4 D6:4 Bb5:4 D6:4', 'E6:2 F6:2 G6:4 C6:8', 'A6:4 F6:4 C6:4 A5:4', 'G5:2 C6:2 E6:2 G6:2 C7:4 .:4',
+    ],
+  },
+  // Grant, Rock: "Cyllage Ascent" -- a steady, hand-over-hand climb, G minor.
+  grant: {
+    title: 'Cyllage Ascent', bpm: 150, drums: 'rock', crash: true, bass: 'stomp', harm: 'power', lead: { duty: 0.5, vib: 0.004 },
+    chords: ['G5', 'G5', 'Bb5', 'C5', 'G5', 'G5', 'D5', 'D5', 'Eb5', 'F5', 'G5', 'Bb5', 'C5', 'D5', 'G5', 'D5'],
+    melody: [
+      'G5:3 Bb5:1 C6:2 D6:2 .:2 D6:2 F6:2 D6:2', 'C6:2 Bb5:2 G5:4 .:4 G5:4', 'Bb5:3 D6:1 F6:2 D6:2 .:2 D6:2 C6:2 Bb5:2', 'C6:4 Eb6:4 G6:8',
+      'G6:3 F6:1 D6:2 C6:2 Bb5:2 G5:2 Bb5:4', 'D6:2 C6:2 Bb5:2 A5:2 G5:8', 'A5:2 D6:2 F#6:4 A6:4 F#6:4', 'D6:8 .:4 D6:4',
+      'Eb6:4 G6:4 Bb6:4 G6:4', 'F6:4 A6:4 C7:4 A6:4', 'Bb6:3 A6:1 G6:4 D6:4 Bb5:4', 'Bb5:2 D6:2 F6:2 Bb6:2 A6:4 F6:4',
+      'G6:2 Eb6:2 C6:2 Eb6:2 G6:4 C7:4', 'A6:2 F#6:2 D6:2 F#6:2 A6:4 D7:4', 'Bb6:4 G6:4 D6:4 Bb5:4', 'A5:2 C6:2 D6:2 F#6:2 A6:4 .:4',
+    ],
+  },
+  // Korrina, Fighting: "Shalour Rollout" -- full speed on skates, E major.
+  korrina: {
+    title: 'Shalour Rollout', bpm: 176, drums: 'drive', bass: 'drive', harm: 'stab', lead: { duty: 0.25, gate: 0.75, vib: 0.004 },
+    chords: ['E', 'B', 'C#m', 'A', 'E', 'B', 'A', 'B', 'C#m', 'A', 'E', 'B', 'A', 'B', 'E', 'B'],
+    melody: [
+      'E5:1 .:1 E5:1 .:1 B5:1 .:1 B5:1 .:1 G#5:2 B5:2 E6:4', 'D#6:2 B5:2 F#5:2 D#5:2 B4:8', 'C#5:1 .:1 C#5:1 .:1 G#5:1 .:1 G#5:1 .:1 E5:2 G#5:2 C#6:4', 'C#6:2 A5:2 E5:2 C#5:2 A5:8',
+      'B5:2 G#5:2 E5:2 G#5:2 B5:2 E6:2 D#6:2 B5:2', 'F#5:2 B5:2 D#6:2 F#6:2 D#6:4 B5:4', 'C#6:2 B5:2 A5:2 E5:2 C#5:2 E5:2 A5:4', 'B5:8 F#5:4 D#5:4',
+      'G#5:2 .:2 G#5:2 B5:2 C#6:4 E6:4', 'E6:2 .:2 E6:2 C#6:2 A5:4 C#6:4', 'B5:2 .:2 B5:2 E6:2 G#5:4 B5:4', 'D#6:4 F#6:4 B5:8',
+      'A5:2 C#6:2 E6:2 C#6:2 A5:2 C#6:2 E6:4', 'B5:2 D#6:2 F#6:2 D#6:2 B5:2 D#6:2 F#6:4', 'E6:4 B5:4 G#5:4 E5:4', 'D#5:2 F#5:2 B5:2 D#6:2 F#6:4 .:4',
+    ],
+  },
+  // Ramos, Grass: "Coumarine Greenhouse" -- an unhurried garden waltz, C major.
+  ramos: {
+    title: 'Coumarine Greenhouse', bpm: 150, spb: 12, drums: 'waltz', bass: 'waltz', harm: 'waltz', lead: { duty: 0.125, vib: 0.012 },
+    chords: ['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G', 'Am', 'Em', 'F', 'C', 'F', 'G', 'C', 'G'],
+    melody: [
+      'G5:4 C6:2 D6:2 E6:4', 'D6:4 B5:2 G5:2 D6:4', 'C6:4 A5:2 E5:2 A5:4', 'A5:2 G5:2 F5:4 C5:4',
+      'E5:2 G5:2 C6:4 E6:4', 'D6:2 E6:2 D6:2 B5:2 G5:4', 'A5:4 C6:2 F6:2 E6:2 D6:2', 'D6:6 B5:2 G5:4',
+      'C6:4 E6:4 A6:4', 'G6:4 E6:2 B5:2 G5:4', 'A5:2 C6:2 F6:4 A6:4', 'G6:4 E6:4 C6:4',
+      'F6:2 E6:2 D6:2 C6:2 A5:4', 'G5:2 A5:2 B5:2 D6:2 G6:4', 'E6:4 D6:2 C6:2 G5:4', 'B5:4 D6:4 G6:4',
+    ],
+  },
+  // Clemont, Electric: "Lumiose Lab" -- a whirring, sparking gadget of a theme, A minor.
+  clemont: {
+    title: 'Lumiose Lab', bpm: 184, drums: 'drive', bass: 'pump', harm: 'fastarp', lead: { duty: 0.25, gate: 0.7, vib: 0.004 },
+    chords: ['Am', 'F', 'C', 'G', 'Am', 'F', 'G', 'E', 'F', 'G', 'Am', 'F', 'Dm', 'E', 'Am', 'E'],
+    melody: [
+      'A5:1 .:1 A5:1 .:1 E6:1 .:1 E6:1 .:1 C6:2 E6:2 A6:4', 'A6:2 F6:2 C6:2 A5:2 F5:8', 'G5:1 .:1 G5:1 .:1 E6:1 .:1 E6:1 .:1 C6:2 E6:2 G6:4', 'G6:2 D6:2 B5:2 G5:2 D6:8',
+      'E6:2 C6:2 A5:2 C6:2 E6:2 A6:2 G6:2 E6:2', 'F6:2 C6:2 A5:2 C6:2 F6:4 A6:4', 'G6:2 F6:2 D6:2 B5:2 G5:2 B5:2 D6:4', 'E6:8 B5:4 G#5:4',
+      'A5:2 .:2 A5:2 C6:2 F6:4 A6:4', 'B6:2 .:2 B6:2 G6:2 D6:4 G6:4', 'A6:2 .:2 A6:2 E6:2 C6:4 E6:4', 'F6:4 A6:4 C7:8',
+      'D6:2 F6:2 A6:2 F6:2 D6:2 F6:2 A6:4', 'E6:2 G#6:2 B6:2 G#6:2 E6:2 G#6:2 B6:4', 'A6:4 E6:4 C6:4 A5:4', 'G#5:2 B5:2 E6:2 G#6:2 B6:4 .:4',
+    ],
+  },
+  // Valerie, Fairy: "Laverre Silk" -- slow and dreamlike, like a dress in the wind, D-flat major.
+  valerie: {
+    title: 'Laverre Silk', bpm: 118, drums: 'halftime', bass: 'pulse', harm: 'slowarp', lead: { duty: 0.5, vib: 0.014 },
+    chords: ['Db', 'Ab', 'Bbm', 'Gb', 'Db', 'Ab', 'Gb', 'Ab', 'Bbm', 'Fm', 'Gb', 'Db', 'Gb', 'Ab', 'Db', 'Ab'],
+    melody: [
+      'F5:6 Ab5:2 Db6:8', 'C6:6 Eb6:2 Ab6:8', 'Db6:6 F6:2 Bb5:8', 'Bb5:4 Db6:4 Gb6:8',
+      'F6:4 Eb6:2 Db6:2 Ab5:8', 'Eb6:4 C6:2 Ab5:2 Eb6:8', 'Db6:2 Eb6:2 Gb6:4 Bb6:4 Ab6:4', 'Ab6:8 Eb6:4 C6:4',
+      'Bb5:4 Db6:4 F6:4 Db6:4', 'C6:4 F6:4 Ab6:4 F6:4', 'Gb6:6 F6:2 Db6:4 Bb5:4', 'Ab5:2 Db6:2 F6:2 Ab6:2 Db7:8',
+      'Bb6:4 Ab6:2 Gb6:2 Db6:4 Bb5:4', 'C6:4 Eb6:2 Ab6:2 Eb6:8', 'F6:6 Eb6:2 Db6:8', 'C6:4 Eb6:4 Ab6:4 .:4',
+    ],
+  },
+  // Olympia, Psychic: "Anistar Sundial" -- slow, starlit and a little uncanny, D minor.
+  olympia: {
+    title: 'Anistar Sundial', bpm: 136, drums: 'halftime', bass: 'pulse', harm: 'pad', lead: { duty: 0.5, vib: 0.012 },
+    chords: ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A', 'Bb', 'C', 'Dm', 'Bb', 'Gm', 'A', 'Dm', 'A'],
+    melody: [
+      'A5:6 F5:2 D5:4 A5:4', 'Bb5:6 D6:2 F6:8', 'A5:6 C6:2 F6:4 E6:4', 'G6:6 E6:2 C6:8',
+      'D6:4 E6:4 F6:4 A6:4', 'Bb6:6 A6:2 F6:8', 'G6:4 Bb6:4 D7:4 Bb6:4', 'C#6:4 E6:4 A6:8',
+      'D6:2 F6:2 Bb6:4 A6:2 F6:2 D6:4', 'E6:2 G6:2 C7:4 Bb6:2 G6:2 E6:4', 'F6:2 A6:2 D7:4 C7:2 A6:2 F6:4', 'Bb6:8 F6:8',
+      'G6:4 F6:2 D6:2 Bb5:4 D6:4', 'C#6:4 E6:2 G6:2 A6:8', 'A6:6 F6:2 D6:8', 'C#6:4 E6:4 A6:4 .:4',
+    ],
+  },
+  // Wulfric, Ice: "Snowbelle Avalanche" -- a big, jolly stomp down the mountain, B-flat major.
+  wulfric: {
+    title: 'Snowbelle Avalanche', bpm: 158, drums: 'march', crash: true, bass: 'stomp', harm: 'power', lead: { duty: 0.25, vib: 0.006 },
+    chords: ['Bb', 'F', 'Gm', 'Eb', 'Bb', 'F', 'Eb', 'F', 'Gm', 'Eb', 'Bb', 'F', 'Eb', 'F', 'Bb', 'F'],
+    melody: [
+      'Bb5:3 D6:1 F6:4 D6:2 Bb5:2 F5:4', 'A5:3 C6:1 F6:4 C6:2 A5:2 F5:4', 'G5:3 Bb5:1 D6:4 Bb5:2 G5:2 D5:4', 'Eb6:4 G6:4 Bb6:8',
+      'F6:2 .:2 F6:2 D6:2 Bb5:4 D6:4', 'C6:2 .:2 C6:2 A5:2 F5:4 A5:4', 'G5:2 Bb5:2 Eb6:4 G6:4 Eb6:4', 'F6:8 C6:4 A5:4',
+      'D6:2 G6:2 Bb6:4 A6:2 G6:2 D6:4', 'Eb6:2 G6:2 Bb6:4 G6:2 Eb6:2 Bb5:4', 'F6:2 Bb6:2 D7:4 C7:2 Bb6:2 F6:4', 'A6:4 C7:4 F6:8',
+      'G6:4 Eb6:2 Bb5:2 G5:4 Bb5:4', 'A5:4 C6:2 F6:2 A6:8', 'Bb6:4 F6:4 D6:4 Bb5:4', 'A5:2 C6:2 F6:2 A6:2 C7:4 .:4',
+    ],
+  },
+  // Team Flare: a sleek, sinister strut in red suits, C minor.
+  flare: {
+    title: 'Team Flare', bpm: 150, drums: 'heavy', crash: true, bass: 'boss', harm: 'stab', lead: { duty: 0.25, vib: 0.006 },
+    chords: ['Cm', 'Cm', 'Ab', 'G', 'Cm', 'Cm', 'Bb', 'G', 'Ab', 'Bb', 'Cm', 'Ab', 'Fm', 'G', 'Cm', 'G'],
+    melody: [
+      'C5:2 .:2 C5:2 Eb5:2 G5:4 C6:4', 'Eb6:2 D6:2 C6:2 G5:2 Eb5:8', 'Ab5:2 .:2 Ab5:2 C6:2 Eb6:4 Ab6:4', 'G6:2 F6:2 D6:2 B5:2 G5:8',
+      'C6:3 Eb6:1 G6:4 F6:2 Eb6:2 C6:4', 'G5:2 C6:2 Eb6:4 D6:2 C6:2 G5:4', 'Bb5:2 D6:2 F6:4 Eb6:2 D6:2 Bb5:4', 'B5:4 D6:4 G6:8',
+      'C6:4 Eb6:4 Ab6:4 Eb6:4', 'D6:4 F6:4 Bb6:4 F6:4', 'Eb6:3 D6:1 C6:4 G6:4 Eb6:4', 'Ab6:8 Eb6:8',
+      'F6:2 Ab6:2 C7:4 Ab6:2 F6:2 C6:4', 'G6:2 B6:2 D7:4 B6:2 G6:2 D6:4', 'C7:4 G6:4 Eb6:4 C6:4', 'B5:2 D6:2 G6:2 B6:2 D7:4 .:4',
+    ],
+  },
+  // The Lumiose Conference: a bright tournament anthem under the Prism Tower, D major.
+  lumiose: {
+    title: 'Lumiose Conference', bpm: 164, drums: 'march', crash: true, bass: 'drive', harm: 'power', lead: { duty: 0.25, vib: 0.008 },
+    chords: ['D', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A', 'D', 'A'],
+    melody: [
+      'D6:4 F#6:4 A6:6 G6:2', 'E6:4 C#6:4 A5:8', 'B5:4 D6:4 F#6:6 E6:2', 'D6:4 B5:4 G5:8',
+      'F#5:2 A5:2 D6:4 F#6:4 A6:4', 'G6:4 E6:2 C#6:2 E6:8', 'D6:2 E6:2 G6:4 B6:4 A6:2 G6:2', 'A6:8 E6:8',
+      'F#6:3 E6:1 D6:4 B6:4 F#6:4', 'G6:3 F#6:1 E6:4 D7:4 B6:4', 'A6:3 G6:1 F#6:4 D6:4 A5:4', 'E6:8 C#6:4 A5:4',
+      'D6:2 G6:2 B6:2 G6:2 D6:4 B5:4', 'C#6:2 E6:2 A6:2 E6:2 C#6:4 A5:4', 'D6:4 A5:4 F#5:4 D5:4', 'C#5:2 E5:2 A5:2 C#6:2 E6:4 .:4',
+    ],
+  },
+  // Zygarde: "Terminus" -- taiko and a low hum deep under the rock, E minor.
+  zygarde: {
+    title: 'Terminus', bpm: 150, drums: 'taiko', crash: true, bass: 'boss', harm: 'pad', lead: { duty: 0.5, vib: 0.008 },
+    chords: ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'B', 'B', 'C', 'D', 'Em', 'C', 'Am', 'B', 'Em', 'B'],
+    melody: [
+      'E5:4 G5:4 B5:6 A5:2', 'G5:4 E5:4 B4:8', 'C5:4 E5:4 G5:6 F#5:2', 'D5:4 F#5:4 A5:8',
+      'B5:3 A5:1 G5:4 E6:4 B5:4', 'G5:2 A5:2 B5:4 E6:8', 'F#5:2 A5:2 D#6:4 F#6:4 D#6:4', 'B5:8 .:4 B5:4',
+      'C6:4 E6:4 G6:4 E6:4', 'D6:4 F#6:4 A6:4 F#6:4', 'E6:3 D6:1 B5:4 G5:4 E5:4', 'C6:2 E6:2 G6:2 C7:2 B6:4 G6:4',
+      'A6:4 E6:2 C6:2 A5:4 C6:4', 'B5:4 D#6:2 F#6:2 B6:8', 'G6:4 E6:4 B5:4 G5:4', 'F#5:2 A5:2 B5:2 D#6:2 F#6:4 .:4',
     ],
   },
 });
