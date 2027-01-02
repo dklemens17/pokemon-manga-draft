@@ -45,7 +45,7 @@ const MOVES = {
   'Gigavolt Havoc':{type:'Electric',power:100,z:true}, 'Shattered Psyche':{type:'Psychic',power:100,z:true}, 'Subzero Slammer':{type:'Ice',power:100,z:true},
   'Devastating Drake':{type:'Dragon',power:100,z:true}, 'Black Hole Eclipse':{type:'Dark',power:100,z:true}, 'Twinkle Tackle':{type:'Fairy',power:100,z:true},
   'Precipice Blades':{type:'Ground',power:100}, 'Origin Pulse':{type:'Water',power:100}, 'Dragon Ascent':{type:'Flying',power:100},
-  'Roar of Time':{type:'Dragon',power:100}, 'Oblivion Wing':{type:'Flying',power:90}, 'Thousand Arrows':{type:'Ground',power:100}, "Land's Wrath":{type:'Ground',power:90}, 'Shadow Force':{type:'Ghost',power:100}, 'Bolt Strike':{type:'Electric',power:100}, 'Luster Purge':{type:'Psychic',power:90},
+  'Roar of Time':{type:'Dragon',power:100}, 'Behemoth Blade':{type:'Steel',power:100}, 'Eternabeam':{type:'Dragon',power:100}, 'Dynamax Cannon':{type:'Dragon',power:95}, 'Oblivion Wing':{type:'Flying',power:90}, 'Thousand Arrows':{type:'Ground',power:100}, "Land's Wrath":{type:'Ground',power:90}, 'Shadow Force':{type:'Ghost',power:100}, 'Bolt Strike':{type:'Electric',power:100}, 'Luster Purge':{type:'Psychic',power:90},
   'Aura Sphere':{type:'Fighting',power:80},
   'Blue Flare':{type:'Fire',power:100}, 'Spacial Rend':{type:'Dragon',power:100}, 'Aeroblast':{type:'Flying',power:100}, 'Judgment':{type:'Normal',power:100},
   // Water
@@ -132,6 +132,18 @@ const MOVES = {
 // have yet, on the same compressed power scale (a real 40 stays 40, 100 becomes about 85, the
 // biggest cap out near 95). They're flagged `ex`: Story Mode's move upgrades skip them, so the
 // story's tuned movesets stay exactly as they were.
+// Dynamax: the Max Moves a Dynamaxed Pokémon's attacks become, and the G-Max Moves of the Gigantamax
+// aces (see the Dynamax rules). Flagged like the rest, so Story Mode never uses them.
+Object.assign(MOVES, {
+  'Max Strike':{type:'Normal',power:80,ex:1}, 'Max Flare':{type:'Fire',power:80,ex:1}, 'Max Geyser':{type:'Water',power:80,ex:1}, 'Max Lightning':{type:'Electric',power:80,ex:1},
+  'Max Overgrowth':{type:'Grass',power:80,ex:1}, 'Max Hailstorm':{type:'Ice',power:80,ex:1}, 'Max Knuckle':{type:'Fighting',power:80,ex:1}, 'Max Ooze':{type:'Poison',power:80,ex:1},
+  'Max Quake':{type:'Ground',power:80,ex:1}, 'Max Airstream':{type:'Flying',power:80,ex:1}, 'Max Mindstorm':{type:'Psychic',power:80,ex:1}, 'Max Flutterby':{type:'Bug',power:80,ex:1},
+  'Max Rockfall':{type:'Rock',power:80,ex:1}, 'Max Phantasm':{type:'Ghost',power:80,ex:1}, 'Max Wyrmwind':{type:'Dragon',power:80,ex:1}, 'Max Darkness':{type:'Dark',power:80,ex:1},
+  'Max Steelspike':{type:'Steel',power:80,ex:1}, 'Max Starfall':{type:'Fairy',power:80,ex:1},
+  'G-Max Stonesurge':{type:'Water',power:85,ex:1}, 'G-Max Centiferno':{type:'Fire',power:85,ex:1}, 'G-Max Chi Strike':{type:'Fighting',power:85,ex:1},
+  'G-Max Finale':{type:'Fairy',power:85,ex:1}, 'G-Max Volcalith':{type:'Rock',power:85,ex:1}, 'G-Max Depletion':{type:'Dragon',power:85,ex:1},
+  'G-Max Steelsurge':{type:'Steel',power:85,ex:1}, 'G-Max Wildfire':{type:'Fire',power:85,ex:1}, 'G-Max Malodor':{type:'Poison',power:85,ex:1},
+});
 Object.assign(MOVES, {
   // Bug
   "Pounce":{type:'Bug',power:50,ex:1}, "Twineedle":{type:'Bug',power:50,ex:1}, "Steamroller":{type:'Bug',power:60,ex:1}, "Attack Order":{type:'Bug',power:80,ex:1},
@@ -886,7 +898,7 @@ const DEX_NUMBERS = {
   Glimmet:969, Glimmora:970, Greavard:971, Houndstone:972, Flamigo:973, Cetoddle:974, Cetitan:975, Veluza:976, Dondozo:977, Tatsugiri:978,
   Annihilape:979, Clodsire:980, Farigiraf:981, Dudunsparce:982, Frigibax:996, Arctibax:997, Baxcalibur:998, Gimmighoul:999, Gholdengo:1000,
   Dipplin:1011, Poltchageist:1012, Sinistcha:1013, Archaludon:1018, Hydrapple:1019,
-  Nidoran:32, Yveltal:717, Zygarde:718,
+  Nidoran:32, Yveltal:717, Zygarde:718, Zacian:888, Eternatus:890,
 };
 const DEX_REGIONS = [
   { id: 'kanto', name: 'Kanto', last: 151 }, { id: 'johto', name: 'Johto', last: 251 }, { id: 'hoenn', name: 'Hoenn', last: 386 },
@@ -1859,6 +1871,167 @@ Object.assign(GYM_SIGNATURES, {
   ],
 });
 
+// ===================== GALAR: MACRO COSMOS, THE CHAMPION CUP, AND THE SLUMBERING WEALD =====================
+// The seventh region, singles, in the gym order of the Galar region's Gym Challenge (Ash never ran
+// it in the anime). The first four field four and the last four a full six. Galar is where Pokémon
+// Dynamax: every Galar ace can, a leader's on its first attack and the one a challenger earns once a
+// battle, and most of them Gigantamax into a form with a G-Max Move of its own. After the badges,
+// two paths open in either order -- Macro Cosmos (Oleana, then Chairman Rose and Eternatus at the
+// Energy Plant) and the Champion Cup (Hop in the semifinal, Champion Leon in the final) -- and with
+// both done, Zacian waits in the Slumbering Weald: six of yours against one legendary.
+const GALAR_GYM_LEADERS = [
+  { id: 'milo', region: 'galar', name: 'Milo', city: 'Turffield', badge: 'Grass Badge', type: 'Grass',
+    skill: 0.05, loyalty: 1.5, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A gentle farmer with arms like tree trunks' },
+    taunt: `Well, hello there! My Pokémon and I grew up working the fields of Turffield. Let's see if you can weed us out!` },
+  { id: 'nessa', region: 'galar', name: 'Nessa', city: 'Hulbury', badge: 'Water Badge', type: 'Water',
+    skill: 0.06, loyalty: 1.5, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A model who battles like a riptide' },
+    taunt: `Smile for the cameras, because the whole stadium is watching you get swept away. Ready to dive in?` },
+  { id: 'kabu', region: 'galar', name: 'Kabu', city: 'Motostoke', badge: 'Fire Badge', type: 'Fire',
+    skill: 0.8, loyalty: 1.2, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A veteran who trains every morning before dawn' },
+    taunt: `Every morning I run through Motostoke and meditate under a waterfall. My fire has never gone out. Show me yours.` },
+  { id: 'bea', region: 'galar', name: 'Bea', city: 'Stow-on-Side', badge: 'Fighting Badge', type: 'Fighting',
+    skill: 0.05, loyalty: 1.2, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A quiet karate master who never wastes a move' },
+    taunt: `I don't talk much. My Pokémon will say everything I need to say. Let's begin.` },
+  { id: 'opal', region: 'galar', name: 'Opal', city: 'Ballonlea', badge: 'Fairy Badge', type: 'Fairy',
+    skill: 0.18, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'An eighty-eight-year-old who asks the questions and judges the answers' },
+    taunt: `Ah, a new challenger. Before we battle, a question: what is my favorite color? ...It's pink, dear. Don't forget it.` },
+  { id: 'gordie', region: 'galar', name: 'Gordie', city: 'Circhester', badge: 'Rock Badge', type: 'Rock',
+    skill: 0.11, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'Cool sunglasses, hot temper, and a lot of rock' },
+    taunt: `The name's Gordie. Cool as a rock and twice as hard to move. Let's see you try.` },
+  { id: 'piers', region: 'galar', name: 'Piers', city: 'Spikemuth', badge: 'Dark Badge', type: 'Dark',
+    skill: 0.09, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A punk singer who would rather sing than battle' },
+    taunt: `Spikemuth's got no bright lights and no big stadium. Just me, my mic and my Pokémon. You wanna hear a song? It's a short one.` },
+  { id: 'raihan', region: 'galar', name: 'Raihan', city: 'Hammerlocke', badge: 'Dragon Badge', type: 'Dragon',
+    skill: 0.07, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: "Leon's rival, who takes a selfie after every win" },
+    taunt: `Hold on, let me get a selfie first. ...Okay! I'm gonna beat Leon one day, so you're just warm-up. No offense.` },
+];
+
+const GALAR_PATH = [
+  { id: 'oleana', region: 'galar', kind: 'admin', team: 'cosmos', teamName: 'Macro Cosmos', name: 'Oleana', poss: 'her', mark: 'O', type: null, color: '#5A8A7A',
+    title: 'Macro Cosmos Secretary', tag: 'SECRETARY', place: 'Rose Tower', placeAt: 'at Rose Tower', song: 'cosmos',
+    goal: "Macro Cosmos is waking something in the Energy Plant to power Galar for a thousand years",
+    skill: 0.95, loyalty: 0, trainedPct: 11,
+    style: { name: 'Macro Cosmos Secretary', desc: 'Efficient, icy, and loyal to the Chairman above all' },
+    taunt: `The Chairman's schedule has no room for you. I'll remove you from it personally.` },
+  { id: 'rose', region: 'galar', kind: 'boss', team: 'cosmos', teamName: 'Macro Cosmos', name: 'Rose', poss: 'his', mark: 'R', type: null, color: '#3A6A8A',
+    title: 'Chairman of Macro Cosmos', place: 'the Energy Plant', placeAt: 'at the top of the Energy Plant', song: 'cosmos',
+    skill: 0.28, loyalty: 0, trainedPct: 0,
+    style: { name: 'Chairman of Macro Cosmos', desc: 'A charming businessman who thinks a thousand years ahead' },
+    taunt: `Galar's energy will run out in a thousand years. I'm simply fixing the problem early. Eternatus has already agreed!` },
+  { id: 'hop', region: 'galar', kind: 'conference', round: 'Semifinal', name: 'Hop', poss: 'his', mark: 'H', type: null, color: '#C89A3A',
+    path: 'Beat Bede in the quarterfinals', song: 'championcup',
+    skill: 0.21, loyalty: 0, trainedPct: 0,
+    style: { name: 'Rival', desc: "The Champion's little brother, out to make a name of his own" },
+    taunt: `Everyone says I'm Leon's little brother. Not today! Today I'm the one who beat you!` },
+  { id: 'leon', region: 'galar', kind: 'conference', round: 'Final', name: 'Leon', poss: 'his', mark: 'L', type: null, color: '#8A2A3A',
+    path: 'Undefeated Champion of Galar', song: 'championcup', winTitle: 'CHAMPION OF GALAR!',
+    skill: 0.24, loyalty: 0, trainedPct: 0,
+    style: { name: 'Champion', desc: 'Undefeated, unbeatable, and hopeless with directions' },
+    taunt: `I've never lost an official battle. Not once! Let's have a champion time, and make it the best battle Galar has ever seen!` },
+  { id: 'zacian', region: 'galar', kind: 'legend', name: 'Zacian', poss: 'its', mark: 'Z', type: null, color: '#5A9AD8',
+    title: 'Legendary Pokémon', place: 'Slumbering Weald', placeAt: 'in the Slumbering Weald', song: 'zacian',
+    skill: 0.2, loyalty: 0, trainedPct: 0, draftPicks: 0, maxAces: 3,
+    startLine: `The mist of the Slumbering Weald parts. A rusted sword flashes into a blade of light, and Zacian steps forward to face {name}!`,
+    storyLine: `This is the final battle of the Galar region, in the misty Slumbering Weald, where the hero of legend is said to sleep. With Macro Cosmos stopped and the Champion Cup won, the fairy king's sword has come to see if a new hero has arrived.`,
+    stake: "the hero's sword", winTitle: 'A NEW HERO OF GALAR!', loseTitle: 'ZACIAN HOLDS THE WEALD',
+    winLine: `{name} stood firm in the Slumbering Weald, and Zacian acknowledged them as a true Pokémon Master of Galar, choosing to go at their side in other regions.`,
+    loseLine: `Zacian proved too powerful this time, and the mist closed in, leaving {name} at the edge of the Weald to train harder.`,
+    drawLine: `The battle with Zacian ended in a standstill, and it vanished into the mist with a single howl.`,
+    winBody: `Zacian lowers its blade and bows its head. The mist lifts from the Slumbering Weald, and Galar has a new hero.`,
+    againBody: `You faced Zacian once again. The Weald is quiet.`,
+    mapDone: '★ A NEW HERO OF GALAR ★', mapHint: 'SLUMBERING WEALD · CLEAR BOTH PATHS TO ENTER',
+    style: { name: 'Legendary Pokémon', desc: 'The fairy king of swords, woken from a long sleep' },
+    taunt: `Deep in the mist, a blade glints. Zacian has been waiting a very long time for someone worth waking up for.` },
+];
+
+TEAM_ROCKET.push({ id: 'rocket-galar', region: 'galar', kind: 'rocket', name: 'Team Rocket', poss: 'their', mark: 'R', type: null, color: '#B8304A',
+  skill: 0.16, loyalty: 0, trainedPct: 0,
+  style: { name: 'Villains', desc: 'Scheming, dramatic, and always one plan from victory' },
+  taunt: `Galar's got giant Pokémon? Then Team Rocket's got giant plans! Hand over every Pokémon you've got, twerp!` });
+
+Object.assign(GYM_ACES, {
+  milo:     gymAce('milo',     mon('Eldegoss',   ['Grass'],            86,92,92,60, ['Leafage','Headbutt'],['Magical Leaf','Hyper Voice'],['Energy Ball','Pollen Puff'], ['Petal Blizzard','Leaf Storm'], null)),
+  nessa:    gymAce('nessa',    mon('Drednaw',    ['Water','Rock'],     74,88,74,74, ['Water Gun','Rock Tomb'],['Bite','Razor Shell'],['Liquidation','Rock Slide'], ['Jaw Lock','Head Smash'], null)),
+  kabu:     gymAce('kabu',     mon('Centiskorch', ['Fire','Bug'],      100,110,70,66, ['Fire Fang','Bug Bite'],['Flame Wheel','Lunge'],['Fire Lash','X-Scissor'], ['Burn Up','Leech Life'], null)),
+  bea:      gymAce('bea',      mon('Machamp',    ['Fighting'],         96,118,82,56, ['Karate Chop','Rock Tomb'],['Revenge','Bullet Punch'],['Cross Chop','Stone Edge'], ['Dynamic Punch','Close Combat'], null)),
+  opal:     gymAce('opal',     mon('Alcremie',   ['Fairy'],            71,93,93,64, ['Fairy Wind','Covet'],['Draining Kiss','Psybeam'],['Dazzling Gleam','Psyshock'], ['Moonblast','Play Rough'], null)),
+  gordie:   gymAce('gordie',   mon('Coalossal',  ['Rock','Fire'],      105,93,114,32, ['Rock Throw','Ember'],['Smack Down','Flame Burst'],['Rock Slide','Heat Crash'], ['Stone Edge','Fire Blast'], null)),
+  piers:    gymAce('piers',    mon('Obstagoon',  ['Dark','Normal'],    86,91,91,94, ['Snarl','Headbutt'],['Night Slash','Revenge'],['Throat Chop','Cross Chop'], ['Foul Play','Giga Impact'], null)),
+  raihan:   gymAce('raihan',   mon('Duraludon',  ['Steel','Dragon'],   62,90,87,86, ['Metal Claw','Dragon Tail'],['Breaking Swipe','Iron Head'],['Flash Cannon','Dragon Pulse'], ['Draco Meteor','Steel Beam'], null)),
+  oleana:   gymAce('oleana',   mon('Garbodor',   ['Poison'],           90,100,86,76, ['Sludge','Pound'],['Acid Spray','Body Slam'],['Gunk Shot','Drain Punch'], ['Sludge Bomb','Body Press'], null)),
+  // The legendary a challenger earns from Macro Cosmos.
+  rose:     gymAce('rose',     mon('Eternatus',  ['Poison','Dragon'],  124,138,100,110, ['Dragon Tail','Poison Tail'],['Dragon Breath','Venoshock'],['Dragon Pulse','Sludge Bomb'], ['Eternabeam','Dynamax Cannon'], null)),
+  hop:      gymAce('hop',      mon('Dubwool',    ['Normal'],           88,98,104,88, ['Tackle','Double Kick'],['Headbutt','Wild Charge'],['Double Edge','Body Slam'], ['Body Press','Giga Impact'], null)),
+  leon:     gymAce('leon',     mon('Charizard',  ['Fire','Flying'],    88,116,88,100, ['Flamethrower','Air Slash'],['Fire Fang','Dragon Claw'],['Flare Blitz','Air Slash'], ['Blast Burn','Solar Beam'], null)),
+  // Zacian alone in the Slumbering Weald: enormous HP against a whole team, one of them at a time.
+  zacian:   gymAce('zacian',   mon('Zacian',     ['Fairy','Steel'],    540,138,112,126, ['Fairy Wind','Metal Claw'],['Quick Attack','Iron Head'],['Play Rough','Sacred Sword'], ['Behemoth Blade','Moonblast'], null)),
+  'rocket-galar': gymAce('rocket-galar', mon('Meowth', ['Normal'],     70,84,64,104, ['Fury Swipes','Pay Day'],['Scratch','Bite'],['Slash','Night Slash'], ['Foul Play','Hyper Beam'], null)),
+});
+// Galar aces Dynamax (the legendaries don't). Most Gigantamax, with a G-Max Move of their own type.
+const GALAR_DMAX = {
+  milo: null, nessa: ['G-Max Stonesurge', 'Water'], kabu: ['G-Max Centiferno', 'Fire'], bea: ['G-Max Chi Strike', 'Fighting'],
+  opal: ['G-Max Finale', 'Fairy'], gordie: ['G-Max Volcalith', 'Rock'], piers: null, raihan: ['G-Max Depletion', 'Dragon'],
+  oleana: ['G-Max Malodor', 'Poison'], hop: null, leon: ['G-Max Wildfire', 'Fire'],
+};
+for (const [id, g] of Object.entries(GALAR_DMAX)) {
+  const a = GYM_ACES[id];
+  GYM_ACES[id] = { ...a, dmax: { name: `${g ? 'Gigantamax' : 'Dynamax'} ${a.name}`, gmax: g ? g[0] : null, gmaxType: g ? g[1] : null } };
+}
+Object.assign(GYM_SIGNATURES, {
+  milo:     [gymSignature('milo',     mon('Tsareena',    ['Grass'],          76,100,90,72, ['Razor Leaf','Double Kick'],['Magical Leaf','Stomp'],['Leaf Blade','High Jump Kick'], ['Trop Kick'], null))],
+  nessa:    [gymSignature('nessa',    mon('Barraskewda', ['Water'],          54,85,50,124, ['Aqua Jet','Bite'],['Water Pulse','Psychic Fangs'],['Liquidation','Crunch'], ['Wave Crash'], null))],
+  kabu:     [gymSignature('kabu',     mon('Ninetales',   ['Fire'],           78,88,82,100, ['Ember','Quick Attack'],['Fire Spin','Extrasensory'],['Flamethrower','Psyshock'], ['Fire Blast'], null))],
+  bea:      [gymSignature('bea',      mon("Sirfetch'd",  ['Fighting'],       74,112,94,64, ['Rock Smash','Fury Cutter'],['Revenge','Leaf Blade'],['Brick Break','Brave Bird'], ['Meteor Assault'], null))],
+  opal: [
+    gymSignature('opal', mon('Togekiss',   ['Fairy','Flying'],   78,89,84,80, ['Fairy Wind','Air Cutter'],['Draining Kiss','Extrasensory'],['Dazzling Gleam','Air Slash'], ['Moonblast'], null)),
+    gymSignature('opal', mon('Hatterene',  ['Psychic','Fairy'],  64,96,84,30, ['Confusion','Fairy Wind'],['Psybeam','Draining Kiss'],['Psychic','Dazzling Gleam'], ['Future Sight'], null)),
+    gymSignature('opal', mon('Mawile',     ['Steel','Fairy'],    62,80,78,52, ['Iron Head','Fairy Wind'],['Bite','Sucker Punch'],['Play Rough','Crunch'], ['Iron Tail'], null)),
+  ],
+  gordie: [
+    gymSignature('gordie', mon('Barbaracle',  ['Rock','Water'],   76,97,107,68, ['Rock Tomb','Water Gun'],['Smack Down','Razor Shell'],['Stone Edge','Liquidation'], ['Cross Chop'], null)),
+    gymSignature('gordie', mon('Stonjourner', ['Rock'],           97,107,116,70, ['Rock Throw','Stomp'],['Rock Tomb','Body Slam'],['Rock Slide','Heat Crash'], ['Stone Edge'], null)),
+    gymSignature('gordie', mon('Shuckle',     ['Bug','Rock'],     70,60,155,16, ['Struggle Bug','Rock Throw'],['Bug Bite','Rollout'],['Rock Slide','X-Scissor'], ['Stone Edge'], null)),
+  ],
+  piers: [
+    gymSignature('piers', mon('Scrafty',   ['Dark','Fighting'],  67,86,98,58, ['Snarl','Low Kick'],['Payback','Brick Break'],['Crunch','High Jump Kick'], ['Focus Blast'], null)),
+    gymSignature('piers', mon('Malamar',   ['Dark','Psychic'],   78,89,80,74, ['Pluck','Psybeam'],['Night Slash','Psycho Cut'],['Foul Play','Superpower'], ['Psycho Cut'], null)),
+    gymSignature('piers', mon('Skuntank',  ['Poison','Dark'],    87,86,66,84, ['Poison Fang','Bite'],['Sludge','Feint Attack'],['Poison Jab','Night Slash'], ['Gunk Shot'], null)),
+  ],
+  raihan: [
+    gymSignature('raihan', mon('Flygon',     ['Ground','Dragon'], 66,79,65,100, ['Sand Tomb','Dragon Breath'],['Bulldoze','Dragon Tail'],['Earth Power','Dragon Claw'], ['Earthquake'], null)),
+    gymSignature('raihan', mon('Sandaconda', ['Ground'],          65,82,92,70, ['Sand Tomb','Bite'],['Bulldoze','Brutal Swing'],['Drill Run','Crunch'], ['Earthquake'], null)),
+    gymSignature('raihan', mon('Gigalith',   ['Rock'],            73,88,93,26, ['Rock Throw','Headbutt'],['Smack Down','Iron Head'],['Rock Slide','Heavy Slam'], ['Stone Edge'], null)),
+  ],
+  oleana:   [gymSignature('oleana', mon('Salazzle', ['Poison','Fire'], 74,102,62,112, ['Poison Fang','Ember'],['Venoshock','Flame Burst'],['Sludge Bomb','Flamethrower'], ['Fire Blast'], null))],
+  rose: [
+    gymSignature('rose', mon('Copperajah', ['Steel'],            118,114,80,32, ['Metal Claw','Rock Smash'],['Iron Head','Bulldoze'],['Heavy Slam','Play Rough'], ['Iron Tail'], null)),
+    gymSignature('rose', mon('Ferrothorn', ['Grass','Steel'],    82,92,124,22, ['Metal Claw','Bullet Seed'],['Pin Missile','Iron Head'],['Power Whip','Gyro Ball'], ['Heavy Slam'], null)),
+    gymSignature('rose', mon('Perrserker', ['Steel'],            80,104,98,50, ['Metal Claw','Fury Swipes'],['Iron Head','Bite'],['Steel Beam','Crunch'], ['Iron Tail'], null)),
+  ],
+  hop: [
+    gymSignature('hop', mon('Corviknight', ['Flying','Steel'],   98,92,104,68, ['Peck','Metal Claw'],['Pluck','Steel Wing'],['Drill Peck','Iron Head'], ['Brave Bird'], null)),
+    gymSignature('hop', mon('Pincurchin',  ['Electric'],         74,96,94,22, ['Thunder Shock','Peck'],['Spark','Bubble Beam'],['Discharge','Poison Jab'], ['Zing Zap'], null)),
+    gymSignature('hop', mon('Snorlax',     ['Normal'],           128,110,78,30, ['Tackle','Lick'],['Headbutt','Crunch'],['Body Slam','Heavy Slam'], ['Giga Impact'], null)),
+  ],
+  leon: [
+    gymSignature('leon', mon('Dragapult',  ['Dragon','Ghost'],   86,110,76,128, ['Dragon Breath','Astonish'],['Quick Attack','Shadow Sneak'],['Dragon Darts','Phantom Force'], ['Draco Meteor'], null)),
+    gymSignature('leon', mon('Aegislash',  ['Steel','Ghost'],    70,104,120,60, ['Shadow Sneak','Metal Claw'],['Fury Cutter','Night Slash'],['Iron Head','Shadow Claw'], ['Sacred Sword'], null)),
+    gymSignature('leon', mon('Haxorus',    ['Dragon'],           86,120,90,96, ['Dragon Claw','Slash'],['Dragon Tail','Night Slash'],['Dragon Rush','X-Scissor'], ['Outrage'], null)),
+  ],
+  'rocket-galar': [
+    gymSignature('rocket-galar', mon('Morpeko',  ['Electric','Dark'], 72,96,62,98, ['Thunder Shock','Bite'],['Spark','Crunch'],['Wild Charge','Dark Pulse'], ['Thunder'], null)),
+    gymSignature('rocket-galar', mon('Toxapex',  ['Poison','Water'],  72,70,140,36, ['Poison Sting','Water Gun'],['Bite','Venoshock'],['Sludge Bomb','Liquidation'], ['Gunk Shot'], null)),
+  ],
+});
+
 for (const o of [...GYM_LEADERS, ...LEAGUE]) o.region = 'kanto';
 
 // Each region's gyms, its endgame, its Team Rocket, its partner -- the legendary or mythical
@@ -1892,6 +2065,11 @@ const REGIONS = {
     conference: 'Lumiose Conference', conferenceTag: 'LUMIOSE CONFERENCE', leagueAces: ['lysandre'], leagueAcesNote: 'Beat Lysandre and Yveltal joins your Kalos aces too.',
     paths: [{ label: 'TEAM FLARE', color: '#F07A6A', ids: ['aliana', 'lysandre'] }, { label: 'LUMIOSE CONFERENCE', color: '#8FB4E8', ids: ['sawyer', 'alain'] }], finale: 'zygarde', mega: true,
     blurb: 'Stop Team Flare and win the Lumiose Conference, in either order. Drafts use fully evolved Pokémon. Every Kalos ace can Mega Evolve.' },
+  // Beating Rose earns Eternatus as a Galar ace. Every Galar ace can Dynamax.
+  galar: { id: 'galar', name: 'Galar', gyms: GALAR_GYM_LEADERS, league: GALAR_PATH, leagueName: 'MACRO COSMOS & THE CHAMPION CUP', rocket: 'rocket-galar', partner: 'zacian',
+    conference: 'Champion Cup', conferenceTag: 'CHAMPION CUP', leagueAces: ['rose'], leagueAcesNote: 'Beat Rose and Eternatus joins your Galar aces too.',
+    paths: [{ label: 'MACRO COSMOS', color: '#8FC8B8', ids: ['oleana', 'rose'] }, { label: 'CHAMPION CUP', color: '#E8B85A', ids: ['hop', 'leon'] }], finale: 'zacian', dynamax: true,
+    blurb: 'Stop Macro Cosmos and win the Champion Cup, in either order. Drafts use fully evolved Pokémon. Every Galar ace can Dynamax.' },
 };
 const REGION_IDS = Object.keys(REGIONS);
 // A region's aces from elsewhere: every other region's partner, in region order.
@@ -2145,6 +2323,38 @@ Object.assign(LEADER_LINES, {
               lose: `Sacre bleu! Team Rocket is blasting off over Kalos!`, win: `Magnifique! Team Rocket's Kalos operation is a smashing success!` },
 });
 
+Object.assign(LEADER_LINES, {
+  milo:     { ace: `Time for the harvest! {ace}, let's show them what we've grown!`, last: `Well, shucks. Still one more row to plow.`,
+              lose: `You've got a real green thumb for battling! Here's the Grass Badge.`, win: `Looks like your crop wasn't quite ready. Come back next season!` },
+  nessa:    { ace: `The tide's coming in, and it's not going out! {ace}, make a splash!`, last: `I'm not sinking yet. Watch me!`,
+              lose: `You rode that wave perfectly. The Water Badge is yours, and you'd look great on a magazine cover.`, win: `Swept away! Better luck surfing next time.` },
+  kabu:     { ace: `My fire has burned for forty years. {ace}, show them!`, last: `Even embers can start a blaze.`,
+              lose: `Your spirit burns hotter than mine today. Take the Fire Badge, and keep training.`, win: `You lack discipline. Run with me at dawn, and come back stronger.` },
+  bea:      { ace: `...{ace}. Now.`, last: `I'm not done.`,
+              lose: `...You're strong. The Fighting Badge is yours. I'll train harder.`, win: `Train more. Then come back.` },
+  opal:     { ace: `Now for my favorite, dear. {ace}, show them some pink!`, last: `My, my. You have some spirit. I like that.`,
+              lose: `You answered every question correctly, dear. The Fairy Badge is yours. You'd make a fine successor...`, win: `Wrong answer, dear. Come back when you've thought about it.` },
+  gordie:   { ace: `Time to get serious. {ace}, roll 'em flat!`, last: `Don't get cocky. A rock doesn't crack that easy.`,
+              lose: `Hmph. Fine, you earned it. The Rock Badge is yours. Don't tell my mum I lost.`, win: `Told you. Cool as a rock, and twice as tough.` },
+  piers:    { ace: `I don't usually do this. {ace}, grow. Let's make some noise.`, last: `Last verse. Let's make it count.`,
+              lose: `That was a good show. The Dark Badge is yours. ...Look after my sister Marnie if you see her, yeah?`, win: `Show's over. Go home.` },
+  raihan:   { ace: `Now THIS is the one I save for Leon. {ace}, let's go!`, last: `Hold on, I'm not posting a loss today!`,
+              lose: `Okay, okay, you got me. The Dragon Badge is yours. Selfie? For the record?`, win: `Another win for the feed! You were a great warm-up for Leon.` },
+  oleana:   { ace: `I don't have time for this. {ace}, clean this up.`, last: `The Chairman's plans will not be delayed!`,
+              lose: `Impossible... Fine. Go. The Chairman will handle you himself.`, win: `Removed from the schedule. Good.` },
+  rose:     { ace: `Eternatus! Show them the power that will fuel Galar for a thousand years!`, last: `You would doom Galar's future for the sake of today?`,
+              lose: `I see... Perhaps the future can wait for a hero like you. Take Eternatus. It was never mine to control.`, win: `Galar's future is secure. Thank you for your understanding!` },
+  hop:      { ace: `This is it! {ace}, let's show them I'm more than Leon's brother!`, last: `I'm not giving up! Not now!`,
+              lose: `Argh! You're too strong! ...Go beat my brother for me, okay? Someone has to.`, win: `I did it! I actually beat you! Wait till Lee hears about this!` },
+  leon:     { ace: `Charizard, it's time! Gigantamax! Let's have a champion time!`, last: `Now THIS is a battle! I haven't felt like this in years!`,
+              lose: `You did it... You beat me! Galar has a new Champion! That was the best battle of my life!`, win: `That's a champion time! Come back anytime, I'll be waiting right here!` },
+  zacian:   { ace: ``, last: `Zacian's blade blazes with light! It isn't finished yet.`,
+              draw: `Zacian and the last of the challengers fall together. When the mist clears, only a rusted sword is left on the ground.`,
+              lose: `Zacian lowers its blade and steps back into the mist, bowing to the new hero of Galar.`, win: `Zacian howls into the mist. You aren't the hero it's waiting for. Not yet.` },
+  'rocket-galar': { ace: `This is our big break! {ace}, let's make it a huge one!`, last: `We can't lose in a region with giant Pokémon! It's not fair!`,
+              lose: `Too big for our britches again! Team Rocket is blasting off over Galar!`, win: `Cheerio, twerp! Team Rocket's Galar plan is a smashing success!` },
+});
+
 function leaderLine(leader, moment, vars = {}) {
   const lines = leader.lines || LEADER_LINES[leader.id] || {};
   let text = lines[moment];
@@ -2386,6 +2596,11 @@ Object.assign(EARNED_ACES, {
   zygarde: gymAce('zygarde', mon('Zygarde', ['Dragon','Ground'], 122,130,118,96, ['Dragon Breath','Mud Shot'],['Dragon Tail','Bulldoze'],['Dragon Pulse','Land\'s Wrath'], ['Thousand Arrows','Outrage'], null)),
 });
 
+// The legendary partner a challenger earns from the Slumbering Weald, in line with the other regions' partners.
+Object.assign(EARNED_ACES, {
+  zacian: gymAce('zacian', mon('Zacian', ['Fairy','Steel'], 118,138,112,126, ['Fairy Wind','Metal Claw'],['Quick Attack','Iron Head'],['Play Rough','Sacred Sword'], ['Behemoth Blade','Moonblast'], null)),
+});
+
 function earnedAce(id) { return EARNED_ACES[id] || GYM_ACES[id]; }
 
 // Both teams before the draft: the challenger starts with their brought-along aces (an id, a list
@@ -2512,6 +2727,7 @@ function makeBattler(p) {
     ...(p.level ? { level: p.level } : {}),
     // Alola partners: a Mega to unleash once per battle, and Z-Moves from slotted crystals.
     ...(p.mega ? { mega: p.mega, megaActive: false } : {}),
+    ...(p.dmax ? { dmax: p.dmax, dmaxUsed: false, dmaxActive: false } : {}),
     ...(p.z ? { z: p.z, zUsed: 0 } : {}),
     ...(typeof p.startHp === 'number' ? { currentHp: Math.max(0, Math.min(p.stats.hp, p.startHp)), fainted: p.startHp <= 0 } : {}),
   };
@@ -2540,6 +2756,32 @@ function applyMega(b) {
 }
 // Whether a battler can still Mega Evolve / use a Z-Move this battle, and the Z-Moves it has now.
 const canMega = b => !!(b && b.mega && !b.megaActive);
+// ---- Dynamax (Galar) ----
+// A Galar ace can Dynamax once a battle: it grows huge, its HP doubles (and its current HP with it),
+// and for its next three attacks every move becomes a Max Move of the same type (a Gigantamax form
+// has its own G-Max Move for its signature type). Then it shrinks back, with half its HP. It can't
+// Mega Evolve, and it doesn't evolve while it's Dynamaxed.
+const DMAX_TURNS = 3;
+const MAX_MOVE_NAMES = {
+  Normal: 'Max Strike', Fire: 'Max Flare', Water: 'Max Geyser', Electric: 'Max Lightning', Grass: 'Max Overgrowth', Ice: 'Max Hailstorm',
+  Fighting: 'Max Knuckle', Poison: 'Max Ooze', Ground: 'Max Quake', Flying: 'Max Airstream', Psychic: 'Max Mindstorm', Bug: 'Max Flutterby',
+  Rock: 'Max Rockfall', Ghost: 'Max Phantasm', Dragon: 'Max Wyrmwind', Dark: 'Max Darkness', Steel: 'Max Steelspike', Fairy: 'Max Starfall',
+};
+const canDmax = b => !!(b && b.dmax && !b.dmaxUsed && !b.megaActive);
+function maxMoveFor(b, move) {
+  const m = MOVES[move];
+  if (!b || !b.dmaxActive || !m || !(m.power > 0) || m.z) return move;
+  return b.dmax.gmax && b.dmax.gmaxType === m.type ? b.dmax.gmax : MAX_MOVE_NAMES[m.type] || move;
+}
+function applyDmax(b) {
+  b.dmaxUsed = true; b.dmaxActive = true; b.dmaxLeft = DMAX_TURNS; b.dmaxBaseHp = b.maxHp;
+  b.maxHp *= 2; b.currentHp *= 2;
+  return { name: b.name, form: b.dmax.name, gmax: !!b.dmax.gmax };
+}
+function endDmax(b) {
+  b.dmaxActive = false; b.maxHp = b.dmaxBaseHp; b.currentHp = Math.max(1, Math.ceil(b.currentHp / 2));
+  return { name: b.name };
+}
 // Each slotted crystal is its own Z-Move: an attack of that type, not built from any move the
 // partner knows. One that shares a type with the partner (after Mega Evolving, its Mega's types)
 // hits harder.
@@ -3043,6 +3285,12 @@ function narrate(event) {
       const dev = MEGA_DEVICES[event.device];
       return `${dev ? `The Key Stone on the ${dev.name} blazes, and ` : ''}${event.from}'s Mega Stone answers! ${event.from} Mega Evolves into ${event.to}!${event.healed > 0 ? ` A wave of light heals ${event.healed} HP.` : ''}`;
     }
+    case 'dmax':
+      return event.gmax
+        ? `${event.name} is swallowed by swirling red clouds and Gigantamaxes! It towers over the field as ${event.form}, and its HP doubles!`
+        : `${event.name} is swallowed by swirling red clouds and Dynamaxes! It towers over the field, and its HP doubles!`;
+    case 'dmax_end':
+      return `The red clouds burst apart, and ${event.name} shrinks back to its normal size.`;
     case 'zmove': {
       if (event.charge) return `The ${event.crystal} blazes in the Z-Ring! ${event.attacker} unleashes ${event.move.toUpperCase()}${event.match ? `, its own type, power surging` : ''}, and ${andList(event.partners)} ${event.partners.length === 1 ? 'strikes' : 'strike'} in the same instant. Z-SYNERGY!`;
       const eff = event.effectiveness === 0 ? ` It has no effect on ${event.defender}...` : event.effectiveness > 1 ? ' Super effective!' : event.effectiveness < 1 ? ' Not very effective, but it still shakes the field.' : '';
@@ -3082,6 +3330,7 @@ function makeSnapshot(teams, active) {
     return {
       name: b.name, types: [...b.types], currentHp: b.currentHp, maxHp: b.maxHp, hasEvolved: b.hasEvolved,
       activeIndex: active[side], team: teams[side].map(m => ({ fainted: m.fainted })), ...(b.level ? { level: b.level } : {}),
+      ...(b.dmaxActive ? { dmaxActive: true, dmaxLeft: b.dmaxLeft, dmax: b.dmax } : {}),
     };
   });
 }
@@ -3090,9 +3339,10 @@ function chooseAttack(state, moveName, opts = {}) {
   if (moveName === 'Transform') return resolveTransform(state);
   const attacker = state.teams[state.initiator][state.active[state.initiator]];
   const mega = !!opts.mega && canMega(attacker);
+  const dmax = !mega && !!opts.dmax && canDmax(attacker);
   const z = opts.z ? zChoices(attacker, { mega }).find(c => c.name === moveName) : null;
-  if (z) return { ...state, pendingAttackMove: z.name, pendingZ: z, pendingMega: mega };
-  return { ...state, pendingAttackMove: moveName, pendingMega: mega, pendingZ: null };
+  if (z) return { ...state, pendingAttackMove: z.name, pendingZ: z, pendingMega: mega, pendingDmax: false };
+  return { ...state, pendingAttackMove: moveName, pendingMega: mega, pendingZ: null, pendingDmax: dmax };
 }
 
 function resolveTransform(state) {
@@ -3152,6 +3402,10 @@ function chooseDefense(state, defenseMoveName) {
     pushBeat({ type: 'mega', side: attackerSide, ...ev });
     if (attacker.mega.strike) atkMult = 1 + attacker.mega.strike / 100;
   }
+  // Galar: the attacker Dynamaxes first, and its attack becomes a Max Move.
+  if (state.pendingDmax && canDmax(attacker)) pushBeat({ type: 'dmax', side: attackerSide, ...applyDmax(attacker) });
+  const maxed = m => maxMoveFor(attacker, m);
+  const attackedWhileMax = attacker.dmaxActive;
   // A Z-Move: it can't be dodged, and with Z-Pierce it can't be countered either.
   const zm = state.pendingZ ? { ...state.pendingZ } : null;
   if (zm && attacker.z) {
@@ -3182,7 +3436,7 @@ function chooseDefense(state, defenseMoveName) {
     const dodgeSuccess = Math.random() < dodgeChance;
     if (dodgeSuccess) {
       defender.battleRecord.dodgesSucceeded += 1;
-      pushBeat({ type: 'attack', side: attackerSide, attacker: attacker.name, defender: defender.name, move: attackMoveName, dodged: true });
+      pushBeat({ type: 'attack', side: attackerSide, attacker: attacker.name, defender: defender.name, move: maxed(attackMoveName), dodged: true });
       const { move: punishMove, learnedFinishing } = resolveActingMove(defender, defenseMoveName);
       const punishRoll = rollMove(defender, attacker, punishMove, 1, 'punish');
       applyDamage(defender, attacker, punishRoll);
@@ -3190,7 +3444,7 @@ function chooseDefense(state, defenseMoveName) {
       pushBeat({ type: 'dodge_punish', side: defenderSide, attacker: defender.name, defender: attacker.name, learnedFinishing, ...punishRoll });
     } else {
       const { move: actualAttackMove, learnedFinishing } = resolveActingMove(attacker, attackMoveName);
-      const attackRoll = rollMove(attacker, defender, actualAttackMove, atkMult);
+      const attackRoll = rollMove(attacker, defender, maxed(actualAttackMove), atkMult);
       if (perkOf(defender, 'afterimage') && !attackRoll.missed) attackRoll.damage = Math.max(1, Math.round(attackRoll.damage * (1 - perkOf(defender, 'afterimage') / 100)));
       applyDamage(attacker, defender, attackRoll);
       if (learnedFinishing) attacker.battleRecord.finishingMovesUsed += 1;
@@ -3198,7 +3452,7 @@ function chooseDefense(state, defenseMoveName) {
     }
   } else {
     const { move: actualAttackMove, learnedFinishing: attackerLearned } = resolveActingMove(attacker, attackMoveName);
-    const attackRoll = rollMove(attacker, defender, actualAttackMove, atkMult);
+    const attackRoll = rollMove(attacker, defender, maxed(actualAttackMove), atkMult);
     applyDamage(attacker, defender, attackRoll);
     if (attackerLearned) attacker.battleRecord.finishingMovesUsed += 1;
     pushBeat({ type: 'attack', side: attackerSide, attacker: attacker.name, defender: defender.name, learnedFinishing: attackerLearned, ...attackRoll });
@@ -3214,9 +3468,14 @@ function chooseDefense(state, defenseMoveName) {
   if (defender.currentHp <= 0) { defender.fainted = true; pushBeat({ type: 'faint', side: defenderSide, name: defender.name }); perkOnFaint(teams[defenderSide], defender, perkQ); }
   if (attacker.currentHp <= 0) { attacker.fainted = true; pushBeat({ type: 'faint', side: attackerSide, name: attacker.name }); perkOnFaint(teams[attackerSide], attacker, perkQ); }
   if (perkQ.length) perkQ.splice(0).forEach(pushBeat);
+  // A Dynamax lasts three of the Pokémon's own attacks.
+  if (attackedWhileMax && attacker.dmaxActive && attacker.currentHp > 0) {
+    attacker.dmaxLeft -= 1;
+    if (attacker.dmaxLeft <= 0) pushBeat({ type: 'dmax_end', side: attackerSide, ...endDmax(attacker) });
+  }
 
-  if (defender.currentHp > 0) { const evo = maybeEvolve(defender); if (evo) pushBeat({ type: 'evolve', side: defenderSide, ...evo }); }
-  if (attacker.currentHp > 0) { const evo = maybeEvolve(attacker); if (evo) pushBeat({ type: 'evolve', side: attackerSide, ...evo }); }
+  if (defender.currentHp > 0 && !defender.dmaxActive) { const evo = maybeEvolve(defender); if (evo) pushBeat({ type: 'evolve', side: defenderSide, ...evo }); }
+  if (attacker.currentHp > 0 && !attacker.dmaxActive) { const evo = maybeEvolve(attacker); if (evo) pushBeat({ type: 'evolve', side: attackerSide, ...evo }); }
 
   const side0Remaining = teams[0].some(m => !m.fainted);
   const side1Remaining = teams[1].some(m => !m.fainted);
@@ -3286,6 +3545,7 @@ function isKeyAttackMoment(attacker) {
 function cpuPickPowers(state, attacker, defender, skill) {
   const out = {};
   if (canMega(attacker)) out.mega = true;
+  else if (canDmax(attacker)) { out.dmax = true; return out; }
   const zs = zChoices(attacker, { mega: !!out.mega });
   if (zs.length) {
     const foeSide = state.teams.findIndex(t => t.includes(defender));
@@ -5703,7 +5963,7 @@ function storyCanEvolve(m) {
 // path, say): that one becomes the next move of the same type, at least as strong, that it doesn't
 // know yet (or the strongest it doesn't know, if none is that strong). Legendary signatures stay
 // with their owners.
-const NEW_MOVE_NO_SUB = new Set(['Transform', 'Dragon Ascent', 'Sacred Fire', 'Origin Pulse', 'Precipice Blades', 'Roar of Time', 'Shadow Force', 'Bolt Strike', 'Luster Purge', 'Blue Flare', 'Spacial Rend', 'Aeroblast', 'Judgment', 'Oblivion Wing', 'Thousand Arrows', "Land's Wrath"]);
+const NEW_MOVE_NO_SUB = new Set(['Transform', 'Dragon Ascent', 'Sacred Fire', 'Origin Pulse', 'Precipice Blades', 'Roar of Time', 'Shadow Force', 'Bolt Strike', 'Luster Purge', 'Blue Flare', 'Spacial Rend', 'Aeroblast', 'Judgment', 'Oblivion Wing', 'Thousand Arrows', "Land's Wrath", 'Behemoth Blade', 'Eternabeam', 'Dynamax Cannon']);
 function storyFinishing(finishing, moves) {
   const known = new Set(['attack', 'counter', 'dodge'].flatMap(r => moves[r] || []));
   const out = [];
@@ -9263,9 +9523,10 @@ function FighterCard({ battler, side, who = null, whoColor = null, aceIndices = 
           </div>
           <div style={{ flex: 1, minWidth: 0, textAlign: right ? 'right' : 'left' }}>
             {who && <div style={{ fontFamily: FONT_MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: '0.12em', color: whoColor || COLORS.ash, lineHeight: 1, marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{turn ? '▶ ' : ''}{who.toUpperCase()}</div>}
-            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 22, lineHeight: 1, color: COLORS.paper, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: battler.dmaxActive ? 25 : 22, lineHeight: 1, color: COLORS.paper, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textShadow: battler.dmaxActive ? `0 0 12px ${hexA(DMAX_COLOR, 0.9)}` : 'none' }}>
               {isAce && <span title="Ace" style={{ color: '#D9B54A' }}>★ </span>}{battler.name}{battler.hasEvolved && <span style={{ color: COLORS.jadeBright }}> &#10022;</span>}
             </div>
+            {battler.dmaxActive && <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 3, fontFamily: FONT_MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: '0.1em', color: '#FFFFFF', background: DMAX_COLOR, borderRadius: 8, padding: '1px 7px' }}>{battler.dmax.gmax ? 'GIGANTAMAX' : 'DYNAMAX'} · {battler.dmaxLeft} LEFT</div>}
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexDirection: right ? 'row-reverse' : 'row' }}>
@@ -10301,6 +10562,131 @@ Object.assign(BADGE_ART, {
   'rocket-kalos': BADGE_ART['rocket-unova'],
 });
 
+// ---- Galar (original designs) ----
+Object.assign(BADGE_ART, {
+  // Grass: a sheaf of wheat bound with a band
+  milo: {
+    light: '#EEF6D8', mid: '#7AB04A', dark: '#34561A', edge: '#20380E',
+    body: 'M50 4 L84 20 L94 56 L70 92 H30 L6 56 L16 20 Z',
+    emblem: c => (<>
+      <path d="M50 84 V34 M50 60 C42 52 38 44 38 34 M50 60 C58 52 62 44 62 34 M50 48 C44 42 42 34 44 26 M50 48 C56 42 58 34 56 26" fill="none" stroke={c.dark} strokeWidth="3.5" strokeLinecap="round" />
+      <rect x="40" y="62" width="20" height="6" rx="2" fill={c.light} />
+    </>),
+  },
+  // Water: a breaking wave curling over itself
+  nessa: {
+    light: '#DDF2FF', mid: '#4C93C7', dark: '#1A4A72', edge: '#0E2E4A',
+    body: CIRCLE_BODY,
+    emblem: c => <path d="M18 68 C26 40 52 28 70 36 C80 40 84 52 76 58 C70 62 62 58 64 50 C58 56 62 68 74 68 C80 68 84 66 86 64 C80 78 64 84 50 82 C36 80 24 76 18 68 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />,
+  },
+  // Fire: a flame inside a chimney stack
+  kabu: {
+    light: '#FFE2C8', mid: '#E2703E', dark: '#7A2C0E', edge: '#4A1A06',
+    body: 'M26 6 H74 V94 H26 Z',
+    emblem: c => (<>
+      <path d="M50 22 C58 36 68 44 64 62 C62 72 56 78 50 78 C44 78 38 72 36 62 C32 44 42 36 50 22 Z" fill={c.light} />
+      <path d="M50 46 C54 54 58 58 56 66 C54 70 52 72 50 72 C48 72 46 70 44 66 C42 58 46 54 50 46 Z" fill={c.mid} />
+      <path d="M26 20 H74 M26 86 H74" stroke={c.dark} strokeWidth="3" />
+    </>),
+  },
+  // Fighting: a karate belt tied in a knot
+  bea: {
+    light: '#F2ECE2', mid: '#C0503D', dark: '#5A1C12', edge: '#38100A',
+    body: 'M50 4 L94 50 L50 96 L6 50 Z',
+    emblem: c => (<>
+      <path d="M18 50 H82" stroke={c.dark} strokeWidth="9" strokeLinecap="round" />
+      <path d="M44 44 L56 44 L56 56 L44 56 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" />
+      <path d="M46 56 L38 76 M54 56 L62 76" stroke={c.dark} strokeWidth="6" strokeLinecap="round" />
+    </>),
+  },
+  // Fairy: a teacup with a swirl of pink steam
+  opal: {
+    light: '#FFE6F4', mid: '#E889C0', dark: '#8A2A60', edge: '#561A3C',
+    body: 'M50 4 C74 4 94 22 94 48 C94 76 74 96 50 96 C26 96 6 76 6 48 C6 22 26 4 50 4 Z',
+    emblem: c => (<>
+      <path d="M26 50 H66 V62 C66 72 58 78 46 78 C34 78 26 72 26 62 Z M66 54 C76 54 76 66 66 66" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M38 42 C34 34 44 30 40 22 M50 42 C46 34 56 30 52 22" fill="none" stroke={c.dark} strokeWidth="2.5" strokeLinecap="round" />
+    </>),
+  },
+  // Rock: a pair of sunglasses over a boulder
+  gordie: {
+    light: '#F0E4CC', mid: '#AE9257', dark: '#54421E', edge: '#362A12',
+    body: 'M20 10 L70 6 L94 36 L88 80 L52 96 L12 82 L4 40 Z',
+    emblem: c => (<>
+      <path d="M18 42 H82" stroke={c.dark} strokeWidth="4" strokeLinecap="round" />
+      <path d="M22 42 H46 V52 C46 60 40 64 34 64 C26 64 22 58 22 52 Z M54 42 H78 V52 C78 60 74 64 66 64 C60 64 54 60 54 52 Z" fill={c.dark} />
+      <path d="M28 48 L34 46 M60 48 L66 46" stroke={c.light} strokeWidth="2" strokeLinecap="round" />
+    </>),
+  },
+  // Dark: a microphone with a spiky wrap
+  piers: {
+    light: '#E8E0F0', mid: '#5B4D6A', dark: '#1E1626', edge: '#120C18',
+    body: 'M50 4 L60 30 L88 22 L72 46 L96 62 L66 66 L62 94 L46 72 L20 90 L28 62 L4 50 L30 40 L18 14 L44 28 Z',
+    emblem: c => (<>
+      <path d="M50 30 C58 30 62 36 62 42 C62 50 56 54 50 54 C44 54 38 50 38 42 C38 36 42 30 50 30 Z" fill={c.light} />
+      <path d="M50 54 V72 M42 72 H58" stroke={c.light} strokeWidth="3.5" strokeLinecap="round" />
+    </>),
+  },
+  // Dragon: a storm cloud with a dragon's claw mark through it
+  raihan: {
+    light: '#E0E8FF', mid: '#5D6FE8', dark: '#1E2878', edge: '#121850',
+    body: CREST_BODY,
+    emblem: c => (<>
+      <path d="M26 52 C20 52 18 44 24 42 C24 34 34 32 38 38 C42 30 56 30 58 40 C66 38 72 44 68 52 Z" fill={c.light} />
+      <path d="M38 58 L32 80 M50 58 L46 82 M62 58 L60 80" stroke={c.light} strokeWidth="4" strokeLinecap="round" />
+    </>),
+  },
+  // Macro Cosmos's secretary: a clipboard with a star
+  oleana: {
+    light: '#E0F2EC', mid: '#5A8A7A', dark: '#1E3A32', edge: '#12261F',
+    body: 'M30 6 H70 L94 30 V70 L70 94 H30 L6 70 V30 Z',
+    emblem: c => (<>
+      <path d="M32 24 H68 V80 H32 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" />
+      <path d="M42 20 H58 V28 H42 Z" fill={c.dark} />
+      <path d="M50 38 l3.5 7 7.8 1 -5.6 5.4 1.3 7.8 -7 -3.7 -7 3.7 1.3 -7.8 -5.6 -5.4 7.8 -1 Z" fill={c.mid} />
+    </>),
+  },
+  // Macro Cosmos's chairman: a tower crowned with a glowing core
+  rose: {
+    light: '#DDF0FF', mid: '#3A6A8A', dark: '#142A3A', edge: '#0A1A26',
+    body: CREST_BODY,
+    emblem: c => (<>
+      <path d="M42 86 L46 36 H54 L58 86 Z" fill={c.light} />
+      <circle cx="50" cy="28" r="10" fill={c.light} /><circle cx="50" cy="28" r="5" fill={c.mid} />
+      <path d="M32 86 H68" stroke={c.light} strokeWidth="3" strokeLinecap="round" />
+    </>),
+  },
+  // Hop: a sprinting shoe with speed lines
+  hop: {
+    light: '#FFF2D8', mid: '#C89A3A', dark: '#5A420E', edge: '#3A2A08',
+    body: CONFERENCE_BODY,
+    emblem: c => (<>
+      <path d="M26 60 C30 50 40 48 48 52 L62 44 C70 44 76 50 76 58 V64 H26 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M18 44 H34 M14 52 H28 M20 36 H36" stroke={c.dark} strokeWidth="3" strokeLinecap="round" />
+    </>),
+  },
+  // Leon: a champion's cape around a crown
+  leon: {
+    light: '#FFE2E6', mid: '#8A2A3A', dark: '#3A0E16', edge: '#22080C',
+    body: CONFERENCE_BODY,
+    emblem: c => (<>
+      <path d="M30 40 L38 52 L50 36 L62 52 L70 40 L66 62 H34 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M28 66 C36 80 64 80 72 66" fill="none" stroke={c.light} strokeWidth="4" strokeLinecap="round" />
+    </>),
+  },
+  // Zacian: a sword standing in a ring of mist
+  zacian: {
+    light: '#E0EEFF', mid: '#5A9AD8', dark: '#1A3A6A', edge: '#0E2446',
+    body: 'M50 4 L90 27 V73 L50 96 L10 73 V27 Z',
+    emblem: c => (<>
+      <ellipse cx="50" cy="70" rx="30" ry="8" fill="none" stroke={c.light} strokeWidth="2.5" opacity="0.8" />
+      <path d="M50 14 L56 24 V62 H44 V24 Z" fill={c.light} />
+      <path d="M36 62 H64 M50 62 V80" stroke={c.light} strokeWidth="4" strokeLinecap="round" />
+    </>),
+  },
+  'rocket-galar': BADGE_ART['rocket-unova'],
+});
+
 // Stable per-instance id for SVG gradients (several badges share a page, so ids must not collide).
 function useSvgId() {
   const ref = useRef(null);
@@ -10371,6 +10757,7 @@ const TIER_LABELS = {
   sinnoh: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'SINNOH HERO', 'DISTORTION'],
   unova: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'UNOVA HERO', 'DRAGONSPIRAL'],
   kalos: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'KALOS HERO', 'TERMINUS'],
+  galar: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'GALAR HERO', 'THE WEALD'],
 };
 const TIER_DETAILS = {
   kanto: [null, null, 'all 8 badges', 'Elite Four cleared', 'Pokémon League Champion', 'Hall of Fame'],
@@ -10379,6 +10766,7 @@ const TIER_DETAILS = {
   sinnoh: [null, null, 'all 8 badges', 'beat Cyrus or won the Lily of the Valley', 'beat Cyrus and won the Lily of the Valley', 'faced down Giratina in the Distortion World'],
   unova: [null, null, 'all 8 badges', 'beat Ghetsis or won the Vertress Conference', 'beat Ghetsis and won the Vertress Conference', 'won over Zekrom at the Dragonspiral Tower'],
   kalos: [null, null, 'all 8 badges', 'beat Lysandre or won the Lumiose Conference', 'beat Lysandre and won the Lumiose Conference', 'won over Zygarde in Terminus Cave'],
+  galar: [null, null, 'all 8 badges', 'beat Rose or won the Champion Cup', 'beat Rose and won the Champion Cup', 'won over Zacian in the Slumbering Weald'],
 };
 function regionProgress(record, regionId) {
   const R = REGIONS[regionId];
@@ -10441,6 +10829,7 @@ const REGION_TITLES = {
   sinnoh: { name: 'LILY CHAMP', champ: 'tobias', complete: 'giratina', won: 'won the Lily of the Valley Conference', finished: 'faced down Giratina in the Distortion World' },
   unova: { name: 'VERTRESS CHAMP', champ: 'cameron', complete: 'zekrom', won: 'won the Vertress Conference', finished: 'won over Zekrom at the Dragonspiral Tower' },
   kalos: { name: 'LUMIOSE CHAMP', champ: 'alain', complete: 'zygarde', won: 'won the Lumiose Conference', finished: 'won over Zygarde in Terminus Cave' },
+  galar: { name: 'GALAR CHAMP', champ: 'leon', complete: 'zacian', won: 'beat Champion Leon', finished: 'won over Zacian in the Slumbering Weald' },
 };
 function regionTitle(record, regionId) {
   const w = (record && Array.isArray(record.league)) ? record.league : [];
@@ -10472,7 +10861,7 @@ function badgeTotal(record) {
 //   sweeps across it every few seconds, twinkling sparkles and an all-gold badge rail.
 // Each region's color, after its games: Kanto red, Johto crystal, Hoenn emerald, Sinnoh's lilac
 // Lily of the Valley, Unova's Zekrom blue. None is gold, which means a finished region.
-const REGION_HUES = { kanto: '#E25A4E', johto: '#6ED3DE', hoenn: '#52BE5A', sinnoh: '#B88AE8', unova: '#5B78EA', kalos: '#E584B3' };
+const REGION_HUES = { kanto: '#E25A4E', johto: '#6ED3DE', hoenn: '#52BE5A', sinnoh: '#B88AE8', unova: '#5B78EA', kalos: '#E584B3', galar: '#A3B84A' };
 const FOIL = { gold: '#D9B54A', light: '#FFF1B8', bright: '#F2D27A', dark: '#8A6A12' };
 const FOIL_FRAME = `linear-gradient(135deg, ${FOIL.dark}, ${FOIL.light} 28%, ${FOIL.gold} 45%, ${FOIL.dark} 70%, ${FOIL.bright} 88%, ${FOIL.dark})`;
 
@@ -11003,6 +11392,15 @@ Object.assign(ARENA_THEMES, {
   zygarde: { pattern: 'honeycomb', base: '#0C1A10', strength: 0.2 }, 'rocket-kalos': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
 });
 
+Object.assign(ARENA_THEMES, {
+  milo: { pattern: 'petals', strength: 0.14 }, nessa: { pattern: 'waves', strength: 0.18 }, kabu: { pattern: 'embers', strength: 0.18 },
+  bea: { pattern: 'speedlines', strength: 0.08 }, opal: { pattern: 'dots', base: '#24141E', strength: 0.14 }, gordie: { pattern: 'strata', strength: 0.14 },
+  piers: { pattern: 'hazard', base: '#14101A', strength: 0.08 }, raihan: { pattern: 'scales', strength: 0.14 },
+  oleana: { pattern: 'grid', base: '#0E1C18', strength: 0.07 }, rose: { pattern: 'rays', base: '#0C1620', strength: 0.08 },
+  hop: { pattern: 'speedlines', base: '#1C1810', strength: 0.08 }, leon: { pattern: 'rays', base: '#1C0C10', strength: 0.1 },
+  zacian: { pattern: 'haze', base: '#0E1624', strength: 0.22 }, 'rocket-galar': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
+});
+
 function arenaLayers(leader, boost = 1) {
   const theme = ARENA_THEMES[leader.id] || { pattern: 'grid' };
   const color = opponentColor(leader);
@@ -11440,6 +11838,33 @@ function StoryMemory({ save, uid, onChange, onDone, fresh = false }) {
 // The whole Mega Evolution sequence: a long build-up on the Key Stone, the burst a little past
 // halfway, then about two seconds on the new Mega and its boosts.
 const MEGA_FX_MS = 5600;
+// ---- Dynamax sequence ----
+// Red clouds boil up from the bottom of the screen, the Pokémon's name swells huge through them, and
+// DYNAMAX! (or GIGANTAMAX!) slams down with the form's name. Never blocks a tap; off with reduced motion.
+const DMAX_COLOR = '#E8405A';
+function DmaxIcon({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'block', flexShrink: 0 }}>
+      <path d="M4 20 C2 16 5 12 8 13 C8 8 13 6 16 9 C19 8 22 11 20 15 C23 17 21 21 18 20 Z" fill="currentColor" opacity="0.9" />
+      <path d="M12 4 L12 11 M9 7 L12 4 L15 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function DmaxOverlay({ ev, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, 1900); return () => clearTimeout(t); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  return (
+    <div role="status" aria-label={`${ev.name} ${ev.gmax ? 'Gigantamaxes' : 'Dynamaxes'}!`} className="dmax-root" style={{ position: 'fixed', inset: 0, zIndex: 56, pointerEvents: 'none', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div aria-hidden="true" className="dmax-clouds" style={{ position: 'absolute', left: '-20%', right: '-20%', bottom: '-30%', height: '90%',
+        background: `radial-gradient(circle at 20% 60%, ${hexA(DMAX_COLOR, 0.85)} 0 14%, transparent 15%), radial-gradient(circle at 45% 50%, ${hexA('#B02848', 0.9)} 0 18%, transparent 19%), radial-gradient(circle at 70% 62%, ${hexA(DMAX_COLOR, 0.85)} 0 16%, transparent 17%), radial-gradient(circle at 90% 48%, ${hexA('#B02848', 0.85)} 0 14%, transparent 15%), radial-gradient(ellipse at 50% 100%, ${hexA('#7A1028', 0.95)}, transparent 70%)` }} />
+      <div style={{ position: 'relative', textAlign: 'center' }}>
+        <div className="dmax-name" style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 'min(64px, 15vw)', lineHeight: 0.9, color: COLORS.paper, WebkitTextStroke: `2px ${FX_INK}`, textShadow: `0 0 30px ${hexA(DMAX_COLOR, 0.9)}` }}>{ev.name.toUpperCase()}</div>
+        <div className="dmax-title" style={{ display: 'inline-block', marginTop: 10, padding: '6px 16px 4px', background: DMAX_COLOR, transform: 'rotate(-4deg)', boxShadow: `4px 4px 0 ${FX_INK}`, fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 'min(44px, 10vw)', lineHeight: 1, color: '#FFFFFF' }}>{ev.gmax ? 'GIGANTAMAX!' : 'DYNAMAX!'}</div>
+        {ev.gmax && <div style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.14em', color: '#FFFFFF', marginTop: 10, textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{ev.form.toUpperCase()}</div>}
+      </div>
+    </div>
+  );
+}
+
 function MegaOverlay({ ev, onDone }) {
   const skip = useSkipAfter(onDone, 900);
   useEffect(() => {
@@ -13744,6 +14169,131 @@ Object.assign(MUSIC_SONGS, {
   },
 });
 
+// ---- Galar (original, synthesized) ----
+Object.assign(MUSIC_SONGS, {
+  // Milo, Grass: "Turffield Harvest" -- a country waltz for the wheat fields, G major.
+  milo: {
+    title: 'Turffield Harvest', bpm: 150, spb: 12, drums: 'waltz', bass: 'waltz', harm: 'waltz', lead: { duty: 0.125, vib: 0.01 },
+    chords: ['G', 'D', 'Em', 'C', 'G', 'D', 'C', 'D', 'Em', 'Bm', 'C', 'G', 'C', 'D', 'G', 'D'],
+    melody: [
+      'D5:4 G5:2 A5:2 B5:4', 'A5:4 F#5:2 D5:2 A5:4', 'G5:4 E5:2 B4:2 E5:4', 'E5:2 D5:2 C5:4 G4:4',
+      'B4:2 D5:2 G5:4 B5:4', 'A5:2 B5:2 A5:2 F#5:2 D5:4', 'E5:4 G5:2 C6:2 B5:2 A5:2', 'A5:6 F#5:2 D5:4',
+      'G5:4 B5:4 E6:4', 'D6:4 B5:2 F#5:2 D5:4', 'E5:2 G5:2 C6:4 E6:4', 'D6:4 B5:4 G5:4',
+      'C6:2 B5:2 A5:2 G5:2 E5:4', 'D5:2 E5:2 F#5:2 A5:2 D6:4', 'B5:4 A5:2 G5:2 D5:4', 'F#5:4 A5:4 D6:4',
+    ],
+  },
+  // Nessa, Water: "Hulbury Tide" -- a bright, splashy stadium pop theme, E-flat major.
+  nessa: {
+    title: 'Hulbury Tide', bpm: 168, drums: 'drive', bass: 'pump', harm: 'fastarp', lead: { duty: 0.25, gate: 0.75, vib: 0.004 },
+    chords: ['Eb', 'Bb', 'Cm', 'Ab', 'Eb', 'Bb', 'Ab', 'Bb', 'Cm', 'Ab', 'Eb', 'Bb', 'Ab', 'Bb', 'Eb', 'Bb'],
+    melody: [
+      'Eb5:1 .:1 Eb5:1 .:1 Bb5:1 .:1 Bb5:1 .:1 G5:2 Bb5:2 Eb6:4', 'D6:2 Bb5:2 F5:2 D5:2 Bb4:8', 'C5:1 .:1 C5:1 .:1 G5:1 .:1 G5:1 .:1 Eb5:2 G5:2 C6:4', 'C6:2 Ab5:2 Eb5:2 C5:2 Ab5:8',
+      'Bb5:2 G5:2 Eb5:2 G5:2 Bb5:2 Eb6:2 D6:2 Bb5:2', 'F5:2 Bb5:2 D6:2 F6:2 D6:4 Bb5:4', 'C6:2 Bb5:2 Ab5:2 Eb5:2 C5:2 Eb5:2 Ab5:4', 'Bb5:8 F5:4 D5:4',
+      'G5:2 .:2 G5:2 Bb5:2 C6:4 Eb6:4', 'Eb6:2 .:2 Eb6:2 C6:2 Ab5:4 C6:4', 'Bb5:2 .:2 Bb5:2 Eb6:2 G5:4 Bb5:4', 'D6:4 F6:4 Bb5:8',
+      'Ab5:2 C6:2 Eb6:2 C6:2 Ab5:2 C6:2 Eb6:4', 'Bb5:2 D6:2 F6:2 D6:2 Bb5:2 D6:2 F6:4', 'Eb6:4 Bb5:4 G5:4 Eb5:4', 'D5:2 F5:2 Bb5:2 D6:2 F6:4 .:4',
+    ],
+  },
+  // Kabu, Fire: "Motostoke Furnace" -- heavy, hot and disciplined, D minor.
+  kabu: {
+    title: 'Motostoke Furnace', bpm: 144, drums: 'heavy', crash: true, bass: 'boss', harm: 'power', lead: { duty: 0.5, vib: 0.006 },
+    chords: ['Dm', 'Dm', 'Bb', 'A', 'Dm', 'Dm', 'C', 'A', 'Bb', 'C', 'Dm', 'Bb', 'Gm', 'A', 'Dm', 'A'],
+    melody: [
+      'D5:2 .:2 D5:2 F5:2 A5:4 D6:4', 'F6:2 E6:2 D6:2 A5:2 F5:8', 'Bb5:2 .:2 Bb5:2 D6:2 F6:4 Bb6:4', 'A6:2 G6:2 E6:2 C#6:2 A5:8',
+      'D6:3 F6:1 A6:4 G6:2 F6:2 D6:4', 'A5:2 D6:2 F6:4 E6:2 D6:2 A5:4', 'C6:2 E6:2 G6:4 F6:2 E6:2 C6:4', 'C#6:4 E6:4 A6:8',
+      'D6:4 F6:4 Bb6:4 F6:4', 'E6:4 G6:4 C7:4 G6:4', 'F6:3 E6:1 D6:4 A6:4 F6:4', 'Bb6:8 F6:8',
+      'G6:2 Bb6:2 D7:4 Bb6:2 G6:2 D6:4', 'A6:2 C#7:2 E7:4 C#7:2 A6:2 E6:4', 'D7:4 A6:4 F6:4 D6:4', 'C#6:2 E6:2 A6:2 C#7:2 E7:4 .:4',
+    ],
+  },
+  // Bea, Fighting: "Stow-on-Side Dojo" -- short, hard strikes on taiko, E minor.
+  bea: {
+    title: 'Stow-on-Side Dojo', bpm: 140, drums: 'taiko', crash: true, bass: 'stomp', harm: 'power', lead: { duty: 0.25, vib: 0.004 },
+    chords: ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B', 'C', 'D', 'Em', 'C', 'Am', 'B', 'Em', 'B'],
+    melody: [
+      'E5:2 .:2 E5:2 .:2 G5:2 A5:2 B5:4', 'C6:2 .:2 B5:2 G5:2 E5:8', 'D5:2 .:2 D5:2 .:2 F#5:2 A5:2 D6:4', 'D#6:2 .:2 B5:2 F#5:2 D#5:8',
+      'E6:2 .:2 E6:2 D6:2 B5:4 G5:4', 'G5:2 .:2 C6:2 E6:2 G6:4 E6:4', 'A5:2 .:2 C6:2 E6:2 A6:4 E6:4', 'F#6:4 D#6:4 B5:8',
+      'C6:2 C6:2 E6:2 G6:2 C7:4 G6:4', 'D6:2 D6:2 F#6:2 A6:2 D7:4 A6:4', 'E6:2 E6:2 G6:2 B6:2 E7:4 B6:4', 'G6:4 E6:4 C6:8',
+      'A5:2 C6:2 E6:2 A6:2 G6:2 E6:2 C6:4', 'B5:2 D#6:2 F#6:2 B6:2 A6:2 F#6:2 D#6:4', 'E6:2 .:2 B5:2 .:2 G5:2 .:2 E5:4', 'B4:2 D#5:2 F#5:2 B5:2 D#6:4 .:4',
+    ],
+  },
+  // Opal, Fairy: "Ballonlea Tea Party" -- a fussy, twinkling little waltz, F major.
+  opal: {
+    title: 'Ballonlea Tea Party', bpm: 138, spb: 12, drums: 'waltz', bass: 'waltz', harm: 'waltz', lead: { duty: 0.125, vib: 0.014 },
+    chords: ['F', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'Dm', 'Am', 'Bb', 'F', 'Bb', 'C', 'F', 'C'],
+    melody: [
+      'F5:2 G5:1 A5:1 C6:4 A5:4', 'G5:2 A5:1 Bb5:1 C6:4 G5:4', 'A5:2 Bb5:1 C6:1 D6:4 A5:4', 'Bb5:4 D6:2 F6:2 D6:4',
+      'C6:6 A5:2 F5:4', 'E5:2 G5:2 C6:4 E6:4', 'D6:2 C6:2 Bb5:2 D6:2 F6:4', 'E6:6 C6:2 G5:4',
+      'A5:2 D6:2 F6:4 D6:4', 'C6:2 E6:2 A6:4 E6:4', 'Bb5:2 D6:2 F6:2 Bb6:2 A6:4', 'A6:4 F6:4 C6:4',
+      'D6:2 Bb5:2 F5:2 Bb5:2 D6:4', 'E6:2 C6:2 G5:2 C6:2 E6:4', 'F6:4 C6:2 A5:2 F5:4', 'G5:4 C6:4 E6:4',
+    ],
+  },
+  // Gordie, Rock: "Circhester Rockslide" -- a swaggering, tumbling riff, A minor.
+  gordie: {
+    title: 'Circhester Rockslide', bpm: 154, drums: 'rock', crash: true, bass: 'stomp', harm: 'power', lead: { duty: 0.5, vib: 0.004 },
+    chords: ['A5', 'A5', 'C5', 'D5', 'A5', 'A5', 'E5', 'E5', 'F5', 'G5', 'A5', 'C5', 'D5', 'E5', 'A5', 'E5'],
+    melody: [
+      'A4:3 C5:1 D5:2 E5:2 .:2 E5:2 G5:2 E5:2', 'D5:2 C5:2 A4:4 .:4 A4:4', 'C5:3 E5:1 G5:2 E5:2 .:2 E5:2 D5:2 C5:2', 'D5:4 F5:4 A5:8',
+      'A5:3 G5:1 E5:2 D5:2 C5:2 A4:2 C5:4', 'E5:2 D5:2 C5:2 B4:2 A4:8', 'B4:2 E5:2 G#5:4 B5:4 G#5:4', 'E5:8 .:4 E5:4',
+      'F5:4 A5:4 C6:4 A5:4', 'G5:4 B5:4 D6:4 B5:4', 'C6:3 B5:1 A5:4 E5:4 C5:4', 'C5:2 E5:2 G5:2 C6:2 B5:4 G5:4',
+      'A5:2 F5:2 D5:2 F5:2 A5:4 D6:4', 'B5:2 G#5:2 E5:2 G#5:2 B5:4 E6:4', 'C6:4 A5:4 E5:4 C5:4', 'B4:2 D5:2 E5:2 G#5:2 B5:4 .:4',
+    ],
+  },
+  // Piers, Dark: "Spikemuth Punk" -- three chords, full speed, no apologies, E minor.
+  piers: {
+    title: 'Spikemuth Punk', bpm: 190, drums: 'drive', bass: 'drive', harm: 'stab', lead: { duty: 0.25, gate: 0.6, vib: 0.002 },
+    chords: ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'C', 'B', 'Em', 'Em', 'C', 'D', 'C', 'D', 'Em', 'B'],
+    melody: [
+      'E5:2 E5:2 E5:2 G5:2 B5:2 B5:2 A5:2 G5:2', 'E5:2 E5:2 E5:2 D5:2 E5:8', 'C5:2 C5:2 E5:2 G5:2 C6:2 B5:2 G5:2 E5:2', 'D5:2 D5:2 F#5:2 A5:2 D6:8',
+      'G5:2 G5:2 G5:2 A5:2 B5:2 B5:2 D6:2 B5:2', 'A5:2 G5:2 E5:2 G5:2 E5:8', 'C6:2 C6:2 B5:2 G5:2 E5:2 G5:2 C6:4', 'B5:4 D#6:4 F#6:8',
+      'E6:2 .:2 E6:2 D6:2 B5:2 .:2 G5:4', 'E6:2 .:2 E6:2 D6:2 B5:2 D6:2 E6:4', 'G6:2 .:2 G6:2 E6:2 C6:2 .:2 E6:4', 'F#6:2 .:2 F#6:2 D6:2 A5:2 D6:2 F#6:4',
+      'E6:2 C6:2 G5:2 C6:2 E6:2 G6:2 E6:4', 'D6:2 A5:2 F#5:2 A5:2 D6:2 F#6:2 A6:4', 'B6:4 G6:4 E6:4 B5:4', 'D#6:2 .:2 F#6:2 .:2 B6:4 .:4',
+    ],
+  },
+  // Raihan, Dragon: "Hammerlocke Storm" -- a stadium-sized dragon anthem in a sandstorm, C minor.
+  raihan: {
+    title: 'Hammerlocke Storm', bpm: 160, drums: 'taiko', crash: true, bass: 'boss', harm: 'power', lead: { duty: 0.25, vib: 0.008 },
+    chords: ['Cm', 'Ab', 'Bb', 'G', 'Cm', 'Ab', 'Fm', 'G', 'Ab', 'Bb', 'Cm', 'Ab', 'Fm', 'G', 'Cm', 'G'],
+    melody: [
+      'C6:4 Eb6:4 G6:6 F6:2', 'Eb6:4 C6:4 Ab5:8', 'Bb5:4 D6:4 F6:6 Eb6:2', 'D6:4 B5:4 G5:8',
+      'Eb5:2 G5:2 C6:4 Eb6:4 G6:4', 'Ab6:4 Eb6:2 C6:2 Eb6:8', 'F6:2 G6:2 Ab6:4 C7:4 Ab6:2 F6:2', 'G6:8 D6:8',
+      'Eb6:3 D6:1 C6:4 Ab6:4 Eb6:4', 'F6:3 Eb6:1 D6:4 Bb6:4 F6:4', 'G6:3 F6:1 Eb6:4 C6:4 G5:4', 'Ab5:2 C6:2 Eb6:2 Ab6:2 G6:4 Eb6:4',
+      'F6:2 Ab6:2 C7:2 Ab6:2 F6:4 C6:4', 'G6:2 B6:2 D7:2 B6:2 G6:4 D6:4', 'C7:4 G6:4 Eb6:4 C6:4', 'B5:2 D6:2 G6:2 B6:2 D7:4 .:4',
+    ],
+  },
+  // Macro Cosmos: a sleek corporate march with something cold underneath, B-flat minor.
+  cosmos: {
+    title: 'Macro Cosmos', bpm: 148, drums: 'heavy', crash: true, bass: 'boss', harm: 'stab', lead: { duty: 0.25, vib: 0.006 },
+    chords: ['Bbm', 'Bbm', 'Gb', 'F', 'Bbm', 'Bbm', 'Ab', 'F', 'Gb', 'Ab', 'Bbm', 'Gb', 'Ebm', 'F', 'Bbm', 'F'],
+    melody: [
+      'Bb4:2 .:2 Bb4:2 Db5:2 F5:4 Bb5:4', 'Db6:2 C6:2 Bb5:2 F5:2 Db5:8', 'Gb5:2 .:2 Gb5:2 Bb5:2 Db6:4 Gb6:4', 'F6:2 Eb6:2 C6:2 A5:2 F5:8',
+      'Bb5:3 Db6:1 F6:4 Eb6:2 Db6:2 Bb5:4', 'F5:2 Bb5:2 Db6:4 C6:2 Bb5:2 F5:4', 'Ab5:2 C6:2 Eb6:4 Db6:2 C6:2 Ab5:4', 'A5:4 C6:4 F6:8',
+      'Bb5:4 Db6:4 Gb6:4 Db6:4', 'C6:4 Eb6:4 Ab6:4 Eb6:4', 'Db6:3 C6:1 Bb5:4 F6:4 Db6:4', 'Gb6:8 Db6:8',
+      'Eb6:2 Gb6:2 Bb6:4 Gb6:2 Eb6:2 Bb5:4', 'F6:2 A6:2 C7:4 A6:2 F6:2 C6:4', 'Bb6:4 F6:4 Db6:4 Bb5:4', 'A5:2 C6:2 F6:2 A6:2 C7:4 .:4',
+    ],
+  },
+  // The Champion Cup: a brass-band fanfare for the Wyndon Stadium, C major.
+  championcup: {
+    title: 'Champion Cup', bpm: 166, drums: 'march', crash: true, bass: 'drive', harm: 'power', lead: { duty: 0.25, vib: 0.008 },
+    chords: ['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G', 'Am', 'F', 'C', 'G', 'F', 'G', 'C', 'G'],
+    melody: [
+      'G5:2 G5:1 G5:1 C6:4 E6:4 G6:4', 'F6:2 E6:2 D6:2 B5:2 G5:8', 'A5:2 A5:1 A5:1 C6:4 E6:4 A6:4', 'G6:2 F6:2 E6:2 C6:2 A5:8',
+      'E6:4 G6:4 C7:4 G6:4', 'D6:4 G6:4 B6:4 G6:4', 'C6:2 D6:2 F6:2 A6:2 C7:4 A6:4', 'B6:8 G6:8',
+      'A6:3 G6:1 E6:4 C6:4 E6:4', 'F6:3 E6:1 C6:4 A5:4 C6:4', 'E6:3 D6:1 C6:4 G6:4 E6:4', 'D6:8 B5:4 G5:4',
+      'F6:2 A6:2 C7:2 A6:2 F6:4 C6:4', 'G6:2 B6:2 D7:2 B6:2 G6:4 D6:4', 'C7:4 G6:4 E6:4 C6:4', 'G5:2 B5:2 D6:2 G6:2 B6:4 .:4',
+    ],
+  },
+  // Zacian: "Slumbering Weald" -- misty, slow and ancient, F-sharp minor.
+  zacian: {
+    title: 'Slumbering Weald', bpm: 132, drums: 'halftime', crash: true, bass: 'pulse', harm: 'pad', lead: { duty: 0.5, vib: 0.014 },
+    chords: ['F#m', 'D', 'E', 'C#', 'F#m', 'D', 'Bm', 'C#', 'D', 'E', 'F#m', 'D', 'Bm', 'C#', 'F#m', 'C#'],
+    melody: [
+      'C#5:6 A4:2 F#4:4 C#5:4', 'D5:6 F#5:2 A5:8', 'B4:6 E5:2 G#5:4 E5:4', 'G#5:6 F5:2 C#5:8',
+      'F#5:4 G#5:4 A5:4 C#6:4', 'D6:6 C#6:2 A5:8', 'B5:4 D6:4 F#6:4 D6:4', 'F5:4 G#5:4 C#6:8',
+      'F#5:2 A5:2 D6:4 C#6:2 A5:2 F#5:4', 'G#5:2 B5:2 E6:4 D6:2 B5:2 G#5:4', 'A5:2 C#6:2 F#6:4 E6:2 C#6:2 A5:4', 'D6:8 A5:8',
+      'B5:4 A5:2 F#5:2 D5:4 F#5:4', 'F5:4 G#5:2 B5:2 C#6:8', 'C#6:6 A5:2 F#5:8', 'F5:4 G#5:4 C#6:4 .:4',
+    ],
+  },
+});
+
 const MUSIC_DRUMS = {
   rock:     { k: [0, 8, 10], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14] },
   drive:    { k: [0, 6, 8, 14], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14, 15] },
@@ -15047,7 +15597,8 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   // Alola: the Mega Evolution and Z-Move sequences, and the attack picker's MEGA / Z-MOVE toggles.
   const [megaFx, setMegaFx] = useState(null);
   const [zFx, setZFx] = useState(null);
-  const [power, setPower] = useState({ mega: false, z: false });
+  const [power, setPower] = useState({ mega: false, z: false, dmax: false });
+  const [dmaxFx, setDmaxFx] = useState(null);
   const announcedRef = useRef({ ace: false, last: false });
   const aceIndex1 = gym ? rosters[1].findIndex(p => p.aceOf) : -1;
   const aceIndices = [rosters[0].map((p, i) => (p.earnedAce ? i : -1)).filter(i => i >= 0), aceIndex1 >= 0 ? [aceIndex1] : []];
@@ -15308,7 +15859,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showWinner]);
 
-  const handleAttack = (moveName, opts = {}) => { setBattle(prev => chooseAttack(prev, moveName, opts)); setPower({ mega: false, z: false }); };
+  const handleAttack = (moveName, opts = {}) => { setBattle(prev => chooseAttack(prev, moveName, { ...opts, dmax: power.dmax })); setPower({ mega: false, z: false, dmax: false }); };
   // Story wild battles: throwing a Poké Ball takes your attack turn. A catch ends the battle.
   const throwStoryBall = () => {
     if (!story || ballsLeft <= 0) return;
@@ -15433,9 +15984,10 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   // Mega Evolution and Z-Moves get their own full-screen sequences too.
   useEffect(() => {
     const latest = battle.log[battle.log.length - 1];
-    if (!latest || !['mega', 'zmove'].includes(latest.event.type) || evolutionsShownRef.current.has(latest.id)) return;
+    if (!latest || !['mega', 'zmove', 'dmax'].includes(latest.event.type) || evolutionsShownRef.current.has(latest.id)) return;
     evolutionsShownRef.current.add(latest.id);
-    if (latest.event.type === 'mega') setMegaFx({ ...latest.event, key: latest.id });
+    if (latest.event.type === 'dmax') setDmaxFx({ ...latest.event, key: latest.id });
+    else if (latest.event.type === 'mega') setMegaFx({ ...latest.event, key: latest.id });
     else setZFx({ ...latest.event, key: latest.id });
   }, [battle.log.length]);
 
@@ -15619,6 +16171,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     {regionDone && !stampDone && !callout && <RegionCompleteStamp regionId={gymRegionId} league={gymResult.league} onDone={() => setStampDone(true)} />}
     {evolution && <EvolutionOverlay key={evolution.key} evo={evolution} onDone={() => setEvolution(null)} />}
     {megaFx && <MegaOverlay key={megaFx.key} ev={megaFx} onDone={() => setMegaFx(null)} />}
+    {dmaxFx && <DmaxOverlay key={dmaxFx.key} ev={dmaxFx} onDone={() => setDmaxFx(null)} />}
     {zFx && <ZOverlay key={zFx.key} ev={zFx} onDone={() => setZFx(null)} />}
     {synergyFx && <SynergyBanner key={synergyFx.key} fx={synergyFx} onDone={() => setSynergyFx(null)} />}
     {/* While battling, the screen is exactly one viewport tall (screen-fit = 100dvh): the header and
@@ -15986,8 +16539,8 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           </div>
           {(() => {
             // Alola partners: MEGA EVOLVE (lasts the battle) and Z-MOVE, each once per battle.
-            const canM = canMega(attackerBattler), zs = zChoices(attackerBattler, { mega: power.mega });
-            if (!canM && !zs.length) return null;
+            const canM = canMega(attackerBattler), zs = zChoices(attackerBattler, { mega: power.mega }), canD = canDmax(attackerBattler);
+            if (!canM && !zs.length && !canD) return null;
             const dev = attackerBattler.mega ? MEGA_DEVICES[attackerBattler.mega.device] : null;
             const chip = (on, color, label, sub, onClick, key) => (
               <button key={key} onClick={onClick} aria-pressed={on} className={on ? undefined : 'power-pulse'} style={{
@@ -16000,6 +16553,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
               <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
                 {canM && chip(power.mega, dev ? dev.color : BLOOM_COLOR, <><KeyStoneIcon size={18} />MEGA</>, power.mega ? 'ON' : 'EVOLVE', () => setPower(p => ({ ...p, mega: !p.mega })), 'mega')}
                 {zs.length > 0 && chip(power.z, '#F5C542', <><ZCrystalIcon type={zs[0].type} size={15} />Z-MOVE</>, power.z ? 'PICK ONE' : `${attackerBattler.z.uses - (attackerBattler.zUsed || 0)} LEFT`, () => setPower(p => ({ ...p, z: !p.z })), 'z')}
+                {canD && chip(power.dmax, DMAX_COLOR, <><DmaxIcon size={16} />{attackerBattler.dmax.gmax ? 'GIGANTAMAX' : 'DYNAMAX'}</>, power.dmax ? 'ON' : `${DMAX_TURNS} ATTACKS`, () => setPower(p => ({ ...p, dmax: !p.dmax })), 'dmax')}
               </div>
             );
           })()}
@@ -19108,6 +19662,14 @@ export default function App() {
         /* Page turns: the next screen is revealed behind a slanted edge that sweeps from right to
            left, with an ink shadow riding the edge. No clip is left behind once it lands. */
         .journey-next { animation: journeyPulseKf 1.8s ease-in-out infinite; }
+        .dmax-root { animation: dmaxFadeKf 1.9s ease forwards; }
+        @keyframes dmaxFadeKf { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+        .dmax-clouds { animation: dmaxCloudKf 1.1s cubic-bezier(.2,.8,.3,1) both; }
+        @keyframes dmaxCloudKf { from { transform: translateY(60%) scale(0.8); } to { transform: none; } }
+        .dmax-name { animation: dmaxNameKf 0.9s cubic-bezier(.2,1.4,.4,1) 0.2s both; }
+        @keyframes dmaxNameKf { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
+        .dmax-title { animation: dmaxTitleKf 0.35s ease-out 0.6s both; }
+        @keyframes dmaxTitleKf { from { transform: rotate(-4deg) scale(2.2); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
         @keyframes journeyPulseKf { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
         .page-turn { animation: pageTurnKf 0.52s cubic-bezier(.55,.1,.25,1) backwards; }
         @keyframes pageTurnKf {
@@ -19432,6 +19994,7 @@ export default function App() {
           .showdown, .showdown-lines, .showdown-name, .showdown-vs, .showdown-label, .showdown-taunt, .showdown-info, .showdown-pip, .showdown-go { animation: none; }
           .screen, .finish-flash, .finish-pop, .loading-pulse, .sheet-rise, .badge-pop, .arena-layer, .vs-slide-r, .vs-slide-l, .vs-pop, .page-turn, .journey-next { animation: none; }
           .page-edge { display: none; }
+          .dmax-root, .dmax-clouds, .dmax-name, .dmax-title { animation: none; }
           .ace-sweep { animation: none; transform: skewY(-7deg); }
           .ace-fade { animation: none; }
         }
