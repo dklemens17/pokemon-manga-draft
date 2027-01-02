@@ -45,7 +45,7 @@ const MOVES = {
   'Gigavolt Havoc':{type:'Electric',power:100,z:true}, 'Shattered Psyche':{type:'Psychic',power:100,z:true}, 'Subzero Slammer':{type:'Ice',power:100,z:true},
   'Devastating Drake':{type:'Dragon',power:100,z:true}, 'Black Hole Eclipse':{type:'Dark',power:100,z:true}, 'Twinkle Tackle':{type:'Fairy',power:100,z:true},
   'Precipice Blades':{type:'Ground',power:100}, 'Origin Pulse':{type:'Water',power:100}, 'Dragon Ascent':{type:'Flying',power:100},
-  'Roar of Time':{type:'Dragon',power:100}, 'Behemoth Blade':{type:'Steel',power:100}, 'Eternabeam':{type:'Dragon',power:100}, 'Dynamax Cannon':{type:'Dragon',power:95}, 'Oblivion Wing':{type:'Flying',power:90}, 'Thousand Arrows':{type:'Ground',power:100}, "Land's Wrath":{type:'Ground',power:90}, 'Shadow Force':{type:'Ghost',power:100}, 'Bolt Strike':{type:'Electric',power:100}, 'Luster Purge':{type:'Psychic',power:90},
+  'Roar of Time':{type:'Dragon',power:100}, 'Behemoth Blade':{type:'Steel',power:100}, 'Eternabeam':{type:'Dragon',power:100}, 'Dynamax Cannon':{type:'Dragon',power:95}, 'Tera Starstorm':{type:'Normal',power:100}, 'Electro Drift':{type:'Electric',power:100}, 'Oblivion Wing':{type:'Flying',power:90}, 'Thousand Arrows':{type:'Ground',power:100}, "Land's Wrath":{type:'Ground',power:90}, 'Shadow Force':{type:'Ghost',power:100}, 'Bolt Strike':{type:'Electric',power:100}, 'Luster Purge':{type:'Psychic',power:90},
   'Aura Sphere':{type:'Fighting',power:80},
   'Blue Flare':{type:'Fire',power:100}, 'Spacial Rend':{type:'Dragon',power:100}, 'Aeroblast':{type:'Flying',power:100}, 'Judgment':{type:'Normal',power:100},
   // Water
@@ -898,7 +898,7 @@ const DEX_NUMBERS = {
   Glimmet:969, Glimmora:970, Greavard:971, Houndstone:972, Flamigo:973, Cetoddle:974, Cetitan:975, Veluza:976, Dondozo:977, Tatsugiri:978,
   Annihilape:979, Clodsire:980, Farigiraf:981, Dudunsparce:982, Frigibax:996, Arctibax:997, Baxcalibur:998, Gimmighoul:999, Gholdengo:1000,
   Dipplin:1011, Poltchageist:1012, Sinistcha:1013, Archaludon:1018, Hydrapple:1019,
-  Nidoran:32, Yveltal:717, Zygarde:718, Zacian:888, Eternatus:890,
+  Nidoran:32, Yveltal:717, Zygarde:718, Zacian:888, Eternatus:890, Miraidon:1008, Terapagos:1024, Kingambit:983, 'Iron Hands':992, 'Iron Moth':994, 'Iron Valiant':1006,
 };
 const DEX_REGIONS = [
   { id: 'kanto', name: 'Kanto', last: 151 }, { id: 'johto', name: 'Johto', last: 251 }, { id: 'hoenn', name: 'Hoenn', last: 386 },
@@ -2032,6 +2032,162 @@ Object.assign(GYM_SIGNATURES, {
   ],
 });
 
+// ===================== PALDEA: AREA ZERO, THE CHAMPION ASSESSMENT, AND TERAPAGOS =====================
+// The eighth region, singles, in the gym order of Paldea's Victory Road. The first four field four
+// and the last four a full six. Paldea is where Pokémon Terastallize: every Paldea ace can, a leader's
+// on its first attack and the one a challenger earns once a battle, turning into its Tera type and
+// hitting harder with it. After the badges, two paths open in either order -- Area Zero (Penny of
+// Team Star, then the AI Professor Turo and its Miraidon at the Zero Lab) and the Champion Assessment
+// (Top Champion Geeta, then Nemona) -- and with both done, Terapagos waits in the Area Zero Underdepths.
+const PALDEA_GYM_LEADERS = [
+  { id: 'katy', region: 'paldea', name: 'Katy', city: 'Cortondo', badge: 'Bug Badge', type: 'Bug',
+    skill: 0.82, loyalty: 1.5, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A patissier who bakes as hard as she battles' },
+    taunt: `Welcome to my bakery! Battles are like pastries, sweetie: it all comes down to the layers. Let's see what yours are made of!` },
+  { id: 'brassius', region: 'paldea', name: 'Brassius', city: 'Artazon', badge: 'Grass Badge', type: 'Grass',
+    skill: 0.09, loyalty: 1.5, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'An artist who sees every battle as a sculpture' },
+    taunt: `Behold! This battle shall be my next masterpiece. You, my friend, are the clay. Let us create!` },
+  { id: 'iono', region: 'paldea', name: 'Iono', city: 'Levincia', badge: 'Electric Badge', type: 'Electric',
+    skill: 0.21, loyalty: 1.2, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A streamer with a million followers and a lot of energy' },
+    taunt: `Hey hey, chat, we've got a challenger! Are you ready to get zapped live on stream? Let's make this one go viral!` },
+  { id: 'kofu', region: 'paldea', name: 'Kofu', city: 'Cascarrafa', badge: 'Water Badge', type: 'Water',
+    skill: 0.14, loyalty: 1.2, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A chef who haggles at the market and battles like a storm' },
+    taunt: `I just got back from the market with the freshest catch! Let's cook up a battle hot enough to bubble the pot!` },
+  { id: 'larry', region: 'paldea', name: 'Larry', city: 'Medali', badge: 'Normal Badge', type: 'Normal',
+    skill: 0.1, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A tired office worker who is very, very ordinary' },
+    taunt: `I'm just a normal guy with a normal job and normal Pokémon. Let's get this over with so I can go eat.` },
+  { id: 'ryme', region: 'paldea', name: 'Ryme', city: 'Montenevera', badge: 'Ghost Badge', type: 'Ghost',
+    skill: 0.09, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A rapper who spits bars and battles two at a time' },
+    taunt: `Yo! The mic is hot and the crowd is loud. Drop your beat, challenger, and let's see if you can keep the rhythm!` },
+  { id: 'tulip', region: 'paldea', name: 'Tulip', city: 'Alfornada', badge: 'Psychic Badge', type: 'Psychic',
+    skill: 0.15, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A makeup artist who brings out everyone\'s true colors' },
+    taunt: `Oh, your face is lovely, but your battle style could use some touching up. Let me show you how it's done.` },
+  { id: 'grusha', region: 'paldea', name: 'Grusha', city: 'Glaseado', badge: 'Ice Badge', type: 'Ice',
+    skill: 0.25, loyalty: 1.0, trainedPct: 0,
+    style: { name: 'Gym Leader', desc: 'A former snowboarder, cold on the outside' },
+    taunt: `It's freezing up here, so let's keep it short. ...Don't get the wrong idea. I just don't want you catching a cold.` },
+];
+
+const PALDEA_PATH = [
+  { id: 'penny', region: 'paldea', kind: 'admin', team: 'star', teamName: 'Team Star', name: 'Penny', poss: 'her', mark: 'P', type: null, color: '#C880C8',
+    title: "Team Star's Big Boss", tag: 'BIG BOSS', place: "Team Star's base", placeAt: "at Team Star's base", song: 'star',
+    goal: 'something is calling from the bottom of Area Zero, and Team Star\'s boss wants to see if you can reach it',
+    skill: 0.95, loyalty: 0, trainedPct: 8,
+    style: { name: "Team Star's Big Boss", desc: 'A shy hacker in a hoodie, and secretly the one in charge' },
+    taunt: `Um... hi. I'm the one who started Team Star. Before we go down into Area Zero, I need to know you're strong enough. Sorry in advance.` },
+  { id: 'turo', region: 'paldea', kind: 'boss', team: 'zero', teamName: 'the Zero Lab', name: 'Turo', poss: 'its', mark: 'T', type: null, color: '#3A7AA8',
+    title: 'The AI Professor', place: 'the Zero Lab', placeAt: 'in the Zero Lab at the bottom of Area Zero', song: 'star',
+    skill: 0.14, loyalty: 0, trainedPct: 0,
+    style: { name: 'The AI Professor', desc: 'A research AI in the professor\'s image, guarding a time machine' },
+    taunt: `My programming will not allow the time machine to be shut down. I must stop you, with the Miraidon that answers only to me.` },
+  { id: 'geeta', region: 'paldea', kind: 'conference', round: 'Semifinal', name: 'Geeta', poss: 'her', mark: 'G', type: null, color: '#7A5AA8',
+    path: 'Beat the Elite Four', song: 'assessment',
+    skill: 0.2, loyalty: 0, trainedPct: 0,
+    style: { name: 'Top Champion', desc: 'The chairwoman of the Pokémon League, who tests every new Champion herself' },
+    taunt: `I am Geeta, the Top Champion. Passing this assessment makes you a Champion of Paldea. Show me you deserve that title.` },
+  { id: 'nemona', region: 'paldea', kind: 'conference', round: 'Final', name: 'Nemona', poss: 'her', mark: 'N', type: null, color: '#D8A03A',
+    path: 'Your rival since day one', song: 'assessment', winTitle: 'CHAMPION OF PALDEA!',
+    skill: 0.63, loyalty: 0, trainedPct: 0,
+    style: { name: 'Champion', desc: 'Your classmate, your rival, and the happiest battler in Paldea' },
+    taunt: `This is it! The battle I've been waiting for since the day we met! No holding back, okay? Give me everything!` },
+  { id: 'terapagos', region: 'paldea', kind: 'legend', name: 'Terapagos', poss: 'its', mark: 'T', type: null, color: '#4ABCC8',
+    title: 'Legendary Pokémon', place: 'Area Zero Underdepths', placeAt: 'in the Area Zero Underdepths', song: 'terapagos',
+    skill: 0.28, loyalty: 0, trainedPct: 0, draftPicks: 0, maxAces: 3,
+    startLine: `Deep under Area Zero, crystal walls glow in every color. A small shell stirs, then blazes with light, and Terapagos rises to face {name}!`,
+    storyLine: `This is the final battle of the Paldea region, in the crystal Underdepths far beneath Area Zero, where the power to Terastallize was born. With the Zero Lab quiet and the Champion Assessment passed, the Legendary Pokémon at its heart has woken to meet you.`,
+    stake: 'the heart of the crater', winTitle: 'A NEW LEGEND OF PALDEA!', loseTitle: 'TERAPAGOS SHINES ON',
+    winLine: `{name} stood firm in the Area Zero Underdepths, and Terapagos acknowledged them as a true Pokémon Master of Paldea, choosing to go at their side in other regions.`,
+    loseLine: `Terapagos proved too powerful this time, and its light pushed {name} back up the crater to train harder.`,
+    drawLine: `The battle with Terapagos ended in a standstill, and it curled back into its shell among the crystals.`,
+    winBody: `Terapagos's light softens, and it curls up beside you like a sleepy turtle. The crystals of the Underdepths shine for a new legend of Paldea.`,
+    againBody: `You faced Terapagos once again. The crystals hum quietly.`,
+    mapDone: '★ A NEW LEGEND OF PALDEA ★', mapHint: 'AREA ZERO UNDERDEPTHS · CLEAR BOTH PATHS TO ENTER',
+    style: { name: 'Legendary Pokémon', desc: 'The crystal turtle at the heart of all Terastal power' },
+    taunt: `Far below Area Zero, something glitters in every color at once. Terapagos has been waiting here since long before Paldea had a name.` },
+];
+
+TEAM_ROCKET.push({ id: 'rocket-paldea', region: 'paldea', kind: 'rocket', name: 'Team Rocket', poss: 'their', mark: 'R', type: null, color: '#B8304A',
+  skill: 0.14, loyalty: 0, trainedPct: 0,
+  style: { name: 'Villains', desc: 'Scheming, dramatic, and always one plan from victory' },
+  taunt: `Crystal Pokémon that shine like jewels? Team Rocket would like those, thank you very much! Hand them over, twerp!` });
+
+Object.assign(GYM_ACES, {
+  katy:     gymAce('katy',     mon('Teddiursa',  ['Normal'],           82,90,74,72, ['Fury Swipes','Fury Cutter'],['Lick','Bug Bite'],['Slash','X-Scissor'], ['Body Slam','Lunge'], null)),
+  brassius: gymAce('brassius', mon('Sudowoodo',  ['Rock'],             88,100,104,32, ['Rock Throw','Trailblaze'],['Rock Tomb','Seed Bomb'],['Rock Slide','Leaf Blade'], ['Wood Hammer','Stone Edge'], null)),
+  iono:     gymAce('iono',     mon('Mismagius',  ['Ghost'],            74,104,78,104, ['Astonish','Charge Beam'],['Hex','Shock Wave'],['Shadow Ball','Thunderbolt'], ['Thunder','Mystical Fire'], null)),
+  kofu:     gymAce('kofu',     mon('Crabominable', ['Fighting','Ice'], 95,106,76,44, ['Bubble Beam','Ice Punch'],['Brick Break','Aqua Jet'],['Crabhammer','Ice Hammer'], ['Liquidation','Close Combat'], null)),
+  larry:    gymAce('larry',    mon('Staraptor',  ['Normal','Flying'],  73,97,66,104, ['Quick Attack','Wing Attack'],['Aerial Ace','Facade'],['Brave Bird','Double Edge'], ['Giga Impact','Close Combat'], null)),
+  ryme:     gymAce('ryme',     mon('Toxtricity', ['Electric','Poison'], 71,100,66,80, ['Spark','Hex'],['Venoshock','Shadow Claw'],['Discharge','Shadow Ball'], ['Overdrive','Phantom Force'], null)),
+  tulip:    gymAce('tulip',    mon('Florges',    ['Fairy'],            79,99,101,74, ['Fairy Wind','Psybeam'],['Draining Kiss','Psychic'],['Moonblast','Psyshock'], ['Petal Blizzard','Future Sight'], null)),
+  grusha:   gymAce('grusha',   mon('Altaria',    ['Dragon','Flying'],  84,92,104,80, ['Dragon Breath','Icy Wind'],['Air Slash','Ice Shard'],['Dragon Pulse','Ice Beam'], ['Sky Attack','Blizzard'], null)),
+  penny:    gymAce('penny',    mon('Sylveon',    ['Fairy'],            96,106,98,62, ['Fairy Wind','Quick Attack'],['Draining Kiss','Swift'],['Moonblast','Shadow Ball'], ['Hyper Voice','Dazzling Gleam'], null)),
+  // The legendary a challenger earns from the Zero Lab.
+  turo:     gymAce('turo',     mon('Miraidon',   ['Electric','Dragon'], 122,136,100,124, ['Thunder Shock','Dragon Breath'],['Charge Beam','Dragon Tail'],['Thunderbolt','Dragon Pulse'], ['Electro Drift','Draco Meteor'], null)),
+  geeta:    gymAce('geeta',    mon('Glimmora',   ['Rock','Poison'],    86,118,92,88, ['Rock Throw','Acid'],['Ancient Power','Venoshock'],['Power Gem','Sludge Bomb'], ['Meteor Beam','Earth Power'], null)),
+  nemona:   gymAce('nemona',   mon('Meowscarada', ['Grass','Dark'],    86,116,80,118, ['Leafage','Quick Attack'],['Magical Leaf','Night Slash'],['Flower Trick','Sucker Punch'], ['Leaf Storm','Knock Off'], null)),
+  // Terapagos alone in the Underdepths: enormous HP against a whole team, one of them at a time.
+  terapagos: gymAce('terapagos', mon('Terapagos', ['Normal'],          420,118,124,80, ['Tri Attack','Ancient Power'],['Dark Pulse','Earth Power'],['Ice Beam','Dazzling Gleam'], ['Tera Starstorm','Hyper Beam'], null)),
+  'rocket-paldea': gymAce('rocket-paldea', mon('Meowth', ['Normal'],   70,84,64,104, ['Fury Swipes','Pay Day'],['Scratch','Bite'],['Slash','Night Slash'], ['Foul Play','Hyper Beam'], null)),
+});
+// Every Paldea ace but the legendaries Terastallizes into its Tera type; Terapagos's is Stellar.
+const PALDEA_TERA = {
+  katy: 'Bug', brassius: 'Grass', iono: 'Electric', kofu: 'Water', larry: 'Normal', ryme: 'Ghost', tulip: 'Psychic', grusha: 'Ice',
+  penny: 'Fairy', geeta: 'Rock', nemona: 'Grass', terapagos: 'Stellar',
+};
+for (const [id, type] of Object.entries(PALDEA_TERA)) GYM_ACES[id] = { ...GYM_ACES[id], tera: { type } };
+Object.assign(GYM_SIGNATURES, {
+  katy:     [gymSignature('katy',     mon('Lokix',       ['Bug','Dark'],       72,100,70,96, ['Bug Bite','Bite'],['Pounce','Sucker Punch'],['Lunge','Throat Chop'], ['First Impression'], null))],
+  brassius: [gymSignature('brassius', mon('Arboliva',    ['Grass','Normal'],   86,98,90,48, ['Magical Leaf','Hyper Voice'],['Razor Leaf','Headbutt'],['Energy Ball','Hyper Voice'], ['Leaf Storm'], null))],
+  iono:     [gymSignature('iono',     mon('Bellibolt',   ['Electric'],         108,98,86,30, ['Thunder Shock','Water Gun'],['Spark','Muddy Water'],['Discharge','Water Pulse'], ['Thunder'], null))],
+  kofu:     [gymSignature('kofu',     mon('Veluza',      ['Water','Psychic'],  86,99,68,70, ['Aqua Jet','Confusion'],['Aqua Cutter','Psycho Cut'],['Liquidation','Zen Headbutt'], ['Wave Crash'], null))],
+  larry: [
+    gymSignature('larry', mon('Komala',      ['Normal'],           70,87,70,64, ['Rollout','Slam'],['Sucker Punch','Body Slam'],['Wood Hammer','Earthquake'], ['Double Edge'], null)),
+    gymSignature('larry', mon('Dudunsparce', ['Normal'],           99,82,77,56, ['Rollout','Drill Run'],['Headbutt','Body Slam'],['Hyper Drill','Dragon Rush'], ['Boomburst'], null)),
+    gymSignature('larry', mon('Oinkologne',  ['Normal'],           90,85,71,68, ['Tackle','Mud Shot'],['Headbutt','Bulldoze'],['Body Slam','Double Edge'], ['Giga Impact'], null)),
+  ],
+  ryme: [
+    gymSignature('ryme', mon('Banette',     ['Ghost'],            64,100,62,66, ['Shadow Sneak','Knock Off'],['Hex','Sucker Punch'],['Shadow Claw','Play Rough'], ['Phantom Force'], null)),
+    gymSignature('ryme', mon('Mimikyu',     ['Ghost','Fairy'],    61,89,80,98, ['Shadow Sneak','Fairy Wind'],['Shadow Claw','Play Rough'],['Shadow Ball','Wood Hammer'], ['Phantom Force'], null)),
+    gymSignature('ryme', mon('Houndstone',  ['Ghost'],            73,89,89,70, ['Lick','Bite'],['Hex','Crunch'],['Shadow Ball','Play Rough'], ['Last Respects'], null)),
+  ],
+  tulip: [
+    gymSignature('tulip', mon('Farigiraf',   ['Normal','Psychic'], 98,92,72,60, ['Confusion','Stomp'],['Psybeam','Double Hit'],['Psychic','Hyper Voice'], ['Twin Beam'], null)),
+    gymSignature('tulip', mon('Gardevoir',   ['Psychic','Fairy'],  70,107,86,80, ['Confusion','Disarming Voice'],['Psybeam','Draining Kiss'],['Psychic','Moonblast'], ['Psyshock'], null)),
+    gymSignature('tulip', mon('Espathra',    ['Psychic'],          79,96,66,104, ['Peck','Confusion'],['Psybeam','Quick Attack'],['Lumina Crash','Dazzling Gleam'], ['Psychic'], null)),
+  ],
+  grusha: [
+    gymSignature('grusha', mon('Frosmoth',    ['Ice','Bug'],        76,110,82,70, ['Powder Snow','Bug Bite'],['Icy Wind','Struggle Bug'],['Ice Beam','Bug Buzz'], ['Blizzard'], null)),
+    gymSignature('grusha', mon('Beartic',     ['Ice'],              98,112,78,50, ['Powder Snow','Slash'],['Icicle Crash','Brick Break'],['Ice Punch','Superpower'], ['Blizzard'], null)),
+    gymSignature('grusha', mon('Cetitan',     ['Ice'],              124,110,74,70, ['Ice Shard','Slam'],['Ice Spinner','Body Slam'],['Icicle Crash','Liquidation'], ['Ice Hammer'], null)),
+  ],
+  penny:    [gymSignature('penny', mon('Umbreon', ['Dark'], 98,90,116,64, ['Bite','Quick Attack'],['Snarl','Assurance'],['Dark Pulse','Psychic'], ['Foul Play'], null))],
+  turo: [
+    gymSignature('turo', mon('Iron Hands',   ['Fighting','Electric'], 124,118,94,50, ['Force Palm','Thunder Punch'],['Drain Punch','Wild Charge'],['Close Combat','Thunder Punch'], ['Heavy Slam'], null)),
+    gymSignature('turo', mon('Iron Moth',    ['Fire','Poison'],    82,120,86,108, ['Ember','Acid Spray'],['Flamethrower','Sludge Wave'],['Fiery Dance','Sludge Bomb'], ['Overheat'], null)),
+    gymSignature('turo', mon('Iron Valiant', ['Fairy','Fighting'], 80,124,84,112, ['Fairy Wind','Aerial Ace'],['Psycho Cut','Brick Break'],['Moonblast','Close Combat'], ['Spirit Break'], null)),
+  ],
+  geeta: [
+    gymSignature('geeta', mon('Kingambit',   ['Dark','Steel'],     100,124,104,50, ['Metal Claw','Bite'],['Night Slash','Iron Head'],['Kowtow Cleave','Iron Head'], ['Sucker Punch'], null)),
+    gymSignature('geeta', mon('Avalugg',     ['Ice'],              104,110,140,28, ['Ice Fang','Rapid Spin'],['Avalanche','Crunch'],['Icicle Crash','Body Press'], ['Avalanche'], null)),
+    gymSignature('geeta', mon('Gogoat',      ['Grass'],            110,98,82,68, ['Razor Leaf','Take Down'],['Seed Bomb','Bulldoze'],['Horn Leech','Zen Headbutt'], ['Earthquake'], null)),
+  ],
+  nemona: [
+    gymSignature('nemona', mon('Pawmot',     ['Electric','Fighting'], 80,112,72,112, ['Spark','Force Palm'],['Nuzzle','Drain Punch'],['Double Shock','Close Combat'], ['Wild Charge'], null)),
+    gymSignature('nemona', mon('Lycanroc',   ['Rock'],             78,110,72,108, ['Rock Throw','Bite'],['Accelerock','Crunch'],['Stone Edge','Crunch'], ['Rock Slide'], null)),
+    gymSignature('nemona', mon('Goodra',     ['Dragon'],           98,112,104,70, ['Dragon Breath','Water Pulse'],['Dragon Pulse','Sludge Bomb'],['Draco Meteor','Thunderbolt'], ['Outrage'], null)),
+  ],
+  'rocket-paldea': [
+    gymSignature('rocket-paldea', mon('Grafaiai',   ['Poison','Normal'], 76,96,72,110, ['Poison Fang','Scratch'],['Knock Off','Fury Swipes'],['Gunk Shot','Crunch'], ['Poison Jab'], null)),
+    gymSignature('rocket-paldea', mon('Bombirdier', ['Flying','Dark'],   78,104,88,80, ['Peck','Knock Off'],['Pluck','Sucker Punch'],['Brave Bird','Rock Slide'], ['Sky Attack'], null)),
+  ],
+});
+
 for (const o of [...GYM_LEADERS, ...LEAGUE]) o.region = 'kanto';
 
 // Each region's gyms, its endgame, its Team Rocket, its partner -- the legendary or mythical
@@ -2070,6 +2226,11 @@ const REGIONS = {
     conference: 'Champion Cup', conferenceTag: 'CHAMPION CUP', leagueAces: ['rose'], leagueAcesNote: 'Beat Rose and Eternatus joins your Galar aces too.',
     paths: [{ label: 'MACRO COSMOS', color: '#8FC8B8', ids: ['oleana', 'rose'] }, { label: 'CHAMPION CUP', color: '#E8B85A', ids: ['hop', 'leon'] }], finale: 'zacian', dynamax: true,
     blurb: 'Stop Macro Cosmos and win the Champion Cup, in either order. Drafts use fully evolved Pokémon. Every Galar ace can Dynamax.' },
+  // Beating the AI Professor earns Miraidon as a Paldea ace. Every Paldea ace can Terastallize.
+  paldea: { id: 'paldea', name: 'Paldea', gyms: PALDEA_GYM_LEADERS, league: PALDEA_PATH, leagueName: 'AREA ZERO & THE CHAMPION ASSESSMENT', rocket: 'rocket-paldea', partner: 'terapagos',
+    conference: 'Champion Assessment', conferenceTag: 'CHAMPION ASSESSMENT', leagueAces: ['turo'], leagueAcesNote: 'Beat the AI Professor and Miraidon joins your Paldea aces too.',
+    paths: [{ label: 'AREA ZERO', color: '#8FD0E8', ids: ['penny', 'turo'] }, { label: 'CHAMPION ASSESSMENT', color: '#F0B050', ids: ['geeta', 'nemona'] }], finale: 'terapagos', tera: true,
+    blurb: 'Reach the Zero Lab and pass the Champion Assessment, in either order. Drafts use fully evolved Pokémon. Every Paldea ace can Terastallize.' },
 };
 const REGION_IDS = Object.keys(REGIONS);
 // A region's aces from elsewhere: every other region's partner, in region order.
@@ -2355,6 +2516,38 @@ Object.assign(LEADER_LINES, {
               lose: `Too big for our britches again! Team Rocket is blasting off over Galar!`, win: `Cheerio, twerp! Team Rocket's Galar plan is a smashing success!` },
 });
 
+Object.assign(LEADER_LINES, {
+  katy:     { ace: `Time for the final layer, sweetie! {ace}, Terastallize and show them how sweet a Bug can be!`, last: `Oh my, my batter's still rising! Don't count me out yet.`,
+              lose: `What a delicious battle! Here's the Bug Badge, and a fresh pastry for the road.`, win: `A little underbaked, sweetie. Come back when you've had more time in the oven!` },
+  brassius: { ace: `The final brushstroke! {ace}, blossom into art!`, last: `A masterpiece is never finished before the last stroke!`,
+              lose: `Magnificent! Your battle was a true work of art. The Grass Badge is yours!`, win: `Alas, your canvas was left blank. Return when inspiration strikes!` },
+  iono:     { ace: `Chat, this is the big one! {ace}, Terastallize and light up the stream!`, last: `Don't switch off yet, chat! The stream's not over!`,
+              lose: `Aaand that's a wrap! You're trending, challenger. Here's the Electric Badge!`, win: `Ooh, that's gonna get clipped! Thanks for the views, challenger!` },
+  kofu:     { ace: `Now for the main course! {ace}, let the pot boil over!`, last: `A good chef never leaves the kitchen in the middle of service!`,
+              lose: `Magnificent! You've earned the Water Badge, fresh from the market!`, win: `That recipe needed more seasoning! Come back when you've had a taste of the sea.` },
+  larry:    { ace: `Alright. Overtime. {ace}, let's finish this.`, last: `Ugh. Fine. One more.`,
+              lose: `Well, that's that. The Normal Badge is yours. I'm going to go get some grilled rice balls.`, win: `Normal. Just like I said. See you around.` },
+  ryme:     { ace: `Drop the beat! {ace}, Terastallize and take the last verse!`, last: `The crowd wants an encore, and I'm giving them one!`,
+              lose: `Now that's a bar! You've got flow, challenger. The Ghost Badge is yours.`, win: `You fell off the beat. Practice your rhythm and hit me up again.` },
+  tulip:    { ace: `Time for the finishing touch. {ace}, show them your true colors.`, last: `You haven't seen my best look yet.`,
+              lose: `Beautiful. Your true colors really shine. The Psychic Badge is yours.`, win: `Not quite your look, I'm afraid. Come back when you've found it.` },
+  grusha:   { ace: `This is my coldest trick. {ace}, freeze them solid.`, last: `I'm not done yet. Not even close.`,
+              lose: `...Fine. You earned the Ice Badge. Now go somewhere warm before you catch a cold.`, win: `Too slow on the slopes. Come back when you can keep up.` },
+  penny:    { ace: `S-sorry, but I have to win this one. {ace}, go!`, last: `I-I'm not giving up yet!`,
+              lose: `Okay... you're strong enough. Let's go down into Area Zero. I'll be right behind you.`, win: `Sorry! Sorry! You're not ready for Area Zero yet...` },
+  turo:     { ace: `Miraidon. Remove the intruder from the Zero Lab.`, last: `Error. Error. This outcome was not predicted.`,
+              lose: `Protocol overridden... Thank you. Take Miraidon. It was never meant to be alone.`, win: `Intruder removed. The time machine will keep running.` },
+  geeta:    { ace: `A Champion must face this. {ace}, Terastallize.`, last: `Interesting. You have made it further than most.`,
+              lose: `Congratulations. You are now a Champion of Paldea. I look forward to great things from you.`, win: `You are not yet ready to be a Champion. Train, and try again.` },
+  nemona:   { ace: `YES! This is what I wanted! {ace}, Terastallize! Give it everything!`, last: `I'm having SO much fun! Don't stop now!`,
+              lose: `That was the best battle of my life! You're a real Champion, just like me! Let's battle again tomorrow!`, win: `I won! That was amazing! Come on, let's go again right now!` },
+  terapagos: { ace: ``, last: `Terapagos's shell flashes every color at once! It isn't finished yet.`,
+              draw: `Terapagos and the last of the challengers fall together. When the light fades, the crystals are dark and silent.`,
+              lose: `Terapagos's glow softens, and it curls up at your feet, at peace with the new legend of Paldea.`, win: `Terapagos blazes with light and pushes you back up the crater. You aren't ready yet.` },
+  'rocket-paldea': { ace: `Our crown jewel! {ace}, shine like the treasure you are!`, last: `These crystals were supposed to make us rich!`,
+              lose: `All that glitters isn't ours! Team Rocket is blasting off over Paldea!`, win: `Hasta la vista, twerp! Team Rocket's Paldea plan is a glittering success!` },
+});
+
 function leaderLine(leader, moment, vars = {}) {
   const lines = leader.lines || LEADER_LINES[leader.id] || {};
   let text = lines[moment];
@@ -2601,6 +2794,11 @@ Object.assign(EARNED_ACES, {
   zacian: gymAce('zacian', mon('Zacian', ['Fairy','Steel'], 118,138,112,126, ['Fairy Wind','Metal Claw'],['Quick Attack','Iron Head'],['Play Rough','Sacred Sword'], ['Behemoth Blade','Moonblast'], null)),
 });
 
+// The legendary partner a challenger earns from the Underdepths, in line with the other regions' partners.
+Object.assign(EARNED_ACES, {
+  terapagos: gymAce('terapagos', mon('Terapagos', ['Normal'], 118,118,124,80, ['Tri Attack','Ancient Power'],['Dark Pulse','Earth Power'],['Ice Beam','Dazzling Gleam'], ['Tera Starstorm','Hyper Beam'], null)),
+});
+
 function earnedAce(id) { return EARNED_ACES[id] || GYM_ACES[id]; }
 
 // Both teams before the draft: the challenger starts with their brought-along aces (an id, a list
@@ -2728,6 +2926,7 @@ function makeBattler(p) {
     // Alola partners: a Mega to unleash once per battle, and Z-Moves from slotted crystals.
     ...(p.mega ? { mega: p.mega, megaActive: false } : {}),
     ...(p.dmax ? { dmax: p.dmax, dmaxUsed: false, dmaxActive: false } : {}),
+    ...(p.tera ? { tera: p.tera, teraUsed: false, teraActive: false } : {}),
     ...(p.z ? { z: p.z, zUsed: 0 } : {}),
     ...(typeof p.startHp === 'number' ? { currentHp: Math.max(0, Math.min(p.stats.hp, p.startHp)), fainted: p.startHp <= 0 } : {}),
   };
@@ -2767,7 +2966,7 @@ const MAX_MOVE_NAMES = {
   Fighting: 'Max Knuckle', Poison: 'Max Ooze', Ground: 'Max Quake', Flying: 'Max Airstream', Psychic: 'Max Mindstorm', Bug: 'Max Flutterby',
   Rock: 'Max Rockfall', Ghost: 'Max Phantasm', Dragon: 'Max Wyrmwind', Dark: 'Max Darkness', Steel: 'Max Steelspike', Fairy: 'Max Starfall',
 };
-const canDmax = b => !!(b && b.dmax && !b.dmaxUsed && !b.megaActive);
+const canDmax = b => !!(b && b.dmax && !b.dmaxUsed && !b.megaActive && !b.teraUsed);
 function maxMoveFor(b, move) {
   const m = MOVES[move];
   if (!b || !b.dmaxActive || !m || !(m.power > 0) || m.z) return move;
@@ -2781,6 +2980,23 @@ function applyDmax(b) {
 function endDmax(b) {
   b.dmaxActive = false; b.maxHp = b.dmaxBaseHp; b.currentHp = Math.max(1, Math.ceil(b.currentHp / 2));
   return { name: b.name };
+}
+// ---- Terastallize (Paldea) ----
+// A Paldea ace can Terastallize once a battle: it's crowned in crystal and becomes its Tera type
+// alone for the rest of the battle (so that type's weaknesses and resistances are the ones that
+// count), and its moves of that type hit 30% harder. Terapagos's Stellar Tera keeps its own type
+// and powers up every move by 20%. It can't Mega Evolve or Dynamax too, and it stops evolving.
+const TERA_BOOST = 1.3, TERA_STELLAR_BOOST = 1.2;
+const canTera = b => !!(b && b.tera && !b.teraUsed && !b.megaActive && !b.dmaxUsed);
+function applyTera(b) {
+  b.teraUsed = true; b.teraActive = true; b.teraFromTypes = [...b.types];
+  if (b.tera.type !== 'Stellar') b.types = [b.tera.type];
+  return { name: b.name, teraType: b.tera.type, from: b.teraFromTypes };
+}
+function teraMult(b, type) {
+  if (!b || !b.teraActive) return 1;
+  if (b.tera.type === 'Stellar') return TERA_STELLAR_BOOST;
+  return type === b.tera.type ? TERA_BOOST : 1;
 }
 // Each slotted crystal is its own Z-Move: an attack of that type, not built from any move the
 // partner knows. One that shares a type with the partner (after Mega Evolving, its Mega's types)
@@ -2804,7 +3020,7 @@ function rollMove(attacker, defender, moveName, powerMult = 1, kind = 'attack') 
   const variance = 0.85 + Math.random() * 0.15;
   const perkMult = (attacker.perks || defender.perks) ? perkDamageMult(attacker, defender, move, kind, eff) : 1;
   const critMult = crit ? 1.5 + perkOf(attacker, 'critDmg') / 100 : 1;
-  let dmg = Math.round((move.power * powerMult * effStat(attacker, 'atk') / effStat(defender, 'def') / 3) * eff * variance * critMult * perkMult * (attacker.dmgScale || 1));
+  let dmg = Math.round((move.power * powerMult * effStat(attacker, 'atk') / effStat(defender, 'def') / 3) * eff * variance * critMult * perkMult * teraMult(attacker, move.type) * (attacker.dmgScale || 1));
   dmg = eff === 0 ? 0 : Math.max(dmg, 1);
   return { move: moveName, missed: false, damage: dmg, effectiveness: eff, crit };
 }
@@ -3291,6 +3507,10 @@ function narrate(event) {
         : `${event.name} is swallowed by swirling red clouds and Dynamaxes! It towers over the field, and its HP doubles!`;
     case 'dmax_end':
       return `The red clouds burst apart, and ${event.name} shrinks back to its normal size.`;
+    case 'tera':
+      return event.teraType === 'Stellar'
+        ? `${event.name} blazes with rainbow light and Terastallizes into its Stellar Form! Every move it makes is powered up!`
+        : `${event.name} is crowned in glittering crystal and Terastallizes! It's ${event.teraType} type now, and its ${event.teraType} moves hit harder!`;
     case 'zmove': {
       if (event.charge) return `The ${event.crystal} blazes in the Z-Ring! ${event.attacker} unleashes ${event.move.toUpperCase()}${event.match ? `, its own type, power surging` : ''}, and ${andList(event.partners)} ${event.partners.length === 1 ? 'strikes' : 'strike'} in the same instant. Z-SYNERGY!`;
       const eff = event.effectiveness === 0 ? ` It has no effect on ${event.defender}...` : event.effectiveness > 1 ? ' Super effective!' : event.effectiveness < 1 ? ' Not very effective, but it still shakes the field.' : '';
@@ -3331,6 +3551,7 @@ function makeSnapshot(teams, active) {
       name: b.name, types: [...b.types], currentHp: b.currentHp, maxHp: b.maxHp, hasEvolved: b.hasEvolved,
       activeIndex: active[side], team: teams[side].map(m => ({ fainted: m.fainted })), ...(b.level ? { level: b.level } : {}),
       ...(b.dmaxActive ? { dmaxActive: true, dmaxLeft: b.dmaxLeft, dmax: b.dmax } : {}),
+      ...(b.teraActive ? { teraActive: true, tera: b.tera } : {}),
     };
   });
 }
@@ -3340,9 +3561,10 @@ function chooseAttack(state, moveName, opts = {}) {
   const attacker = state.teams[state.initiator][state.active[state.initiator]];
   const mega = !!opts.mega && canMega(attacker);
   const dmax = !mega && !!opts.dmax && canDmax(attacker);
+  const tera = !mega && !dmax && !!opts.tera && canTera(attacker);
   const z = opts.z ? zChoices(attacker, { mega }).find(c => c.name === moveName) : null;
-  if (z) return { ...state, pendingAttackMove: z.name, pendingZ: z, pendingMega: mega, pendingDmax: false };
-  return { ...state, pendingAttackMove: moveName, pendingMega: mega, pendingZ: null, pendingDmax: dmax };
+  if (z) return { ...state, pendingAttackMove: z.name, pendingZ: z, pendingMega: mega, pendingDmax: false, pendingTera: false };
+  return { ...state, pendingAttackMove: moveName, pendingMega: mega, pendingZ: null, pendingDmax: dmax, pendingTera: tera };
 }
 
 function resolveTransform(state) {
@@ -3404,6 +3626,8 @@ function chooseDefense(state, defenseMoveName) {
   }
   // Galar: the attacker Dynamaxes first, and its attack becomes a Max Move.
   if (state.pendingDmax && canDmax(attacker)) pushBeat({ type: 'dmax', side: attackerSide, ...applyDmax(attacker) });
+  // Paldea: the attacker Terastallizes first, and its Tera type takes over.
+  if (state.pendingTera && canTera(attacker)) pushBeat({ type: 'tera', side: attackerSide, ...applyTera(attacker) });
   const maxed = m => maxMoveFor(attacker, m);
   const attackedWhileMax = attacker.dmaxActive;
   // A Z-Move: it can't be dodged, and with Z-Pierce it can't be countered either.
@@ -3474,8 +3698,8 @@ function chooseDefense(state, defenseMoveName) {
     if (attacker.dmaxLeft <= 0) pushBeat({ type: 'dmax_end', side: attackerSide, ...endDmax(attacker) });
   }
 
-  if (defender.currentHp > 0 && !defender.dmaxActive) { const evo = maybeEvolve(defender); if (evo) pushBeat({ type: 'evolve', side: defenderSide, ...evo }); }
-  if (attacker.currentHp > 0 && !attacker.dmaxActive) { const evo = maybeEvolve(attacker); if (evo) pushBeat({ type: 'evolve', side: attackerSide, ...evo }); }
+  if (defender.currentHp > 0 && !defender.dmaxActive && !defender.teraActive) { const evo = maybeEvolve(defender); if (evo) pushBeat({ type: 'evolve', side: defenderSide, ...evo }); }
+  if (attacker.currentHp > 0 && !attacker.dmaxActive && !attacker.teraActive) { const evo = maybeEvolve(attacker); if (evo) pushBeat({ type: 'evolve', side: attackerSide, ...evo }); }
 
   const side0Remaining = teams[0].some(m => !m.fainted);
   const side1Remaining = teams[1].some(m => !m.fainted);
@@ -3546,6 +3770,7 @@ function cpuPickPowers(state, attacker, defender, skill) {
   const out = {};
   if (canMega(attacker)) out.mega = true;
   else if (canDmax(attacker)) { out.dmax = true; return out; }
+  else if (canTera(attacker)) { out.tera = true; return out; }
   const zs = zChoices(attacker, { mega: !!out.mega });
   if (zs.length) {
     const foeSide = state.teams.findIndex(t => t.includes(defender));
@@ -5963,7 +6188,7 @@ function storyCanEvolve(m) {
 // path, say): that one becomes the next move of the same type, at least as strong, that it doesn't
 // know yet (or the strongest it doesn't know, if none is that strong). Legendary signatures stay
 // with their owners.
-const NEW_MOVE_NO_SUB = new Set(['Transform', 'Dragon Ascent', 'Sacred Fire', 'Origin Pulse', 'Precipice Blades', 'Roar of Time', 'Shadow Force', 'Bolt Strike', 'Luster Purge', 'Blue Flare', 'Spacial Rend', 'Aeroblast', 'Judgment', 'Oblivion Wing', 'Thousand Arrows', "Land's Wrath", 'Behemoth Blade', 'Eternabeam', 'Dynamax Cannon']);
+const NEW_MOVE_NO_SUB = new Set(['Transform', 'Dragon Ascent', 'Sacred Fire', 'Origin Pulse', 'Precipice Blades', 'Roar of Time', 'Shadow Force', 'Bolt Strike', 'Luster Purge', 'Blue Flare', 'Spacial Rend', 'Aeroblast', 'Judgment', 'Oblivion Wing', 'Thousand Arrows', "Land's Wrath", 'Behemoth Blade', 'Eternabeam', 'Dynamax Cannon', 'Tera Starstorm', 'Electro Drift']);
 function storyFinishing(finishing, moves) {
   const known = new Set(['attack', 'counter', 'dodge'].flatMap(r => moves[r] || []));
   const out = [];
@@ -9523,10 +9748,11 @@ function FighterCard({ battler, side, who = null, whoColor = null, aceIndices = 
           </div>
           <div style={{ flex: 1, minWidth: 0, textAlign: right ? 'right' : 'left' }}>
             {who && <div style={{ fontFamily: FONT_MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: '0.12em', color: whoColor || COLORS.ash, lineHeight: 1, marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{turn ? '▶ ' : ''}{who.toUpperCase()}</div>}
-            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: battler.dmaxActive ? 25 : 22, lineHeight: 1, color: COLORS.paper, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textShadow: battler.dmaxActive ? `0 0 12px ${hexA(DMAX_COLOR, 0.9)}` : 'none' }}>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: battler.dmaxActive ? 25 : 22, lineHeight: 1, color: COLORS.paper, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textShadow: battler.dmaxActive ? `0 0 12px ${hexA(DMAX_COLOR, 0.9)}` : battler.teraActive ? `0 0 10px ${hexA(teraHue(battler.tera.type), 0.9)}` : 'none' }}>
               {isAce && <span title="Ace" style={{ color: '#D9B54A' }}>★ </span>}{battler.name}{battler.hasEvolved && <span style={{ color: COLORS.jadeBright }}> &#10022;</span>}
             </div>
             {battler.dmaxActive && <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 3, fontFamily: FONT_MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: '0.1em', color: '#FFFFFF', background: DMAX_COLOR, borderRadius: 8, padding: '1px 7px' }}>{battler.dmax.gmax ? 'GIGANTAMAX' : 'DYNAMAX'} · {battler.dmaxLeft} LEFT</div>}
+            {battler.teraActive && <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 3, fontFamily: FONT_MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: '0.1em', color: FX_INK, background: battler.tera.type === 'Stellar' ? 'linear-gradient(90deg, #F08030, #F8D030, #78C850, #6890F0, #F85888)' : teraHue(battler.tera.type), borderRadius: 8, padding: '1px 7px' }}><TeraIcon size={10} />{battler.tera.type === 'Stellar' ? 'STELLAR TERA' : `TERA ${battler.tera.type.toUpperCase()}`}</div>}
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexDirection: right ? 'row-reverse' : 'row' }}>
@@ -10687,6 +10913,142 @@ Object.assign(BADGE_ART, {
   'rocket-galar': BADGE_ART['rocket-unova'],
 });
 
+// ---- Paldea (original designs) ----
+Object.assign(BADGE_ART, {
+  // Bug: a beetle's shell, split down the middle, with spots
+  katy: {
+    light: '#F4F6D0', mid: '#A4B83A', dark: '#4A5610', edge: '#2E3808',
+    body: CIRCLE_BODY,
+    emblem: c => (<>
+      <path d="M50 20 C70 20 80 38 80 56 C80 74 66 84 50 84 C34 84 20 74 20 56 C20 38 30 20 50 20 Z" fill={c.light} stroke={c.dark} strokeWidth="3" />
+      <path d="M50 20 V84 M38 18 L32 10 M62 18 L68 10" stroke={c.dark} strokeWidth="3" strokeLinecap="round" />
+      <circle cx="36" cy="46" r="5" fill={c.dark} /><circle cx="64" cy="46" r="5" fill={c.dark} /><circle cx="38" cy="66" r="4" fill={c.dark} /><circle cx="62" cy="66" r="4" fill={c.dark} />
+    </>),
+  },
+  // Grass: a paintbrush laid across a leaf
+  brassius: {
+    light: '#E2F6D8', mid: '#5AAE5A', dark: '#1E5224', edge: '#103418',
+    body: CREST_BODY,
+    emblem: c => (<>
+      <path d="M28 74 C28 44 46 26 74 24 C72 52 56 72 28 74 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M30 72 L66 32" stroke={c.dark} strokeWidth="2" />
+      <path d="M22 30 L66 76" stroke={c.dark} strokeWidth="5" strokeLinecap="round" />
+      <path d="M62 72 L72 82 L66 84 Z" fill={c.dark} />
+    </>),
+  },
+  // Electric: a play button with a bolt through it
+  iono: {
+    light: '#FFF6C8', mid: '#E8C43A', dark: '#6A4E0A', edge: '#4A3604',
+    body: 'M50 4 L90 27 V73 L50 96 L10 73 V27 Z',
+    emblem: c => (<>
+      <rect x="18" y="26" width="64" height="48" rx="10" fill={c.light} stroke={c.dark} strokeWidth="3" />
+      <path d="M54 30 L40 52 H50 L44 70 L62 46 H52 L58 30 Z" fill={c.dark} />
+    </>),
+  },
+  // Water: a cooking pot with a wave rolling out of it
+  kofu: {
+    light: '#DDF2FF', mid: '#4A9AD0', dark: '#164A78', edge: '#0C2E4E',
+    body: CIRCLE_BODY,
+    emblem: c => (<>
+      <path d="M24 50 H76 V66 C76 76 68 82 58 82 H42 C32 82 24 76 24 66 Z" fill={c.light} stroke={c.dark} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M18 50 H82" stroke={c.dark} strokeWidth="4" strokeLinecap="round" />
+      <path d="M30 44 C34 30 48 24 58 30 C64 34 62 42 56 42 C60 36 52 32 46 38 C44 40 44 44 46 44 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+    </>),
+  },
+  // Normal: a plain office necktie
+  larry: {
+    light: '#F0EEE8', mid: '#9A9890', dark: '#3A3834', edge: '#24221E',
+    body: 'M14 10 H86 V90 H14 Z',
+    emblem: c => (<>
+      <path d="M42 20 H58 L54 30 H46 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M46 30 H54 L62 70 L50 84 L38 70 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M44 44 L58 52 M42 58 L60 66" stroke={c.dark} strokeWidth="2" opacity="0.6" />
+    </>),
+  },
+  // Ghost: a microphone trailing a wisp
+  ryme: {
+    light: '#EEE4FF', mid: '#7A5AB8', dark: '#2E1C52', edge: '#1C1034',
+    body: CREST_BODY,
+    emblem: c => (<>
+      <rect x="40" y="18" width="20" height="32" rx="10" fill={c.light} stroke={c.dark} strokeWidth="3" />
+      <path d="M32 42 C32 56 40 62 50 62 C60 62 68 56 68 42 M50 62 V74" fill="none" stroke={c.dark} strokeWidth="3" strokeLinecap="round" />
+      <path d="M50 74 C40 74 34 80 30 86 C38 82 42 84 46 88 C48 82 56 80 64 84 C60 78 56 74 50 74 Z" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+    </>),
+  },
+  // Psychic: a tulip bloom over a crescent
+  tulip: {
+    light: '#FFE4F2', mid: '#D86AA8', dark: '#6A1E4A', edge: '#46102E',
+    body: CIRCLE_BODY,
+    emblem: c => (<>
+      <path d="M26 66 C30 82 70 82 74 66 C66 76 34 76 26 66 Z" fill={c.light} />
+      <path d="M36 30 L44 40 L50 26 L56 40 L64 30 C66 48 60 58 50 58 C40 58 34 48 36 30 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M50 58 V70" stroke={c.light} strokeWidth="3.5" strokeLinecap="round" />
+    </>),
+  },
+  // Ice: a snowboard across a snowflake
+  grusha: {
+    light: '#E8F8FF', mid: '#7AC6E0', dark: '#1E5A74', edge: '#103C50',
+    body: 'M50 4 L90 27 V73 L50 96 L10 73 V27 Z',
+    emblem: c => (<>
+      <path d="M50 18 V82 M22 34 L78 66 M78 34 L22 66" stroke={c.light} strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M44 22 L50 28 L56 22 M44 78 L50 72 L56 78" fill="none" stroke={c.light} strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="16" y="45" width="68" height="11" rx="5.5" transform="rotate(-24 50 50)" fill={c.dark} stroke={c.light} strokeWidth="2.5" />
+    </>),
+  },
+  // Team Star: a five-point star with a pair of cat ears
+  penny: {
+    light: '#FFE8FF', mid: '#C880C8', dark: '#5A1E5A', edge: '#3A103A',
+    body: 'M50 4 L92 16 V50 C92 74 74 90 50 97 C26 90 8 74 8 50 V16 Z',
+    emblem: c => (<>
+      <path d="M50 22 L58 42 L80 43 L63 56 L69 78 L50 65 L31 78 L37 56 L20 43 L42 42 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M40 34 L38 20 L46 28 M60 34 L62 20 L54 28" fill={c.light} stroke={c.dark} strokeWidth="2" strokeLinejoin="round" />
+    </>),
+  },
+  // The Zero Lab: a crater ring cut by a circuit line
+  turo: {
+    light: '#DDF0FF', mid: '#3A7AA8', dark: '#0E2C46', edge: '#081C30',
+    body: CIRCLE_BODY,
+    emblem: c => (<>
+      <ellipse cx="50" cy="56" rx="32" ry="16" fill="none" stroke={c.light} strokeWidth="3.5" />
+      <ellipse cx="50" cy="56" rx="16" ry="7" fill={c.light} opacity="0.6" />
+      <path d="M50 16 V34 H62 V44 M50 34 H38 V40" fill="none" stroke={c.light} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="50" cy="16" r="4" fill={c.light} /><circle cx="62" cy="44" r="3" fill={c.light} /><circle cx="38" cy="40" r="3" fill={c.light} />
+    </>),
+  },
+  // Top Champion: a crown over a shield
+  geeta: {
+    light: '#EEE4FF', mid: '#7A5AA8', dark: '#2E1C4E', edge: '#1C1032',
+    body: CONFERENCE_BODY,
+    emblem: c => (<>
+      <path d="M30 40 L36 24 L44 34 L50 20 L56 34 L64 24 L70 40 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M32 46 H68 V60 C68 72 60 80 50 84 C40 80 32 72 32 60 Z" fill="none" stroke={c.light} strokeWidth="3.5" strokeLinejoin="round" />
+    </>),
+  },
+  // Nemona: a trophy cup with a star on it
+  nemona: {
+    light: '#FFF2D0', mid: '#D8A03A', dark: '#6A4A0E', edge: '#4A3206',
+    body: CONFERENCE_BODY,
+    emblem: c => (<>
+      <path d="M32 22 H68 V40 C68 52 60 60 50 60 C40 60 32 52 32 40 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M32 28 H22 C22 40 28 44 34 46 M68 28 H78 C78 40 72 44 66 46" fill="none" stroke={c.light} strokeWidth="3" />
+      <path d="M50 60 V70 M38 78 H62 L58 70 H42 Z" fill={c.light} stroke={c.light} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M50 28 L53 36 L61 36 L55 41 L57 49 L50 44 L43 49 L45 41 L39 36 L47 36 Z" fill={c.dark} />
+    </>),
+  },
+  // Terapagos: a faceted crystal over a shell pattern
+  terapagos: {
+    light: '#E0FAFF', mid: '#4ABCC8', dark: '#0E4A52', edge: '#082E34',
+    body: 'M50 4 L90 27 V73 L50 96 L10 73 V27 Z',
+    emblem: c => (<>
+      <path d="M22 72 C30 60 70 60 78 72 C70 80 30 80 22 72 Z" fill="none" stroke={c.light} strokeWidth="2.5" />
+      <path d="M36 66 L40 74 M50 63 V77 M64 66 L60 74" stroke={c.light} strokeWidth="2" opacity="0.8" />
+      <path d="M50 14 L68 28 L62 56 H38 L32 28 Z" fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M32 28 L50 34 L68 28 M50 34 V14 M50 34 L38 56 M50 34 L62 56" fill="none" stroke={c.dark} strokeWidth="1.6" opacity="0.7" />
+    </>),
+  },
+  'rocket-paldea': BADGE_ART['rocket-unova'],
+});
+
 // Stable per-instance id for SVG gradients (several badges share a page, so ids must not collide).
 function useSvgId() {
   const ref = useRef(null);
@@ -10758,6 +11120,7 @@ const TIER_LABELS = {
   unova: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'UNOVA HERO', 'DRAGONSPIRAL'],
   kalos: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'KALOS HERO', 'TERMINUS'],
   galar: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'GALAR HERO', 'THE WEALD'],
+  paldea: [null, null, 'ALL 8 BADGES', 'ONE PATH CLEAR', 'PALDEA HERO', 'UNDERDEPTHS'],
 };
 const TIER_DETAILS = {
   kanto: [null, null, 'all 8 badges', 'Elite Four cleared', 'Pokémon League Champion', 'Hall of Fame'],
@@ -10767,6 +11130,7 @@ const TIER_DETAILS = {
   unova: [null, null, 'all 8 badges', 'beat Ghetsis or won the Vertress Conference', 'beat Ghetsis and won the Vertress Conference', 'won over Zekrom at the Dragonspiral Tower'],
   kalos: [null, null, 'all 8 badges', 'beat Lysandre or won the Lumiose Conference', 'beat Lysandre and won the Lumiose Conference', 'won over Zygarde in Terminus Cave'],
   galar: [null, null, 'all 8 badges', 'beat Rose or won the Champion Cup', 'beat Rose and won the Champion Cup', 'won over Zacian in the Slumbering Weald'],
+  paldea: [null, null, 'all 8 badges', 'beat the AI Professor or passed the Champion Assessment', 'beat the AI Professor and passed the Champion Assessment', 'won over Terapagos in the Underdepths'],
 };
 function regionProgress(record, regionId) {
   const R = REGIONS[regionId];
@@ -10830,6 +11194,7 @@ const REGION_TITLES = {
   unova: { name: 'VERTRESS CHAMP', champ: 'cameron', complete: 'zekrom', won: 'won the Vertress Conference', finished: 'won over Zekrom at the Dragonspiral Tower' },
   kalos: { name: 'LUMIOSE CHAMP', champ: 'alain', complete: 'zygarde', won: 'won the Lumiose Conference', finished: 'won over Zygarde in Terminus Cave' },
   galar: { name: 'GALAR CHAMP', champ: 'leon', complete: 'zacian', won: 'beat Champion Leon', finished: 'won over Zacian in the Slumbering Weald' },
+  paldea: { name: 'PALDEA CHAMP', champ: 'nemona', complete: 'terapagos', won: 'passed the Champion Assessment', finished: 'won over Terapagos in the Underdepths' },
 };
 function regionTitle(record, regionId) {
   const w = (record && Array.isArray(record.league)) ? record.league : [];
@@ -10861,7 +11226,7 @@ function badgeTotal(record) {
 //   sweeps across it every few seconds, twinkling sparkles and an all-gold badge rail.
 // Each region's color, after its games: Kanto red, Johto crystal, Hoenn emerald, Sinnoh's lilac
 // Lily of the Valley, Unova's Zekrom blue. None is gold, which means a finished region.
-const REGION_HUES = { kanto: '#E25A4E', johto: '#6ED3DE', hoenn: '#52BE5A', sinnoh: '#B88AE8', unova: '#5B78EA', kalos: '#E584B3', galar: '#A3B84A' };
+const REGION_HUES = { kanto: '#E25A4E', johto: '#6ED3DE', hoenn: '#52BE5A', sinnoh: '#B88AE8', unova: '#5B78EA', kalos: '#E584B3', galar: '#A3B84A', paldea: '#F08A3C' };
 const FOIL = { gold: '#D9B54A', light: '#FFF1B8', bright: '#F2D27A', dark: '#8A6A12' };
 const FOIL_FRAME = `linear-gradient(135deg, ${FOIL.dark}, ${FOIL.light} 28%, ${FOIL.gold} 45%, ${FOIL.dark} 70%, ${FOIL.bright} 88%, ${FOIL.dark})`;
 
@@ -11401,6 +11766,15 @@ Object.assign(ARENA_THEMES, {
   zacian: { pattern: 'haze', base: '#0E1624', strength: 0.22 }, 'rocket-galar': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
 });
 
+Object.assign(ARENA_THEMES, {
+  katy: { pattern: 'honeycomb', strength: 0.12 }, brassius: { pattern: 'petals', strength: 0.16 }, iono: { pattern: 'grid', base: '#14102A', strength: 0.12 },
+  kofu: { pattern: 'ripples', strength: 0.16 }, larry: { pattern: 'plates', base: '#1A1A1C', strength: 0.06 }, ryme: { pattern: 'speedlines', base: '#140E1E', strength: 0.1 },
+  tulip: { pattern: 'dots', base: '#1C1424', strength: 0.14 }, grusha: { pattern: 'snow', strength: 0.2 },
+  penny: { pattern: 'sparkle', base: '#1C1020', strength: 0.18 }, turo: { pattern: 'grid', base: '#0C1620', strength: 0.09 },
+  geeta: { pattern: 'rays', base: '#16121E', strength: 0.08 }, nemona: { pattern: 'rays', base: '#1C160C', strength: 0.1 },
+  terapagos: { pattern: 'sparkle', base: '#0C1A1E', strength: 0.24 }, 'rocket-paldea': { pattern: 'sparkle', base: '#1E1014', strength: 0.2 },
+});
+
 function arenaLayers(leader, boost = 1) {
   const theme = ARENA_THEMES[leader.id] || { pattern: 'grid' };
   const color = opponentColor(leader);
@@ -11860,6 +12234,48 @@ function DmaxOverlay({ ev, onDone }) {
         <div className="dmax-name" style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 'min(64px, 15vw)', lineHeight: 0.9, color: COLORS.paper, WebkitTextStroke: `2px ${FX_INK}`, textShadow: `0 0 30px ${hexA(DMAX_COLOR, 0.9)}` }}>{ev.name.toUpperCase()}</div>
         <div className="dmax-title" style={{ display: 'inline-block', marginTop: 10, padding: '6px 16px 4px', background: DMAX_COLOR, transform: 'rotate(-4deg)', boxShadow: `4px 4px 0 ${FX_INK}`, fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 'min(44px, 10vw)', lineHeight: 1, color: '#FFFFFF' }}>{ev.gmax ? 'GIGANTAMAX!' : 'DYNAMAX!'}</div>
         {ev.gmax && <div style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.14em', color: '#FFFFFF', marginTop: 10, textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{ev.form.toUpperCase()}</div>}
+      </div>
+    </div>
+  );
+}
+
+// ---- Terastallize sequence ----
+// Crystal facets snap together across the screen in the Tera type's color, the Pokémon's name lands
+// under a glittering crown, and TERASTALLIZE! stamps in with the new type. Terapagos's Stellar Form
+// is every color at once. Never blocks a tap; off with reduced motion.
+const TERA_COLOR = '#7FE3F0';
+function teraHue(type) { return type === 'Stellar' ? '#F5E27A' : (TYPE_COLORS[type] || TERA_COLOR); }
+function TeraIcon({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'block', flexShrink: 0 }}>
+      <path d="M12 2 L20 8 L17 21 L7 21 L4 8 Z" fill="currentColor" opacity="0.35" />
+      <path d="M12 2 L20 8 L17 21 L7 21 L4 8 Z M4 8 L12 11 L20 8 M12 11 L12 2 M12 11 L7 21 M12 11 L17 21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function TeraOverlay({ ev, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, 1900); return () => clearTimeout(t); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  const stellar = ev.teraType === 'Stellar', hue = teraHue(ev.teraType);
+  const facets = [[8, 18, 0], [78, 12, 1], [18, 70, 2], [70, 66, 3], [44, 6, 4], [88, 42, 5], [4, 44, 6], [50, 80, 7]];
+  const rainbow = ['#F08030', '#F8D030', '#78C850', '#6890F0', '#A040A0', '#F85888', '#98D8D8', '#EE99AC'];
+  return (
+    <div role="status" aria-label={`${ev.name} Terastallizes${stellar ? ' into its Stellar Form' : ` into the ${ev.teraType} type`}!`} className="tera-root" style={{ position: 'fixed', inset: 0, zIndex: 56, pointerEvents: 'none', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: `radial-gradient(circle at 50% 45%, ${hexA(hue, 0.28)}, ${hexA(FX_INK, 0.55)} 70%)` }}>
+      {facets.map(([x, y, i]) => (
+        <svg key={i} aria-hidden="true" className="tera-facet" viewBox="0 0 40 46" style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: 'min(84px, 20vw)', animationDelay: `${i * 0.05}s`, transform: `rotate(${i * 47}deg)` }}>
+          <path d="M20 1 L38 14 L32 45 L8 45 L2 14 Z" fill={hexA(stellar ? rainbow[i] : hue, 0.55)} stroke="#FFFFFF" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M2 14 L20 20 L38 14 M20 20 L20 1 M20 20 L8 45 M20 20 L32 45" fill="none" stroke="#FFFFFF" strokeWidth="1" opacity="0.7" />
+        </svg>
+      ))}
+      <div style={{ position: 'relative', textAlign: 'center' }}>
+        <svg aria-hidden="true" className="tera-crown" viewBox="0 0 120 44" style={{ width: 'min(150px, 36vw)', display: 'block', margin: '0 auto 6px' }}>
+          <path d="M8 40 L20 8 L38 28 L60 2 L82 28 L100 8 L112 40 Z" fill={hexA(hue, 0.9)} stroke={FX_INK} strokeWidth="3" strokeLinejoin="round" />
+          <path d="M20 8 L30 40 M60 2 L60 40 M100 8 L90 40 M38 28 L48 40 M82 28 L72 40" stroke="#FFFFFF" strokeWidth="1.6" opacity="0.8" />
+        </svg>
+        <div className="tera-name" style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 'min(56px, 13vw)', lineHeight: 0.9, color: COLORS.paper, WebkitTextStroke: `2px ${FX_INK}`, textShadow: `0 0 26px ${hexA(hue, 0.95)}` }}>{ev.name.toUpperCase()}</div>
+        <div className="tera-title" style={{ display: 'inline-block', marginTop: 10, padding: '6px 16px 4px', background: stellar ? `linear-gradient(90deg, ${rainbow.join(', ')})` : hue, transform: 'rotate(-3deg)', boxShadow: `4px 4px 0 ${FX_INK}`, fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 'min(40px, 9vw)', lineHeight: 1, color: FX_INK }}>TERASTALLIZE!</div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.14em', color: '#FFFFFF', marginTop: 10, textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>
+          {!stellar && <TypeGlyph type={ev.teraType} size={14} />}{stellar ? 'STELLAR FORM' : `TERA ${ev.teraType.toUpperCase()}`}
+        </div>
       </div>
     </div>
   );
@@ -14294,6 +14710,131 @@ Object.assign(MUSIC_SONGS, {
   },
 });
 
+// ---- Paldea (original, synthesized) ----
+Object.assign(MUSIC_SONGS, {
+  // Katy, Bug: "Cortondo Bakery" -- a bouncy, buttery little shuffle, B-flat major.
+  katy: {
+    title: 'Cortondo Bakery', bpm: 150, drums: 'light', bass: 'roll', harm: 'arp', lead: { duty: 0.125, gate: 0.7, vib: 0.006 },
+    chords: ['Bb', 'Gm', 'Eb', 'F', 'Bb', 'Gm', 'Cm', 'F', 'Eb', 'F', 'Dm', 'Gm', 'Eb', 'F', 'Bb', 'F'],
+    melody: [
+      'F5:2 Bb5:2 D6:2 Bb5:2 F5:4 D5:4', 'G5:2 Bb5:2 D6:2 G6:2 F6:4 D6:4', 'Eb6:2 D6:2 C6:2 Bb5:2 G5:4 Eb5:4', 'F5:2 A5:2 C6:2 F6:2 Eb6:4 C6:4',
+      'D6:1 .:1 D6:1 .:1 Bb5:2 F5:2 D6:4 F6:4', 'G6:2 F6:2 D6:2 Bb5:2 G5:8', 'C6:2 Eb6:2 G6:2 Eb6:2 C6:4 G5:4', 'A5:4 C6:4 F6:8',
+      'G6:2 Eb6:2 Bb5:2 Eb6:2 G6:4 Bb6:4', 'A6:2 F6:2 C6:2 F6:2 A6:4 C7:4', 'F6:2 D6:2 A5:2 D6:2 F6:4 A6:4', 'G6:8 D6:4 Bb5:4',
+      'Eb6:2 G6:2 Bb6:2 G6:2 Eb6:4 Bb5:4', 'F6:2 A6:2 C7:2 A6:2 F6:4 C6:4', 'D6:4 F6:4 Bb6:4 F6:4', 'C6:2 Eb6:2 F6:2 A6:2 C7:4 .:4',
+    ],
+  },
+  // Brassius, Grass: "Artazon Sculpture Garden" -- grand and a bit theatrical, a waltz in A-flat.
+  brassius: {
+    title: 'Artazon Sculpture Garden', bpm: 144, spb: 12, drums: 'waltz', bass: 'waltz', harm: 'waltz', lead: { duty: 0.25, vib: 0.012 },
+    chords: ['Ab', 'Fm', 'Db', 'Eb', 'Ab', 'Fm', 'Bbm', 'Eb', 'Db', 'Eb', 'Cm', 'Fm', 'Db', 'Eb', 'Ab', 'Eb'],
+    melody: [
+      'Eb5:4 Ab5:2 C6:2 Eb6:4', 'F6:4 C6:2 Ab5:2 F5:4', 'Db6:4 F6:2 Ab6:2 F6:4', 'Eb6:6 G5:2 Bb5:4',
+      'C6:2 Eb6:2 Ab6:4 G6:2 F6:2', 'F6:4 Ab5:4 C6:4', 'Bb5:2 Db6:2 F6:4 Db6:4', 'Eb6:6 Db6:2 Bb5:4',
+      'Ab5:4 Db6:4 F6:4', 'G5:4 Bb5:4 Eb6:4', 'G6:2 F6:2 Eb6:4 C6:4', 'F6:6 C6:2 Ab5:4',
+      'Db6:2 F6:2 Ab6:4 F6:4', 'Eb6:2 G6:2 Bb6:4 G6:4', 'Ab6:4 Eb6:2 C6:2 Ab5:4', 'G5:4 Bb5:4 Eb6:4',
+    ],
+  },
+  // Iono, Electric: "Levincia Livestream" -- glitchy, peppy synth pop, E major.
+  iono: {
+    title: 'Levincia Livestream', bpm: 176, drums: 'drive', bass: 'pump', harm: 'fastarp', lead: { duty: 0.125, gate: 0.55, vib: 0.002 },
+    chords: ['E', 'C#m', 'A', 'B', 'E', 'C#m', 'F#m', 'B', 'A', 'B', 'G#m', 'C#m', 'A', 'B', 'E', 'B'],
+    melody: [
+      'E5:1 .:1 E5:1 .:1 G#5:1 .:1 B5:1 .:1 E6:2 D#6:2 B5:4', 'C#6:1 .:1 C#6:1 .:1 E6:2 G#6:2 E6:8', 'A5:1 .:1 A5:1 .:1 C#6:1 .:1 E6:1 .:1 A6:4 E6:4', 'F#6:2 D#6:2 B5:2 F#5:2 B5:8',
+      'G#5:2 B5:2 E6:2 G#6:2 B6:2 G#6:2 E6:4', 'G#6:2 E6:2 C#6:2 E6:2 C#6:8', 'A5:2 C#6:2 F#6:2 A6:2 F#6:4 C#6:4', 'D#6:4 F#6:4 B6:8',
+      'C#7:2 .:2 B6:2 A6:2 E6:4 C#6:4', 'D#7:2 .:2 C#7:2 B6:2 F#6:4 D#6:4', 'B6:2 .:2 G#6:2 D#6:2 B5:4 D#6:4', 'C#6:2 E6:2 G#6:2 C#7:2 G#6:8',
+      'A6:1 .:1 A6:1 .:1 E6:2 C#6:2 A5:4 C#6:4', 'B6:1 .:1 B6:1 .:1 F#6:2 D#6:2 B5:4 D#6:4', 'E6:2 G#6:2 B6:2 E7:2 B6:4 G#6:4', 'F#6:2 .:2 B6:2 .:2 D#7:4 .:4',
+    ],
+  },
+  // Kofu, Water: "Cascarrafa Market" -- a bustling, rolling samba-ish groove, D major.
+  kofu: {
+    title: 'Cascarrafa Market', bpm: 164, drums: 'stomp', bass: 'roll', harm: 'stab', lead: { duty: 0.25, gate: 0.7, vib: 0.006 },
+    chords: ['D', 'Bm', 'G', 'A', 'D', 'Bm', 'Em', 'A', 'G', 'A', 'F#m', 'Bm', 'G', 'A', 'D', 'A'],
+    melody: [
+      'A5:2 D6:1 D6:1 F#6:2 D6:2 A5:2 D6:2 F#6:4', 'F#6:2 D6:1 D6:1 B5:2 F#5:2 D6:8', 'B5:2 D6:1 D6:1 G6:2 D6:2 B5:2 D6:2 G6:4', 'A6:2 G6:2 E6:2 C#6:2 A5:8',
+      'D6:3 E6:1 F#6:4 A6:2 F#6:2 D6:4', 'B5:2 D6:2 F#6:2 B6:2 A6:4 F#6:4', 'G6:2 E6:2 B5:2 E6:2 G6:4 B6:4', 'A6:4 E6:4 C#6:8',
+      'B6:2 A6:2 G6:2 D6:2 B5:4 D6:4', 'C#7:2 B6:2 A6:2 E6:2 C#6:4 E6:4', 'A6:2 F#6:2 C#6:2 F#6:2 A6:4 C#7:4', 'B6:8 F#6:4 D6:4',
+      'G6:2 B6:2 D7:2 B6:2 G6:4 D6:4', 'A6:2 C#7:2 E7:2 C#7:2 A6:4 E6:4', 'D7:4 A6:4 F#6:4 D6:4', 'C#6:2 E6:2 A6:2 C#7:2 E7:4 .:4',
+    ],
+  },
+  // Larry, Normal: "Medali Overtime" -- a deadpan office march that grudgingly swings, G major.
+  larry: {
+    title: 'Medali Overtime', bpm: 136, drums: 'march', bass: 'roll', harm: 'stab', lead: { duty: 0.5, gate: 0.8, vib: 0.002 },
+    chords: ['G', 'G', 'C', 'D', 'G', 'Em', 'Am', 'D', 'C', 'D', 'Bm', 'Em', 'C', 'D', 'G', 'D'],
+    melody: [
+      'G5:4 .:2 G5:2 B5:4 .:4', 'A5:2 G5:2 D5:4 .:4 D5:4', 'E5:4 .:2 E5:2 G5:4 C6:4', 'B5:2 A5:2 F#5:4 D5:8',
+      'G5:2 A5:2 B5:2 D6:2 B5:4 G5:4', 'E5:2 G5:2 B5:2 E6:2 D6:4 B5:4', 'C6:2 B5:2 A5:2 E5:2 A5:4 C6:4', 'A5:8 F#5:4 D5:4',
+      'E6:4 D6:2 C6:2 G5:4 C6:4', 'F#6:4 E6:2 D6:2 A5:4 D6:4', 'D6:4 B5:4 F#5:4 B5:4', 'G5:8 E5:8',
+      'C6:2 E6:2 G6:2 E6:2 C6:4 G5:4', 'D6:2 F#6:2 A6:2 F#6:2 D6:4 A5:4', 'G6:4 D6:4 B5:4 G5:4', 'D5:4 F#5:4 A5:4 .:4',
+    ],
+  },
+  // Ryme, Ghost: "Montenevera Cypher" -- a spooky, head-nodding beat in the snow, C-sharp minor.
+  ryme: {
+    title: 'Montenevera Cypher', bpm: 96, drums: 'halftime', crash: true, bass: 'stomp', harm: 'stab', lead: { duty: 0.25, gate: 0.6, vib: 0.01 },
+    chords: ['C#m', 'C#m', 'A', 'G#', 'C#m', 'C#m', 'F#m', 'G#', 'A', 'B', 'C#m', 'A', 'F#m', 'G#', 'C#m', 'G#'],
+    melody: [
+      'C#5:2 .:1 C#5:1 E5:2 .:1 E5:1 G#5:2 F#5:2 E5:4', 'C#5:2 .:1 C#5:1 B4:2 C#5:2 E5:8', 'A4:2 .:1 A4:1 C#5:2 .:1 C#5:1 E5:2 D#5:2 C#5:4', 'C5:4 D#5:4 G#5:8',
+      'E5:2 G#5:2 C#6:2 B5:2 G#5:2 E5:2 C#5:4', 'C#6:2 .:2 B5:2 G#5:2 E5:8', 'F#5:2 A5:2 C#6:2 A5:2 F#5:4 A5:4', 'G#5:4 C6:4 D#6:8',
+      'C#6:2 .:1 C#6:1 E6:2 C#6:2 A5:4 E5:4', 'D#6:2 .:1 D#6:1 F#6:2 D#6:2 B5:4 F#5:4', 'E6:2 .:1 E6:1 G#6:2 E6:2 C#6:4 G#5:4', 'C#6:8 A5:8',
+      'A5:2 C#6:2 F#6:2 C#6:2 A5:4 F#5:4', 'G#5:2 C6:2 D#6:2 C6:2 G#5:4 D#5:4', 'C#6:4 G#5:4 E5:4 C#5:4', 'G#4:2 C5:2 D#5:2 G#5:2 C6:4 .:4',
+    ],
+  },
+  // Tulip, Psychic: "Alfornada Vanity" -- a glossy, dreamy slow dance, F minor.
+  tulip: {
+    title: 'Alfornada Vanity', bpm: 118, drums: 'halftime', bass: 'pulse', harm: 'slowarp', lead: { duty: 0.125, vib: 0.016 },
+    chords: ['Fm', 'Db', 'Bbm', 'C', 'Fm', 'Db', 'Ab', 'C', 'Db', 'Eb', 'Cm', 'Fm', 'Db', 'C', 'Fm', 'C'],
+    melody: [
+      'C6:6 Ab5:2 F5:4 Ab5:4', 'Db6:6 F6:2 Ab6:8', 'F6:6 Db6:2 Bb5:4 F5:4', 'E5:4 G5:4 C6:8',
+      'Ab5:4 C6:4 F6:4 Ab6:4', 'F6:6 Db6:2 Ab5:8', 'Eb6:4 C6:4 Ab5:4 C6:4', 'G5:4 Bb5:4 E6:8',
+      'F6:2 Ab6:2 Db7:4 C7:2 Ab6:2 F6:4', 'G6:2 Bb6:2 Eb7:4 Db7:2 Bb6:2 G6:4', 'Eb6:2 G6:2 C7:4 Bb6:2 G6:2 Eb6:4', 'F6:8 C6:8',
+      'Db6:4 C6:2 Ab5:2 F5:4 Ab5:4', 'E5:4 G5:2 Bb5:2 C6:8', 'C6:6 Ab5:2 F5:8', 'E5:4 G5:4 C6:4 .:4',
+    ],
+  },
+  // Grusha, Ice: "Glaseado Halfpipe" -- crisp and fast down the slope, A minor.
+  grusha: {
+    title: 'Glaseado Halfpipe', bpm: 170, drums: 'drive', crash: true, bass: 'drive', harm: 'fastarp', lead: { duty: 0.25, gate: 0.7, vib: 0.004 },
+    chords: ['Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'E', 'F', 'G', 'Em', 'Am', 'F', 'G', 'Am', 'E'],
+    melody: [
+      'A5:2 C6:2 E6:2 A6:2 G6:2 E6:2 C6:4', 'F6:2 C6:2 A5:2 F5:2 A5:8', 'G5:2 C6:2 E6:2 G6:2 F6:2 E6:2 C6:4', 'D6:2 B5:2 G5:2 D5:2 G5:8',
+      'E6:3 D6:1 C6:2 A5:2 E6:4 A6:4', 'F6:3 E6:1 C6:2 A5:2 F6:8', 'D6:2 F6:2 A6:2 F6:2 D6:4 A5:4', 'G#5:4 B5:4 E6:8',
+      'A6:2 .:2 G6:2 F6:2 C6:4 A5:4', 'B6:2 .:2 A6:2 G6:2 D6:4 B5:4', 'G6:2 .:2 E6:2 B5:2 G5:4 B5:4', 'C6:2 E6:2 A6:2 C7:2 A6:8',
+      'F6:2 A6:2 C7:2 A6:2 F6:4 C6:4', 'G6:2 B6:2 D7:2 B6:2 G6:4 D6:4', 'C7:4 A6:4 E6:4 C6:4', 'B5:2 D6:2 E6:2 G#6:2 B6:4 .:4',
+    ],
+  },
+  // Team Star and Area Zero: a chunky, scrappy rock riff that turns strange, F-sharp minor.
+  star: {
+    title: 'Starfall Street', bpm: 158, drums: 'rock', crash: true, bass: 'stomp', harm: 'power', lead: { duty: 0.5, vib: 0.006 },
+    chords: ['F#5', 'F#5', 'D5', 'E5', 'F#5', 'F#5', 'B5', 'C#5', 'D5', 'E5', 'F#5', 'D5', 'B5', 'C#5', 'F#5', 'C#5'],
+    melody: [
+      'F#5:2 .:2 F#5:2 A5:2 B5:2 C#6:2 A5:4', 'F#5:2 E5:2 C#5:4 .:4 F#5:4', 'D5:2 .:2 D5:2 F#5:2 A5:2 B5:2 A5:4', 'G#5:4 B5:4 E6:8',
+      'F#6:3 E6:1 C#6:2 A5:2 F#5:4 A5:4', 'C#6:2 B5:2 A5:2 F#5:2 C#6:8', 'B5:2 D6:2 F#6:2 D6:2 B5:4 F#5:4', 'F5:4 G#5:4 C#6:8',
+      'D6:4 F#6:4 A6:4 F#6:4', 'E6:4 G#6:4 B6:4 G#6:4', 'F#6:3 E6:1 C#6:4 A5:4 F#5:4', 'A5:2 D6:2 F#6:2 A6:2 F#6:4 D6:4',
+      'B5:2 D6:2 F#6:2 B6:2 A6:4 F#6:4', 'C#6:2 F6:2 G#6:2 C#7:2 B6:4 G#6:4', 'F#6:4 C#6:4 A5:4 F#5:4', 'C#5:2 F5:2 G#5:2 C#6:2 F6:4 .:4',
+    ],
+  },
+  // The Champion Assessment: a bright, brassy anthem for the Pokémon League, E-flat major.
+  assessment: {
+    title: 'Champion Assessment', bpm: 168, drums: 'march', crash: true, bass: 'drive', harm: 'power', lead: { duty: 0.25, vib: 0.008 },
+    chords: ['Eb', 'Bb', 'Cm', 'Ab', 'Eb', 'Bb', 'Ab', 'Bb', 'Cm', 'Ab', 'Eb', 'Bb', 'Ab', 'Bb', 'Eb', 'Bb'],
+    melody: [
+      'Bb5:2 Bb5:1 Bb5:1 Eb6:4 G6:4 Bb6:4', 'Ab6:2 G6:2 F6:2 D6:2 Bb5:8', 'C6:2 C6:1 C6:1 Eb6:4 G6:4 C7:4', 'Bb6:2 Ab6:2 G6:2 Eb6:2 C6:8',
+      'G6:4 Bb6:4 Eb7:4 Bb6:4', 'F6:4 Bb6:4 D7:4 Bb6:4', 'Eb6:2 F6:2 Ab6:2 C7:2 Eb7:4 C7:4', 'D7:8 Bb6:8',
+      'C7:3 Bb6:1 G6:4 Eb6:4 G6:4', 'Ab6:3 G6:1 Eb6:4 C6:4 Eb6:4', 'G6:3 F6:1 Eb6:4 Bb6:4 G6:4', 'F6:8 D6:4 Bb5:4',
+      'Ab6:2 C7:2 Eb7:2 C7:2 Ab6:4 Eb6:4', 'Bb6:2 D7:2 F7:2 D7:2 Bb6:4 F6:4', 'Eb7:4 Bb6:4 G6:4 Eb6:4', 'Bb5:2 D6:2 F6:2 Bb6:2 D7:4 .:4',
+    ],
+  },
+  // Terapagos: "Crystal Underdepths" -- shimmering, slow, and vast, B major drifting to its minor.
+  terapagos: {
+    title: 'Crystal Underdepths', bpm: 126, drums: 'halftime', crash: true, bass: 'pulse', harm: 'pad', lead: { duty: 0.125, vib: 0.018 },
+    chords: ['B', 'G#m', 'E', 'F#', 'B', 'G#m', 'C#m', 'F#', 'Bm', 'G', 'D', 'F#', 'E', 'F#', 'B', 'F#'],
+    melody: [
+      'F#5:6 B5:2 D#6:8', 'D#6:6 B5:2 G#5:8', 'G#5:4 B5:4 E6:6 D#6:2', 'C#6:8 A#5:8',
+      'B5:4 D#6:4 F#6:6 E6:2', 'D#6:6 C#6:2 B5:8', 'C#6:4 E6:4 G#6:6 F#6:2', 'F#6:8 A#5:8',
+      'D6:6 B5:2 F#5:8', 'G5:4 B5:4 D6:6 C#6:2', 'A5:4 D6:4 F#6:6 E6:2', 'F#6:4 E6:2 C#6:2 A#5:8',
+      'G#5:4 B5:4 E6:4 G#6:4', 'A#5:4 C#6:4 F#6:4 A#6:4', 'B6:6 F#6:2 D#6:8', 'C#6:4 A#5:4 F#5:4 .:4',
+    ],
+  },
+});
+
 const MUSIC_DRUMS = {
   rock:     { k: [0, 8, 10], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14] },
   drive:    { k: [0, 6, 8, 14], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14, 15] },
@@ -15597,8 +16138,9 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   // Alola: the Mega Evolution and Z-Move sequences, and the attack picker's MEGA / Z-MOVE toggles.
   const [megaFx, setMegaFx] = useState(null);
   const [zFx, setZFx] = useState(null);
-  const [power, setPower] = useState({ mega: false, z: false, dmax: false });
+  const [power, setPower] = useState({ mega: false, z: false, dmax: false, tera: false });
   const [dmaxFx, setDmaxFx] = useState(null);
+  const [teraFx, setTeraFx] = useState(null);
   const announcedRef = useRef({ ace: false, last: false });
   const aceIndex1 = gym ? rosters[1].findIndex(p => p.aceOf) : -1;
   const aceIndices = [rosters[0].map((p, i) => (p.earnedAce ? i : -1)).filter(i => i >= 0), aceIndex1 >= 0 ? [aceIndex1] : []];
@@ -15859,7 +16401,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showWinner]);
 
-  const handleAttack = (moveName, opts = {}) => { setBattle(prev => chooseAttack(prev, moveName, { ...opts, dmax: power.dmax })); setPower({ mega: false, z: false, dmax: false }); };
+  const handleAttack = (moveName, opts = {}) => { setBattle(prev => chooseAttack(prev, moveName, { ...opts, dmax: power.dmax, tera: power.tera })); setPower({ mega: false, z: false, dmax: false, tera: false }); };
   // Story wild battles: throwing a Poké Ball takes your attack turn. A catch ends the battle.
   const throwStoryBall = () => {
     if (!story || ballsLeft <= 0) return;
@@ -15984,9 +16526,10 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   // Mega Evolution and Z-Moves get their own full-screen sequences too.
   useEffect(() => {
     const latest = battle.log[battle.log.length - 1];
-    if (!latest || !['mega', 'zmove', 'dmax'].includes(latest.event.type) || evolutionsShownRef.current.has(latest.id)) return;
+    if (!latest || !['mega', 'zmove', 'dmax', 'tera'].includes(latest.event.type) || evolutionsShownRef.current.has(latest.id)) return;
     evolutionsShownRef.current.add(latest.id);
     if (latest.event.type === 'dmax') setDmaxFx({ ...latest.event, key: latest.id });
+    else if (latest.event.type === 'tera') setTeraFx({ ...latest.event, key: latest.id });
     else if (latest.event.type === 'mega') setMegaFx({ ...latest.event, key: latest.id });
     else setZFx({ ...latest.event, key: latest.id });
   }, [battle.log.length]);
@@ -16172,6 +16715,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
     {evolution && <EvolutionOverlay key={evolution.key} evo={evolution} onDone={() => setEvolution(null)} />}
     {megaFx && <MegaOverlay key={megaFx.key} ev={megaFx} onDone={() => setMegaFx(null)} />}
     {dmaxFx && <DmaxOverlay key={dmaxFx.key} ev={dmaxFx} onDone={() => setDmaxFx(null)} />}
+    {teraFx && <TeraOverlay key={teraFx.key} ev={teraFx} onDone={() => setTeraFx(null)} />}
     {zFx && <ZOverlay key={zFx.key} ev={zFx} onDone={() => setZFx(null)} />}
     {synergyFx && <SynergyBanner key={synergyFx.key} fx={synergyFx} onDone={() => setSynergyFx(null)} />}
     {/* While battling, the screen is exactly one viewport tall (screen-fit = 100dvh): the header and
@@ -16539,8 +17083,8 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
           </div>
           {(() => {
             // Alola partners: MEGA EVOLVE (lasts the battle) and Z-MOVE, each once per battle.
-            const canM = canMega(attackerBattler), zs = zChoices(attackerBattler, { mega: power.mega }), canD = canDmax(attackerBattler);
-            if (!canM && !zs.length && !canD) return null;
+            const canM = canMega(attackerBattler), zs = zChoices(attackerBattler, { mega: power.mega }), canD = canDmax(attackerBattler), canT = canTera(attackerBattler);
+            if (!canM && !zs.length && !canD && !canT) return null;
             const dev = attackerBattler.mega ? MEGA_DEVICES[attackerBattler.mega.device] : null;
             const chip = (on, color, label, sub, onClick, key) => (
               <button key={key} onClick={onClick} aria-pressed={on} className={on ? undefined : 'power-pulse'} style={{
@@ -16554,6 +17098,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
                 {canM && chip(power.mega, dev ? dev.color : BLOOM_COLOR, <><KeyStoneIcon size={18} />MEGA</>, power.mega ? 'ON' : 'EVOLVE', () => setPower(p => ({ ...p, mega: !p.mega })), 'mega')}
                 {zs.length > 0 && chip(power.z, '#F5C542', <><ZCrystalIcon type={zs[0].type} size={15} />Z-MOVE</>, power.z ? 'PICK ONE' : `${attackerBattler.z.uses - (attackerBattler.zUsed || 0)} LEFT`, () => setPower(p => ({ ...p, z: !p.z })), 'z')}
                 {canD && chip(power.dmax, DMAX_COLOR, <><DmaxIcon size={16} />{attackerBattler.dmax.gmax ? 'GIGANTAMAX' : 'DYNAMAX'}</>, power.dmax ? 'ON' : `${DMAX_TURNS} ATTACKS`, () => setPower(p => ({ ...p, dmax: !p.dmax })), 'dmax')}
+                {canT && chip(power.tera, teraHue(attackerBattler.tera.type), <><TeraIcon size={16} />TERASTALLIZE</>, power.tera ? 'ON' : attackerBattler.tera.type === 'Stellar' ? 'STELLAR' : `TERA ${attackerBattler.tera.type.toUpperCase()}`, () => setPower(p => ({ ...p, tera: !p.tera })), 'tera')}
               </div>
             );
           })()}
@@ -19669,6 +20214,14 @@ export default function App() {
         .dmax-name { animation: dmaxNameKf 0.9s cubic-bezier(.2,1.4,.4,1) 0.2s both; }
         @keyframes dmaxNameKf { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
         .dmax-title { animation: dmaxTitleKf 0.35s ease-out 0.6s both; }
+        .tera-root { animation: dmaxFadeKf 1.9s ease forwards; }
+        .tera-facet { animation: teraFacetKf 0.55s cubic-bezier(.2,1.3,.4,1) both; }
+        @keyframes teraFacetKf { from { opacity: 0; scale: 2.2; translate: 0 -30px; } to { opacity: 1; scale: 1; translate: 0 0; } }
+        .tera-crown { animation: teraCrownKf 0.5s cubic-bezier(.2,1.5,.4,1) 0.35s both; }
+        @keyframes teraCrownKf { from { opacity: 0; transform: translateY(-40px) scale(0.5); } to { opacity: 1; transform: none; } }
+        .tera-name { animation: dmaxNameKf 0.7s cubic-bezier(.2,1.4,.4,1) 0.2s both; }
+        .tera-title { animation: teraTitleKf 0.35s ease-out 0.6s both; }
+        @keyframes teraTitleKf { from { transform: rotate(-3deg) scale(2.2); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } }
         @keyframes dmaxTitleKf { from { transform: rotate(-4deg) scale(2.2); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
         @keyframes journeyPulseKf { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
         .page-turn { animation: pageTurnKf 0.52s cubic-bezier(.55,.1,.25,1) backwards; }
@@ -19994,7 +20547,7 @@ export default function App() {
           .showdown, .showdown-lines, .showdown-name, .showdown-vs, .showdown-label, .showdown-taunt, .showdown-info, .showdown-pip, .showdown-go { animation: none; }
           .screen, .finish-flash, .finish-pop, .loading-pulse, .sheet-rise, .badge-pop, .arena-layer, .vs-slide-r, .vs-slide-l, .vs-pop, .page-turn, .journey-next { animation: none; }
           .page-edge { display: none; }
-          .dmax-root, .dmax-clouds, .dmax-name, .dmax-title { animation: none; }
+          .dmax-root, .dmax-clouds, .dmax-name, .dmax-title, .tera-root, .tera-facet, .tera-crown, .tera-name, .tera-title { animation: none; }
           .ace-sweep { animation: none; transform: skewY(-7deg); }
           .ace-fade { animation: none; }
         }
