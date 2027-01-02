@@ -128,6 +128,48 @@ const MOVES = {
   'Disarming Voice':{type:'Fairy',power:45}, 'Fairy Wind':{type:'Fairy',power:45}, 'Draining Kiss':{type:'Fairy',power:55}, 'Play Rough':{type:'Fairy',power:70},
   'Dazzling Gleam':{type:'Fairy',power:75}, 'Moonblast':{type:'Fairy',power:80}, 'Spirit Break':{type:'Fairy',power:85},
 };
+// The full Pokédex brought in every damaging move a non-legendary line learns that the table didn't
+// have yet, on the same compressed power scale (a real 40 stays 40, 100 becomes about 85, the
+// biggest cap out near 95). They're flagged `ex`: Story Mode's move upgrades skip them, so the
+// story's tuned movesets stay exactly as they were.
+Object.assign(MOVES, {
+  // Bug
+  "Pounce":{type:'Bug',power:50,ex:1}, "Twineedle":{type:'Bug',power:50,ex:1}, "Steamroller":{type:'Bug',power:60,ex:1}, "Attack Order":{type:'Bug',power:80,ex:1},
+  // Dark
+  "Beat Up":{type:'Dark',power:50,ex:1}, "Payback":{type:'Dark',power:50,ex:1}, "Snarl":{type:'Dark',power:50,ex:1}, "Power Trip":{type:'Dark',power:55,ex:1}, "Punishment":{type:'Dark',power:55,ex:1}, "Thief":{type:'Dark',power:55,ex:1}, "Lash Out":{type:'Dark',power:65,ex:1}, "False Surrender":{type:'Dark',power:70,ex:1}, "Jaw Lock":{type:'Dark',power:70,ex:1}, "Kowtow Cleave":{type:'Dark',power:75,ex:1},
+  // Dragon
+  "Fickle Beam":{type:'Dragon',power:70,ex:1}, "Order Up":{type:'Dragon',power:70,ex:1},
+  // Electric
+  "Parabolic Charge":{type:'Electric',power:60,ex:1}, "Rising Voltage":{type:'Electric',power:65,ex:1}, "Volt Switch":{type:'Electric',power:65,ex:1}, "Bolt Beak":{type:'Electric',power:75,ex:1}, "Double Shock":{type:'Electric',power:95,ex:1}, "Electro Shot":{type:'Electric',power:95,ex:1},
+  // Fairy
+  "Alluring Voice":{type:'Fairy',power:70,ex:1},
+  // Fighting
+  "Power-Up Punch":{type:'Fighting',power:40,ex:1}, "Vacuum Wave":{type:'Fighting',power:40,ex:1}, "Arm Thrust":{type:'Fighting',power:45,ex:1}, "Circle Throw":{type:'Fighting',power:55,ex:1}, "Revenge":{type:'Fighting',power:55,ex:1}, "Reversal":{type:'Fighting',power:55,ex:1}, "Rolling Kick":{type:'Fighting',power:55,ex:1}, "Storm Throw":{type:'Fighting',power:55,ex:1}, "Triple Kick":{type:'Fighting',power:55,ex:1}, "Low Sweep":{type:'Fighting',power:60,ex:1}, "Upper Hand":{type:'Fighting',power:60,ex:1}, "Vital Throw":{type:'Fighting',power:65,ex:1}, "Wake-Up Slap":{type:'Fighting',power:65,ex:1}, "Body Press":{type:'Fighting',power:70,ex:1}, "Submission":{type:'Fighting',power:70,ex:1}, "Flying Press":{type:'Fighting',power:85,ex:1}, "Jump Kick":{type:'Fighting',power:85,ex:1}, "Axe Kick":{type:'Fighting',power:95,ex:1}, "Meteor Assault":{type:'Fighting',power:95,ex:1},
+  // Fire
+  "Burning Jealousy":{type:'Fire',power:65,ex:1}, "Temper Flare":{type:'Fire',power:65,ex:1}, "Fire Pledge":{type:'Fire',power:70,ex:1}, "Torch Song":{type:'Fire',power:70,ex:1}, "Bitter Blade":{type:'Fire',power:80,ex:1}, "Armor Cannon":{type:'Fire',power:95,ex:1}, "Burn Up":{type:'Fire',power:95,ex:1}, "Pyro Ball":{type:'Fire',power:95,ex:1}, "Raging Fury":{type:'Fire',power:95,ex:1},
+  // Flying
+  "Chatter":{type:'Flying',power:60,ex:1}, "Bounce":{type:'Flying',power:75,ex:1},
+  // Ghost
+  "Last Respects":{type:'Ghost',power:70,ex:1}, "Rage Fist":{type:'Ghost',power:70,ex:1},
+  // Grass
+  "Branch Poke":{type:'Grass',power:40,ex:1}, "Grassy Glide":{type:'Grass',power:50,ex:1}, "Grass Knot":{type:'Grass',power:55,ex:1}, "Needle Arm":{type:'Grass',power:55,ex:1}, "Syrup Bomb":{type:'Grass',power:55,ex:1}, "Horn Leech":{type:'Grass',power:65,ex:1}, "Apple Acid":{type:'Grass',power:70,ex:1}, "Drum Beating":{type:'Grass',power:70,ex:1}, "Grass Pledge":{type:'Grass',power:70,ex:1}, "Grav Apple":{type:'Grass',power:70,ex:1}, "Matcha Gotcha":{type:'Grass',power:70,ex:1}, "Energy Ball":{type:'Grass',power:80,ex:1}, "Solar Blade":{type:'Grass',power:95,ex:1},
+  // Ground
+  "Drill Run":{type:'Ground',power:70,ex:1}, "Bonemerang":{type:'Ground',power:85,ex:1}, "Headlong Rush":{type:'Ground',power:95,ex:1},
+  // Ice
+  "Triple Axel":{type:'Ice',power:95,ex:1},
+  // Normal
+  "False Swipe":{type:'Normal',power:40,ex:1}, "Feint":{type:'Normal',power:40,ex:1}, "Hold Back":{type:'Normal',power:40,ex:1}, "Barrage":{type:'Normal',power:45,ex:1}, "Comet Punch":{type:'Normal',power:50,ex:1}, "Cut":{type:'Normal',power:50,ex:1}, "Vise Grip":{type:'Normal',power:50,ex:1}, "Flail":{type:'Normal',power:55,ex:1}, "Spike Cannon":{type:'Normal',power:55,ex:1}, "Chip Away":{type:'Normal',power:65,ex:1}, "Dizzy Punch":{type:'Normal',power:65,ex:1}, "Facade":{type:'Normal',power:65,ex:1}, "Retaliate":{type:'Normal',power:65,ex:1}, "Secret Power":{type:'Normal',power:65,ex:1}, "Smelling Salts":{type:'Normal',power:65,ex:1}, "Tail Slap":{type:'Normal',power:65,ex:1}, "Trump Card":{type:'Normal',power:65,ex:1}, "Razor Wind":{type:'Normal',power:70,ex:1}, "Tri Attack":{type:'Normal',power:70,ex:1}, "Frustration":{type:'Normal',power:80,ex:1}, "Population Bomb":{type:'Normal',power:80,ex:1}, "Return":{type:'Normal',power:80,ex:1}, "Rock Climb":{type:'Normal',power:80,ex:1}, "Egg Bomb":{type:'Normal',power:85,ex:1}, "Hyper Drill":{type:'Normal',power:85,ex:1}, "Head Charge":{type:'Normal',power:95,ex:1}, "Mega Kick":{type:'Normal',power:95,ex:1},
+  // Poison
+  "Acid Spray":{type:'Poison',power:40,ex:1}, "Mortal Spin":{type:'Poison',power:40,ex:1}, "Barb Barrage":{type:'Poison',power:55,ex:1}, "Dire Claw":{type:'Poison',power:70,ex:1},
+  // Psychic
+  "Stored Power":{type:'Psychic',power:55,ex:1}, "Psychic Noise":{type:'Psychic',power:65,ex:1}, "Psyshield Bash":{type:'Psychic',power:65,ex:1}, "Expanding Force":{type:'Psychic',power:70,ex:1}, "Lumina Crash":{type:'Psychic',power:70,ex:1}, "Twin Beam":{type:'Psychic',power:70,ex:1},
+  // Rock
+  "Salt Cure":{type:'Rock',power:40,ex:1}, "Stone Axe":{type:'Rock',power:60,ex:1}, "Meteor Beam":{type:'Rock',power:95,ex:1},
+  // Steel
+  "Mirror Shot":{type:'Steel',power:60,ex:1}, "Gear Grind":{type:'Steel',power:85,ex:1}, "Spin Out":{type:'Steel',power:85,ex:1}, "Make It Rain":{type:'Steel',power:95,ex:1}, "Steel Roller":{type:'Steel',power:95,ex:1},
+  // Water
+  "Clamp":{type:'Water',power:40,ex:1}, "Flip Turn":{type:'Water',power:55,ex:1}, "Jet Punch":{type:'Water',power:55,ex:1}, "Aqua Cutter":{type:'Water',power:65,ex:1}, "Aqua Step":{type:'Water',power:70,ex:1}, "Snipe Shot":{type:'Water',power:70,ex:1}, "Water Pledge":{type:'Water',power:70,ex:1}, "Fishious Rend":{type:'Water',power:75,ex:1}, "Triple Dive":{type:'Water',power:80,ex:1}, "Water Spout":{type:'Water',power:95,ex:1},
+});
 
 // ===================== TYPE CHART =====================
 const TYPE_CHART = {
@@ -383,6 +425,482 @@ function resolveLateBloomers(db) {
 }
 resolveLateBloomers(POKEMON_DB);
 
+// ===================== THE FULL POKÉDEX =====================
+// Every other non-legendary evolution line, built from each species' real base stats and the moves
+// it actually learns: HP, the better of Attack and Special Attack, mostly Defense (a quarter Special
+// Defense) and Speed. Final forms sit inside the same range as the rest of the pool (60-150 HP, stats
+// adding up to 305-460). A line whose final form belongs to a Gym Leader (an ace or a gym exclusive)
+// stops before it, or is left out when nothing would be left to evolve into. Each kit takes the
+// least-used moves of the right type and power that the line can learn, and a line with a move of
+// its own (Torch Song, Armor Cannon, Salt Cure...) finishes with it.
+// A `fam` entry is a baby that starts a line already in the pool (Pichu before Pikachu): a pool only
+// ever holds one of them.
+function fam(family, p) { return { ...p, family }; }
+const FULL_DEX_LINES = [
+  mon("Caterpie", ["Bug"], 45,30,31,45, ["Infestation","Aerial Ace"],["Electroweb","Silver Wind"],["Pollen Puff","Signal Beam"], ["First Impression","Hurricane"], {name:"Metapod", types:["Bug"], stats:[50,30,48,45], evolvesTo:{name:"Butterfree", types:["Bug","Flying"], stats:[68,102,65,70]}}),
+  mon("Weedle", ["Bug","Poison"], 40,35,28,50, ["Fell Stinger","Ominous Wind"],["Electroweb","Twineedle"],["X-Scissor","U-turn"], ["First Impression"], {name:"Kakuna", types:["Bug","Poison"], stats:[45,35,44,50], evolvesTo:{name:"Beedrill", types:["Bug","Poison"], stats:[73,101,56,75]}}),
+  mon("Pidgey", ["Normal","Flying"], 40,45,39,56, ["Quick Attack","Pluck"],["Air Cutter","Facade"],["Razor Wind","Steel Wing"], ["Hyper Drill"], {name:"Pidgeotto", types:["Normal","Flying"], stats:[83,79,72,71]}),
+  mon("Spearow", ["Normal","Flying"], 40,60,30,70, ["Fury Attack","Aerial Ace"],["False Swipe","Ominous Wind"],["Razor Wind","Tri Attack"], ["Hyper Beam"], {name:"Fearow", types:["Normal","Flying"], stats:[65,90,64,100]}),
+  mon("Nidoran♀", ["Poison"], 55,47,49,41, ["Poison Tail","Chip Away"],["Double Kick","Venoshock"],["Sludge Bomb","Poison Jab"], ["Sludge Wave"], {name:"Nidorina", types:["Poison"], stats:[89,79,81,56]}),
+  mon("Nidoran♂", ["Poison"], 46,57,40,50, ["Poison Sting","Smart Strike"],["Poison Tail","Venoshock"],["Sludge Bomb","Drill Run"], ["Sludge Wave"], {name:"Nidorino", types:["Poison"], stats:[77,91,72,65]}),
+  mon("Zubat", ["Poison","Flying"], 40,45,36,55, ["Poison Fang","Twister"],["Mega Drain","Wing Attack"],["Sludge Bomb","Zen Headbutt"], ["Sludge Wave","Brave Bird"], {name:"Golbat", types:["Poison","Flying"], stats:[75,80,71,90]}),
+  mon("Paras", ["Bug","Grass"], 35,70,55,25, ["Fell Stinger","Brick Break"],["Cut","Psybeam"],["Leech Life","Seed Bomb"], ["First Impression","Energy Ball"], {name:"Parasect", types:["Bug","Grass"], stats:[70,111,94,30]}),
+  mon("Galarian Meowth", ["Steel"], 50,65,51,40, ["Metal Claw","Shock Wave"],["Pay Day","Gyro Ball"],["Iron Tail","Iron Head"], ["Heavy Slam"], {name:"Perrserker", types:["Steel"], stats:[70,110,90,50]}),
+  mon("Poliwag", ["Water"], 40,50,40,90, ["Whirlpool","Wake-Up Slap"],["Chilling Water","Water Pulse"],["Muddy Water","Scald"], ["Hydro Pump"], {name:"Poliwhirl", types:["Water"], stats:[65,65,61,90], evolvesTo:{name:"Politoed", types:["Water"], stats:[90,90,81,90]}}),
+  mon("Farfetch'd", ["Normal","Flying"], 71,107,67,60, ["Feint","Acrobatics"],["Twister","Trump Card"],["Double Edge","Revenge"], ["Skull Bash","Sky Attack"], null),
+  mon("Galarian Farfetch’d", ["Fighting"], 52,95,57,55, ["Rock Smash","Grassy Glide"],["Arm Thrust","Revenge"],["Brick Break","Leaf Blade"], ["Meteor Assault"], {name:"Sirfetch'd", types:["Fighting"], stats:[62,135,92,65]}),
+  mon("Gastly", ["Ghost","Poison"], 30,100,31,80, ["Lick","Clear Smog"],["Acid Spray","Skitter Smack"],["Shadow Ball","Shadow Punch"], ["Poltergeist"], {name:"Haunter", types:["Ghost","Poison"], stats:[60,115,48,95]}),
+  mon("Lickitung", ["Normal"], 90,60,75,30, ["Barrage","Incinerate"],["Power-Up Punch","Smelling Salts"],["Chip Away","Mega Punch"], ["Mega Kick"], {name:"Lickilicky", types:["Normal"], stats:[110,85,95,50]}),
+  mon("Kangaskhan", ["Normal"], 105,95,80,90, ["Pound","Reversal"],["Comet Punch","Circle Throw"],["Dizzy Punch","Crush Claw"], ["Mega Kick"], null),
+  mon("Horsea", ["Water"], 30,70,59,60, ["Water Gun","Aurora Beam"],["Chilling Water","Flail"],["Dive","Octazooka"], ["Hydro Pump"], {name:"Seadra", types:["Water"], stats:[60,95,83,85]}),
+  mon("Scyther", ["Bug","Flying"], 70,110,80,105, ["Fury Cutter","Wing Attack"],["Trailblaze","Stone Axe"],["Lunge","Cross Poison"], ["Megahorn"], {name:"Kleavor", types:["Bug","Rock"], stats:[70,135,89,105]}),
+  mon("Pinsir", ["Bug"], 65,125,93,85, ["Bug Bite","Storm Throw"],["Vise Grip","X-Scissor"],["Pollen Puff","Submission"], ["First Impression"], null),
+  mon("Porygon", ["Normal"], 65,85,71,40, ["Tackle","Shock Wave"],["Vise Grip","Secret Power"],["Take Down","Zen Headbutt"], ["Last Resort"], {name:"Porygon2", types:["Normal"], stats:[85,105,91,60], evolvesTo:{name:"Porygon-Z", types:["Normal"], stats:[85,135,91,90]}}),
+  mon("Sunkern", ["Grass"], 30,30,30,30, ["Absorb","Cut"],["Bullet Seed","Grass Knot"],["Seed Bomb","Double Edge"], ["Petal Blizzard"], {name:"Sunflora", types:["Grass"], stats:[85,119,71,30]}),
+  mon("Paldean Wooper", ["Poison","Ground"], 55,45,40,15, ["Acid Spray","Low Kick"],["Poison Tail","Avalanche"],["Gunk Shot","Body Press"], ["Sludge Wave"], {name:"Clodsire", types:["Poison","Ground"], stats:[135,78,72,20]}),
+  mon("Unown", ["Psychic"], 86,103,68,48, ["Confusion","Spike Cannon"],["Psywave","Psyshield Bash"],["Twin Beam","Horn Leech"], ["Psystrike"], null),
+  mon("Dunsparce", ["Normal"], 100,70,69,45, ["Barrage","Pounce"],["Charge Beam","Trump Card"],["Body Slam","Ice Spinner"], ["Hyper Drill"], {name:"Dudunsparce", types:["Normal"], stats:[125,100,79,55]}),
+  mon("Qwilfish", ["Water","Poison"], 65,95,78,85, ["Whirlpool","Barb Barrage"],["Pin Missile","Brine"],["Waterfall","Bounce"], ["Hydro Pump","Sludge Wave"], null),
+  mon("Hisuian Qwilfish", ["Dark","Poison"], 65,95,78,85, ["Pursuit","Barb Barrage"],["Acid Spray","Payback"],["Lash Out","Poison Jab"], ["Darkest Lariat","Sludge Wave"], {name:"Overqwil", types:["Dark","Poison"], stats:[85,115,88,85]}),
+  mon("Hisuian Sneasel", ["Fighting","Poison"], 55,95,60,115, ["Vacuum Wave","Venoshock"],["Low Kick","Upper Hand"],["Brick Break","Low Sweep"], ["Dire Claw","Focus Blast"], {name:"Sneasler", types:["Fighting","Poison"], stats:[80,130,65,120]}),
+  mon("Swinub", ["Ice","Ground"], 50,50,38,50, ["Icicle Spear","Stomping Tantrum"],["Horn Attack","Freeze-Dry"],["Icicle Crash","Reversal"], ["Blizzard","High Horsepower"], {name:"Piloswine", types:["Ice","Ground"], stats:[100,100,75,50]}),
+  mon("Galarian Corsola", ["Ghost"], 60,65,100,30, ["Astonish","Spike Cannon"],["Pin Missile","Hex"],["Shadow Ball","Rage Fist"], ["Poltergeist"], {name:"Cursola", types:["Ghost"], stats:[60,145,100,30]}),
+  mon("Stantler", ["Normal"], 73,95,63,85, ["Tackle","Signal Beam"],["Double Kick","Psyshield Bash"],["Retaliate","Psychic Noise"], ["Last Resort","Dream Eater"], {name:"Wyrdeer", types:["Normal","Psychic"], stats:[103,105,73,85]}),
+  mon("Smeargle", ["Normal"], 88,71,71,75, ["False Swipe","Iron Tail"],["Double Slap","Mirror Shot"],["Extreme Speed","Torch Song"], ["Head Charge"], null),
+  mon("Elekid", ["Electric"], 45,65,42,95, ["Thunder Shock","Rolling Kick"],["Charge Beam","Electro Ball"],["Volt Switch","Submission"], ["Supercell Slam"], {name:"Electabuzz", types:["Electric"], stats:[65,95,64,105]}),
+  mon("Galarian Zigzagoon", ["Dark","Normal"], 38,30,41,60, ["Pursuit","Tail Slap"],["Snarl","Thunder Punch"],["Throat Chop","Extreme Speed"], ["Darkest Lariat","Return"], {name:"Galarian Linoone", types:["Dark","Normal"], stats:[78,70,61,100], evolvesTo:{name:"Obstagoon", types:["Dark","Normal"], stats:[93,90,96,100]}}),
+  mon("Wurmple", ["Bug"], 45,45,34,20, ["Struggle Bug","Ominous Wind"],["Air Cutter","Silver Wind"],["Bug Buzz","U-turn"], ["Megahorn"], {branch:[{name:"Silcoon", types:["Bug"], stats:[50,45,48,20], note:"Its shell splits and something new climbs out.", evolvesTo:{name:"Beautifly", types:["Bug","Flying"], stats:[69,114,57,65]}}, {name:"Cascoon", types:["Bug"], stats:[50,45,48,20], note:"Its shell splits and something new climbs out.", evolvesTo:{name:"Dustox", types:["Bug","Poison"], stats:[78,65,97,65]}}]}),
+  mon("Lotad", ["Water","Grass"], 40,40,35,30, ["Bubble","Razor Leaf"],["Grassy Glide","Grass Knot"],["Surf","Drain Punch"], ["Hydro Pump","Energy Ball"], {name:"Lombre", types:["Water","Grass"], stats:[60,60,55,50], evolvesTo:{name:"Ludicolo", types:["Water","Grass"], stats:[80,90,78,70]}}),
+  mon("Seedot", ["Grass"], 40,40,45,30, ["Absorb","Beat Up"],["Bullet Seed","Low Sweep"],["Leaf Blade","Giga Drain"], ["Solar Blade"], {name:"Nuzleaf", types:["Grass","Dark"], stats:[70,70,45,60], evolvesTo:{name:"Shiftry", types:["Grass","Dark"], stats:[90,100,60,80]}}),
+  mon("Surskit", ["Bug","Water"], 40,50,37,65, ["Fell Stinger","Bubble Beam"],["Twister","Pounce"],["Lunge","Psybeam"], ["First Impression","Hurricane"], {name:"Masquerain", types:["Bug","Flying"], stats:[70,100,67,80]}),
+  mon("Nincada", ["Bug","Ground"], 31,45,75,40, ["Fury Cutter","Shadow Claw"],["Bug Bite","Silver Wind"],["X-Scissor","Skitter Smack"], ["Megahorn","Sky Attack"], {branch:[{name:"Ninjask", types:["Bug","Flying"], stats:[61,90,75,142], note:"A sudden wind lifts around it."}, {name:"Shedinja", types:["Bug","Ghost"], stats:[80,120,75,40], note:"Its outline flickers in and out of sight."}]}),
+  mon("Whismur", ["Normal"], 64,51,23,28, ["Pound","Thunder Fang"],["Comet Punch","Smelling Salts"],["Strength","Fire Punch"], ["Boomburst"], {name:"Loudred", types:["Normal"], stats:[84,71,43,48], evolvesTo:{name:"Exploud", types:["Normal"], stats:[104,91,66,68]}}),
+  mon("Skitty", ["Normal"], 50,45,43,50, ["Pay Day","Wake-Up Slap"],["Double Slap","Secret Power"],["Body Slam","Facade"], ["Last Resort"], {name:"Delcatty", types:["Normal"], stats:[76,71,68,90]}),
+  mon("Aron", ["Steel","Rock"], 50,70,85,30, ["Metal Claw","Rock Tomb"],["Rollout","Smelling Salts"],["Iron Tail","Rock Blast"], ["Steel Roller"], {name:"Lairon", types:["Steel","Rock"], stats:[60,90,118,40]}),
+  mon("Minun", ["Electric"], 65,81,64,95, ["Nuzzle","Mega Punch"],["Electroweb","Grass Knot"],["Thunder Punch","Alluring Voice"], ["Electro Shot"], null),
+  mon("Volbeat", ["Bug"], 66,74,80,85, ["Infestation","Dizzy Punch"],["Power-Up Punch","Pounce"],["Lunge","Zen Headbutt"], ["First Impression"], null),
+  mon("Illumise", ["Bug"], 66,74,80,85, ["Infestation","Ominous Wind"],["Pounce","Shock Wave"],["Bug Buzz","Thunder Punch"], ["Megahorn"], null),
+  mon("Gulpin", ["Poison"], 70,43,53,40, ["Smog","Fire Punch"],["Mud Shot","Sludge"],["Gunk Shot","Body Press"], ["Sludge Wave"], {name:"Swalot", types:["Poison"], stats:[100,73,83,55]}),
+  mon("Wailmer", ["Water"], 130,70,35,60, ["Whirlpool","Avalanche"],["Water Gun","Brine"],["Liquidation","Waterfall"], ["Water Spout"], {name:"Wailord", types:["Water"], stats:[150,90,48,60]}),
+  mon("Trapinch", ["Ground"], 45,100,45,10, ["Sand Tomb","Dragon Tail"],["Bulldoze","Steel Wing"],["Scorching Sands","Dragon Claw"], ["Earth Power","Dragon Rush"], {name:"Vibrava", types:["Ground","Dragon"], stats:[78,100,66,70]}),
+  mon("Zangoose", ["Normal"], 73,115,60,90, ["Fury Swipes","Power Trip"],["Scratch","Double Hit"],["Razor Wind","Crush Claw"], ["Mega Kick"], null),
+  mon("Lileep", ["Rock","Grass"], 66,61,80,23, ["Smack Down","Giga Drain"],["Acid","Seed Bomb"],["Rock Slide","Strength"], ["Meteor Beam"], {name:"Cradily", types:["Rock","Grass"], stats:[86,81,100,43]}),
+  mon("Anorith", ["Rock","Bug"], 45,95,50,75, ["Smack Down","Crush Claw"],["Fury Cutter","X-Scissor"],["Rock Blast","Ancient Power"], ["Meteor Beam","Attack Order"], {name:"Armaldo", types:["Rock","Bug"], stats:[75,125,95,75]}),
+  mon("Castform", ["Normal"], 78,78,79,70, ["Tackle","Incinerate"],["Vise Grip","Clear Smog"],["Retaliate","Double Edge"], ["Last Resort"], null),
+  mon("Duskull", ["Ghost"], 20,40,90,25, ["Shadow Sneak","Revenge"],["Shadow Punch","Skitter Smack"],["Shadow Ball","Hex"], ["Poltergeist"], {name:"Dusclops", types:["Ghost"], stats:[65,75,140,25]}),
+  mon("Clamperl", ["Water"], 35,74,78,32, ["Clamp","Signal Beam"],["Icy Wind","Water Pulse"],["Muddy Water","Aqua Tail"], ["Hydro Pump"], {branch:[{name:"Huntail", types:["Water"], stats:[60,104,98,52], note:"A tide seems to rise around it."}, {name:"Gorebyss", types:["Water"], stats:[60,114,98,52], note:"A tide seems to rise around it."}]}),
+  mon("Luvdisc", ["Water"], 75,60,73,97, ["Aqua Jet","Heart Stamp"],["Icy Wind","Flip Turn"],["Dive","Scald"], ["Hydro Pump"], null),
+  mon("Bagon", ["Dragon"], 45,75,53,50, ["Dragon Rage","Thunder Fang"],["Rock Smash","Dragon Breath"],["Dragon Claw","Dragon Tail"], ["Outrage"], {name:"Shelgon", types:["Dragon"], stats:[67,98,90,50]}),
+  mon("Bidoof", ["Normal"], 59,45,40,31, ["Fury Swipes","Water Pulse"],["Cut","Hyper Fang"],["Take Down","Liquidation"], ["Skull Bash","Triple Dive"], {name:"Bibarel", types:["Normal","Water"], stats:[83,89,62,71]}),
+  mon("Kricketot", ["Bug"], 37,25,41,25, ["Fell Stinger","Slash"],["Trailblaze","Brick Break"],["Leech Life","Silver Wind"], ["First Impression"], {name:"Kricketune", types:["Bug"], stats:[87,96,57,65]}),
+  mon("Budew", ["Grass","Poison"], 40,50,44,55, ["Mega Drain","Venoshock"],["Grassy Glide","Magical Leaf"],["Seed Bomb","Razor Leaf"], ["Petal Dance","Sludge Wave"], {name:"Roselia", types:["Grass","Poison"], stats:[67,112,61,65]}),
+  mon("Burmy", ["Bug"], 40,29,45,36, ["Struggle Bug","Grass Knot"],["Twister","U-turn"],["Lunge","Psybeam"], ["Megahorn","Leaf Storm"], {branch:[{name:"Wormadam", types:["Bug","Grass"], stats:[70,93,106,36], note:"Leaves unfurl as it grows."}, {name:"Mothim", types:["Bug","Flying"], stats:[78,105,56,66], note:"A sudden wind lifts around it."}]}),
+  mon("Combee", ["Bug","Flying"], 30,30,42,70, ["Pin Missile","Dual Wingbeat"],["Fell Stinger","Silver Wind"],["Pollen Puff","Cross Poison"], ["Attack Order","Hurricane"], {name:"Vespiquen", types:["Bug","Flying"], stats:[74,84,107,70]}),
+  mon("Buneary", ["Normal"], 55,66,47,85, ["Pound","Circle Throw"],["Cut","Drain Punch"],["Dizzy Punch","Sky Uppercut"], ["Mega Kick"], {name:"Lopunny", types:["Normal"], stats:[65,76,87,105]}),
+  mon("Chingling", ["Psychic"], 45,65,50,45, ["Confusion","Shock Wave"],["Psywave","Stored Power"],["Expanding Force","Facade"], ["Dream Eater"], {name:"Chimecho", types:["Psychic"], stats:[75,95,83,65]}),
+  mon("Mime Jr.", ["Psychic","Fairy"], 20,70,56,60, ["Confusion","Disarming Voice"],["Icicle Spear","Stored Power"],["Psyshock","Mystical Fire"], ["Triple Axel","Dream Eater"], {name:"Galarian Mr. Mime", types:["Ice","Psychic"], stats:[50,90,71,100], evolvesTo:{name:"Mr. Rime", types:["Ice","Psychic"], stats:[80,110,81,100]}}),
+  mon("Happiny", ["Normal"], 100,15,20,30, ["Double Slap","Drain Punch"],["Covet","Mega Punch"],["Tri Attack","Submission"], ["Egg Bomb"], {name:"Chansey", types:["Normal"], stats:[250,35,30,50], evolvesTo:{name:"Blissey", types:["Normal"], stats:[250,75,48,55]}}),
+  mon("Chatot", ["Normal","Flying"], 76,92,48,91, ["Fury Attack","Chatter"],["Pluck","Steel Wing"],["Secret Power","U-turn"], ["Boomburst","Sky Attack"], null),
+  mon("Croagunk", ["Poison","Fighting"], 48,61,40,50, ["Poison Sting","Upper Hand"],["Low Kick","Wake-Up Slap"],["Cross Poison","Bounce"], ["Sludge Wave","Dynamic Punch"], {name:"Toxicroak", types:["Poison","Fighting"], stats:[83,106,65,85]}),
+  mon("Mantyke", ["Water","Flying"], 45,60,68,50, ["Bubble","Acrobatics"],["Wing Attack","Brine"],["Surf","Body Press"], ["Hydro Pump"], {name:"Mantine", types:["Water","Flying"], stats:[85,80,88,70]}),
+  mon("Tepig", ["Fire"], 65,63,45,45, ["Flame Charge","Arm Thrust"],["Hold Back","Gyro Ball"],["Fire Pledge","Stomping Tantrum"], ["Burn Up"], {name:"Pignite", types:["Fire","Fighting"], stats:[90,93,55,55], evolvesTo:{name:"Emboar", types:["Fire","Fighting"], stats:[110,123,65,65]}}),
+  mon("Oshawott", ["Water"], 55,63,45,45, ["Aqua Jet","Revenge"],["Chilling Water","Aqua Cutter"],["Water Pledge","Razor Shell"], ["Hydro Pump"], {name:"Dewott", types:["Water"], stats:[84,93,68,60]}),
+  mon("Lillipup", ["Normal"], 45,60,45,55, ["Covet","Reversal"],["Tackle","Fire Fang"],["Take Down","Retaliate"], ["Last Resort"], {name:"Herdier", types:["Normal"], stats:[76,93,76,60]}),
+  mon("Purrloin", ["Dark"], 41,50,37,66, ["Pursuit","Psycho Cut"],["Assurance","Burning Jealousy"],["Lash Out","Sucker Punch"], ["Darkest Lariat"], {name:"Liepard", types:["Dark"], stats:[64,88,50,106]}),
+  mon("Panpour", ["Water"], 50,53,48,64, ["Water Gun","Low Sweep"],["Water Shuriken","Shadow Claw"],["Water Pledge","Aqua Tail"], ["Hydro Pump"], {name:"Simipour", types:["Water"], stats:[75,98,63,101]}),
+  mon("Munna", ["Psychic"], 76,67,48,24, ["Psywave","Gyro Ball"],["Charge Beam","Signal Beam"],["Expanding Force","Stored Power"], ["Dream Eater"], {name:"Musharna", types:["Psychic"], stats:[116,107,88,29]}),
+  mon("Pidove", ["Normal","Flying"], 50,55,45,43, ["Quick Attack","Steel Wing"],["Air Cutter","U-turn"],["Razor Wind","Night Slash"], ["Head Charge"], {name:"Tranquill", types:["Normal","Flying"], stats:[76,94,70,65]}),
+  mon("Roggenrola", ["Rock"], 55,75,70,15, ["Smack Down","Stomping Tantrum"],["Bulldoze","Headbutt"],["Power Gem","Rock Blast"], ["Meteor Beam"], {name:"Boldore", types:["Rock"], stats:[76,113,96,20]}),
+  mon("Audino", ["Normal"], 105,61,89,50, ["Pound","Incinerate"],["Double Slap","Dig"],["Body Slam","Wild Charge"], ["Mega Kick"], null),
+  mon("Timburr", ["Fighting"], 75,80,50,35, ["Mach Punch","Comet Punch"],["Payback","Smelling Salts"],["Wake-Up Slap","Chip Away"], ["Focus Blast"], {name:"Gurdurr", types:["Fighting"], stats:[85,105,76,40]}),
+  mon("Tympole", ["Water"], 50,50,40,64, ["Bubble","Mud Bomb"],["Acid","Bubble Beam"],["Muddy Water","Bounce"], ["Hydro Pump"], {name:"Palpitoad", types:["Water","Ground"], stats:[91,79,66,69]}),
+  mon("Sewaddle", ["Bug","Grass"], 45,53,68,42, ["Bug Bite","Magical Leaf"],["Trailblaze","Flail"],["Lunge","Air Slash"], ["First Impression","Energy Ball"], {name:"Swadloon", types:["Bug","Grass"], stats:[75,79,109,42]}),
+  mon("Venipede", ["Bug","Poison"], 30,45,54,57, ["Pin Missile","Smart Strike"],["Rock Smash","Twineedle"],["X-Scissor","Gyro Ball"], ["Megahorn"], {name:"Whirlipede", types:["Bug","Poison"], stats:[40,55,94,57], evolvesTo:{name:"Scolipede", types:["Bug","Poison"], stats:[60,100,94,112]}}),
+  mon("Cottonee", ["Grass","Fairy"], 40,37,58,66, ["Absorb","Fairy Wind"],["Grassy Glide","Razor Leaf"],["Giga Drain","Play Rough"], ["Solar Beam","Moonblast"], {name:"Whimsicott", types:["Grass","Fairy"], stats:[60,77,83,116]}),
+  mon("Petilil", ["Grass"], 45,70,50,30, ["Mega Drain","Facade"],["Bullet Seed","Magical Leaf"],["Leaf Blade","Giga Drain"], ["Solar Blade"], {name:"Lilligant", types:["Grass"], stats:[70,110,75,90]}),
+  mon("Basculin", ["Water"], 70,92,63,98, ["Aqua Jet","Hex"],["Chilling Water","Flip Turn"],["Dive","Psychic Fangs"], ["Wave Crash"], {name:"Basculegion", types:["Water","Ghost"], stats:[120,112,68,98]}),
+  mon("Sandile", ["Ground","Dark"], 50,72,35,65, ["Sand Tomb","Power Trip"],["Power-Up Punch","Scorching Sands"],["Stomping Tantrum","Dig"], ["Earth Power","Foul Play"], {name:"Krokorok", types:["Ground","Dark"], stats:[73,100,58,74]}),
+  mon("Darumaka", ["Fire"], 70,90,45,50, ["Fire Spin","Reversal"],["Flame Charge","Flame Wheel"],["Mystical Fire","Burning Jealousy"], ["Fire Blast"], {name:"Darmanitan", types:["Fire"], stats:[105,140,55,95]}),
+  mon("Maractus", ["Grass"], 75,106,67,60, ["Absorb","Drain Punch"],["Bullet Seed","Needle Arm"],["Seed Bomb","Grass Knot"], ["Petal Blizzard"], null),
+  mon("Scraggy", ["Dark","Fighting"], 50,75,70,48, ["Pursuit","Upper Hand"],["Beat Up","Dual Chop"],["Dark Pulse","Low Sweep"], ["Darkest Lariat"], {name:"Scrafty", types:["Dark","Fighting"], stats:[65,90,115,58]}),
+  mon("Yamask", ["Ghost"], 38,55,80,30, ["Astonish","Revenge"],["Shadow Sneak","Thief"],["Shadow Ball","Shadow Claw"], ["Poltergeist"], {name:"Cofagrigus", types:["Ghost"], stats:[60,95,135,30]}),
+  mon("Galarian Yamask", ["Ground","Ghost"], 38,55,80,30, ["Sand Tomb","Ominous Wind"],["Payback","Hex"],["Drill Run","Body Press"], ["Earth Power","Phantom Force"], {name:"Runerigus", types:["Ground","Ghost"], stats:[60,95,135,30]}),
+  mon("Tirtouga", ["Water","Rock"], 54,78,89,22, ["Whirlpool","Slam"],["Low Kick","Razor Shell"],["Scald","Strength"], ["Hydro Pump","Meteor Beam"], {name:"Carracosta", types:["Water","Rock"], stats:[74,108,116,32]}),
+  mon("Archen", ["Rock","Flying"], 55,112,45,70, ["Rock Throw","Dragon Breath"],["Pluck","Dragon Tail"],["Rock Slide","Fly"], ["Head Smash","Sky Attack"], {name:"Archeops", types:["Rock","Flying"], stats:[75,140,65,110]}),
+  mon("Trubbish", ["Poison"], 50,50,62,65, ["Clear Smog","Drain Punch"],["Acid Spray","Thief"],["Cross Poison","Body Press"], ["Sludge Wave"], {name:"Garbodor", types:["Poison"], stats:[80,95,82,75]}),
+  mon("Minccino", ["Normal"], 55,50,40,75, ["Pound","Wake-Up Slap"],["Covet","Tail Slap"],["Slam","Swift"], ["Last Resort"], {name:"Cinccino", types:["Normal"], stats:[75,95,60,115]}),
+  mon("Gothita", ["Psychic"], 45,55,54,45, ["Confusion","Feint Attack"],["Power-Up Punch","Psychic Noise"],["Psyshock","Zen Headbutt"], ["Dream Eater"], {name:"Gothorita", types:["Psychic"], stats:[60,75,74,55], evolvesTo:{name:"Gothitelle", types:["Psychic"], stats:[70,95,99,65]}}),
+  mon("Solosis", ["Psychic"], 45,105,43,20, ["Psywave","Dizzy Punch"],["Confusion","Fire Punch"],["Psychic Noise","Ice Punch"], ["Future Sight"], {name:"Duosion", types:["Psychic"], stats:[65,125,53,30], evolvesTo:{name:"Reuniclus", types:["Psychic"], stats:[110,125,78,30]}}),
+  mon("Vanillite", ["Ice"], 36,65,53,44, ["Powder Snow","Mirror Shot"],["Ice Shard","Water Pulse"],["Icicle Crash","Secret Power"], ["Blizzard"], {name:"Vanillish", types:["Ice"], stats:[71,95,80,59]}),
+  mon("Deerling", ["Normal","Grass"], 60,60,50,75, ["Tackle","Horn Leech"],["Trailblaze","Headbutt"],["Double Edge","Retaliate"], ["Last Resort"], {name:"Sawsbuck", types:["Normal","Grass"], stats:[80,100,70,95]}),
+  mon("Karrablast", ["Bug"], 50,75,45,60, ["Fell Stinger","Smart Strike"],["Horn Attack","Twineedle"],["Bug Buzz","Drill Run"], ["Megahorn"], {name:"Escavalier", types:["Bug","Steel"], stats:[70,135,105,60]}),
+  mon("Alomomola", ["Water"], 150,75,71,65, ["Aqua Jet","Scale Shot"],["Chilling Water","Wake-Up Slap"],["Waterfall","Surf"], ["Hydro Pump"], null),
+  mon("Klink", ["Steel"], 40,55,68,30, ["Bullet Punch","Rising Voltage"],["Metal Claw","Mirror Shot"],["Anchor Shot","Magnet Bomb"], ["Gear Grind"], {name:"Klang", types:["Steel"], stats:[66,88,101,50]}),
+  mon("Tynamo", ["Electric"], 35,55,40,60, ["Electroweb","Acid"],["Acid Spray","Knock Off"],["Volt Switch","Electro Ball"], ["Zap Cannon"], {name:"Eelektrik", types:["Electric"], stats:[78,102,85,60]}),
+  mon("Elgyem", ["Psychic"], 55,85,55,30, ["Confusion","Steel Wing"],["Psywave","Stored Power"],["Expanding Force","Tri Attack"], ["Dream Eater"], {name:"Beheeyem", types:["Psychic"], stats:[75,125,80,40]}),
+  mon("Axew", ["Dragon"], 46,87,55,57, ["Dragon Rage","Slash"],["Dual Chop","Breaking Swipe"],["Dragon Claw","Scale Shot"], ["Outrage"], {name:"Fraxure", types:["Dragon"], stats:[66,117,65,67]}),
+  mon("Shelmet", ["Bug"], 50,40,80,25, ["Infestation","Water Shuriken"],["Bug Bite","Skitter Smack"],["Leech Life","Reversal"], ["First Impression"], {name:"Accelgor", types:["Bug"], stats:[80,100,80,142]}),
+  mon("Stunfisk", ["Ground","Electric"], 109,81,88,32, ["Sand Tomb","Flail"],["Thunder Shock","Sucker Punch"],["Stomping Tantrum","Discharge"], ["Earth Power","Thunder"], null),
+  mon("Bouffalant", ["Normal"], 95,110,95,55, ["Fury Attack","Smart Strike"],["Horn Attack","Stomp"],["Body Slam","Strength"], ["Head Charge"], null),
+  mon("Rufflet", ["Normal","Flying"], 70,83,50,60, ["Fury Attack","Reversal"],["Air Cutter","Assurance"],["Take Down","Crush Claw"], ["Hyper Beam","Sky Attack"], {name:"Braviary", types:["Normal","Flying"], stats:[100,123,75,80]}),
+  mon("Vullaby", ["Dark","Flying"], 70,55,73,60, ["Pursuit","Bone Rush"],["Rock Smash","Punishment"],["Throat Chop","Fly"], ["Darkest Lariat"], {name:"Mandibuzz", types:["Dark","Flying"], stats:[110,65,103,80]}),
+  mon("Heatmor", ["Fire"], 85,105,66,65, ["Fire Spin","Scorching Sands"],["Power-Up Punch","Flame Burst"],["Fire Lash","Thunder Punch"], ["Overheat"], null),
+  mon("Durant", ["Bug","Steel"], 60,109,96,109, ["Fury Cutter","Metal Claw"],["Vise Grip","Skitter Smack"],["X-Scissor","Thunder Fang"], ["First Impression","Flash Cannon"], null),
+  mon("Chespin", ["Grass"], 56,61,60,38, ["Vine Whip","Dual Chop"],["Feint","Gyro Ball"],["Grass Pledge","Needle Arm"], ["Frenzy Plant"], {name:"Quilladin", types:["Grass"], stats:[61,78,86,57], evolvesTo:{name:"Chesnaught", types:["Grass","Fighting"], stats:[88,107,110,64]}}),
+  mon("Bunnelby", ["Normal"], 38,36,38,57, ["Quick Attack","Mud Shot"],["Double Kick","Mega Punch"],["Take Down","Scorching Sands"], ["Mega Kick","High Horsepower"], {name:"Diggersby", types:["Normal","Ground"], stats:[89,58,80,78]}),
+  mon("Fletchling", ["Normal","Flying"], 45,50,42,62, ["Feint","Aerial Ace"],["Branch Poke","Temper Flare"],["Razor Wind","Upper Hand"], ["Fire Blast","Hurricane"], {name:"Fletchinder", types:["Fire","Flying"], stats:[62,73,54,84], evolvesTo:{name:"Talonflame", types:["Fire","Flying"], stats:[78,81,71,126]}}),
+  mon("Scatterbug", ["Bug"], 38,35,36,35, ["Struggle Bug","Aerial Ace"],["Pounce","Signal Beam"],["Pollen Puff","Air Slash"], ["Megahorn"], {name:"Spewpa", types:["Bug"], stats:[45,35,53,35], evolvesTo:{name:"Vivillon", types:["Bug","Flying"], stats:[80,90,53,89]}}),
+  mon("Litleo", ["Fire","Normal"], 62,73,57,72, ["Ember","Swift"],["Flame Charge","Temper Flare"],["Burning Jealousy","Psychic Fangs"], ["Overheat","Frustration"], {name:"Pyroar", types:["Fire","Normal"], stats:[86,109,71,106]}),
+  mon("Flabébé", ["Fairy"], 44,61,49,42, ["Disarming Voice","Vine Whip"],["Trailblaze","Draining Kiss"],["Alluring Voice","Psychic Noise"], ["Spirit Break"], {name:"Floette", types:["Fairy"], stats:[54,75,60,52], evolvesTo:{name:"Florges", types:["Fairy"], stats:[78,112,90,75]}}),
+  mon("Skiddo", ["Grass"], 66,65,50,52, ["Vine Whip","Brick Break"],["Grassy Glide","Horn Leech"],["Leaf Blade","Magical Leaf"], ["Leaf Storm"], {name:"Gogoat", types:["Grass"], stats:[123,100,67,68]}),
+  mon("Pancham", ["Fighting"], 67,82,59,43, ["Karate Chop","Comet Punch"],["Arm Thrust","Dual Chop"],["Vital Throw","Ice Punch"], ["Superpower","Darkest Lariat"], {name:"Pangoro", types:["Fighting","Dark"], stats:[95,124,76,58]}),
+  mon("Furfrou", ["Normal"], 75,80,68,102, ["Tackle","Snarl"],["Barrage","Bite"],["Secret Power","Retaliate"], ["Giga Impact"], null),
+  mon("Espurr", ["Psychic"], 62,63,56,68, ["Confusion","Tail Slap"],["Psywave","Psybeam"],["Psyshock","Alluring Voice"], ["Dream Eater"], {name:"Meowstic", types:["Psychic"], stats:[74,83,77,104]}),
+  mon("Spritzee", ["Fairy"], 78,63,61,23, ["Disarming Voice","Flail"],["Fairy Wind","Gyro Ball"],["Dazzling Gleam","Drain Punch"], ["Spirit Break"], {name:"Aromatisse", types:["Fairy"], stats:[101,99,76,29]}),
+  mon("Swirlix", ["Fairy"], 62,59,64,49, ["Fairy Wind","Thief"],["Disarming Voice","Draining Kiss"],["Play Rough","Surf"], ["Spirit Break"], {name:"Slurpuff", types:["Fairy"], stats:[82,85,83,72]}),
+  mon("Inkay", ["Dark","Psychic"], 53,54,51,45, ["Pursuit","Psycho Cut"],["Payback","Slash"],["Dark Pulse","Brutal Swing"], ["Darkest Lariat"], {name:"Malamar", types:["Dark","Psychic"], stats:[86,92,85,73]}),
+  mon("Binacle", ["Rock","Water"], 42,52,64,50, ["Smack Down","Dual Chop"],["Beat Up","Brutal Swing"],["Rock Slide","Dragon Claw"], ["Meteor Beam","Sparkling Aria"], {name:"Barbaracle", types:["Rock","Water"], stats:[72,105,108,68]}),
+  mon("Skrelp", ["Poison","Water"], 50,60,60,30, ["Poison Tail","Flip Turn"],["Mud Shot","Feint Attack"],["Sludge Bomb","Scale Shot"], ["Sludge Wave","Draco Meteor"], {name:"Dragalge", types:["Poison","Dragon"], stats:[65,97,99,44]}),
+  mon("Clauncher", ["Water"], 50,58,62,44, ["Bubble","Vise Grip"],["Water Gun","Bubble Beam"],["Muddy Water","Bounce"], ["Crabhammer"], {name:"Clawitzer", types:["Water"], stats:[71,120,88,59]}),
+  mon("Helioptile", ["Electric","Normal"], 44,61,36,70, ["Thunder Shock","Breaking Swipe"],["Charge Beam","Parabolic Charge"],["Rising Voltage","Volt Switch"], ["Double Shock"], {name:"Heliolisk", types:["Electric","Normal"], stats:[62,109,63,109]}),
+  mon("Tyrunt", ["Rock","Dragon"], 58,89,69,48, ["Rock Throw","Stomp"],["Rock Tomb","Breaking Swipe"],["Rock Blast","Scale Shot"], ["Head Smash","Dragon Pulse"], {name:"Tyrantrum", types:["Rock","Dragon"], stats:[82,121,104,71]}),
+  mon("Amaura", ["Rock","Ice"], 77,67,53,46, ["Rock Throw","Frost Breath"],["Bulldoze","Aurora Beam"],["Rock Slide","Discharge"], ["Meteor Beam","Ice Beam"], {name:"Aurorus", types:["Rock","Ice"], stats:[123,99,77,58]}),
+  mon("Hawlucha", ["Fighting","Flying"], 78,92,72,118, ["Karate Chop","Fire Punch"],["Low Kick","Dig"],["Submission","Mega Punch"], ["Flying Press","Sky Attack"], null),
+  mon("Dedenne", ["Electric","Fairy"], 67,81,60,101, ["Nuzzle","Draining Kiss"],["Electroweb","Parabolic Charge"],["Rising Voltage","Electro Ball"], ["Electro Shot","Nature's Madness"], null),
+  mon("Carbink", ["Rock","Fairy"], 60,50,150,50, ["Rock Throw","Draining Kiss"],["Covet","Ancient Power"],["Power Gem","Dazzling Gleam"], ["Meteor Beam","Moonblast"], null),
+  mon("Klefki", ["Steel","Fairy"], 60,80,90,75, ["Bullet Punch","Draining Kiss"],["Cut","Stored Power"],["Anchor Shot","Mirror Shot"], ["Steel Beam","Nature's Madness"], null),
+  mon("Phantump", ["Ghost","Grass"], 43,70,51,38, ["Astonish","Horn Leech"],["Branch Poke","Shadow Claw"],["Shadow Ball","Giga Drain"], ["Poltergeist","Wood Hammer"], {name:"Trevenant", types:["Ghost","Grass"], stats:[85,110,78,56]}),
+  mon("Pumpkaboo", ["Ghost","Grass"], 49,66,66,51, ["Shadow Sneak","Razor Leaf"],["Charge Beam","Hex"],["Shadow Ball","Seed Bomb"], ["Phantom Force","Power Whip"], {name:"Gourgeist", types:["Ghost","Grass"], stats:[65,90,110,84]}),
+  mon("Pyukumuku", ["Water"], 68,68,149,20, ["Clamp","Double Hit"],["Salt Cure","Jet Punch"],["Snipe Shot","Aqua Step"], ["Water Spout"], null),
+  mon("Jangmo-o", ["Dragon"], 45,55,60,45, ["Dragon Rage","Aqua Tail"],["False Swipe","Dragon Breath"],["Dragon Claw","Sky Uppercut"], ["Outrage"], {name:"Hakamo-o", types:["Dragon","Fighting"], stats:[65,82,93,65]}),
+  mon("Grookey", ["Grass"], 50,65,48,65, ["Branch Poke","Double Hit"],["Bullet Seed","Grass Knot"],["Grass Pledge","Body Press"], ["Drum Beating"], {name:"Thwackey", types:["Grass"], stats:[70,85,68,80], evolvesTo:{name:"Rillaboom", types:["Grass"], stats:[100,125,85,85]}}),
+  mon("Scorbunny", ["Fire"], 50,71,40,69, ["Ember","Low Sweep"],["Double Kick","Electro Ball"],["Blaze Kick","Fire Pledge"], ["Pyro Ball"], {name:"Raboot", types:["Fire"], stats:[65,86,60,94], evolvesTo:{name:"Cinderace", types:["Fire"], stats:[80,116,75,119]}}),
+  mon("Sobble", ["Water"], 50,70,40,70, ["Whirlpool","Breaking Swipe"],["Chilling Water","Flip Turn"],["Water Pledge","Liquidation"], ["Snipe Shot"], {name:"Drizzile", types:["Water"], stats:[65,95,55,90], evolvesTo:{name:"Inteleon", types:["Water"], stats:[70,125,65,120]}}),
+  mon("Skwovet", ["Normal"], 70,55,50,25, ["Covet","Thunder Fang"],["Rollout","Tail Slap"],["Double Edge","Facade"], ["Hyper Beam"], {name:"Greedent", types:["Normal"], stats:[120,95,90,25]}),
+  mon("Blipbug", ["Bug"], 25,25,26,45, ["Infestation","Psycho Cut"],["Confusion","Psybeam"],["Leech Life","Body Press"], ["First Impression","Psychic"], {name:"Dottler", types:["Bug","Psychic"], stats:[50,50,83,45], evolvesTo:{name:"Orbeetle", types:["Bug","Psychic"], stats:[60,80,113,90]}}),
+  mon("Nickit", ["Dark"], 40,47,34,50, ["Pursuit","Fire Fang"],["Snarl","Beat Up"],["Lash Out","Tail Slap"], ["Darkest Lariat"], {name:"Thievul", types:["Dark"], stats:[70,87,67,90]}),
+  mon("Gossifleur", ["Grass"], 40,40,60,10, ["Leafage","Rapid Spin"],["Grassy Glide","Leaf Tornado"],["Seed Bomb","Magical Leaf"], ["Leaf Storm"], {name:"Eldegoss", types:["Grass"], stats:[62,82,101,60]}),
+  mon("Wooloo", ["Normal"], 42,40,53,48, ["Tackle","Electro Ball"],["Barrage","Double Kick"],["Body Slam","Wild Charge"], ["Mega Kick"], {name:"Dubwool", types:["Normal"], stats:[72,80,98,88]}),
+  mon("Chewtle", ["Water"], 50,64,47,44, ["Whirlpool","Smart Strike"],["Mud Shot","Razor Shell"],["Waterfall","Scald"], ["Hydro Pump"], {name:"Drednaw", types:["Water","Rock"], stats:[90,115,85,74]}),
+  mon("Yamper", ["Electric"], 59,45,50,26, ["Nuzzle","Fire Fang"],["Thunder Shock","Spark"],["Rising Voltage","Psychic Fangs"], ["Double Shock"], {name:"Boltund", types:["Electric"], stats:[69,90,60,121]}),
+  mon("Rolycoly", ["Rock"], 30,40,50,30, ["Smack Down","Incinerate"],["Rapid Spin","Scorching Sands"],["Power Gem","Heat Crash"], ["Meteor Beam","Burn Up"], {name:"Carkol", types:["Rock","Fire"], stats:[80,60,85,50], evolvesTo:{name:"Coalossal", types:["Rock","Fire"], stats:[110,80,113,50]}}),
+  mon("Applin", ["Grass","Dragon"], 40,40,70,20, ["Bullet Seed","Dragon Tail"],["Pounce","Syrup Bomb"],["Apple Acid","Fickle Beam"], ["Grav Apple"], {branch:[{name:"Flapple", types:["Grass","Dragon"], stats:[70,110,75,70], note:"An old, fierce power wakes inside it."}, {name:"Appletun", types:["Grass","Dragon"], stats:[110,100,80,30], note:"An old, fierce power wakes inside it."}, {name:"Dipplin", types:["Grass","Dragon"], stats:[80,95,103,40], note:"An old, fierce power wakes inside it.", evolvesTo:{name:"Hydrapple", types:["Grass","Dragon"], stats:[106,120,103,44]}}]}),
+  mon("Silicobra", ["Ground"], 52,57,69,46, ["Sand Tomb","Thunder Fang"],["Poison Tail","Bulldoze"],["Drill Run","Slam"], ["High Horsepower"], {name:"Sandaconda", types:["Ground"], stats:[72,107,111,71]}),
+  mon("Cramorant", ["Flying","Water"], 70,85,65,85, ["Peck","Steel Wing"],["Pounce","Reversal"],["Drill Peck","Aqua Cutter"], ["Brave Bird"], null),
+  mon("Arrokuda", ["Water"], 41,63,38,66, ["Aqua Jet","Ice Fang"],["Chilling Water","Poison Jab"],["Dive","Drill Run"], ["Hydro Pump"], {name:"Barraskewda", types:["Water"], stats:[61,123,58,136]}),
+  mon("Sizzlipede", ["Fire","Bug"], 50,65,46,45, ["Fire Spin","Thunder Fang"],["Ember","Flame Wheel"],["Fire Lash","Heat Crash"], ["Burn Up"], {name:"Centiskorch", types:["Fire","Bug"], stats:[100,115,71,65]}),
+  mon("Clobbopus", ["Fighting"], 50,68,58,32, ["Power-Up Punch","Octazooka"],["Feint","Brine"],["Submission","Ice Punch"], ["Focus Blast"], {name:"Grapploct", types:["Fighting"], stats:[80,118,88,42]}),
+  mon("Sinistea", ["Ghost"], 40,74,47,50, ["Astonish","Sucker Punch"],["Shadow Sneak","Hex"],["Shadow Ball","Last Respects"], ["Poltergeist"], {name:"Polteageist", types:["Ghost"], stats:[60,134,77,70]}),
+  mon("Hatenna", ["Psychic"], 42,56,47,39, ["Confusion","Disarming Voice"],["Branch Poke","Mystical Fire"],["Expanding Force","Shadow Claw"], ["Future Sight","Nature's Madness"], {name:"Hattrem", types:["Psychic"], stats:[57,86,67,49], evolvesTo:{name:"Hatterene", types:["Psychic","Fairy"], stats:[60,136,97,49]}}),
+  mon("Milcery", ["Fairy"], 45,50,45,34, ["Disarming Voice","Mystical Fire"],["Fairy Wind","Draining Kiss"],["Alluring Voice","Play Rough"], ["Spirit Break"], {name:"Alcremie", types:["Fairy"], stats:[65,110,87,64]}),
+  mon("Falinks", ["Fighting"], 65,100,90,75, ["Rock Smash","Smart Strike"],["Arm Thrust","Upper Hand"],["Brick Break","Revenge"], ["Focus Blast"], null),
+  mon("Pincurchin", ["Electric"], 67,113,105,20, ["Thunder Shock","Pin Missile"],["Electroweb","Spark"],["Zing Zap","Discharge"], ["Supercell Slam"], null),
+  mon("Stonjourner", ["Rock"], 100,125,106,70, ["Rock Throw","Stomp"],["Rock Tomb","Low Sweep"],["Power Gem","Ancient Power"], ["Meteor Beam"], null),
+  mon("Eiscue", ["Ice"], 75,80,105,50, ["Powder Snow","Zen Headbutt"],["Icicle Spear","Freeze-Dry"],["Ice Spinner","Avalanche"], ["Blizzard"], null),
+  mon("Indeedee", ["Psychic","Normal"], 60,105,65,95, ["Psywave","Mystical Fire"],["Pay Day","Psychic Noise"],["Extrasensory","Tri Attack"], ["Future Sight"], null),
+  mon("Morpeko", ["Electric","Dark"], 60,95,58,97, ["Thunder Shock","Power Trip"],["Rapid Spin","Fire Fang"],["Wild Charge","Psychic Fangs"], ["Double Shock"], null),
+  mon("Cufant", ["Steel"], 72,80,49,40, ["Bullet Punch","Stomp"],["Metal Claw","Magnet Bomb"],["Iron Head","Anchor Shot"], ["Steel Roller"], {name:"Copperajah", types:["Steel"], stats:[122,130,69,40]}),
+  mon("Dracozolt", ["Electric","Dragon"], 90,100,85,75, ["Thunder Shock","Breaking Swipe"],["Twister","Discharge"],["Thunder Punch","Rising Voltage"], ["Bolt Beak","Dragon Rush"], null),
+  mon("Arctozolt", ["Electric","Ice"], 90,100,88,55, ["Thunder Shock","Freeze-Dry"],["Pluck","Avalanche"],["Wild Charge","Slam"], ["Bolt Beak"], null),
+  mon("Dracovish", ["Water","Dragon"], 90,90,95,75, ["Water Gun","Ice Fang"],["Whirlpool","Dragon Breath"],["Liquidation","Dive"], ["Fishious Rend"], null),
+  mon("Arctovish", ["Water","Ice"], 90,90,98,55, ["Water Gun","Freeze-Dry"],["Icicle Spear","Bite"],["Waterfall","Icicle Crash"], ["Fishious Rend"], null),
+  mon("Duraludon", ["Steel","Dragon"], 70,120,99,85, ["Metal Claw","Dragon Tail"],["Snarl","Gyro Ball"],["Iron Head","Slash"], ["Steel Roller"], {name:"Archaludon", types:["Steel","Dragon"], stats:[90,125,114,85]}),
+  mon("Fuecoco", ["Fire"], 67,63,54,36, ["Flame Charge","Shadow Claw"],["Fire Spin","Temper Flare"],["Fire Pledge","Stomping Tantrum"], ["Torch Song"], {name:"Crocalor", types:["Fire"], stats:[81,90,73,49], evolvesTo:{name:"Skeledirge", types:["Fire","Ghost"], stats:[104,110,94,66]}}),
+  mon("Quaxly", ["Water"], 55,65,45,50, ["Aqua Jet","Upper Hand"],["Low Kick","Aqua Cutter"],["Water Pledge","Ice Spinner"], ["Aqua Step","Close Combat"], {name:"Quaxwell", types:["Water"], stats:[70,85,64,65], evolvesTo:{name:"Quaquaval", types:["Water","Fighting"], stats:[85,120,79,85]}}),
+  mon("Lechonk", ["Normal"], 54,45,41,35, ["Covet","Dig"],["Trailblaze","Headbutt"],["Double Edge","Facade"], ["Giga Impact"], {name:"Oinkologne", types:["Normal"], stats:[110,100,76,65]}),
+  mon("Tarountula", ["Bug"], 35,41,44,20, ["Struggle Bug","Circle Throw"],["Pounce","Knock Off"],["Lunge","Brick Break"], ["First Impression"], {name:"Spidops", types:["Bug"], stats:[70,93,107,35]}),
+  mon("Nymble", ["Bug"], 33,46,36,45, ["Bug Bite","Assurance"],["Pounce","Skitter Smack"],["Bug Buzz","Leech Life"], ["First Impression"], {name:"Lokix", types:["Bug","Dark"], stats:[71,102,72,92]}),
+  mon("Pawmi", ["Electric"], 45,50,21,60, ["Nuzzle","Fire Punch"],["Arm Thrust","Swift"],["Volt Switch","Spark"], ["Double Shock"], {name:"Pawmo", types:["Electric","Fighting"], stats:[60,75,40,85], evolvesTo:{name:"Pawmot", types:["Electric","Fighting"], stats:[70,115,68,105]}}),
+  mon("Tandemaus", ["Normal"], 50,50,45,75, ["Feint","Low Sweep"],["Pound","U-turn"],["Take Down","Water Pulse"], ["Population Bomb"], {name:"Maushold", types:["Normal"], stats:[74,75,71,111]}),
+  mon("Fidough", ["Fairy"], 37,55,66,65, ["Fairy Wind","Thunder Fang"],["Snarl","Draining Kiss"],["Alluring Voice","Dazzling Gleam"], ["Spirit Break"], {name:"Dachsbun", types:["Fairy"], stats:[60,80,106,95]}),
+  mon("Smoliv", ["Grass","Normal"], 41,58,47,30, ["Mega Drain","Bone Club"],["Bone Rush","Steamroller"],["Giga Drain","Razor Leaf"], ["Petal Dance","Hyper Voice"], {name:"Dolliv", types:["Grass","Normal"], stats:[52,78,65,33], evolvesTo:{name:"Arboliva", types:["Grass","Normal"], stats:[78,125,95,39]}}),
+  mon("Squawkabilly", ["Normal","Flying"], 82,96,51,92, ["Fury Attack","Dual Wingbeat"],["Pounce","Thief"],["Double Edge","Fly"], ["Hyper Beam","Hurricane"], null),
+  mon("Nacli", ["Rock"], 55,55,65,25, ["Salt Cure","Avalanche"],["Bulldoze","Rock Tomb"],["Power Gem","Rock Blast"], ["Stone Edge"], {name:"Naclstack", types:["Rock"], stats:[60,60,91,35], evolvesTo:{name:"Garganacl", types:["Rock"], stats:[100,100,120,35]}}),
+  mon("Charcadet", ["Fire"], 40,50,40,35, ["Ember","Psycho Cut"],["Vacuum Wave","Incinerate"],["Lava Plume","Psyshock"], ["Armor Cannon","Psychic"], {branch:[{name:"Armarouge", types:["Fire","Psychic"], stats:[85,125,95,75], note:"The air bends with a strange light."}, {name:"Ceruledge", types:["Fire","Ghost"], stats:[75,125,85,85], note:"Its outline flickers in and out of sight."}]}),
+  mon("Tadbulb", ["Electric"], 61,59,40,45, ["Electroweb","Flail"],["Acid Spray","Sucker Punch"],["Volt Switch","Parabolic Charge"], ["Zap Cannon"], {name:"Bellibolt", types:["Electric"], stats:[109,103,89,45]}),
+  mon("Wattrel", ["Electric","Flying"], 40,55,36,70, ["Charge Beam","U-turn"],["Pluck","Spark"],["Volt Switch","Air Slash"], ["Supercell Slam"], {name:"Kilowattrel", types:["Electric","Flying"], stats:[70,105,60,125]}),
+  mon("Maschiff", ["Dark"], 60,78,58,51, ["Pursuit","Fire Fang"],["Trailblaze","Bite"],["Lash Out","Dark Pulse"], ["Jaw Lock"], {name:"Mabosstiff", types:["Dark"], stats:[80,120,85,85]}),
+  mon("Shroodle", ["Poison","Normal"], 40,65,35,75, ["Poison Fang","Acrobatics"],["Scratch","Venoshock"],["Cross Poison","Gunk Shot"], ["Sludge Wave","Giga Impact"], {name:"Grafaiai", types:["Poison","Normal"], stats:[63,95,67,110]}),
+  mon("Bramblin", ["Grass","Ghost"], 40,65,31,60, ["Absorb","Hex"],["Rapid Spin","Grass Knot"],["Giga Drain","Seed Bomb"], ["Power Whip"], {name:"Brambleghast", types:["Grass","Ghost"], stats:[60,115,70,90]}),
+  mon("Toedscool", ["Ground","Grass"], 40,50,51,70, ["Sand Tomb","Skitter Smack"],["Mega Drain","Grassy Glide"],["Drill Run","Sludge Bomb"], ["Earth Power","Energy Ball"], {name:"Toedscruel", types:["Ground","Grass"], stats:[80,80,79,100]}),
+  mon("Klawf", ["Rock"], 70,100,100,75, ["Smack Down","Vise Grip"],["Rock Tomb","Ancient Power"],["Power Gem","Rock Blast"], ["Meteor Beam"], null),
+  mon("Capsakid", ["Grass"], 50,62,40,50, ["Leafage","Burning Jealousy"],["Rollout","Temper Flare"],["Giga Drain","Zen Headbutt"], ["Solar Beam"], {name:"Scovillain", types:["Grass","Fire"], stats:[65,108,65,75]}),
+  mon("Rellor", ["Bug"], 41,50,60,30, ["Struggle Bug","Stored Power"],["Mud Shot","Psybeam"],["Bug Buzz","Extrasensory"], ["Megahorn","Psychic"], {name:"Rabsca", types:["Bug","Psychic"], stats:[75,115,89,45]}),
+  mon("Flittle", ["Psychic"], 30,55,30,75, ["Confusion","Aerial Ace"],["Low Kick","Swift"],["Expanding Force","Psyshock"], ["Lumina Crash"], {name:"Espathra", types:["Psychic"], stats:[95,101,60,105]}),
+  mon("Wiglett", ["Water"], 10,55,25,95, ["Whirlpool","Headbutt"],["Chilling Water","Dig"],["Muddy Water","Stomping Tantrum"], ["Triple Dive"], {name:"Wugtrio", types:["Water"], stats:[60,100,55,120]}),
+  mon("Bombirdier", ["Flying","Dark"], 70,103,85,82, ["Peck","Power Trip"],["Wing Attack","U-turn"],["Fly","Air Slash"], ["Sky Attack"], null),
+  mon("Finizen", ["Water"], 70,45,40,75, ["Water Gun","Double Hit"],["Icy Wind","Jet Punch"],["Aqua Tail","Surf"], ["Wave Crash"], {name:"Palafin", types:["Water"], stats:[100,70,70,100]}),
+  mon("Varoom", ["Steel","Poison"], 45,70,59,47, ["Bullet Punch","Temper Flare"],["Assurance","Sludge"],["Iron Head","Zen Headbutt"], ["Spin Out","Sludge Wave"], {name:"Revavroom", types:["Steel","Poison"], stats:[80,119,84,90]}),
+  mon("Cyclizar", ["Dragon","Normal"], 70,95,65,121, ["Dragon Rage","Rapid Spin"],["Mud Shot","Scale Shot"],["Dragon Claw","Ice Spinner"], ["Dragon Rush","Hyper Voice"], null),
+  mon("Orthworm", ["Steel"], 70,85,123,65, ["Bullet Punch","Headbutt"],["Metal Claw","Dig"],["Iron Tail","Body Press"], ["Heavy Slam"], null),
+  mon("Glimmet", ["Rock","Poison"], 48,105,47,60, ["Rock Throw","Venoshock"],["Mortal Spin","Ancient Power"],["Power Gem","Gunk Shot"], ["Stone Edge","Sludge Wave"], {name:"Glimmora", types:["Rock","Poison"], stats:[83,130,88,86]}),
+  mon("Greavard", ["Ghost"], 50,61,59,34, ["Lick","Ice Fang"],["Shadow Sneak","Fire Fang"],["Shadow Ball","Psychic Fangs"], ["Last Respects"], {name:"Houndstone", types:["Ghost"], stats:[72,101,99,68]}),
+  mon("Flamigo", ["Flying","Fighting"], 82,115,72,90, ["Peck","Upper Hand"],["Payback","Water Pulse"],["Fly","Dual Wingbeat"], ["Sky Attack"], null),
+  mon("Cetoddle", ["Ice"], 108,68,44,43, ["Ice Shard","Flail"],["Icicle Spear","Knock Off"],["Ice Spinner","Icicle Crash"], ["Blizzard"], {name:"Cetitan", types:["Ice"], stats:[150,113,63,73]}),
+  mon("Veluza", ["Water","Psychic"], 90,102,71,70, ["Aqua Jet","Psycho Cut"],["Pluck","Aqua Cutter"],["Liquidation","Psychic Fangs"], ["Hydro Pump"], null),
+  mon("Dondozo", ["Water"], 150,100,103,35, ["Water Gun","Avalanche"],["Bulldoze","Ice Fang"],["Waterfall","Aqua Tail"], ["Wave Crash"], null),
+  mon("Tatsugiri", ["Dragon","Water"], 68,120,69,82, ["Dragon Rage","Water Pulse"],["Chilling Water","Lunge"],["Order Up","Muddy Water"], ["Outrage","Hydro Pump"], null),
+  mon("Gimmighoul", ["Ghost"], 45,75,70,10, ["Astonish","Magnet Bomb"],["Charge Beam","Hex"],["Shadow Ball","Thunder Punch"], ["Make It Rain","Poltergeist"], {name:"Gholdengo", types:["Steel","Ghost"], stats:[87,133,94,84]}),
+  mon("Poltchageist", ["Grass","Ghost"], 40,74,47,50, ["Absorb","Jet Punch"],["Mega Drain","Spike Cannon"],["Giga Drain","Magical Leaf"], ["Matcha Gotcha"], {name:"Sinistcha", types:["Grass","Ghost"], stats:[71,121,100,70]}),
+  fam("Pikachu", mon("Pichu", ["Electric"], 20,40,20,60, ["Electroweb","Iron Tail"],["Double Slap","Extreme Speed"],["Thunderbolt","Facade"], ["Volt Tackle"], {name:"Pikachu", types:["Electric"], stats:[35,55,40,90], evolvesTo:{name:"Raichu", types:["Electric"], stats:[70,95,65,115]}})),
+  fam("Clefairy", mon("Cleffa", ["Fairy"], 50,45,35,15, ["Disarming Voice","Pound"],["Draining Kiss","Double Slap"],["Moonblast","Tri Attack"], ["Meteor Mash"], {name:"Clefairy", types:["Fairy"], stats:[75,62,62,40], evolvesTo:{name:"Clefable", types:["Fairy"], stats:[109,90,90,58]}})),
+  fam("Jigglypuff", mon("Igglybuff", ["Normal","Fairy"], 90,40,16,15, ["Double Slap","Disarming Voice"],["Pound","Rollout"],["Hyper Voice","Play Rough"], ["Giga Impact"], {name:"Jigglypuff", types:["Normal","Fairy"], stats:[115,45,20,20], evolvesTo:{name:"Wigglytuff", types:["Normal","Fairy"], stats:[135,80,52,48]}})),
+  fam("Hitmonlee", mon("Tyrogue", ["Fighting"], 35,35,35,35, ["Mach Punch","Comet Punch"],["Vacuum Wave","Triple Kick"],["Sky Uppercut","Rolling Kick"], ["Axe Kick"], {branch:[{name:"Hitmonlee", types:["Fighting"], stats:[60,120,55,85], note:"Its stance hardens into a fighter's."}, {name:"Hitmonchan", types:["Fighting"], stats:[60,105,80,76], note:"Its stance hardens into a fighter's."}]})),
+  fam("Marill", mon("Azurill", ["Normal","Fairy"], 50,20,40,20, ["Bubble","Rollout"],["Aqua Jet","Bubble Beam"],["Alluring Voice","Aqua Tail"], ["Superpower"], {name:"Marill", types:["Water","Fairy"], stats:[70,20,50,40], evolvesTo:{name:"Azumarill", types:["Water","Fairy"], stats:[100,100,80,50]}})),
+  fam("Sudowoodo", mon("Bonsly", ["Rock"], 50,80,83,10, ["Rock Throw","Double Edge"],["Mud Slap","Rock Tomb"],["Rock Blast","Mud Bomb"], ["Head Smash","Earthquake"], {name:"Sudowoodo", types:["Rock"], stats:[70,100,115,30]})),
+];
+resolveLateBloomers(FULL_DEX_LINES);
+
+// Fresh kits for the original lines, so the new moves go around: each slot keeps its type and its
+// power within 5, and each kit's total power stays within 10, so battles balance the same. A 7th
+// entry replaces the finishing moves. (Story Mode keeps the original kits.)
+const KIT_REFRESH = {
+  Bulbasaur:["Vine Whip","Clear Smog","Quick Attack","Secret Power","Grassy Glide","Venoshock",["Petal Dance"]],
+  Charmander:["Fire Spin","Strength","Scratch","Fire Fang","Heat Crash","Aerial Ace"],
+  Squirtle:["Water Gun","Ice Fang","False Swipe","Knock Off","Water Pledge","Facade",["Water Spout"]],
+  Pikachu:["Electroweb","Iron Tail","Double Slap","Extreme Speed","Thunderbolt","Facade",["Volt Tackle"]],
+  Eevee:["Cut","Extrasensory","False Swipe","Trump Card","Snarl","Flail",["Skull Bash"]],
+  Rattata:["Fury Swipes","Assurance","Covet","Cut","Hyper Fang","Strength",["Skull Bash"]],
+  Ekans:["Poison Sting","Throat Chop","Knock Off","Sludge","Acid","Gunk Shot",["Dire Claw"]],
+  Sandshrew:["Sand Tomb","Rock Throw","Rapid Spin","Night Slash","Scorching Sands","Rock Slide",["High Horsepower"]],
+  Growlithe:["Ember","Crunch","Thief","Flame Wheel","Temper Flare","Retaliate",["Raging Fury"]],
+  Abra:["Psywave","Shadow Ball","Stored Power","Feint Attack","Psyshock","Extrasensory"],
+  Machop:["Rock Smash","Ice Punch","Force Palm","Rock Blast","Cross Chop","Vital Throw"],
+  Geodude:["Rock Throw","Mud Slap","Tackle","Bulldoze","Rock Blast","Dig"],
+  Drowzee:["Confusion","Icicle Spear","Swift","Tri Attack","Psychic","Zen Headbutt"],
+  Magnemite:["Thunder Shock","Heavy Slam","Bullet Punch","Rising Voltage","Wild Charge","Magnet Bomb"],
+  Dratini:["Dragon Rage","Waterfall","Twister","Icy Wind","Dragon Pulse","Iron Tail"],
+  Chikorita:["Trailblaze","Swift","Tackle","Body Slam","Razor Leaf","Magical Leaf",["Petal Blizzard"]],
+  Totodile:["Chilling Water","Lash Out","Knock Off","Ice Fang","Scald","Chip Away"],
+  Hoothoot:["Gust","Confusion","Fury Attack","Facade","Air Slash","Air Cutter"],
+  Ledyba:["Bug Bite","Dual Wingbeat","Gust","Silver Wind","U-turn","Struggle Bug",["Attack Order"]],
+  Spinarak:["Pin Missile","Poison Jab","Poison Sting","Skitter Smack","Signal Beam","Poison Fang",["Attack Order"]],
+  Chinchou:["Bubble","Spark","Charge Beam","Chilling Water","Flip Turn","Rising Voltage",["Sparkling Aria"]],
+  Natu:["Peck","Extrasensory","Psywave","Drill Peck","Psyshock","Acrobatics"],
+  Hoppip:["Gust","Seed Bomb","Trailblaze","Air Cutter","Bounce","Magical Leaf"],
+  Wooper:["Chilling Water","Mud Shot","Mud Slap","Whirlpool","Earth Power","Aqua Tail",["Sparkling Aria"]],
+  Snubbull:["Fairy Wind","Knock Off","Covet","Headbutt","Play Rough","Crunch",["Nature's Madness"]],
+  Teddiursa:["Fury Swipes","Thief","Slash","Crush Claw","Mega Punch","Night Slash",["Mega Kick"]],
+  Houndour:["Ember","Crunch","Brutal Swing","Flame Burst","Heat Wave","Assurance"],
+  Larvitar:["Rock Throw","Sand Tomb","Snarl","Throat Chop","Power Gem","Mud Shot",["Head Smash"]],
+  Ralts:["Psywave","Disarming Voice","Fairy Wind","Expanding Force","Psychic","Draining Kiss"],
+  Poochyena:["Payback","Headbutt","Covet","Snarl","Throat Chop","Secret Power"],
+  Oddish:["Mega Drain","Gunk Shot","Acid","Absorb","Giga Drain","Sludge",["Solar Blade"]],
+  Bellsprout:["Vine Whip","Poison Jab","Acid","Leaf Tornado","Razor Leaf","Sludge Bomb"],
+  Meowth:["Feint","Assurance","Thief","Slam","Retaliate","Dark Pulse",["Skull Bash"]],
+  Psyduck:["Aqua Jet","Zen Headbutt","Confusion","Whirlpool","Dive","Ice Punch",["Hydro Cannon"]],
+  Mankey:["Karate Chop","Throat Chop","Low Kick","Brick Break","Cross Chop","Rock Slide",["Dynamic Punch"]],
+  Doduo:["Peck","Flail","Fury Attack","Pluck","Aerial Ace","Fly",["Skull Bash"]],
+  Shellder:["Chilling Water","Aurora Beam","Bite","Icicle Spear","Razor Shell","Ice Shard",["Water Spout"]],
+  Krabby:["Bubble","Freeze-Dry","Whirlpool","Brutal Swing","Dive","Brine"],
+  Voltorb:["Charge Beam","Rollout","Tackle","Shock Wave","Supercell Slam","Discharge"],
+  Cubone:["Bone Club","Rock Tomb","Mud Slap","Bone Rush","Rock Slide","Headbutt",["Bonemerang"]],
+  Koffing:["Clear Smog","Flamethrower","Tackle","Smog","Gunk Shot","Temper Flare",["Dire Claw"]],
+  Rhyhorn:["Rock Tomb","Mud Bomb","Mud Slap","Ancient Power","Rock Blast","Bulldoze",["High Horsepower"]],
+  Goldeen:["Whirlpool","Icy Wind","Horn Attack","Chilling Water","Waterfall","Bubble Beam",["Crabhammer"]],
+  Magikarp:["Tackle","Ice Fang","Aqua Jet","Water Gun","Surf","Body Slam",["Wave Crash"]],
+  Omanyte:["Water Gun","Ancient Power","Smack Down","Chilling Water","Razor Shell","Icy Wind",["Head Smash"]],
+  Kabuto:["Smack Down","Whirlpool","Rapid Spin","Razor Shell","Rock Blast","Ancient Power",["Head Smash"]],
+  Phanpy:["Horn Attack","Ice Fang","Mud Slap","Mud Bomb","Rock Slide","Rock Tomb"],
+  Slugma:["Fire Spin","Ancient Power","Rock Throw","Incinerate","Lava Plume","Power Gem"],
+  Remoraid:["Water Gun","Skitter Smack","Psybeam","Aqua Jet","Octazooka","Icy Wind",["Water Spout"]],
+  Smoochum:["Powder Snow","Heart Stamp","Psywave","Icicle Spear","Ice Beam","Expanding Force",["Triple Axel"]],
+  Ditto:["Transform","Tackle","Swift","Slam","Double Edge","Quick Attack",["Head Charge","Headlong Rush"]],
+  Shuckle:["Smack Down","Infestation","Struggle Bug","Ancient Power","Rock Blast","Steamroller",["Attack Order","Stone Edge"]],
+  Skarmory:["Wing Attack","Steel Wing","Metal Claw","Acrobatics","Drill Peck","Gyro Ball",["Make It Rain","Brave Bird"]],
+  Corsola:["Whirlpool","Ancient Power","Smack Down","Bubble","Water Pulse","Surf",["Sparkling Aria","Stone Edge"]],
+  Delibird:["Icicle Spear","Dual Wingbeat","Gust","Ice Shard","Ice Beam","Acrobatics",["Triple Axel","Hurricane"]],
+  Riolu:["Vacuum Wave","Bullet Punch","Circle Throw","Iron Head","High Jump Kick","Flash Cannon",["Aura Sphere","Meteor Mash"]],
+  Munchlax:["Hold Back","Ice Punch","Flail","Knock Off","Retaliate","Mega Punch"],
+  Rockruff:["Accelerock","Snarl","Rock Tomb","Crunch","Rock Slide","Rock Climb"],
+  Absol:["Night Slash","Icy Wind","Punishment","Rock Slide","Payback","Shadow Ball"],
+  Goomy:["Dragon Rage","Bubble","Dual Chop","Chilling Water","Breaking Swipe","Water Pulse",["Draco Meteor"]],
+  Hitmonchan:["Mach Punch","Fire Punch","Reversal","Thunder Punch","Focus Blast","Ice Punch",["Aura Sphere"]],
+  Hitmonlee:["Vacuum Wave","Rock Slide","Rolling Kick","Mud Bomb","Axe Kick","Bulldoze",["Jump Kick"]],
+  Clefairy:["Disarming Voice","Pound","Draining Kiss","Double Slap","Moonblast","Tri Attack"],
+  Togepi:["Fairy Wind","Ancient Power","Pound","Draining Kiss","Dazzling Gleam","Fly"],
+  Marill:["Bubble","Rollout","Aqua Jet","Bubble Beam","Alluring Voice","Aqua Tail"],
+  Gligar:["Sand Tomb","Wing Attack","Poison Tail","Throat Chop","Dig","Dual Wingbeat"],
+  Yanma:["Bug Bite","Gust","Quick Attack","Pounce","Air Slash","Signal Beam"],
+  Treecko:["Bullet Seed","Pursuit","False Swipe","Fury Cutter","Leaf Blade","X-Scissor",["Frenzy Plant"]],
+  Torchic:["Flame Charge","Peck","Double Kick","Feint","Blaze Kick","Sky Uppercut"],
+  Mudkip:["Water Gun","Mud Shot","Tackle","Power-Up Punch","Muddy Water","Rock Slide"],
+  Snorunt:["Powder Snow","Headbutt","Ice Shard","Sucker Punch","Avalanche","Shadow Ball",["Triple Axel"]],
+  Beldum:["Bullet Punch","Confusion","Metal Claw","Psychic Noise","Iron Head","Hammer Arm"],
+  Mawile:["Punishment","Fairy Wind","Iron Head","Assurance","Play Rough","Dark Pulse"],
+  Turtwig:["Grass Knot","Bite","Tackle","Bullet Seed","Grass Pledge","Crunch",["Wood Hammer","Headlong Rush"]],
+  Chimchar:["Flame Charge","Mach Punch","Feint","Fire Punch","Burning Jealousy","Thunder Punch",["Aura Sphere","Flare Blitz"]],
+  Piplup:["Bubble","Peck","Pound","Metal Claw","Scald","Drill Peck",["Hydro Cannon","Flash Cannon"]],
+  Gible:["Sand Tomb","Dragon Breath","Twister","Secret Power","Dragon Claw","Stomping Tantrum"],
+  Shinx:["Spark","Thief","Quick Attack","Thunder Fang","Thunderbolt","Night Slash"],
+  Starly:["Wing Attack","Double Hit","Quick Attack","Pluck","Dual Wingbeat","Take Down"],
+  Drifloon:["Astonish","Gust","Ominous Wind","Acrobatics","Shadow Ball","Aerial Ace"],
+  Buizel:["Chilling Water","Fury Swipes","Thief","Flip Turn","Waterfall","Crunch"],
+  Snivy:["Leaf Tornado","Hold Back","Vine Whip","Scale Shot","Leaf Blade","Slam",["Frenzy Plant"]],
+  Zorua:["Pursuit","Shadow Claw","Scratch","Punishment","Night Daze","Lash Out",["Foul Play","Bitter Blade"]],
+  Litwick:["Fire Spin","Astonish","Hex","Smog","Shadow Ball","Mystical Fire"],
+  Larvesta:["Struggle Bug","Flame Charge","Ember","Leech Life","Fiery Dance","Bug Buzz"],
+  Deino:["Brutal Swing","Dragon Breath","Beat Up","Dragon Tail","Dragon Pulse","Throat Chop"],
+  Froakie:["Water Shuriken","False Swipe","Bubble","Lick","Night Slash","Extrasensory",["Hydro Cannon","Kowtow Cleave"]],
+  Fennekin:["Ember","Stored Power","Covet","Fire Spin","Burning Jealousy","Expanding Force",["Blast Burn","Future Sight"]],
+  Honedge:["Fury Cutter","Shadow Sneak","Bullet Punch","Slash","Night Slash","Iron Head"],
+  Rowlet:["Leafage","Peck","Shadow Sneak","Air Cutter","Razor Leaf","Spirit Shackle"],
+  Litten:["Ember","Pay Day","Lick","Fire Fang","Lash Out","Heat Crash",["Foul Play","Flare Blitz"]],
+  Mimikyu:["Shadow Sneak","X-Scissor","Scratch","Shadow Claw","Play Rough","Drain Punch"],
+  Popplio:["Aqua Jet","Disarming Voice","Water Gun","Double Slap","Flip Turn","Icy Wind"],
+  Pikipek:["Peck","Rock Smash","Pluck","Fury Attack","Air Slash","Bullet Seed"],
+  Yungoos:["Tackle","Bite","Pursuit","Spike Cannon","Crunch","Hyper Fang"],
+  Grubbin:["Bug Bite","Discharge","Struggle Bug","Charge Beam","Lunge","Electro Ball",["Zap Cannon","Attack Order"]],
+  Crabrawler:["Power-Up Punch","Bubble Beam","Mach Punch","Upper Hand","Crabhammer","Ice Spinner"],
+  Oricorio:["Pluck","Fire Spin","Aerial Ace","Fire Fang","Fire Pledge","Fly"],
+  Cutiefly:["Fairy Wind","Struggle Bug","Draining Kiss","Infestation","Alluring Voice","Pollen Puff",["Attack Order","Moonblast"]],
+  Wishiwashi:["Water Gun","Flip Turn","Aqua Jet","Feint Attack","Dive","Aqua Tail",["Crabhammer"]],
+  Mareanie:["Poison Sting","Knock Off","Poison Jab","Brine","Muddy Water","Venoshock"],
+  Mudbray:["Mud Slap","Double Kick","Mud Bomb","Stomp","High Horsepower","Smack Down",["Earthquake","Gear Grind"]],
+  Dewpider:["Bubble","Infestation","Bug Bite","Water Pulse","Leech Life","Bubble Beam",["Liquidation","Signal Beam"]],
+  Fomantis:["Leafage","Fury Cutter","Grass Knot","Slash","Energy Ball","Pollen Puff"],
+  Morelull:["Absorb","Fairy Wind","Mega Drain","Astonish","Giga Drain","Dazzling Gleam",["Nature's Madness"]],
+  Salandit:["Acid Spray","Ember","Poison Fang","Flame Burst","Flamethrower","Poison Jab"],
+  Stufful:["Tackle","Payback","Revenge","Bite","Hammer Arm","Take Down",["Superpower","Frustration"]],
+  Bounsweet:["Feint","Magical Leaf","Grassy Glide","Double Slap","Trop Kick","Stomp"],
+  Oranguru:["Confusion","Strength","Psychic Noise","Feint Attack","Psyshock","Foul Play"],
+  Passimian:["Vacuum Wave","Bite","Low Kick","U-turn","Low Sweep","Gunk Shot"],
+  Wimpod:["Struggle Bug","Water Gun","Bug Bite","Aqua Jet","Leech Life","Razor Shell",["Megahorn","Liquidation"]],
+  Minior:["Tackle","Rock Tomb","Acrobatics","Rollout","Power Gem","Take Down",["Stone Edge","Return"]],
+  Komala:["Rollout","Slam","Payback","Rapid Spin","Wood Hammer","Body Slam"],
+  Turtonator:["Flame Charge","Scale Shot","Flame Burst","Breaking Swipe","Heat Wave","Dragon Claw"],
+  Togedemaru:["Thunder Shock","Fell Stinger","Nuzzle","Spark","Zing Zap","Iron Tail",["Thunderbolt"]],
+  Drampa:["Dragon Breath","Swift","Dragon Tail","Razor Wind","Dragon Pulse","Hyper Voice"],
+  "Alolan Vulpix":["Ice Shard","Feint Attack","Icicle Spear","Disarming Voice","Avalanche","Dazzling Gleam",["Triple Axel","Moonblast"]],
+  "Alolan Sandshrew":["Powder Snow","Metal Claw","Ice Shard","Covet","Icicle Crash","Iron Head"],
+  "Alolan Meowth":["Punishment","Fury Swipes","Beat Up","Pay Day","Lash Out","Power Gem",["Dark Pulse","Night Daze"]],
+  "Alolan Grimer":["Poison Fang","Lash Out","Brutal Swing","Sludge","Dark Pulse","Gunk Shot"],
+  "Alolan Geodude":["Rock Throw","Electroweb","Shock Wave","Rollout","Rock Blast","Volt Switch",["Stone Edge","Thunderbolt"]],
+  "Alolan Rattata":["Fury Swipes","Sucker Punch","Pursuit","Covet","Dark Pulse","Hyper Fang"],
+  "Alolan Diglett":["Sand Tomb","Metal Claw","Feint Attack","Bulldoze","Iron Head","Dig"],
+  Comfey:["Draining Kiss","Leaf Tornado","Leafage","Fairy Wind","Alluring Voice","Giga Drain"],
+  Dreepy:["Dragon Darts","Quick Attack","Astonish","Beat Up","Breaking Swipe","Hex"],
+  Rookidee:["Peck","Fury Attack","Air Cutter","Steel Wing","Air Slash","Iron Head"],
+  Toxel:["Nuzzle","Acid Spray","Electro Ball","Poison Tail","Overdrive","Venoshock"],
+  Snom:["Powder Snow","Infestation","Bug Bite","Icy Wind","Aurora Beam","Bug Buzz"],
+  Impidimp:["Assurance","Disarming Voice","Sucker Punch","Draining Kiss","False Surrender","Dazzling Gleam"],
+  Sprigatito:["Trailblaze","Sucker Punch","Scratch","Flower Trick","Grass Pledge","Night Slash"],
+  Frigibax:["Dragon Tail","Ice Shard","Bite","Freeze-Dry","Icicle Crash","Scale Shot"],
+};
+const CLASSIC_LINES = POKEMON_DB.map(p => {
+  const k = KIT_REFRESH[p.name];
+  return k ? { ...p, moves: { attack: [k[0], k[1]], counter: [k[2], k[3]], dodge: [k[4], k[5]] }, finishing: k[6] || p.finishing } : p;
+});
+// Every line the draft can deal: the original lines first, then the rest of the Pokédex.
+const DRAFT_LINES = [...CLASSIC_LINES, ...FULL_DEX_LINES];
+
+// National Pokédex numbers for every species in the game (regional forms share their species' number).
+const DEX_NUMBERS = {
+  Bulbasaur:1, Ivysaur:2, Venusaur:3, Charmander:4, Charmeleon:5, Charizard:6, Squirtle:7, Wartortle:8, Blastoise:9, Caterpie:10, Metapod:11,
+  Butterfree:12, Weedle:13, Kakuna:14, Beedrill:15, Pidgey:16, Pidgeotto:17, Pidgeot:18, "Alolan Rattata":19, Rattata:19, "Alolan Raticate":20,
+  Raticate:20, Spearow:21, Fearow:22, Ekans:23, Arbok:24, Pikachu:25, Raichu:26, "Alolan Sandshrew":27, Sandshrew:27, "Alolan Sandslash":28,
+  Sandslash:28, "Nidoran♀":29, Nidorina:30, Nidoqueen:31, "Nidoran♂":32, Nidorino:33, Nidoking:34, Clefairy:35, Clefable:36, "Alolan Vulpix":37,
+  Vulpix:37, "Alolan Ninetales":38, Ninetales:38, Jigglypuff:39, Wigglytuff:40, Zubat:41, Golbat:42, Oddish:43, Gloom:44, Vileplume:45, Paras:46,
+  Parasect:47, Venonat:48, Venomoth:49, "Alolan Diglett":50, Diglett:50, "Alolan Dugtrio":51, Dugtrio:51, "Alolan Meowth":52, "Galarian Meowth":52,
+  Meowth:52, "Alolan Persian":53, Persian:53, Psyduck:54, Golduck:55, Mankey:56, Primeape:57, Growlithe:58, Arcanine:59, Poliwag:60, Poliwhirl:61,
+  Poliwrath:62, Abra:63, Kadabra:64, Alakazam:65, Machop:66, Machoke:67, Machamp:68, Bellsprout:69, Weepinbell:70, Victreebel:71, Tentacool:72,
+  Tentacruel:73, "Alolan Geodude":74, Geodude:74, "Alolan Graveler":75, Graveler:75, "Alolan Golem":76, Golem:76, Ponyta:77, Rapidash:78, Slowpoke:79,
+  Slowbro:80, Magnemite:81, Magneton:82, "Farfetch'd":83, "Galarian Farfetch’d":83, Doduo:84, Dodrio:85, Seel:86, Dewgong:87, "Alolan Grimer":88,
+  Grimer:88, "Alolan Muk":89, Muk:89, Shellder:90, Cloyster:91, Gastly:92, Haunter:93, Gengar:94, Onix:95, Drowzee:96, Hypno:97, Krabby:98,
+  Kingler:99, Voltorb:100, Electrode:101, Exeggcute:102, "Alolan Exeggutor":103, Exeggutor:103, Cubone:104, "Alolan Marowak":105, Marowak:105,
+  Hitmonlee:106, Hitmonchan:107, Lickitung:108, Koffing:109, Weezing:110, Rhyhorn:111, Rhydon:112, Chansey:113, Tangela:114, Kangaskhan:115,
+  Horsea:116, Seadra:117, Goldeen:118, Seaking:119, Staryu:120, Starmie:121, "Galarian Mr. Mime":122, "Mr. Mime":122, Scyther:123, Jynx:124,
+  Electabuzz:125, Magmar:126, Pinsir:127, Tauros:128, Magikarp:129, Gyarados:130, Lapras:131, Ditto:132, Eevee:133, Vaporeon:134, Jolteon:135,
+  Flareon:136, Porygon:137, Omanyte:138, Omastar:139, Kabuto:140, Kabutops:141, Aerodactyl:142, Snorlax:143, Articuno:144, Zapdos:145, Moltres:146,
+  Dratini:147, Dragonair:148, Dragonite:149, Mew:151, Chikorita:152, Bayleef:153, Meganium:154, Cyndaquil:155, Quilava:156, Typhlosion:157,
+  Totodile:158, Croconaw:159, Feraligatr:160, Sentret:161, Furret:162, Hoothoot:163, Noctowl:164, Ledyba:165, Ledian:166, Spinarak:167, Ariados:168,
+  Crobat:169, Chinchou:170, Lanturn:171, Pichu:172, Cleffa:173, Igglybuff:174, Togepi:175, Togetic:176, Natu:177, Xatu:178, Mareep:179, Flaaffy:180,
+  Ampharos:181, Bellossom:182, Marill:183, Azumarill:184, Sudowoodo:185, Politoed:186, Hoppip:187, Skiploom:188, Jumpluff:189, Aipom:190, Sunkern:191,
+  Sunflora:192, Yanma:193, "Paldean Wooper":194, Wooper:194, Quagsire:195, Espeon:196, Umbreon:197, Slowking:199, Unown:201, Wobbuffet:202,
+  Girafarig:203, Forretress:205, Dunsparce:206, Gligar:207, Steelix:208, Snubbull:209, Granbull:210, "Hisuian Qwilfish":211, Qwilfish:211, Scizor:212,
+  Shuckle:213, Heracross:214, "Hisuian Sneasel":215, Sneasel:215, Teddiursa:216, Ursaring:217, Slugma:218, Magcargo:219, Swinub:220, Piloswine:221,
+  Corsola:222, "Galarian Corsola":222, Remoraid:223, Octillery:224, Delibird:225, Mantine:226, Skarmory:227, Houndour:228, Houndoom:229, Kingdra:230,
+  Phanpy:231, Donphan:232, "Porygon2":233, Stantler:234, Smeargle:235, Tyrogue:236, Hitmontop:237, Smoochum:238, Elekid:239, Miltank:241, Blissey:242,
+  Raikou:243, Entei:244, Suicune:245, Larvitar:246, Pupitar:247, Tyranitar:248, Lugia:249, "Ho-Oh":250, Treecko:252, Grovyle:253, Sceptile:254,
+  Torchic:255, Combusken:256, Blaziken:257, Mudkip:258, Marshtomp:259, Swampert:260, Poochyena:261, Mightyena:262, "Galarian Zigzagoon":263,
+  Zigzagoon:263, "Galarian Linoone":264, Linoone:264, Wurmple:265, Silcoon:266, Beautifly:267, Cascoon:268, Dustox:269, Lotad:270, Lombre:271,
+  Ludicolo:272, Seedot:273, Nuzleaf:274, Shiftry:275, Taillow:276, Swellow:277, Wingull:278, Pelipper:279, Ralts:280, Kirlia:281, Gardevoir:282,
+  Surskit:283, Masquerain:284, Shroomish:285, Breloom:286, Slakoth:287, Vigoroth:288, Slaking:289, Nincada:290, Ninjask:291, Shedinja:292,
+  Whismur:293, Loudred:294, Exploud:295, Makuhita:296, Hariyama:297, Azurill:298, Nosepass:299, Skitty:300, Delcatty:301, Sableye:302, Mawile:303,
+  Aron:304, Lairon:305, Aggron:306, Meditite:307, Medicham:308, Electrike:309, Manectric:310, Plusle:311, Minun:312, Volbeat:313, Illumise:314,
+  Roselia:315, Gulpin:316, Swalot:317, Carvanha:318, Sharpedo:319, Wailmer:320, Wailord:321, Numel:322, Camerupt:323, Torkoal:324, Spoink:325,
+  Grumpig:326, Spinda:327, Trapinch:328, Vibrava:329, Flygon:330, Cacnea:331, Cacturne:332, Swablu:333, Altaria:334, Zangoose:335, Seviper:336,
+  Lunatone:337, Solrock:338, Whiscash:340, Corphish:341, Crawdaunt:342, Baltoy:343, Claydol:344, Lileep:345, Cradily:346, Anorith:347, Armaldo:348,
+  Feebas:349, Milotic:350, Castform:351, Kecleon:352, Shuppet:353, Banette:354, Duskull:355, Dusclops:356, Tropius:357, Chimecho:358, Absol:359,
+  Snorunt:361, Glalie:362, Spheal:363, Sealeo:364, Walrein:365, Clamperl:366, Huntail:367, Gorebyss:368, Relicanth:369, Luvdisc:370, Bagon:371,
+  Shelgon:372, Salamence:373, Beldum:374, Metang:375, Metagross:376, Regirock:377, Regice:378, Registeel:379, Latios:381, Kyogre:382, Groudon:383,
+  Rayquaza:384, Turtwig:387, Grotle:388, Torterra:389, Chimchar:390, Monferno:391, Infernape:392, Piplup:393, Prinplup:394, Empoleon:395, Starly:396,
+  Staravia:397, Staraptor:398, Bidoof:399, Bibarel:400, Kricketot:401, Kricketune:402, Shinx:403, Luxio:404, Luxray:405, Budew:406, Roserade:407,
+  Rampardos:409, Bastiodon:411, Burmy:412, Wormadam:413, Mothim:414, Combee:415, Vespiquen:416, Pachirisu:417, Buizel:418, Floatzel:419, Cherrim:421,
+  Gastrodon:423, Ambipom:424, Drifloon:425, Drifblim:426, Buneary:427, Lopunny:428, Mismagius:429, Honchkrow:430, Purugly:432, Chingling:433,
+  Skuntank:435, Bronzong:437, Bonsly:438, "Mime Jr.":439, Happiny:440, Chatot:441, Spiritomb:442, Gible:443, Gabite:444, Garchomp:445, Munchlax:446,
+  Riolu:447, Lucario:448, Hippowdon:450, Drapion:452, Croagunk:453, Toxicroak:454, Carnivine:455, Lumineon:457, Mantyke:458, Abomasnow:460,
+  Weavile:461, Magnezone:462, Lickilicky:463, Rhyperior:464, Electivire:466, Magmortar:467, Togekiss:468, Yanmega:469, Leafeon:470, Glaceon:471,
+  Gliscor:472, Mamoswine:473, "Porygon-Z":474, Gallade:475, Probopass:476, Dusknoir:477, Froslass:478, Rotom:479, Dialga:483, Palkia:484,
+  Giratina:487, Darkrai:491, Arceus:493, Snivy:495, Servine:496, Serperior:497, Tepig:498, Pignite:499, Emboar:500, Oshawott:501, Dewott:502,
+  Samurott:503, Watchog:505, Lillipup:506, Herdier:507, Stoutland:508, Purrloin:509, Liepard:510, Simisage:512, Simisear:514, Panpour:515,
+  Simipour:516, Munna:517, Musharna:518, Pidove:519, Tranquill:520, Unfezant:521, Zebstrika:523, Roggenrola:524, Boldore:525, Gigalith:526,
+  Swoobat:528, Excadrill:530, Audino:531, Timburr:532, Gurdurr:533, Conkeldurr:534, Tympole:535, Palpitoad:536, Seismitoad:537, Throh:538, Sawk:539,
+  Sewaddle:540, Swadloon:541, Leavanny:542, Venipede:543, Whirlipede:544, Scolipede:545, Cottonee:546, Whimsicott:547, Petilil:548, Lilligant:549,
+  Basculin:550, Sandile:551, Krokorok:552, Krookodile:553, Darumaka:554, Darmanitan:555, Maractus:556, Crustle:558, Scraggy:559, Scrafty:560,
+  Sigilyph:561, "Galarian Yamask":562, Yamask:562, Cofagrigus:563, Tirtouga:564, Carracosta:565, Archen:566, Archeops:567, Trubbish:568, Garbodor:569,
+  Zorua:570, Zoroark:571, Minccino:572, Cinccino:573, Gothita:574, Gothorita:575, Gothitelle:576, Solosis:577, Duosion:578, Reuniclus:579, Swanna:581,
+  Vanillite:582, Vanillish:583, Vanilluxe:584, Deerling:585, Sawsbuck:586, Emolga:587, Karrablast:588, Escavalier:589, Amoonguss:591, Jellicent:593,
+  Alomomola:594, Galvantula:596, Ferrothorn:598, Klink:599, Klang:600, Klinklang:601, Tynamo:602, Eelektrik:603, Eelektross:604, Elgyem:605,
+  Beheeyem:606, Litwick:607, Lampent:608, Chandelure:609, Axew:610, Fraxure:611, Haxorus:612, Beartic:614, Cryogonal:615, Shelmet:616, Accelgor:617,
+  Stunfisk:618, Mienshao:620, Druddigon:621, Golurk:623, Bisharp:625, Bouffalant:626, Rufflet:627, Braviary:628, Vullaby:629, Mandibuzz:630,
+  Heatmor:631, Durant:632, Deino:633, Zweilous:634, Hydreigon:635, Larvesta:636, Volcarona:637, Cobalion:638, Terrakion:639, Virizion:640,
+  Reshiram:643, Zekrom:644, Kyurem:646, Chespin:650, Quilladin:651, Chesnaught:652, Fennekin:653, Braixen:654, Delphox:655, Froakie:656,
+  Frogadier:657, Greninja:658, Bunnelby:659, Diggersby:660, Fletchling:661, Fletchinder:662, Talonflame:663, Scatterbug:664, Spewpa:665, Vivillon:666,
+  Litleo:667, Pyroar:668, "Flabébé":669, Floette:670, Florges:671, Skiddo:672, Gogoat:673, Pancham:674, Pangoro:675, Furfrou:676, Espurr:677,
+  Meowstic:678, Honedge:679, Doublade:680, Aegislash:681, Spritzee:682, Aromatisse:683, Swirlix:684, Slurpuff:685, Inkay:686, Malamar:687,
+  Binacle:688, Barbaracle:689, Skrelp:690, Dragalge:691, Clauncher:692, Clawitzer:693, Helioptile:694, Heliolisk:695, Tyrunt:696, Tyrantrum:697,
+  Amaura:698, Aurorus:699, Sylveon:700, Hawlucha:701, Dedenne:702, Carbink:703, Goomy:704, Sliggoo:705, Goodra:706, Klefki:707, Phantump:708,
+  Trevenant:709, Pumpkaboo:710, Gourgeist:711, Avalugg:713, Noivern:715, Rowlet:722, Dartrix:723, Decidueye:724, Litten:725, Torracat:726,
+  Incineroar:727, Popplio:728, Brionne:729, Primarina:730, Pikipek:731, Trumbeak:732, Toucannon:733, Yungoos:734, Gumshoos:735, Grubbin:736,
+  Charjabug:737, Vikavolt:738, Crabrawler:739, Crabominable:740, Oricorio:741, Cutiefly:742, Ribombee:743, Rockruff:744, Lycanroc:745, Wishiwashi:746,
+  Mareanie:747, Toxapex:748, Mudbray:749, Mudsdale:750, Dewpider:751, Araquanid:752, Fomantis:753, Lurantis:754, Morelull:755, Shiinotic:756,
+  Salandit:757, Salazzle:758, Stufful:759, Bewear:760, Bounsweet:761, Steenee:762, Tsareena:763, Comfey:764, Oranguru:765, Passimian:766, Wimpod:767,
+  Golisopod:768, Sandygast:769, Palossand:770, Pyukumuku:771, "Type: Null":772, Silvally:773, Minior:774, Komala:775, Turtonator:776, Togedemaru:777,
+  Mimikyu:778, Bruxish:779, Drampa:780, Dhelmise:781, "Jangmo-o":782, "Hakamo-o":783, "Kommo-o":784, "Tapu Koko":785, "Tapu Lele":786,
+  "Tapu Bulu":787, "Tapu Fini":788, Nihilego:793, Grookey:810, Thwackey:811, Rillaboom:812, Scorbunny:813, Raboot:814, Cinderace:815, Sobble:816,
+  Drizzile:817, Inteleon:818, Skwovet:819, Greedent:820, Rookidee:821, Corvisquire:822, Corviknight:823, Blipbug:824, Dottler:825, Orbeetle:826,
+  Nickit:827, Thievul:828, Gossifleur:829, Eldegoss:830, Wooloo:831, Dubwool:832, Chewtle:833, Drednaw:834, Yamper:835, Boltund:836, Rolycoly:837,
+  Carkol:838, Coalossal:839, Applin:840, Flapple:841, Appletun:842, Silicobra:843, Sandaconda:844, Cramorant:845, Arrokuda:846, Barraskewda:847,
+  Toxel:848, Toxtricity:849, Sizzlipede:850, Centiskorch:851, Clobbopus:852, Grapploct:853, Sinistea:854, Polteageist:855, Hatenna:856, Hattrem:857,
+  Hatterene:858, Impidimp:859, Morgrem:860, Grimmsnarl:861, Obstagoon:862, Perrserker:863, Cursola:864, "Sirfetch'd":865, "Mr. Rime":866,
+  Runerigus:867, Milcery:868, Alcremie:869, Falinks:870, Pincurchin:871, Snom:872, Frosmoth:873, Stonjourner:874, Eiscue:875, Indeedee:876,
+  Morpeko:877, Cufant:878, Copperajah:879, Dracozolt:880, Arctozolt:881, Dracovish:882, Arctovish:883, Duraludon:884, Dreepy:885, Drakloak:886,
+  Dragapult:887, Wyrdeer:899, Kleavor:900, Ursaluna:901, Basculegion:902, Sneasler:903, Overqwil:904, Sprigatito:906, Floragato:907, Meowscarada:908,
+  Fuecoco:909, Crocalor:910, Skeledirge:911, Quaxly:912, Quaxwell:913, Quaquaval:914, Lechonk:915, Oinkologne:916, Tarountula:917, Spidops:918,
+  Nymble:919, Lokix:920, Pawmi:921, Pawmo:922, Pawmot:923, Tandemaus:924, Maushold:925, Fidough:926, Dachsbun:927, Smoliv:928, Dolliv:929,
+  Arboliva:930, Squawkabilly:931, Nacli:932, Naclstack:933, Garganacl:934, Charcadet:935, Armarouge:936, Ceruledge:937, Tadbulb:938, Bellibolt:939,
+  Wattrel:940, Kilowattrel:941, Maschiff:942, Mabosstiff:943, Shroodle:944, Grafaiai:945, Bramblin:946, Brambleghast:947, Toedscool:948,
+  Toedscruel:949, Klawf:950, Capsakid:951, Scovillain:952, Rellor:953, Rabsca:954, Flittle:955, Espathra:956, Tinkatink:957, Tinkatuff:958,
+  Tinkaton:959, Wiglett:960, Wugtrio:961, Bombirdier:962, Finizen:963, Palafin:964, Varoom:965, Revavroom:966, Cyclizar:967, Orthworm:968,
+  Glimmet:969, Glimmora:970, Greavard:971, Houndstone:972, Flamigo:973, Cetoddle:974, Cetitan:975, Veluza:976, Dondozo:977, Tatsugiri:978,
+  Annihilape:979, Clodsire:980, Farigiraf:981, Dudunsparce:982, Frigibax:996, Arctibax:997, Baxcalibur:998, Gimmighoul:999, Gholdengo:1000,
+  Dipplin:1011, Poltchageist:1012, Sinistcha:1013, Archaludon:1018, Hydrapple:1019,
+  Nidoran:32,
+};
+const DEX_REGIONS = [
+  { id: 'kanto', name: 'Kanto', last: 151 }, { id: 'johto', name: 'Johto', last: 251 }, { id: 'hoenn', name: 'Hoenn', last: 386 },
+  { id: 'sinnoh', name: 'Sinnoh', last: 493 }, { id: 'unova', name: 'Unova', last: 649 }, { id: 'kalos', name: 'Kalos', last: 721 },
+  { id: 'alola', name: 'Alola', last: 809 }, { id: 'galar', name: 'Galar', last: 905 }, { id: 'paldea', name: 'Paldea', last: 1025 },
+];
+// A species' home region: by its number, or by its form (Alolan Vulpix is from Alola; Hisui is old Sinnoh).
+function dexRegionOf(name) {
+  const m = /^(Alolan|Galarian|Hisuian|Paldean) /.exec(name);
+  if (m) return { Alolan: 'alola', Galarian: 'galar', Hisuian: 'sinnoh', Paldean: 'paldea' }[m[1]];
+  const n = DEX_NUMBERS[name];
+  return n ? DEX_REGIONS.find(r => n <= r.last).id : null;
+}
+
 // The stats a Pokémon has after evolving into `picked` (a stage, or one form of a branch): each stat
 // times the late bloomer's own multiplier for it, or the line's flat multiplier.
 function evolvedStats(stats, evo, picked) {
@@ -472,15 +990,15 @@ const GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'Rock-solid and patient, built to outlast' },
     taunt: `My Pokémon are as hard as the mountains around Pewter City. Let's see if you can crack them.` },
   { id: 'misty', name: 'Misty', city: 'Cerulean City', badge: 'Cascade Badge', type: 'Water',
-    skill: 0.90, loyalty: 1.4, trainedPct: 9,
+    skill: 0.95, loyalty: 1.4, trainedPct: 5,
     style: { name: 'Gym Leader', desc: 'Fiery temper, fluid and relentless in battle' },
     taunt: `Water Pokémon are the most beautiful AND the toughest. Don't you dare go easy on me!` },
   { id: 'surge', name: 'Lt. Surge', city: 'Vermilion City', badge: 'Thunder Badge', type: 'Electric',
-    skill: 0.9, loyalty: 1.2, trainedPct: 22,
+    skill: 0.95, loyalty: 1.2, trainedPct: 15,
     style: { name: 'Gym Leader', desc: 'Loud, brash, and lightning-fast' },
     taunt: `Ha! Lightning strikes fast, kid. Blink and you've already lost.` },
   { id: 'sabrina', name: 'Sabrina', city: 'Saffron City', badge: 'Marsh Badge', type: 'Psychic',
-    skill: 0.90, loyalty: 1.0, trainedPct: 7,
+    skill: 0.95, loyalty: 1.0, trainedPct: 10,
     style: { name: 'Gym Leader', desc: 'Cold, calm, and always a step ahead' },
     taunt: `I already know how this battle ends. Show me anyway.` },
   { id: 'erika', name: 'Erika', city: 'Celadon City', badge: 'Rainbow Badge', type: 'Grass',
@@ -618,11 +1136,11 @@ const JOHTO_GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'All smiles, until she starts losing' },
     taunt: `Everybody thinks cute Pokémon are pushovers. Big mistake. Huge! Let's battle!` },
   { id: 'morty', region: 'johto', name: 'Morty', city: 'Ecruteak City', badge: 'Fog Badge', type: 'Ghost',
-    skill: 0.9, loyalty: 1.3, trainedPct: 3,
+    skill: 0.95, loyalty: 1.3, trainedPct: 7,
     style: { name: 'Gym Leader', desc: 'A mystic who trains where the fog never lifts' },
     taunt: `I've trained for years to see what others can't. Can you see what's coming?` },
   { id: 'chuck', region: 'johto', name: 'Chuck', city: 'Cianwood City', badge: 'Storm Badge', type: 'Fighting',
-    skill: 0.35, loyalty: 1.0, trainedPct: 0,
+    skill: 0.69, loyalty: 1.0, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'Trains under a raging waterfall every single day' },
     taunt: `WAHAHAH! I trained under a waterfall for this moment! Show me your strength!` },
   { id: 'jasmine', region: 'johto', name: 'Jasmine', city: 'Olivine City', badge: 'Mineral Badge', type: 'Steel',
@@ -630,7 +1148,7 @@ const JOHTO_GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'Gentle and shy, with a will as hard as steel' },
     taunt: `Um... I don't really like fighting. But my Pokémon are strong. Please don't hold back.` },
   { id: 'pryce', region: 'johto', name: 'Pryce', city: 'Mahogany Town', badge: 'Glacier Badge', type: 'Ice',
-    skill: 0.90, loyalty: 0.5, trainedPct: 2,
+    skill: 0.72, loyalty: 0.5, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'An old master hardened by fifty winters' },
     taunt: `I've weathered more winters than you've had birthdays. Let's see if your fire burns long enough.` },
   { id: 'clair', region: 'johto', name: 'Clair', city: 'Blackthorn City', badge: 'Rising Badge', type: 'Dragon',
@@ -777,7 +1295,7 @@ const HOENN_GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'A surfer who fights like the big waves he rides' },
     taunt: `I ride the biggest waves around, and I battle the same way. Ready to wipe out?` },
   { id: 'wattson', region: 'hoenn', name: 'Wattson', city: 'Mauville City', badge: 'Dynamo Badge', type: 'Electric',
-    skill: 0.9, loyalty: 1.2, trainedPct: 18,
+    skill: 0.95, loyalty: 1.2, trainedPct: 10,
     style: { name: 'Gym Leader', desc: 'A cheerful old inventor who lives for a good jolt' },
     taunt: `Hohoho! This whole city runs on electricity, and so does my gym! Let's get charged up!` },
   { id: 'flannery', region: 'hoenn', name: 'Flannery', city: 'Lavaridge Town', badge: 'Heat Badge', type: 'Fire',
@@ -789,7 +1307,7 @@ const HOENN_GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'A father who believes strength means nothing without heart' },
     taunt: `As a father and a Gym Leader, I've learned one thing: strength without heart means nothing. Show me yours.` },
   { id: 'winona', region: 'hoenn', name: 'Winona', city: 'Fortree City', badge: 'Feather Badge', type: 'Flying',
-    skill: 0.52, loyalty: 1.0, trainedPct: 0,
+    skill: 0.55, loyalty: 1.0, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'Graceful and fearless, at home high in the sky' },
     taunt: `My birds and I have become one with the sky. Let's see if you can keep up with us.` },
   { id: 'tate-liza', region: 'hoenn', name: 'Tate & Liza', city: 'Mossdeep City', badge: 'Mind Badge', type: 'Psychic',
@@ -912,11 +1430,11 @@ const SINNOH_GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'Barefoot and fierce, still learning to believe in herself' },
     taunt: `I battle barefoot so I can feel the ground under me. Don't go easy on me just because I'm young. I won't go easy on you!` },
   { id: 'wake', region: 'sinnoh', name: 'Crasher Wake', city: 'Pastoria City', badge: 'Fen Badge', type: 'Water',
-    skill: 0.95, loyalty: 1.2, trainedPct: 2,
+    skill: 0.44, loyalty: 1.2, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'A masked wrestler who battles like a tidal wave' },
     taunt: `HWAHAHA! The masked hero of the marsh accepts your challenge! Brace yourself, because you're about to be swept away!` },
   { id: 'fantina', region: 'sinnoh', name: 'Fantina', city: 'Hearthome City', badge: 'Relic Badge', type: 'Ghost',
-    skill: 0.1, loyalty: 1.0, trainedPct: 0,
+    skill: 0.23, loyalty: 1.0, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'A contest star who battles like she dances' },
     taunt: `Bonjour! My Ghost Pokémon and I dance in the candlelight. Shall we see if you can keep up with the steps?` },
   { id: 'byron', region: 'sinnoh', name: 'Byron', city: 'Canalave City', badge: 'Mine Badge', type: 'Steel',
@@ -924,11 +1442,11 @@ const SINNOH_GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: "Roark's father, a miner with a heart of iron" },
     taunt: `Gwahaha! So you got past my boy Roark? Then let's see if you can crack a wall of solid steel!` },
   { id: 'candice', region: 'sinnoh', name: 'Candice', city: 'Snowpoint City', badge: 'Icicle Badge', type: 'Ice',
-    skill: 0.95, loyalty: 1.0, trainedPct: 10,
+    skill: 0.95, loyalty: 1.0, trainedPct: 2,
     style: { name: 'Gym Leader', desc: 'All focus and all heart, in the deepest snow in Sinnoh' },
     taunt: `Focus is everything! My Pokémon train in the coldest corner of Sinnoh, and they never lose their cool. Ready?` },
   { id: 'volkner', region: 'sinnoh', name: 'Volkner', city: 'Sunyshore City', badge: 'Beacon Badge', type: 'Electric',
-    skill: 0.95, loyalty: 1.0, trainedPct: 12,
+    skill: 0.95, loyalty: 1.0, trainedPct: 7,
     style: { name: 'Gym Leader', desc: 'A bored genius looking for a battle worth his spark' },
     taunt: `It's been a long time since anyone gave me a real battle. I hope you're the one who finally lights me up.` },
 ];
@@ -937,7 +1455,7 @@ const SINNOH_PATH = [
   { id: 'mars', region: 'sinnoh', kind: 'admin', team: 'galactic', teamName: 'Team Galactic', name: 'Mars', poss: 'her', mark: 'M', type: null, color: '#C5546E',
     title: 'Team Galactic Commander', tag: 'COMMANDER', place: 'Lake Verity', placeAt: 'at Lake Verity', song: 'galactic',
     goal: 'Team Galactic is hunting the guardians of the lakes to bend time and space to their boss',
-    skill: 0.9, loyalty: 0, trainedPct: 14,
+    skill: 0.95, loyalty: 0, trainedPct: 17,
     style: { name: 'Team Galactic Commander', desc: 'Sharp, bossy, and devoted to the boss' },
     taunt: `Commander Mars of Team Galactic! The boss needs what sleeps under this lake, and a kid like you isn't going to get in the way!` },
   { id: 'cyrus', region: 'sinnoh', kind: 'boss', team: 'galactic', teamName: 'Team Galactic', name: 'Cyrus', poss: 'his', mark: 'C', type: null, color: '#5A78A8',
@@ -1061,7 +1579,7 @@ const UNOVA_GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'An artist who paints with Bug Pokémon' },
     taunt: `Inspiration has struck! My Bug Pokémon are my masterpiece, and this battle will be my canvas!` },
   { id: 'elesa', region: 'unova', name: 'Elesa', city: 'Nimbasa City', badge: 'Bolt Badge', type: 'Electric',
-    skill: 0.95, loyalty: 1.2, trainedPct: 11,
+    skill: 0.95, loyalty: 1.2, trainedPct: 5,
     style: { name: 'Gym Leader', desc: 'A dazzling model who battles under the spotlight' },
     taunt: `The runway lights are on, and my Pokémon are dressed to shock. Ready to be dazzled?` },
   { id: 'clay', region: 'unova', name: 'Clay', city: 'Driftveil City', badge: 'Quake Badge', type: 'Ground',
@@ -1073,7 +1591,7 @@ const UNOVA_GYM_LEADERS = [
     style: { name: 'Gym Leader', desc: 'A cargo pilot who lives for the open sky' },
     taunt: `I fly cargo planes all over Unova, and I've never once been grounded. Let's take this battle up to the clouds!` },
   { id: 'brycen', region: 'unova', name: 'Brycen', city: 'Icirrus City', badge: 'Freeze Badge', type: 'Ice',
-    skill: 0.95, loyalty: 1.0, trainedPct: 2,
+    skill: 0.54, loyalty: 1.0, trainedPct: 0,
     style: { name: 'Gym Leader', desc: 'A retired action star with an icy, steady calm' },
     taunt: `I left the movies to search for true strength. The cold taught me patience. Show me what burns inside you.` },
   { id: 'drayden', region: 'unova', name: 'Drayden', city: 'Opelucid City', badge: 'Legend Badge', type: 'Dragon',
@@ -1096,7 +1614,7 @@ const UNOVA_PATH = [
     taunt: `N was only ever my puppet. With Kyurem under my command, all of Unova will kneel. You will be the first.` },
   { id: 'trip', region: 'unova', kind: 'conference', round: 'Semifinal', name: 'Trip', poss: 'his', mark: 'T', type: null, color: '#5C9AB8',
     path: 'Beat Stephan in the quarterfinals', song: 'vertress',
-    skill: 0.42, loyalty: 0, trainedPct: 0,
+    skill: 0.34, loyalty: 0, trainedPct: 0,
     style: { name: 'Rival', desc: 'Cool, cocky, and never far from his camera' },
     taunt: `I've taken a picture of every battle I've won. I'm going to need a fresh page for this one.` },
   { id: 'cameron', region: 'unova', kind: 'conference', round: 'Final', name: 'Cameron', poss: 'his', mark: 'C', type: null, color: '#3C6CC8',
@@ -1451,7 +1969,7 @@ function leaderLine(leader, moment, vars = {}) {
 let SPECIES_RE = null;
 function namedSpecies(text) {
   if (!SPECIES_RE) {
-    const all = [...new Set([...POKEMON_DB.map(p => p.name), ...Object.keys(STORY_FORMS)])].sort((a, b) => b.length - a.length);
+    const all = [...new Set([...DRAFT_LINES.flatMap(lineNames), ...Object.keys(STORY_FORMS)])].sort((a, b) => b.length - a.length);
     SPECIES_RE = new RegExp(`(^|[^A-Za-z])(${all.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![A-Za-z])`, 'g');
   }
   return [...text.matchAll(SPECIES_RE)].map(m => m[2]);
@@ -1486,7 +2004,105 @@ function shuffle(arr) {
   }
   return a;
 }
-function getMasterList(count = 12) { return shuffle(POKEMON_DB).slice(0, count); }
+// ===================== DRAFT POOLS =====================
+// Which lines a two-player draft deals from: the full Pokédex (the default), the original lines
+// ("Classic"), or one region's lines.
+const POOL_MODES = [
+  { id: 'full', name: 'Full Pokédex', short: 'ALL' }, { id: 'classic', name: 'Classic', short: 'CLASSIC' },
+  ...DEX_REGIONS.map(r => ({ id: r.id, name: r.name, short: r.name.toUpperCase() })),
+];
+function poolLines(mode) {
+  if (mode === 'classic') return CLASSIC_LINES;
+  if (!mode || mode === 'full') return DRAFT_LINES;
+  return DRAFT_LINES.filter(p => dexRegionOf(p.name) === mode);
+}
+// A fair deal: the lines are ranked by draft value and split into five bands, and each band gives
+// the same share of the pool, so a pool never comes up all giants or all weaklings (fan favorites
+// get their boost inside their own band). No two lines in
+// a pool share a species (Pichu's line and Pikachu's never meet).
+// Fan favorites: every starter line, Pikachu and Eevee, and the Pokémon people ask for by name
+// (Gastly, Dratini, Larvitar, Gible, Riolu, Ralts, Mimikyu, Tinkatink...). In a two-player draft each
+// is half again as likely to be dealt as another line of the same strength: about four or five of
+// a pool of 15 instead of three or four, so the ones everyone wants show up a little more often
+// without crowding out the rest.
+const FAN_FAVORITES = new Set([
+  'Pikachu', 'Eevee', 'Bulbasaur', 'Charmander', 'Squirtle', 'Chikorita', 'Cyndaquil', 'Totodile', 'Treecko', 'Torchic', 'Mudkip',
+  'Turtwig', 'Chimchar', 'Piplup', 'Snivy', 'Tepig', 'Oshawott', 'Chespin', 'Fennekin', 'Froakie', 'Rowlet', 'Litten', 'Popplio',
+  'Grookey', 'Scorbunny', 'Sobble', 'Sprigatito', 'Fuecoco', 'Quaxly', 'Gastly', 'Dratini', 'Larvitar', 'Gible', 'Riolu', 'Ralts',
+  'Mimikyu', 'Munchlax', 'Magikarp', 'Growlithe', 'Vulpix', 'Alolan Vulpix', 'Absol', 'Beldum', 'Bagon', 'Honedge', 'Dreepy',
+  'Tinkatink', 'Rookidee', 'Zorua', 'Deino', 'Larvesta', 'Goomy', 'Charcadet', 'Gimmighoul', 'Togepi', 'Shinx', 'Litwick',
+  'Rockruff', 'Jigglypuff', 'Psyduck', 'Cubone', 'Ditto', 'Mareep', 'Scyther', 'Axew', 'Snom', 'Sandshrew', 'Meowth', 'Slowpoke',
+  'Wooper', 'Lechonk', 'Pawmi', 'Tandemaus', 'Fidough', 'Applin', 'Sinistea', 'Porygon', 'Kangaskhan', 'Scatterbug', 'Mudbray',
+]);
+const FAN_FAVORITE_WEIGHT = 1.5;
+const fanWeight = p => (FAN_FAVORITES.has(p.name) ? FAN_FAVORITE_WEIGHT : 1);
+function dealPool(lines, count) {
+  const ranked = [...lines].sort((a, b) => draftValue(a) - draftValue(b));
+  const out = [], names = new Set();
+  const fits = p => !lineNames(p).some(n => names.has(n));
+  const take = p => { out.push(p); lineNames(p).forEach(n => names.add(n)); };
+  for (let b = 0; b < 5; b++) {
+    const upTo = Math.floor(count * (b + 1) / 5);
+    for (const p of weightedShuffle(ranked.slice(Math.floor(ranked.length * b / 5), Math.floor(ranked.length * (b + 1) / 5)), fanWeight)) {
+      if (out.length >= upTo) break;
+      if (fits(p)) take(p);
+    }
+  }
+  for (const p of shuffle(ranked)) { if (out.length >= count) break; if (fits(p)) take(p); }
+  return shuffle(out);
+}
+function getMasterList(count = 12, mode = 'full') { return dealPool(poolLines(mode), count); }
+
+// The Gym Challenge, the League, the villains and the Tag Tower were tuned on the original pool, and
+// the full Pokédex has a slightly different mix: more Normal and Bug types, fewer Ground, Fire and
+// Ice, and fewer standout final forms. Their pools weight each line so every type, and every band of
+// strength, turns up about as often as it used to, which keeps each opponent's counters as easy (or
+// as hard) to find and the best picks as strong as they were. Gym and villain pools are dealt as
+// drafted (strength = draft value); the League and the Tower deal final forms (strength = the final
+// form's bulk and power), each matched in ten bands.
+function lineTypes(p) {
+  const out = new Set(p.types);
+  const walk = e => { if (!e) return; for (const f of (e.branch || [e])) { f.types.forEach(t => out.add(t)); walk(f.evolvesTo); } };
+  walk(p.evolvesTo);
+  return [...out];
+}
+function finalCore(p) {
+  const out = [];
+  const walk = (stats, e) => { if (!e) { out.push(coreOf(stats)); return; } for (const pick of (e.branch || [e])) walk(evolvedStats(stats, e, pick), pick.evolvesTo); };
+  walk(p.stats, p.evolvesTo);
+  return out.reduce((x, y) => x + y, 0) / out.length;
+}
+const mixCache = {};
+function mixWeight(p, kind = 'base') {
+  if (!mixCache[kind]) {
+    const strength = kind === 'final' ? finalCore : draftValue;
+    const ref = CLASSIC_LINES.map(strength).sort((x, y) => x - y);
+    const edges = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ref[Math.floor(ref.length * i / 10)]);
+    const band = q => edges.filter(e => strength(q) >= e).length;
+    const share = (list, w, key) => {
+      const c = {}; let tot = 0;
+      list.forEach((q, i) => { tot += w[i]; key(q, i).forEach(k => { c[k] = (c[k] || 0) + w[i]; }); });
+      for (const k in c) c[k] /= tot;
+      return c;
+    };
+    const types = DRAFT_LINES.map(lineTypes), bands = DRAFT_LINES.map(band);
+    const tTarget = share(CLASSIC_LINES, CLASSIC_LINES.map(() => 1), q => lineTypes(q));
+    const bTarget = share(CLASSIC_LINES, CLASSIC_LINES.map(() => 1), q => [band(q)]);
+    let w = DRAFT_LINES.map(() => 1);
+    for (let it = 0; it < 24; it++) {
+      const bNow = share(DRAFT_LINES, w, (q, i) => [bands[i]]);
+      w = w.map((x, i) => x * (bTarget[bands[i]] || bNow[bands[i]]) / bNow[bands[i]]);
+      const tNow = share(DRAFT_LINES, w, (q, i) => types[i]);
+      w = w.map((x, i) => x * types[i].reduce((m, t) => m + (tTarget[t] || tNow[t]) / tNow[t], 0) / types[i].length);
+    }
+    mixCache[kind] = new Map(DRAFT_LINES.map((q, i) => [q.name, w[i]]));
+  }
+  return mixCache[kind].get(p.evolvedFrom || p.name) || 1;
+}
+// A shuffle where heavier lines tend to come first (each gets a random key u^(1/weight)).
+function weightedShuffle(list, weight) {
+  return list.map(p => ({ p, k: Math.pow(Math.random(), 1 / Math.max(0.05, weight(p))) })).sort((a, b) => b.k - a.k).map(x => x.p);
+}
 function getSnakeOrder(numPlayers, rounds) {
   const order = [];
   for (let r = 0; r < rounds; r++) {
@@ -1540,10 +2156,11 @@ function lineNames(p) {
 function getGymPool(leader, count = 15) {
   const theirs = new Set([...gymSignatures(leader.id), GYM_ACES[leader.id]].map(p => p.name));
   const kind = opponentKind(leader);
-  const source = kind === 'gym' ? POKEMON_DB
-    : kind === 'rocket' ? POKEMON_DB.filter(p => !lineNames(p).some(n => theirs.has(n)))
-    : POKEMON_DB.map(fullyEvolved).filter(p => !theirs.has(p.name));
-  const shuffled = shuffle(source);
+  const source = kind === 'gym' ? DRAFT_LINES
+    : kind === 'rocket' ? DRAFT_LINES.filter(p => !lineNames(p).some(n => theirs.has(n)))
+    : DRAFT_LINES.map(fullyEvolved).filter(p => !theirs.has(p.name));
+  const mix = kind === 'gym' || kind === 'rocket' ? 'base' : 'final';
+  const shuffled = weightedShuffle(source, p => mixWeight(p, mix));
   // Gyms deal four of the leader's type (so they still have a choice if the challenger takes one
   // first); the League deals three.
   const onType = shuffled.filter(p => p.types.includes(leader.type)).slice(0, kind === 'gym' ? 4 : 3);
@@ -3429,31 +4046,31 @@ const TOWER_LEGENDS = {
   Articuno:  { types: ['Ice', 'Flying'], base: [90, 95, 112, 85], color: '#8FD3F0', moves: [['Ice Shard', 'Gust'], ['Icy Wind', 'Air Cutter'], ['Ice Beam', 'Air Slash'], ['Blizzard', 'Hurricane']], k: 2.02 },
   Zapdos:    { types: ['Electric', 'Flying'], base: [90, 125, 88, 100], color: '#F2CF3A', moves: [['Thunder Shock', 'Peck'], ['Spark', 'Air Cutter'], ['Thunderbolt', 'Drill Peck'], ['Thunder', 'Zap Cannon']], k: 1.32 },
   Moltres:   { types: ['Fire', 'Flying'], base: [90, 125, 88, 90], color: '#F28A3A', moves: [['Ember', 'Wing Attack'], ['Fire Spin', 'Air Cutter'], ['Flamethrower', 'Air Slash'], ['Heat Wave', 'Sky Attack']], k: 2.33 },
-  Raikou:    { types: ['Electric'], base: [90, 115, 88, 115], color: '#E8C23A', moves: [['Spark', 'Bite'], ['Thunder Fang', 'Shock Wave'], ['Thunderbolt', 'Crunch'], ['Thunder', 'Zap Cannon']], k: 1.72 },
-  Entei:     { types: ['Fire'], base: [115, 115, 80, 100], color: '#C8643A', moves: [['Fire Fang', 'Stomp'], ['Flame Wheel', 'Bite'], ['Flamethrower', 'Crunch'], ['Fire Blast', 'Eruption']], k: 2.42 },
-  Suicune:   { types: ['Water'], base: [100, 90, 120, 85], color: '#5FB8D8', moves: [['Water Pulse', 'Bite'], ['Aurora Beam', 'Bubble Beam'], ['Surf', 'Ice Beam'], ['Hydro Pump', 'Blizzard']], k: 1.13 },
+  Raikou:    { types: ['Electric'], base: [90, 115, 88, 115], color: '#E8C23A', moves: [['Spark', 'Bite'], ['Thunder Fang', 'Shock Wave'], ['Thunderbolt', 'Crunch'], ['Thunder', 'Zap Cannon']], k: 1.45 },
+  Entei:     { types: ['Fire'], base: [115, 115, 80, 100], color: '#C8643A', moves: [['Fire Fang', 'Stomp'], ['Flame Wheel', 'Bite'], ['Flamethrower', 'Crunch'], ['Fire Blast', 'Eruption']], k: 2.27 },
+  Suicune:   { types: ['Water'], base: [100, 90, 120, 85], color: '#5FB8D8', moves: [['Water Pulse', 'Bite'], ['Aurora Beam', 'Bubble Beam'], ['Surf', 'Ice Beam'], ['Hydro Pump', 'Blizzard']], k: 1.05 },
   Regirock:  { types: ['Rock'], base: [80, 100, 150, 50], color: '#C08A58', moves: [['Rock Throw', 'Rock Smash'], ['Ancient Power', 'Hammer Arm'], ['Rock Slide', 'Iron Head'], ['Stone Edge', 'Superpower']], k: 1.71 },
   Regice:    { types: ['Ice'], base: [80, 100, 150, 50], color: '#8ED0E8', moves: [['Icy Wind', 'Ancient Power'], ['Ice Shard', 'Rock Smash'], ['Ice Beam', 'Thunderbolt'], ['Blizzard', 'Zap Cannon']], k: 1.31 },
   Registeel: { types: ['Steel'], base: [80, 85, 150, 50], color: '#9AA6B8', moves: [['Metal Claw', 'Ancient Power'], ['Iron Head', 'Hammer Arm'], ['Flash Cannon', 'Iron Tail'], ['Heavy Slam', 'Zap Cannon']], k: 1.28 },
-  Cobalion:  { types: ['Steel', 'Fighting'], base: [91, 90, 100, 108], color: '#5C8FC8', moves: [['Metal Claw', 'Double Kick'], ['Iron Head', 'Quick Attack'], ['Sacred Sword', 'Flash Cannon'], ['Close Combat', 'Steel Beam']], k: 1.35 },
-  Terrakion: { types: ['Rock', 'Fighting'], base: [91, 129, 80, 108], color: '#A8845A', moves: [['Rock Tomb', 'Double Kick'], ['Smack Down', 'Brick Break'], ['Sacred Sword', 'Rock Slide'], ['Close Combat', 'Stone Edge']], k: 1.85 },
-  Virizion:  { types: ['Grass', 'Fighting'], base: [91, 90, 100, 108], color: '#5CB86A', moves: [['Magical Leaf', 'Double Kick'], ['Giga Drain', 'Brick Break'], ['Sacred Sword', 'Leaf Blade'], ['Close Combat', 'Leaf Storm']], k: 2.4 },
-  'Tapu Koko': { types: ['Electric', 'Fairy'], base: [70, 115, 80, 130], color: '#F5C542', moves: [['Thunder Shock', 'Fairy Wind'], ['Spark', 'Draining Kiss'], ['Thunderbolt', 'Dazzling Gleam'], ["Nature's Madness", 'Thunder']], k: 1.86 },
-  'Tapu Lele': { types: ['Psychic', 'Fairy'], base: [70, 130, 95, 95], color: '#E89CC6', moves: [['Psybeam', 'Fairy Wind'], ['Extrasensory', 'Draining Kiss'], ['Psychic', 'Moonblast'], ["Nature's Madness", 'Future Sight']], k: 1.24 },
-  'Tapu Bulu': { types: ['Grass', 'Fairy'], base: [70, 130, 105, 75], color: '#C2405A', moves: [['Seed Bomb', 'Horn Attack'], ['Mega Drain', 'Draining Kiss'], ['Wood Hammer', 'Play Rough'], ["Nature's Madness", 'Leaf Storm']], k: 2.11 },
-  'Tapu Fini': { types: ['Water', 'Fairy'], base: [70, 95, 122, 85], color: '#7FB6E0', moves: [['Water Pulse', 'Fairy Wind'], ['Brine', 'Draining Kiss'], ['Surf', 'Moonblast'], ["Nature's Madness", 'Hydro Pump']], k: 1.3 },
+  Cobalion:  { types: ['Steel', 'Fighting'], base: [91, 90, 100, 108], color: '#5C8FC8', moves: [['Metal Claw', 'Double Kick'], ['Iron Head', 'Quick Attack'], ['Sacred Sword', 'Flash Cannon'], ['Close Combat', 'Steel Beam']], k: 1.22 },
+  Terrakion: { types: ['Rock', 'Fighting'], base: [91, 129, 80, 108], color: '#A8845A', moves: [['Rock Tomb', 'Double Kick'], ['Smack Down', 'Brick Break'], ['Sacred Sword', 'Rock Slide'], ['Close Combat', 'Stone Edge']], k: 1.86 },
+  Virizion:  { types: ['Grass', 'Fighting'], base: [91, 90, 100, 108], color: '#5CB86A', moves: [['Magical Leaf', 'Double Kick'], ['Giga Drain', 'Brick Break'], ['Sacred Sword', 'Leaf Blade'], ['Close Combat', 'Leaf Storm']], k: 2.19 },
+  'Tapu Koko': { types: ['Electric', 'Fairy'], base: [70, 115, 80, 130], color: '#F5C542', moves: [['Thunder Shock', 'Fairy Wind'], ['Spark', 'Draining Kiss'], ['Thunderbolt', 'Dazzling Gleam'], ["Nature's Madness", 'Thunder']], k: 1.71 },
+  'Tapu Lele': { types: ['Psychic', 'Fairy'], base: [70, 130, 95, 95], color: '#E89CC6', moves: [['Psybeam', 'Fairy Wind'], ['Extrasensory', 'Draining Kiss'], ['Psychic', 'Moonblast'], ["Nature's Madness", 'Future Sight']], k: 1.34 },
+  'Tapu Bulu': { types: ['Grass', 'Fairy'], base: [70, 130, 105, 75], color: '#C2405A', moves: [['Seed Bomb', 'Horn Attack'], ['Mega Drain', 'Draining Kiss'], ['Wood Hammer', 'Play Rough'], ["Nature's Madness", 'Leaf Storm']], k: 2.08 },
+  'Tapu Fini': { types: ['Water', 'Fairy'], base: [70, 95, 122, 85], color: '#7FB6E0', moves: [['Water Pulse', 'Fairy Wind'], ['Brine', 'Draining Kiss'], ['Surf', 'Moonblast'], ["Nature's Madness", 'Hydro Pump']], k: 1.17 },
   Groudon:   { types: ['Ground'], base: [100, 150, 120, 90], color: '#C84A3A', moves: [['Mud Shot', 'Fire Fang'], ['Bulldoze', 'Slash'], ['Earth Power', 'Fire Punch'], ['Precipice Blades', 'Eruption']], k: 0.82 },
   Kyogre:    { types: ['Water'], base: [100, 150, 120, 90], color: '#3A6AC8', moves: [['Water Pulse', 'Ice Fang'], ['Brine', 'Aqua Tail'], ['Surf', 'Ice Beam'], ['Origin Pulse', 'Hydro Pump']], k: 0.7 },
   Rayquaza:  { types: ['Dragon', 'Flying'], base: [105, 150, 90, 95], color: '#3E9B5A', moves: [['Dragon Breath', 'Air Slash'], ['Extreme Speed', 'Crunch'], ['Dragon Claw', 'Fly'], ['Dragon Ascent', 'Outrage']], k: 1.24 },
-  Reshiram:  { types: ['Dragon', 'Fire'], base: [100, 150, 110, 90], color: '#D8D4E8', moves: [['Dragon Breath', 'Fire Fang'], ['Dragon Tail', 'Flame Burst'], ['Dragon Pulse', 'Flamethrower'], ['Blue Flare', 'Draco Meteor']], k: 0.88 },
-  Zekrom:    { types: ['Dragon', 'Electric'], base: [100, 150, 110, 90], color: '#5B6FA8', moves: [['Dragon Breath', 'Thunder Fang'], ['Spark', 'Crunch'], ['Dragon Claw', 'Wild Charge'], ['Bolt Strike', 'Outrage']], k: 0.84 },
-  Kyurem:    { types: ['Dragon', 'Ice'], base: [125, 130, 95, 95], color: '#8FB8D0', moves: [['Dragon Breath', 'Ice Fang'], ['Icy Wind', 'Dragon Tail'], ['Dragon Pulse', 'Ice Beam'], ['Blizzard', 'Draco Meteor']], k: 1.43 },
-  Dialga:    { types: ['Steel', 'Dragon'], base: [100, 150, 110, 90], color: '#5A78A8', moves: [['Dragon Breath', 'Metal Claw'], ['Ancient Power', 'Iron Tail'], ['Dragon Claw', 'Flash Cannon'], ['Roar of Time', 'Draco Meteor']], k: 0.68 },
-  Palkia:    { types: ['Water', 'Dragon'], base: [90, 150, 110, 100], color: '#C89AC8', moves: [['Water Pulse', 'Dragon Breath'], ['Aqua Tail', 'Dragon Tail'], ['Surf', 'Dragon Claw'], ['Spacial Rend', 'Hydro Pump']], k: 0.78 },
-  Giratina:  { types: ['Ghost', 'Dragon'], base: [150, 120, 120, 90], color: '#8A6DB0', moves: [['Shadow Claw', 'Dragon Breath'], ['Shadow Sneak', 'Ancient Power'], ['Dragon Claw', 'Shadow Ball'], ['Shadow Force', 'Outrage']], k: 0.69 },
+  Reshiram:  { types: ['Dragon', 'Fire'], base: [100, 150, 110, 90], color: '#D8D4E8', moves: [['Dragon Breath', 'Fire Fang'], ['Dragon Tail', 'Flame Burst'], ['Dragon Pulse', 'Flamethrower'], ['Blue Flare', 'Draco Meteor']], k: 0.8 },
+  Zekrom:    { types: ['Dragon', 'Electric'], base: [100, 150, 110, 90], color: '#5B6FA8', moves: [['Dragon Breath', 'Thunder Fang'], ['Spark', 'Crunch'], ['Dragon Claw', 'Wild Charge'], ['Bolt Strike', 'Outrage']], k: 0.85 },
+  Kyurem:    { types: ['Dragon', 'Ice'], base: [125, 130, 95, 95], color: '#8FB8D0', moves: [['Dragon Breath', 'Ice Fang'], ['Icy Wind', 'Dragon Tail'], ['Dragon Pulse', 'Ice Beam'], ['Blizzard', 'Draco Meteor']], k: 1.41 },
+  Dialga:    { types: ['Steel', 'Dragon'], base: [100, 150, 110, 90], color: '#5A78A8', moves: [['Dragon Breath', 'Metal Claw'], ['Ancient Power', 'Iron Tail'], ['Dragon Claw', 'Flash Cannon'], ['Roar of Time', 'Draco Meteor']], k: 0.63 },
+  Palkia:    { types: ['Water', 'Dragon'], base: [90, 150, 110, 100], color: '#C89AC8', moves: [['Water Pulse', 'Dragon Breath'], ['Aqua Tail', 'Dragon Tail'], ['Surf', 'Dragon Claw'], ['Spacial Rend', 'Hydro Pump']], k: 0.71 },
+  Giratina:  { types: ['Ghost', 'Dragon'], base: [150, 120, 120, 90], color: '#8A6DB0', moves: [['Shadow Claw', 'Dragon Breath'], ['Shadow Sneak', 'Ancient Power'], ['Dragon Claw', 'Shadow Ball'], ['Shadow Force', 'Outrage']], k: 0.71 },
   Lugia:     { types: ['Psychic', 'Flying'], base: [106, 90, 140, 110], color: '#B8C8E0', moves: [['Extrasensory', 'Gust'], ['Zen Headbutt', 'Air Cutter'], ['Psychic', 'Air Slash'], ['Aeroblast', 'Future Sight']], k: 1.31 },
   'Ho-Oh':   { types: ['Fire', 'Flying'], base: [106, 130, 110, 90], color: '#E0A83A', moves: [['Ember', 'Wing Attack'], ['Flame Wheel', 'Extrasensory'], ['Flamethrower', 'Brave Bird'], ['Sacred Fire', 'Sky Attack']], k: 2.09 },
-  Arceus:    { types: ['Normal'], base: [120, 120, 120, 120], color: '#E8DCA8', moves: [['Extreme Speed', 'Swift'], ['Shadow Claw', 'Earth Power'], ['Hyper Voice', 'Flash Cannon'], ['Judgment', 'Hyper Beam']], k: 0.69 },
+  Arceus:    { types: ['Normal'], base: [120, 120, 120, 120], color: '#E8DCA8', moves: [['Extreme Speed', 'Swift'], ['Shadow Claw', 'Earth Power'], ['Hyper Voice', 'Flash Cannon'], ['Judgment', 'Hyper Beam']], k: 0.63 },
 };
 
 // Which tier a floor draws from, and how many times round the top tiers it is (0 for floors 1-10).
@@ -3530,7 +4147,7 @@ function rollTowerLegend(floor, party = 2) {
 // A fresh co-op pool: fully evolved Pokémon only, like the League.
 function towerPool(count = TOWER_POOL_SIZE) {
   const seen = new Set();
-  return shuffle(POKEMON_DB.map(fullyEvolved)).filter(p => (seen.has(p.name) ? false : (seen.add(p.name), true))).slice(0, count);
+  return weightedShuffle(DRAFT_LINES.map(fullyEvolved), p => mixWeight(p, 'final')).filter(p => (seen.has(p.name) ? false : (seen.add(p.name), true))).slice(0, count);
 }
 
 // ---- Grades and awards, one report card per trainer ----
@@ -4673,7 +5290,7 @@ function storyBaseMoves(form, partner = false) {
     for (const mv of orig[role]) {
       if (MOVES[mv].power < floor[role]) { out[role].push(mv); continue; }
       const pick = type => Object.keys(MOVES)
-        .filter(k => MOVES[k].type === type && !MOVES[k].z && !MOVES[k].sig && MOVES[k].power >= 30 && MOVES[k].power < floor[role] && !out[role].includes(k) && !orig[role].includes(k))
+        .filter(k => MOVES[k].type === type && !MOVES[k].z && !MOVES[k].sig && !MOVES[k].ex && MOVES[k].power >= 30 && MOVES[k].power < floor[role] && !out[role].includes(k) && !orig[role].includes(k))
         .sort((a, b) => MOVES[b].power - MOVES[a].power || a.localeCompare(b))[0];
       out[role].push(pick(MOVES[mv].type) || pick('Normal') || mv);
     }
@@ -4789,7 +5406,7 @@ function storyFinishing(finishing, moves) {
   for (const mv of finishing) {
     if (!known.has(mv) && !out.includes(mv)) { out.push(mv); continue; }
     const { type, power } = MOVES[mv];
-    const pool = Object.keys(MOVES).filter(k => MOVES[k].type === type && MOVES[k].power > 0 && !MOVES[k].z && !MOVES[k].sig && !known.has(k) && !out.includes(k) && !finishing.includes(k) && !NEW_MOVE_NO_SUB.has(k));
+    const pool = Object.keys(MOVES).filter(k => MOVES[k].type === type && MOVES[k].power > 0 && !MOVES[k].z && !MOVES[k].sig && !MOVES[k].ex && !known.has(k) && !out.includes(k) && !finishing.includes(k) && !NEW_MOVE_NO_SUB.has(k));
     const up = pool.filter(k => MOVES[k].power >= power).sort((a, b) => MOVES[a].power - MOVES[b].power || a.localeCompare(b));
     const down = pool.filter(k => MOVES[k].power < power).sort((a, b) => MOVES[b].power - MOVES[a].power || a.localeCompare(b));
     const pick = up[0] || down[0];
@@ -7782,7 +8399,7 @@ function recordJourney(name, mode, won, j) {
       j.picks.forEach(p => { add(J.picks, p.name); p.types.forEach(t => add(J.pickTypes, t)); });
       if (won) j.played.forEach(n => add(J.winsWith, n));
       if (j.star) add(J.stars, j.star);
-      J.seen = [...new Set([...(J.seen || []), ...j.seen])].slice(0, 900);
+      J.seen = [...new Set([...(J.seen || []), ...j.seen])].slice(0, 1500);
       j.nemesis.forEach(t => add(J.nemesis, t));
       ['ko', 'crits', 'dodges', 'synergies', 'newMoves', 'evolutions'].forEach(k => { J[k] = (J[k] || 0) + (j[k] || 0); });
       if (mode === 'pvp') { J.streak = won ? (J.streak || 0) + 1 : 0; J.bestStreak = Math.max(J.bestStreak || 0, J.streak); }
@@ -7801,7 +8418,7 @@ let dexAllCache = null;
 function dexAll() {
   if (dexAllCache) return dexAllCache;
   const names = new Set();
-  POKEMON_DB.forEach(p => lineNames(p).forEach(n => names.add(n)));
+  DRAFT_LINES.forEach(p => lineNames(p).forEach(n => names.add(n)));
   Object.values(GYM_ACES).forEach(p => { if (p && p.name && !/^Mega /.test(p.name)) names.add(p.name); });
   Object.values(GYM_SIGNATURES).forEach(list => (list || []).forEach(p => p && p.name && names.add(p.name)));
   Object.keys(TOWER_LEGENDS).forEach(n => names.add(n));
@@ -7991,8 +8608,15 @@ function StatTile({ label, value, color }) {
 // scouting report has the full line. On short
 // screens the type names shrink to colored dots beside the name (a CSS container query on
 // .pool-card in the App's style block, so it follows the card's real size).
+// Long names (Crabominable, Galarian Zigzagoon) shrink to fit a pool card, and a regional form's
+// name shortens to its initial ("G. Zigzagoon") when it still wouldn't fit.
+function cardName(name) {
+  const short = name.length > 13 ? name.replace(/^(Alolan|Galarian|Hisuian|Paldean) /, m => `${m[0]}. `) : name;
+  return { text: short, size: short.length <= 9 ? 15 : short.length <= 11 ? 13.5 : 12.5 };
+}
 function PoolCard({ pokemon, selected, dimmed, accent, onClick }) {
   const [c1, c2] = typeColorPair(pokemon);
+  const nm = cardName(pokemon.name);
   const twice = evolutionCount(pokemon) >= 2;
   const bloomer = lateBloom(pokemon) !== null;
   const partner = pokemon.partnerOf !== undefined;
@@ -8018,8 +8642,8 @@ function PoolCard({ pokemon, selected, dimmed, accent, onClick }) {
       <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: `linear-gradient(${c1} 50%, ${c2} 50%)` }} />
       {partner && <div style={{ fontFamily: FONT_MONO, fontSize: 7.5, fontWeight: 700, letterSpacing: '0.04em', color: BLOOM_COLOR, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1 }}>★ {pokemon.partnerOwner.toUpperCase()} · LV {pokemon.partnerLevel}</div>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-        <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, color: COLORS.paper, lineHeight: 1 }}>
-          {pokemon.name}
+        <div title={pokemon.name} style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: nm.size, color: COLORS.paper, lineHeight: 1 }}>
+          {nm.text}
         </div>
         <div className="pool-types-inline" aria-hidden="true" style={{ gap: 2 }}>
           {[c1, c2].slice(0, pokemon.types.length).map((c, i) => <span key={i} style={{ width: 7, height: 7, borderRadius: '50%', background: c }} />)}
@@ -9351,8 +9975,18 @@ function FoilSparkle({ x, y, size, delay }) {
 // Their record in the same earned frame as their scoreboard row, then the journal: favorite Pokémon
 // and type (and the type they never touch), their star players, the type that keeps beating them,
 // their Pokédex, career totals, battles by mode, their best Tag Tower climb and their Story partner.
+// Every form a draft line can take (name -> its types and line), for the journal and the Pokédex.
+let draftFormsCache = null;
+function draftForms() {
+  if (draftFormsCache) return draftFormsCache;
+  const map = {};
+  const walk = (p, e) => { if (!e) return; for (const f of (e.branch || [e])) { if (!map[f.name]) map[f.name] = { types: f.types, line: p.name }; walk(p, f.evolvesTo); } };
+  for (const p of DRAFT_LINES) { if (!map[p.name]) map[p.name] = { types: p.types, line: p.name }; walk(p, p.evolvesTo); }
+  return (draftFormsCache = map);
+}
 function typesOfName(name) {
   if (STORY_FORMS[name]) return STORY_FORMS[name].types;
+  if (draftForms()[name]) return draftForms()[name].types;
   if (TOWER_LEGENDS[name]) return TOWER_LEGENDS[name].types;
   const ace = Object.values(GYM_ACES).find(p => p && p.name === name);
   return ace ? ace.types : [];
@@ -9360,8 +9994,115 @@ function typesOfName(name) {
 function topOf(obj, n = 3) { return Object.entries(obj || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n); }
 const ALL_TYPES = Object.keys(TYPE_COLORS);
 
+// A trainer's Pokédex: every Pokémon they could meet in battle, region by region in National Pokédex
+// order (a region's own forms of older Pokémon, like Paldean Wooper, come after its new species). One they haven't seen yet shows only its number; a seen one shows its name and types, with
+// how often they drafted it (◆) and won a battle with it (★).
+function dexEntries() {
+  const order = n => (/^(Alolan|Galarian|Hisuian|Paldean) /.test(n) ? 1 : 0);
+  return [...dexAll()].map(name => ({ name, num: DEX_NUMBERS[name] || 0, region: dexRegionOf(name) || 'kanto' }))
+    .sort((a, b) => order(a.name) - order(b.name) || a.num - b.num || a.name.localeCompare(b.name));
+}
+function PokedexSheet({ record: r, accent, onClose }) {
+  const J = r.journal || {};
+  const seen = useMemo(() => new Set(J.seen || []), [J.seen]);
+  const entries = useMemo(dexEntries, []);
+  const tally = useMemo(() => {
+    const t = {};
+    for (const e of entries) { const x = t[e.region] || (t[e.region] = { seen: 0, total: 0 }); x.total++; if (seen.has(e.name)) x.seen++; }
+    return t;
+  }, [entries, seen]);
+  const [region, setRegion] = useState('kanto');
+  const [filter, setFilter] = useState('all');
+  useEffect(() => {
+    const esc = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose(); } };
+    window.addEventListener('keydown', esc, true);
+    return () => window.removeEventListener('keydown', esc, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const total = entries.length, seenCount = entries.filter(e => seen.has(e.name)).length;
+  const drafted = Object.keys(J.picks || {}).length, wonWith = Object.keys(J.winsWith || {}).length;
+  const shown = entries.filter(e => e.region === region && (filter === 'all' || (filter === 'seen') === seen.has(e.name)));
+  const reg = DEX_REGIONS.find(x => x.id === region);
+  const mono = { fontFamily: FONT_MONO, letterSpacing: '0.1em' };
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`${r.displayName}'s Pokédex`} onClick={onClose} className="sheet-backdrop" style={{
+      position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(8,7,12,0.78)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+    }}>
+      <div onClick={e => e.stopPropagation()} className="sheet-up" style={{ width: '100%', maxWidth: 440, height: '92dvh', display: 'flex', flexDirection: 'column', background: COLORS.ink, borderTop: `2px solid ${accent}`, borderRadius: '14px 14px 0 0', boxShadow: `0 -10px 40px ${hexA(accent, 0.25)}` }}>
+        <div style={{ padding: '16px 16px 10px' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+            <div>
+              <div style={{ ...mono, fontSize: 9, color: accent }}>{r.displayName.toUpperCase()}'S</div>
+              <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 34, lineHeight: 0.95, color: COLORS.paper }}>POKÉDEX</div>
+            </div>
+            <button onClick={onClose} aria-label="Close the Pokédex" style={{ background: 'none', border: `1px solid ${COLORS.hairline}`, borderRadius: 4, color: COLORS.ash, ...mono, fontSize: 10, padding: '7px 10px', cursor: 'pointer' }}>CLOSE</button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginTop: 12 }}>
+            {[[`${seenCount}/${total}`, 'SEEN'], [drafted, 'DRAFTED ◆'], [wonWith, 'WON WITH ★']].map(([n, l]) => (
+              <div key={l} style={{ background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '8px 6px', textAlign: 'center' }}>
+                <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 22, lineHeight: 1, color: COLORS.paper }}>{n}</div>
+                <div style={{ ...mono, fontSize: 8, color: COLORS.ash, marginTop: 3 }}>{l}</div>
+              </div>
+            ))}
+          </div>
+          <div role="tablist" aria-label="Region" style={{ display: 'flex', gap: 6, overflowX: 'auto', marginTop: 12, paddingBottom: 4, WebkitOverflowScrolling: 'touch' }}>
+            {DEX_REGIONS.map(x => {
+              const on = x.id === region, t = tally[x.id] || { seen: 0, total: 0 };
+              const done = t.total > 0 && t.seen === t.total;
+              return (
+                <button key={x.id} role="tab" aria-selected={on} onClick={() => setRegion(x.id)} style={{
+                  flexShrink: 0, background: on ? hexA(accent, 0.18) : COLORS.panel, border: `1px solid ${on ? accent : COLORS.hairline}`, borderRadius: 4,
+                  padding: '6px 9px', cursor: 'pointer', textAlign: 'left',
+                }}>
+                  <div style={{ ...mono, fontSize: 10, fontWeight: 700, color: on ? COLORS.paper : COLORS.ash }}>{done ? '✓ ' : ''}{x.name.toUpperCase()}</div>
+                  <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: on ? accent : COLORS.ash, marginTop: 2 }}>{t.seen}/{t.total}</div>
+                </button>
+              );
+            })}
+          </div>
+          <div role="radiogroup" aria-label="Show" style={{ display: 'flex', gap: 14, marginTop: 8 }}>
+            {[['all', 'ALL'], ['seen', 'SEEN'], ['unseen', 'NOT YET']].map(([id, l]) => (
+              <button key={id} role="radio" aria-checked={filter === id} onClick={() => setFilter(id)} style={{ background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer', ...mono, fontSize: 10, color: filter === id ? COLORS.paper : COLORS.ash, borderBottom: `2px solid ${filter === id ? accent : 'transparent'}` }}>{l}</button>
+            ))}
+          </div>
+        </div>
+        <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '4px 12px max(16px, env(safe-area-inset-bottom))', borderTop: `1px solid ${COLORS.hairline}` }}>
+          {shown.length === 0 && (
+            <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash, textAlign: 'center', padding: '28px 12px', lineHeight: 1.5 }}>
+              {filter === 'seen' ? `No ${reg.name} Pokémon seen yet. Battle with them or against them to fill this in.` : `Every ${reg.name} Pokémon seen. Region complete!`}
+            </div>
+          )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6, paddingTop: 8 }}>
+            {shown.map(e => {
+              const has = seen.has(e.name);
+              const ts = has ? typesOfName(e.name) : [];
+              const picks = (J.picks || {})[e.name] || 0, wins = (J.winsWith || {})[e.name] || 0;
+              return (
+                <div key={e.name} aria-label={has ? `Number ${e.num}, ${e.name}` : `Number ${e.num}, not seen yet`} style={{
+                  display: 'flex', gap: 8, alignItems: 'stretch', minHeight: 48, padding: '6px 8px 6px 6px', borderRadius: 4,
+                  background: has ? COLORS.panel : 'transparent', border: has ? `1px solid ${COLORS.hairline}` : `1px dashed ${hexA(COLORS.ash, 0.35)}`,
+                }}>
+                  <span aria-hidden="true" style={{ width: 4, borderRadius: 2, flexShrink: 0, background: ts.length > 1 ? `linear-gradient(${glowColor(TYPE_COLORS[ts[0]])} 50%, ${glowColor(TYPE_COLORS[ts[1]])} 50%)` : ts.length ? glowColor(TYPE_COLORS[ts[0]]) : hexA(COLORS.ash, 0.2) }} />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash }}>#{String(e.num).padStart(4, '0')}</div>
+                    <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 15, lineHeight: 1.1, color: has ? COLORS.paper : hexA(COLORS.ash, 0.6), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{has ? e.name : '???'}</div>
+                    {has && (picks > 0 || wins > 0) && (
+                      <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: accent, marginTop: 1 }}>{picks > 0 ? `◆${picks}` : ''}{picks > 0 && wins > 0 ? '  ' : ''}{wins > 0 ? `★${wins}` : ''}</div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function TrainerCardSheet({ record: r, rank, onClose }) {
   const [tower, setTower] = useState(null);
+  const [dexOpen, setDexOpen] = useState(false);
   const [story, setStory] = useState(null);
   useEffect(() => {
     let live = true;
@@ -9411,6 +10152,7 @@ function TrainerCardSheet({ record: r, rank, onClose }) {
   );
   const modes = [['pvp', '2-PLAYER'], ['gym', 'GYM CHALLENGE'], ['tower', 'TAG TOWER']];
   return (
+    <>
     <div role="dialog" aria-modal="true" aria-label={`${r.displayName}'s trainer card`} onClick={onClose} className="sheet-backdrop" style={{
       position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(8,7,12,0.72)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
     }}>
@@ -9469,11 +10211,13 @@ function TrainerCardSheet({ record: r, rank, onClose }) {
                 </div>
               )}
               <div style={section}>
-                <div style={{ ...label, display: 'flex', justifyContent: 'space-between' }}><span>POKÉDEX · SEEN IN BATTLE</span><span style={{ color: COLORS.paper }}>{seen} / {dex.size}</span></div>
+                <button onClick={() => setDexOpen(true)} aria-label={`Open ${r.displayName}'s Pokédex: ${seen} of ${dex.size} seen`} style={{ display: 'block', width: '100%', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left' }}>
+                <div style={{ ...label, display: 'flex', justifyContent: 'space-between' }}><span>POKÉDEX · SEEN IN BATTLE</span><span style={{ color: COLORS.paper }}>{seen} / {dex.size} <span style={{ color: accent }}>OPEN ›</span></span></div>
                 <div style={{ height: 10, borderRadius: 5, background: hexA('#000000', 0.45), border: `1px solid ${COLORS.hairline}`, overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${Math.min(100, (seen / dex.size) * 100)}%`, background: `linear-gradient(90deg, ${hexA(accent, 0.7)}, ${accent})` }} />
                 </div>
                 <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, marginTop: 5 }}>{J.evolutions || 0} EVOLUTION{J.evolutions === 1 ? '' : 'S'} IN BATTLE</div>
+                </button>
               </div>
               <div style={{ ...section, display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 }}>
                 {stat(J.ko || 0, 'KOs')}{stat(J.crits || 0, 'CRITS')}{stat(J.dodges || 0, 'DODGES')}{stat(J.synergies || 0, 'SYNERGY')}{stat(J.newMoves || 0, 'NEW MOVES')}
@@ -9502,6 +10246,8 @@ function TrainerCardSheet({ record: r, rank, onClose }) {
         </div>
       </div>
     </div>
+    {dexOpen && <PokedexSheet record={r} accent={accent} onClose={() => setDexOpen(false)} />}
+    </>
   );
 }
 
@@ -10614,17 +11360,53 @@ function TitleScreen({ onStart, onStartCpu, onStartStory, onStartTower }) {
   );
 }
 
+// The pool choice is remembered on the device.
+const POOL_MODE_KEY = 'the-draft:pool-mode';
+function loadPoolMode() {
+  try { const v = localStorage.getItem(POOL_MODE_KEY); return POOL_MODES.some(m => m.id === v) ? v : 'full'; } catch (e) { return 'full'; }
+}
+function savePoolMode(v) { try { localStorage.setItem(POOL_MODE_KEY, v); } catch (e) { /* not saved; fine */ } }
+function poolModeNote(id) {
+  const n = poolLines(id).length;
+  if (id === 'full') return `Every non-legendary Pokémon: ${n} evolution lines.`;
+  if (id === 'classic') return `The original ${n} lines.`;
+  return `The ${n} lines first found in ${POOL_MODES.find(m => m.id === id).name}.`;
+}
+function PoolPicker({ value, onChange }) {
+  return (
+    <div>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash, letterSpacing: '0.1em', marginBottom: 8 }}>POKÉMON POOL</div>
+      <div role="radiogroup" aria-label="Pokémon pool" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {POOL_MODES.map(m => {
+          const on = m.id === value;
+          return (
+            <button key={m.id} role="radio" aria-checked={on} onClick={() => onChange(m.id)}
+              style={{
+                background: on ? COLORS.jade : COLORS.panel, color: on ? COLORS.paper : COLORS.ash,
+                border: `1px solid ${on ? COLORS.jadeBright : COLORS.hairline}`, borderRadius: 4, padding: '7px 9px', cursor: 'pointer',
+                fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.08em', fontWeight: on ? 700 : 400,
+              }}>{m.short}</button>
+          );
+        })}
+      </div>
+      <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 8 }}>{poolModeNote(value)}</div>
+    </div>
+  );
+}
+
 function SetupScreen({ onStart, onBack }) {
   const [name1, setName1] = useState('');
   const [name2, setName2] = useState('');
   const [doubles, setDoubles] = useState(false);
+  const [poolMode, setPoolMode] = useState(loadPoolMode);
+  const choosePool = v => { setPoolMode(v); savePoolMode(v); };
 
   return (
     <div className="min-screen" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, position: 'relative' }}>
       <button onClick={onBack} style={{ position: 'absolute', top: 24, left: 24, background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.1em', cursor: 'pointer', padding: 0 }}>
         &larr; BACK
       </button>
-      <div style={{ textAlign: 'center', marginBottom: 40 }}>
+      <div style={{ textAlign: 'center', marginBottom: 32 }}>
         <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 32, color: COLORS.paper, lineHeight: 0.95 }}>
           WHO'S PLAYING?
         </div>
@@ -10633,8 +11415,9 @@ function SetupScreen({ onStart, onBack }) {
         <TrainerInput label="Trainer 1" value={name1} onChange={setName1} />
         <TrainerInput label="Trainer 2" value={name2} onChange={setName2} />
         <ToggleOption label="2v2 doubles" desc={`Draft four each and battle two at a time. Same-type moves together make Synergy (×${SYNERGY_MULT})`} checked={doubles} onChange={setDoubles} />
+        <PoolPicker value={poolMode} onChange={choosePool} />
         <button
-          onClick={() => onStart([name1, name2], doubles)}
+          onClick={() => onStart([name1, name2], doubles, poolMode)}
           style={{
             marginTop: 8, background: COLORS.jade, color: COLORS.paper, border: 'none', borderRadius: 4,
             padding: '14px', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 18, letterSpacing: '0.05em', cursor: 'pointer',
@@ -17187,7 +17970,7 @@ export default function App() {
   const [challenger, setChallenger] = useState(null);
   const [region, setRegion] = useState('kanto');
 
-  const startDraft = (names, doubles = false) => {
+  const startDraft = (names, doubles = false, poolMode = 'full') => {
     const styled = names.map((name, i) => {
       const trimmed = name.trim();
       return {
@@ -17197,7 +17980,7 @@ export default function App() {
       };
     });
     setTrainers(styled);
-    setPool(getMasterList(15));
+    setPool(getMasterList(15, poolMode));
     setPvpDoubles(!!doubles);
     setPickOrder(getSnakeOrder(2, doubles ? 4 : 3));
     setPickIndex(0);
