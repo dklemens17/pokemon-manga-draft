@@ -2234,6 +2234,7 @@ function narrate(event) {
       return `${dev ? `The Key Stone on the ${dev.name} blazes, and ` : ''}${event.from}'s Mega Stone answers! ${event.from} Mega Evolves into ${event.to}!${event.healed > 0 ? ` A wave of light heals ${event.healed} HP.` : ''}`;
     }
     case 'zmove': {
+      if (event.charge) return `The ${event.crystal} blazes in the Z-Ring! ${event.attacker} unleashes ${event.move.toUpperCase()}${event.match ? `, its own type, power surging` : ''}, and ${andList(event.partners)} ${event.partners.length === 1 ? 'strikes' : 'strike'} in the same instant. Z-SYNERGY!`;
       const eff = event.effectiveness === 0 ? ` It has no effect on ${event.defender}...` : event.effectiveness > 1 ? ' Super effective!' : event.effectiveness < 1 ? ' Not very effective, but it still shakes the field.' : '';
       return `The ${event.crystal} blazes in the Z-Ring! ${event.attacker} pours everything it has into one Z-Move: ${event.move.toUpperCase()}!${event.match ? ` It's ${event.attacker}'s own type, and the power surges!` : ''}${event.dodgeFailed ? ` ${event.defender} tries to dodge, but there's no escaping a Z-Move!` : ''}${eff}${event.crit ? ' A critical hit!' : ''}${event.pierced ? ` ${event.defender} is too stunned to strike back.` : ''}${event.healed > 0 ? ` Island power restores ${event.healed} HP to ${event.attacker}.` : ''}`;
     }
@@ -2801,7 +2802,9 @@ function chooseDoublesDefense(state, defenses) {
     if (user && target && !user.fainted && !target.fainted) pushBeat({ type: 'transform', side: A, ...applyTransform(user, target) });
   }
   // Tag Tower power moves, each using its trainer's one charge: a Mega Evolution happens first (and
-  // lasts the battle); a Z-Move then lands on its own, too fast to dodge and too big to answer.
+  // lasts the battle); a Z-Move then lands on its own, too fast to dodge and too big to answer. A
+  // Z-Move whose type a partner matches this turn (with a move or a Z-Move of their own) joins them
+  // in a Synergy strike instead: the Z-Ring flares, then they hit together (see the tandem below).
   const powers = state.powers ? state.powers.map(p => (p ? [...p] : p)) : null;
   for (const a of plan.filter(x => x.mega || x.z)) {
     const user = at(A, a.slot);
@@ -2817,6 +2820,13 @@ function chooseDoublesDefense(state, defenses) {
     if (!target) continue;
     const match = user.types.includes(a.z);
     const power = Math.round(Z_POWER * (match ? Z_SAME_TYPE : 1));
+    const partners = plan.filter(x => x !== a && x.slot !== a.slot && x.move !== 'Transform' && (x.z || (MOVES[x.move] && MOVES[x.move].type)) === a.z && at(A, x.slot) && !at(A, x.slot).fainted);
+    if (partners.length) {
+      a.zTandem = power;
+      user.battleRecord.zMoves = (user.battleRecord.zMoves || 0) + 1;
+      pushBeat({ type: 'zmove', side: A, charge: true, attacker: user.name, defender: target.name, zType: a.z, power, match, crystal: Z_CRYSTAL_NAMES[a.z], partners: partners.map(x => at(A, x.slot).name), move: Z_MOVES[a.z], damage: 0, effectiveness: 1 });
+      continue;
+    }
     const roll = rollMove(user, target, Z_MOVES[a.z], power / 100);
     roll.missed = false;
     if (roll.damage === 0 && roll.effectiveness !== 0) roll.damage = 1;
@@ -2825,9 +2835,10 @@ function chooseDoublesDefense(state, defenses) {
     pushBeat({ type: 'zmove', side: A, attacker: user.name, defender: target.name, zType: a.z, power, match, crystal: Z_CRYSTAL_NAMES[a.z], dodgeFailed: false, pierced: true, healed: 0, ...roll, move: Z_MOVES[a.z] });
     faintCheck(D, target);
   }
-  plan = plan.filter(x => !x.z);
+  plan = plan.filter(x => !x.z || x.zTandem);
   const attacks = plan.filter(x => x.move !== 'Transform').map(a => {
     const attacker = at(A, a.slot);
+    if (a.zTandem) return { ...a, attacker, move: Z_MOVES[a.z], learned: null, zPower: a.zTandem };
     const acting = resolveActingMove(attacker, a.move);
     if (acting.learnedFinishing) attacker.battleRecord.finishingMovesUsed += 1;
     return { ...a, attacker, move: acting.move, learned: acting.learnedFinishing };
@@ -2876,15 +2887,16 @@ function chooseDoublesDefense(state, defenses) {
     }
     const hits = group.flatMap(a => (isSpreadMove(a.move) && liveD.length > 1 ? liveD : [a.target]).map((tSlot, k) => {
       const target = at(D, tSlot);
-      const note = { attacker: a.attacker.name, defender: target.name, move: a.move, learnedFinishing: k === 0 ? a.learned : null, spread: isSpreadMove(a.move) && liveD.length > 1 };
-      if (evaded[tSlot]) return { ...note, dodged: true };
-      const roll = rollMove(a.attacker, target, a.move, (mult + perkOf(a.attacker, 'synergy') / 100) * (note.spread ? SPREAD_MULT : 1));
+      const note = { attacker: a.attacker.name, defender: target.name, move: a.move, learnedFinishing: k === 0 ? a.learned : null, spread: isSpreadMove(a.move) && liveD.length > 1, z: !!a.zPower };
+      if (evaded[tSlot] && !a.zPower) return { ...note, dodged: true };   // a Z-Move can't be dodged
+      const roll = rollMove(a.attacker, target, a.move, (a.zPower ? a.zPower / 100 : 1) * (mult + perkOf(a.attacker, 'synergy') / 100) * (note.spread ? SPREAD_MULT : 1));
+      if (a.zPower) { roll.missed = false; if (roll.damage === 0 && roll.effectiveness !== 0) roll.damage = 1; }
       applyDamage(a.attacker, target, roll);
       return { ...note, ...roll, move: a.move };
     }));
     for (const [slotKey, ok] of Object.entries(evaded)) if (ok) responses[slotKey].defender.battleRecord.dodgesSucceeded += 1;
     group.forEach(a => { a.attacker.battleRecord.synergies = (a.attacker.battleRecord.synergies || 0) + 1; if (group.length >= 3) a.attacker.battleRecord.trioSynergies = (a.attacker.battleRecord.trioSynergies || 0) + 1; });
-    pushBeat({ type: 'synergy', side: A, names: group.map(a => a.attacker.name), moveType: typeOf(group[0].move), moves: group.map(a => a.move), hits, trio: group.length >= 3, mult });
+    pushBeat({ type: 'synergy', side: A, names: group.map(a => a.attacker.name), moveType: typeOf(group[0].move), moves: group.map(a => a.move), hits, trio: group.length >= 3, mult, zsyn: group.some(a => a.zPower) });
     for (const [slotKey, r] of Object.entries(responses)) {
       const aimers = group.filter(a => hitsSlot(a, Number(slotKey))).map(a => a.attacker);
       if (!aimers.length || (r.isDodge && !evaded[slotKey])) continue;
@@ -2940,7 +2952,7 @@ function chooseDoublesDefense(state, defenses) {
         tSlot = other; target = at(D, tSlot);
       }
       const r = tSlot === a.target ? responses[tSlot] : null;
-      if (r && r.isDodge && Math.random() < getDodgeChance(attacker, target)) {
+      if (r && r.isDodge && !a.zPower && Math.random() < getDodgeChance(attacker, target)) {
         target.battleRecord.dodgesSucceeded += 1;
         pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, move: a.move, dodged: true, learnedFinishing: learnedNote(a) });
         if (deferReturns) { if (!r.queued) { r.queued = true; returns.push({ r, victim: attacker, kind: 'dodge_punish' }); } }
@@ -2951,7 +2963,8 @@ function chooseDoublesDefense(state, defenses) {
           r.announced = true;
         }
       } else {
-        const roll = rollMove(attacker, target, a.move);
+        const roll = rollMove(attacker, target, a.move, a.zPower ? a.zPower / 100 : 1);
+        if (a.zPower) roll.missed = false;
         if (r && r.isDodge && perkOf(target, 'afterimage') && !roll.missed) roll.damage = Math.max(1, Math.round(roll.damage * (1 - perkOf(target, 'afterimage') / 100)));
         applyDamage(attacker, target, roll);
         pushBeat({ type: 'attack', side: A, attacker: attacker.name, defender: target.name, learnedFinishing: learnedNote(a), dodgeFailed: !!(r && r.isDodge), ...roll });
@@ -3371,74 +3384,73 @@ async function fetchBattleIntro(trainers, rosters, fetchImpl, timeoutMs, gym, do
 // the top five tiers repeat, 15% stronger each time around. A run ends with the first loss, and the
 // leaderboard keeps each team's highest floor. After every floor, each trainer gets a grade for
 // their own three Pokémon and awards for what they did best.
-// Each tier sets the legendary's HP (for a base-100 legendary; bulkier ones get a little more),
+// Each tier sets the legendary's HP (for a base-100 legendary; bulkier ones get a little more; raised
+// once power moves came to every floor, so a Z-Move is a big hit but never half the fight),
 // how hard it hits, its defense and speed, and how sharply it fights. HP climbs every floor.
 const TOWER_TIERS = [
-  { id: 'birds', name: 'The Legendary Birds', legends: ['Articuno', 'Zapdos', 'Moltres'], hp: 480, atk: 0.8, def: 0.8, spd: 0.9, skill: 0.45 },
-  { id: 'beasts', name: 'The Legendary Beasts', legends: ['Raikou', 'Entei', 'Suicune'], hp: 520, atk: 0.8, def: 0.82, spd: 0.92, skill: 0.55 },
-  { id: 'regis', name: 'The Legendary Titans', legends: ['Regirock', 'Regice', 'Registeel'], hp: 560, atk: 0.8, def: 0.72, spd: 0.95, skill: 0.6 },
-  { id: 'swords', name: 'The Swords of Justice', legends: ['Cobalion', 'Terrakion', 'Virizion'], hp: 600, atk: 0.8, def: 0.88, spd: 0.95, skill: 0.65 },
-  { id: 'tapus', name: 'The Guardian Deities', legends: ['Tapu Koko', 'Tapu Lele', 'Tapu Bulu', 'Tapu Fini'], hp: 650, atk: 0.8, def: 0.92, spd: 0.95, skill: 0.7 },
-  { id: 'weather', name: 'The Weather Trio', legends: ['Groudon', 'Kyogre', 'Rayquaza'], hp: 700, atk: 0.8, def: 0.88, spd: 1, skill: 0.75 },
-  { id: 'tao', name: 'The Tao Trio', legends: ['Reshiram', 'Zekrom', 'Kyurem'], hp: 760, atk: 0.8, def: 0.9, spd: 1, skill: 0.8 },
-  { id: 'creation', name: 'The Creation Trio', legends: ['Dialga', 'Palkia', 'Giratina'], hp: 820, atk: 0.8, def: 0.92, spd: 1, skill: 0.85 },
-  { id: 'towerduo', name: 'The Tower Duo', legends: ['Lugia', 'Ho-Oh'], hp: 880, atk: 0.8, def: 0.9, spd: 1, skill: 0.9 },
-  { id: 'apex', name: 'The Apex', legends: ['Arceus'], hp: 950, atk: 0.8, def: 0.92, spd: 1, skill: 0.95 },
+  { id: 'birds', name: 'The Legendary Birds', legends: ['Articuno', 'Zapdos', 'Moltres'], hp: 820, atk: 0.8, def: 0.8, spd: 0.9, skill: 0.45 },
+  { id: 'beasts', name: 'The Legendary Beasts', legends: ['Raikou', 'Entei', 'Suicune'], hp: 860, atk: 0.8, def: 0.82, spd: 0.92, skill: 0.55 },
+  { id: 'regis', name: 'The Legendary Titans', legends: ['Regirock', 'Regice', 'Registeel'], hp: 880, atk: 0.8, def: 0.72, spd: 0.95, skill: 0.6 },
+  { id: 'swords', name: 'The Swords of Justice', legends: ['Cobalion', 'Terrakion', 'Virizion'], hp: 920, atk: 0.8, def: 0.88, spd: 0.95, skill: 0.65 },
+  { id: 'tapus', name: 'The Guardian Deities', legends: ['Tapu Koko', 'Tapu Lele', 'Tapu Bulu', 'Tapu Fini'], hp: 950, atk: 0.8, def: 0.92, spd: 0.95, skill: 0.7 },
+  { id: 'weather', name: 'The Weather Trio', legends: ['Groudon', 'Kyogre', 'Rayquaza'], hp: 960, atk: 0.8, def: 0.88, spd: 1, skill: 0.75 },
+  { id: 'tao', name: 'The Tao Trio', legends: ['Reshiram', 'Zekrom', 'Kyurem'], hp: 1000, atk: 0.8, def: 0.9, spd: 1, skill: 0.8 },
+  { id: 'creation', name: 'The Creation Trio', legends: ['Dialga', 'Palkia', 'Giratina'], hp: 1020, atk: 0.8, def: 0.92, spd: 1, skill: 0.85 },
+  { id: 'towerduo', name: 'The Tower Duo', legends: ['Lugia', 'Ho-Oh'], hp: 1120, atk: 0.8, def: 0.9, spd: 1, skill: 0.9 },
+  { id: 'apex', name: 'The Apex', legends: ['Arceus'], hp: 1150, atk: 0.8, def: 0.92, spd: 1, skill: 0.95 },
 ];
 const TOWER_REPEAT_FROM = 5;      // after the last tier, floors cycle through tiers 6-10 again...
 const TOWER_LAP_SCALE = 0.15;     // ...each time around 15% stronger
 const TOWER_POOL_SIZE = 15;
 // Party sizes: one, two or three trainers, always six Pokémon between them (six, three each, or two
 // each), one of each trainer's on the field at a time. The legendary attacks once a turn for every
-// Pokémon facing it. `hp` and `atk` scale the legendary per party size, and `keyHp` its HP on key
-// floors (where a soloist has one power move and a trio three). Tuned by simulation: a duo wins each
+// Pokémon facing it. Every floor, each trainer has one power move (a Mega Evolution or a Z-Move), so
+// a soloist has one and a trio three. `hp` and `atk` scale the legendary per party size. Tuned by simulation: a duo wins each
 // floor about as often as the floor's target, a soloist about 5 points less often and a trio about
 // 5 points more often (with Trio Synergy on top for a trio that coordinates): it pays to climb with
 // friends.
 const TOWER_PARTIES = {
-  1: { id: 'solo', label: 'SOLO', each: 6, pickOrder: [0, 0, 0, 0, 0, 0], owners: [0, 0, 0, 0, 0, 0], hp: 1, atk: 1, keyHp: 0.87 },
-  2: { id: 'duo', label: 'DUO', each: 3, pickOrder: [0, 1, 1, 0, 0, 1], owners: [0, 0, 0, 1, 1, 1], hp: 1, atk: 1, keyHp: 1 },
-  3: { id: 'trio', label: 'TRIO', each: 2, pickOrder: [0, 1, 2, 2, 1, 0], owners: [0, 0, 1, 1, 2, 2], hp: 1, atk: 1, keyHp: 1.115 },
+  1: { id: 'solo', label: 'SOLO', each: 6, pickOrder: [0, 0, 0, 0, 0, 0], owners: [0, 0, 0, 0, 0, 0], hp: 0.88, atk: 1 },
+  2: { id: 'duo', label: 'DUO', each: 3, pickOrder: [0, 1, 1, 0, 0, 1], owners: [0, 0, 0, 1, 1, 1], hp: 1, atk: 1 },
+  3: { id: 'trio', label: 'TRIO', each: 2, pickOrder: [0, 1, 2, 2, 1, 0], owners: [0, 0, 1, 1, 2, 2], hp: 1.09, atk: 1 },
 };
 const TOWER_PICK_ORDER = TOWER_PARTIES[2].pickOrder;  // a duo's snake: three each
 const TOWER_OWNERS = TOWER_PARTIES[2].owners;         // a duo's six: trainer one's three, then trainer two's
 function towerParty(n) { return TOWER_PARTIES[n] || TOWER_PARTIES[2]; }
 function legendAttacksText(n) { return n === 1 ? 'ATTACKS ONCE A TURN' : n === 2 ? 'ATTACKS TWICE A TURN' : `ATTACKS ${n} TIMES A TURN`; }
-// Key floors (every fifth): each trainer gets one power move for the battle, a Mega Evolution or a Z-Move.
-const TOWER_KEY_EVERY = 5;
-function isTowerKeyFloor(floor) { return floor % TOWER_KEY_EVERY === 0; }
+// Every floor, each trainer gets one power move for the battle: a Mega Evolution or a Z-Move.
 
 // Each legendary's shape: types, base stats (HP, the better attack, the average defense, speed),
 // its four move roles, and a color. The tier scales the base into battle stats.
 const TOWER_LEGENDS = {
-  Articuno:  { types: ['Ice', 'Flying'], base: [90, 95, 112, 85], color: '#8FD3F0', moves: [['Ice Shard', 'Gust'], ['Icy Wind', 'Air Cutter'], ['Ice Beam', 'Air Slash'], ['Blizzard', 'Hurricane']], k: 1.81 },
-  Zapdos:    { types: ['Electric', 'Flying'], base: [90, 125, 88, 100], color: '#F2CF3A', moves: [['Thunder Shock', 'Peck'], ['Spark', 'Air Cutter'], ['Thunderbolt', 'Drill Peck'], ['Thunder', 'Zap Cannon']], k: 1.2 },
-  Moltres:   { types: ['Fire', 'Flying'], base: [90, 125, 88, 90], color: '#F28A3A', moves: [['Ember', 'Wing Attack'], ['Fire Spin', 'Air Cutter'], ['Flamethrower', 'Air Slash'], ['Heat Wave', 'Sky Attack']], k: 1.85 },
-  Raikou:    { types: ['Electric'], base: [90, 115, 88, 115], color: '#E8C23A', moves: [['Spark', 'Bite'], ['Thunder Fang', 'Shock Wave'], ['Thunderbolt', 'Crunch'], ['Thunder', 'Zap Cannon']], k: 1.37 },
-  Entei:     { types: ['Fire'], base: [115, 115, 80, 100], color: '#C8643A', moves: [['Fire Fang', 'Stomp'], ['Flame Wheel', 'Bite'], ['Flamethrower', 'Crunch'], ['Fire Blast', 'Eruption']], k: 1.65 },
-  Suicune:   { types: ['Water'], base: [100, 90, 120, 85], color: '#5FB8D8', moves: [['Water Pulse', 'Bite'], ['Aurora Beam', 'Bubble Beam'], ['Surf', 'Ice Beam'], ['Hydro Pump', 'Blizzard']], k: 1 },
-  Regirock:  { types: ['Rock'], base: [80, 100, 150, 50], color: '#C08A58', moves: [['Rock Throw', 'Rock Smash'], ['Ancient Power', 'Hammer Arm'], ['Rock Slide', 'Iron Head'], ['Stone Edge', 'Superpower']], k: 1.3 },
-  Regice:    { types: ['Ice'], base: [80, 100, 150, 50], color: '#8ED0E8', moves: [['Icy Wind', 'Ancient Power'], ['Ice Shard', 'Rock Smash'], ['Ice Beam', 'Thunderbolt'], ['Blizzard', 'Zap Cannon']], k: 1.12 },
-  Registeel: { types: ['Steel'], base: [80, 85, 150, 50], color: '#9AA6B8', moves: [['Metal Claw', 'Ancient Power'], ['Iron Head', 'Hammer Arm'], ['Flash Cannon', 'Iron Tail'], ['Heavy Slam', 'Zap Cannon']], k: 1.09 },
-  Cobalion:  { types: ['Steel', 'Fighting'], base: [91, 90, 100, 108], color: '#5C8FC8', moves: [['Metal Claw', 'Double Kick'], ['Iron Head', 'Quick Attack'], ['Sacred Sword', 'Flash Cannon'], ['Close Combat', 'Steel Beam']], k: 1.52 },
-  Terrakion: { types: ['Rock', 'Fighting'], base: [91, 129, 80, 108], color: '#A8845A', moves: [['Rock Tomb', 'Double Kick'], ['Smack Down', 'Brick Break'], ['Sacred Sword', 'Rock Slide'], ['Close Combat', 'Stone Edge']], k: 1.94 },
-  Virizion:  { types: ['Grass', 'Fighting'], base: [91, 90, 100, 108], color: '#5CB86A', moves: [['Magical Leaf', 'Double Kick'], ['Giga Drain', 'Brick Break'], ['Sacred Sword', 'Leaf Blade'], ['Close Combat', 'Leaf Storm']], k: 2.37 },
-  'Tapu Koko': { types: ['Electric', 'Fairy'], base: [70, 115, 80, 130], color: '#F5C542', moves: [['Thunder Shock', 'Fairy Wind'], ['Spark', 'Draining Kiss'], ['Thunderbolt', 'Dazzling Gleam'], ["Nature's Madness", 'Thunder']], k: 2.5 },
-  'Tapu Lele': { types: ['Psychic', 'Fairy'], base: [70, 130, 95, 95], color: '#E89CC6', moves: [['Psybeam', 'Fairy Wind'], ['Extrasensory', 'Draining Kiss'], ['Psychic', 'Moonblast'], ["Nature's Madness", 'Future Sight']], k: 1.58 },
-  'Tapu Bulu': { types: ['Grass', 'Fairy'], base: [70, 130, 105, 75], color: '#C2405A', moves: [['Seed Bomb', 'Horn Attack'], ['Mega Drain', 'Draining Kiss'], ['Wood Hammer', 'Play Rough'], ["Nature's Madness", 'Leaf Storm']], k: 2.48 },
-  'Tapu Fini': { types: ['Water', 'Fairy'], base: [70, 95, 122, 85], color: '#7FB6E0', moves: [['Water Pulse', 'Fairy Wind'], ['Brine', 'Draining Kiss'], ['Surf', 'Moonblast'], ["Nature's Madness", 'Hydro Pump']], k: 1.57 },
-  Groudon:   { types: ['Ground'], base: [100, 150, 120, 90], color: '#C84A3A', moves: [['Mud Shot', 'Fire Fang'], ['Bulldoze', 'Slash'], ['Earth Power', 'Fire Punch'], ['Precipice Blades', 'Eruption']], k: 0.65 },
-  Kyogre:    { types: ['Water'], base: [100, 150, 120, 90], color: '#3A6AC8', moves: [['Water Pulse', 'Ice Fang'], ['Brine', 'Aqua Tail'], ['Surf', 'Ice Beam'], ['Origin Pulse', 'Hydro Pump']], k: 0.56 },
-  Rayquaza:  { types: ['Dragon', 'Flying'], base: [105, 150, 90, 95], color: '#3E9B5A', moves: [['Dragon Breath', 'Air Slash'], ['Extreme Speed', 'Crunch'], ['Dragon Claw', 'Fly'], ['Dragon Ascent', 'Outrage']], k: 0.88 },
-  Reshiram:  { types: ['Dragon', 'Fire'], base: [100, 150, 110, 90], color: '#D8D4E8', moves: [['Dragon Breath', 'Fire Fang'], ['Dragon Tail', 'Flame Burst'], ['Dragon Pulse', 'Flamethrower'], ['Blue Flare', 'Draco Meteor']], k: 0.67 },
-  Zekrom:    { types: ['Dragon', 'Electric'], base: [100, 150, 110, 90], color: '#5B6FA8', moves: [['Dragon Breath', 'Thunder Fang'], ['Spark', 'Crunch'], ['Dragon Claw', 'Wild Charge'], ['Bolt Strike', 'Outrage']], k: 0.61 },
-  Kyurem:    { types: ['Dragon', 'Ice'], base: [125, 130, 95, 95], color: '#8FB8D0', moves: [['Dragon Breath', 'Ice Fang'], ['Icy Wind', 'Dragon Tail'], ['Dragon Pulse', 'Ice Beam'], ['Blizzard', 'Draco Meteor']], k: 1.01 },
-  Dialga:    { types: ['Steel', 'Dragon'], base: [100, 150, 110, 90], color: '#5A78A8', moves: [['Dragon Breath', 'Metal Claw'], ['Ancient Power', 'Iron Tail'], ['Dragon Claw', 'Flash Cannon'], ['Roar of Time', 'Draco Meteor']], k: 0.52 },
-  Palkia:    { types: ['Water', 'Dragon'], base: [90, 150, 110, 100], color: '#C89AC8', moves: [['Water Pulse', 'Dragon Breath'], ['Aqua Tail', 'Dragon Tail'], ['Surf', 'Dragon Claw'], ['Spacial Rend', 'Hydro Pump']], k: 0.52 },
-  Giratina:  { types: ['Ghost', 'Dragon'], base: [150, 120, 120, 90], color: '#8A6DB0', moves: [['Shadow Claw', 'Dragon Breath'], ['Shadow Sneak', 'Ancient Power'], ['Dragon Claw', 'Shadow Ball'], ['Shadow Force', 'Outrage']], k: 0.56 },
-  Lugia:     { types: ['Psychic', 'Flying'], base: [106, 90, 140, 110], color: '#B8C8E0', moves: [['Extrasensory', 'Gust'], ['Zen Headbutt', 'Air Cutter'], ['Psychic', 'Air Slash'], ['Aeroblast', 'Future Sight']], k: 1.01 },
-  'Ho-Oh':   { types: ['Fire', 'Flying'], base: [106, 130, 110, 90], color: '#E0A83A', moves: [['Ember', 'Wing Attack'], ['Flame Wheel', 'Extrasensory'], ['Flamethrower', 'Brave Bird'], ['Sacred Fire', 'Sky Attack']], k: 1.32 },
-  Arceus:    { types: ['Normal'], base: [120, 120, 120, 120], color: '#E8DCA8', moves: [['Extreme Speed', 'Swift'], ['Shadow Claw', 'Earth Power'], ['Hyper Voice', 'Flash Cannon'], ['Judgment', 'Hyper Beam']], k: 0.63 },
+  Articuno:  { types: ['Ice', 'Flying'], base: [90, 95, 112, 85], color: '#8FD3F0', moves: [['Ice Shard', 'Gust'], ['Icy Wind', 'Air Cutter'], ['Ice Beam', 'Air Slash'], ['Blizzard', 'Hurricane']], k: 1.55 },
+  Zapdos:    { types: ['Electric', 'Flying'], base: [90, 125, 88, 100], color: '#F2CF3A', moves: [['Thunder Shock', 'Peck'], ['Spark', 'Air Cutter'], ['Thunderbolt', 'Drill Peck'], ['Thunder', 'Zap Cannon']], k: 0.92 },
+  Moltres:   { types: ['Fire', 'Flying'], base: [90, 125, 88, 90], color: '#F28A3A', moves: [['Ember', 'Wing Attack'], ['Fire Spin', 'Air Cutter'], ['Flamethrower', 'Air Slash'], ['Heat Wave', 'Sky Attack']], k: 1.65 },
+  Raikou:    { types: ['Electric'], base: [90, 115, 88, 115], color: '#E8C23A', moves: [['Spark', 'Bite'], ['Thunder Fang', 'Shock Wave'], ['Thunderbolt', 'Crunch'], ['Thunder', 'Zap Cannon']], k: 1.13 },
+  Entei:     { types: ['Fire'], base: [115, 115, 80, 100], color: '#C8643A', moves: [['Fire Fang', 'Stomp'], ['Flame Wheel', 'Bite'], ['Flamethrower', 'Crunch'], ['Fire Blast', 'Eruption']], k: 1.71 },
+  Suicune:   { types: ['Water'], base: [100, 90, 120, 85], color: '#5FB8D8', moves: [['Water Pulse', 'Bite'], ['Aurora Beam', 'Bubble Beam'], ['Surf', 'Ice Beam'], ['Hydro Pump', 'Blizzard']], k: 0.78 },
+  Regirock:  { types: ['Rock'], base: [80, 100, 150, 50], color: '#C08A58', moves: [['Rock Throw', 'Rock Smash'], ['Ancient Power', 'Hammer Arm'], ['Rock Slide', 'Iron Head'], ['Stone Edge', 'Superpower']], k: 1.24 },
+  Regice:    { types: ['Ice'], base: [80, 100, 150, 50], color: '#8ED0E8', moves: [['Icy Wind', 'Ancient Power'], ['Ice Shard', 'Rock Smash'], ['Ice Beam', 'Thunderbolt'], ['Blizzard', 'Zap Cannon']], k: 0.99 },
+  Registeel: { types: ['Steel'], base: [80, 85, 150, 50], color: '#9AA6B8', moves: [['Metal Claw', 'Ancient Power'], ['Iron Head', 'Hammer Arm'], ['Flash Cannon', 'Iron Tail'], ['Heavy Slam', 'Zap Cannon']], k: 0.89 },
+  Cobalion:  { types: ['Steel', 'Fighting'], base: [91, 90, 100, 108], color: '#5C8FC8', moves: [['Metal Claw', 'Double Kick'], ['Iron Head', 'Quick Attack'], ['Sacred Sword', 'Flash Cannon'], ['Close Combat', 'Steel Beam']], k: 1.27 },
+  Terrakion: { types: ['Rock', 'Fighting'], base: [91, 129, 80, 108], color: '#A8845A', moves: [['Rock Tomb', 'Double Kick'], ['Smack Down', 'Brick Break'], ['Sacred Sword', 'Rock Slide'], ['Close Combat', 'Stone Edge']], k: 2.01 },
+  Virizion:  { types: ['Grass', 'Fighting'], base: [91, 90, 100, 108], color: '#5CB86A', moves: [['Magical Leaf', 'Double Kick'], ['Giga Drain', 'Brick Break'], ['Sacred Sword', 'Leaf Blade'], ['Close Combat', 'Leaf Storm']], k: 2.46 },
+  'Tapu Koko': { types: ['Electric', 'Fairy'], base: [70, 115, 80, 130], color: '#F5C542', moves: [['Thunder Shock', 'Fairy Wind'], ['Spark', 'Draining Kiss'], ['Thunderbolt', 'Dazzling Gleam'], ["Nature's Madness", 'Thunder']], k: 1.31 },
+  'Tapu Lele': { types: ['Psychic', 'Fairy'], base: [70, 130, 95, 95], color: '#E89CC6', moves: [['Psybeam', 'Fairy Wind'], ['Extrasensory', 'Draining Kiss'], ['Psychic', 'Moonblast'], ["Nature's Madness", 'Future Sight']], k: 0.87 },
+  'Tapu Bulu': { types: ['Grass', 'Fairy'], base: [70, 130, 105, 75], color: '#C2405A', moves: [['Seed Bomb', 'Horn Attack'], ['Mega Drain', 'Draining Kiss'], ['Wood Hammer', 'Play Rough'], ["Nature's Madness", 'Leaf Storm']], k: 1.54 },
+  'Tapu Fini': { types: ['Water', 'Fairy'], base: [70, 95, 122, 85], color: '#7FB6E0', moves: [['Water Pulse', 'Fairy Wind'], ['Brine', 'Draining Kiss'], ['Surf', 'Moonblast'], ["Nature's Madness", 'Hydro Pump']], k: 0.93 },
+  Groudon:   { types: ['Ground'], base: [100, 150, 120, 90], color: '#C84A3A', moves: [['Mud Shot', 'Fire Fang'], ['Bulldoze', 'Slash'], ['Earth Power', 'Fire Punch'], ['Precipice Blades', 'Eruption']], k: 0.62 },
+  Kyogre:    { types: ['Water'], base: [100, 150, 120, 90], color: '#3A6AC8', moves: [['Water Pulse', 'Ice Fang'], ['Brine', 'Aqua Tail'], ['Surf', 'Ice Beam'], ['Origin Pulse', 'Hydro Pump']], k: 0.51 },
+  Rayquaza:  { types: ['Dragon', 'Flying'], base: [105, 150, 90, 95], color: '#3E9B5A', moves: [['Dragon Breath', 'Air Slash'], ['Extreme Speed', 'Crunch'], ['Dragon Claw', 'Fly'], ['Dragon Ascent', 'Outrage']], k: 0.95 },
+  Reshiram:  { types: ['Dragon', 'Fire'], base: [100, 150, 110, 90], color: '#D8D4E8', moves: [['Dragon Breath', 'Fire Fang'], ['Dragon Tail', 'Flame Burst'], ['Dragon Pulse', 'Flamethrower'], ['Blue Flare', 'Draco Meteor']], k: 0.61 },
+  Zekrom:    { types: ['Dragon', 'Electric'], base: [100, 150, 110, 90], color: '#5B6FA8', moves: [['Dragon Breath', 'Thunder Fang'], ['Spark', 'Crunch'], ['Dragon Claw', 'Wild Charge'], ['Bolt Strike', 'Outrage']], k: 0.62 },
+  Kyurem:    { types: ['Dragon', 'Ice'], base: [125, 130, 95, 95], color: '#8FB8D0', moves: [['Dragon Breath', 'Ice Fang'], ['Icy Wind', 'Dragon Tail'], ['Dragon Pulse', 'Ice Beam'], ['Blizzard', 'Draco Meteor']], k: 1.12 },
+  Dialga:    { types: ['Steel', 'Dragon'], base: [100, 150, 110, 90], color: '#5A78A8', moves: [['Dragon Breath', 'Metal Claw'], ['Ancient Power', 'Iron Tail'], ['Dragon Claw', 'Flash Cannon'], ['Roar of Time', 'Draco Meteor']], k: 0.53 },
+  Palkia:    { types: ['Water', 'Dragon'], base: [90, 150, 110, 100], color: '#C89AC8', moves: [['Water Pulse', 'Dragon Breath'], ['Aqua Tail', 'Dragon Tail'], ['Surf', 'Dragon Claw'], ['Spacial Rend', 'Hydro Pump']], k: 0.59 },
+  Giratina:  { types: ['Ghost', 'Dragon'], base: [150, 120, 120, 90], color: '#8A6DB0', moves: [['Shadow Claw', 'Dragon Breath'], ['Shadow Sneak', 'Ancient Power'], ['Dragon Claw', 'Shadow Ball'], ['Shadow Force', 'Outrage']], k: 0.51 },
+  Lugia:     { types: ['Psychic', 'Flying'], base: [106, 90, 140, 110], color: '#B8C8E0', moves: [['Extrasensory', 'Gust'], ['Zen Headbutt', 'Air Cutter'], ['Psychic', 'Air Slash'], ['Aeroblast', 'Future Sight']], k: 0.94 },
+  'Ho-Oh':   { types: ['Fire', 'Flying'], base: [106, 130, 110, 90], color: '#E0A83A', moves: [['Ember', 'Wing Attack'], ['Flame Wheel', 'Extrasensory'], ['Flamethrower', 'Brave Bird'], ['Sacred Fire', 'Sky Attack']], k: 1.58 },
+  Arceus:    { types: ['Normal'], base: [120, 120, 120, 120], color: '#E8DCA8', moves: [['Extreme Speed', 'Swift'], ['Shadow Claw', 'Earth Power'], ['Hyper Voice', 'Flash Cannon'], ['Judgment', 'Hyper Beam']], k: 0.52 },
 };
 
 // Which tier a floor draws from, and how many times round the top tiers it is (0 for floors 1-10).
@@ -3463,9 +3475,7 @@ function towerLegend(floor, name, party = 2) {
   const scale = 1 + TOWER_LAP_SCALE * lap, k = L.k || 1;
   const [bh, ba, bd, bs] = L.base;
   const id = `tower-${floor}-${towerSlug(name)}-${P.id}`;
-  // Key floors (where each trainer has a power move) scale HP by party size too: a soloist has one
-  // power move, a trio three.
-  const hpScale = P.hp * (isTowerKeyFloor(floor) ? P.keyHp : 1);
+  const hpScale = P.hp;
   const stats = [Math.round(tier.hp * (0.8 + 0.2 * bh / 100) * scale * hpScale), Math.round(ba * tier.atk * k * scale * P.atk), Math.round(bd * tier.def * scale), Math.round(bs * tier.spd)];
   GYM_ACES[id] = gymAce(id, mon(name, L.types, ...stats, L.moves[0], L.moves[1], L.moves[2], L.moves[3], null));
   GYM_SIGNATURES[id] = [];
@@ -3477,7 +3487,7 @@ function towerLegend(floor, name, party = 2) {
   const who = party === 1 ? `One trainer, {name}, takes on ${name}, one of ${tier.name.toLowerCase()}, alone, with six Pokémon and one on the field at a time.`
     : `${party === 2 ? 'Two' : 'Three'} trainers, {name}, fight as one tag team with ${P.each} Pokémon each, one of each trainer's on the field at a time, against ${name}, one of ${tier.name.toLowerCase()}.`;
   return {
-    id, kind: 'legend', tower: true, floor, party, actions: party, tierName: tier.name, tierIndex: index, lap, key: isTowerKeyFloor(floor),
+    id, kind: 'legend', tower: true, floor, party, actions: party, tierName: tier.name, tierIndex: index, lap,
     name, poss: 'its', mark: name.charAt(0), type: null, color: L.color, title: 'Legendary Pokémon',
     place, placeAt: `on floor ${floor} of the Tag Tower`, badge: `Floor ${floor}`, song,
     skill: tier.skill, loyalty: 0, trainedPct: 0, draftPicks: 0, maxAces: 0, solo: true, doubles: true,
@@ -3539,7 +3549,7 @@ function towerTrainerScore(team, owners, who, legendMaxHp) {
 // trios). A soloist's score bunches up (every win takes the whole of the legendary's HP), so solo
 // climbs have their own cuts with about the same spread.
 function towerGrade(score, party = 2) {
-  if (party === 1) return score >= 79 ? 'S' : score >= 72 ? 'A' : score >= 50 ? 'B' : score >= 35 ? 'C' : 'D';
+  if (party === 1) return score >= 80 ? 'S' : score >= 72 ? 'A' : score >= 50 ? 'B' : score >= 35 ? 'C' : 'D';
   if (score >= 84) return 'S';
   if (score >= 64) return 'A';
   if (score >= 45) return 'B';
@@ -13080,9 +13090,9 @@ function SynergyBanner({ fx, onDone }) {
       style={{ position: 'fixed', inset: 0, zIndex: 54, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', overflow: 'hidden' }}>
       <div className="syn-slam" style={{ width: '150%', padding: '14px 0 12px', background: `linear-gradient(90deg, transparent, ${color} 18%, ${color} 82%, transparent)`, boxShadow: `0 0 40px ${hexA(color, 0.6)}` }}>
         <div style={{ transform: 'skewY(6deg)', textAlign: 'center' }}>
-          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 56, lineHeight: 1, color: fg, letterSpacing: '0.02em', textShadow: `3px 3px 0 ${hexA('#000000', 0.28)}` }}>SYNERGY!</div>
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 56, lineHeight: 1, color: fg, letterSpacing: '0.02em', textShadow: `3px 3px 0 ${hexA('#000000', 0.28)}` }}>{fx.zsyn ? 'Z-SYNERGY!' : 'SYNERGY!'}</div>
           <div style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', color: fg, marginTop: 6 }}>
-            {fx.names.map(n => n.toUpperCase()).join(' + ')} · {fx.moveType.toUpperCase()} ×{SYNERGY_MULT}
+            {fx.names.map(n => n.toUpperCase()).join(' + ')} · {fx.moveType.toUpperCase()} ×{SYNERGY_MULT}{fx.zsyn ? ' · Z-MOVE' : ''}
           </div>
         </div>
       </div>
@@ -13108,9 +13118,9 @@ function TrioSynergyBanner({ fx, color, fg }) {
             <div style={{
               display: 'inline-block', padding: '6px 16px 4px', background: color, boxShadow: `0 0 50px ${hexA(g, 0.8)}, 4px 4px 0 ${FX_INK}`, transform: 'rotate(-4deg)', whiteSpace: 'nowrap',
               fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 'min(48px, 10.5vw)', lineHeight: 1, color: fg, letterSpacing: '0.02em',
-            }}>TRIO SYNERGY!</div>
+            }}>{fx.zsyn ? 'TRIO Z-SYNERGY!' : 'TRIO SYNERGY!'}</div>
             <div style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, letterSpacing: '0.14em', color: '#FFFFFF', marginTop: 8, textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>
-              {fx.moveType.toUpperCase()} ×{TRIO_SYNERGY_MULT}
+              {fx.moveType.toUpperCase()} ×{TRIO_SYNERGY_MULT}{fx.zsyn ? ' · Z-MOVE' : ''}
             </div>
           </div>
         ) : fx.names[k] ? (
@@ -13153,15 +13163,16 @@ function DoublesAttackPicker({ battle, trainer, pending, onPending, onSubmit }) 
   const foes = liveSlots(battle, D);
   // Synergy hints: a move that shares a type with a partner's pick this turn. In a trio, a third
   // move matching two partners who already match makes Trio Synergy.
-  const partnerPicks = pending.plan.filter(p => p.slot !== slot && p.move !== 'Transform' && !p.z && MOVES[p.move]);
-  const partnerTypes = [...new Set(partnerPicks.map(p => MOVES[p.move].type))];
+  const partnerPicks = pending.plan.filter(p => p.slot !== slot && p.move !== 'Transform' && (p.z || MOVES[p.move]));
+  const pickType = (p) => p.z || MOVES[p.move].type;
+  const partnerTypes = [...new Set(partnerPicks.map(pickType))];
   const trioType = actions.length >= 3 && partnerPicks.length === 2 && partnerTypes.length === 1 ? partnerTypes[0] : null;
   const synergyFor = (m) => m !== 'Transform' && !!MOVES[m] && partnerTypes.includes(MOVES[m].type);
   const synergyType = partnerTypes[0] || null;
   const synergyHint = !partnerPicks.length ? null
-    : trioType ? `Match ${andList(partnerPicks.map(p => slotBattler(battle, A, p.slot).name))}'s ${trioType} moves for TRIO SYNERGY: all three at ×${TRIO_SYNERGY_MULT}.`
+    : trioType ? `Match ${andList(partnerPicks.map(p => slotBattler(battle, A, p.slot).name))}'s ${trioType} moves for TRIO SYNERGY: all three at ×${TRIO_SYNERGY_MULT}.${partnerPicks.some(p => p.z) ? ' A Z-Move joins in.' : ''}`
     : partnerPicks.length === 2 ? `Match either partner's type (${andList(partnerTypes)}) for Synergy at ×${SYNERGY_MULT}.`
-    : `Match ${slotBattler(battle, A, partnerPicks[0].slot).name}'s ${synergyType}-type move for Synergy${actions.length >= 3 ? `: ×${SYNERGY_MULT} for two, ×${TRIO_SYNERGY_MULT} if all three match` : `: one tandem strike, both at ×${SYNERGY_MULT}`}.`;
+    : `Match ${slotBattler(battle, A, partnerPicks[0].slot).name}'s ${synergyType}-type ${partnerPicks[0].z ? 'Z-Move' : 'move'} for ${partnerPicks[0].z ? 'Z-SYNERGY' : 'Synergy'}${actions.length >= 3 ? `: ×${SYNERGY_MULT} for two, ×${TRIO_SYNERGY_MULT} if all three match` : `: one tandem strike, both at ×${SYNERGY_MULT}`}.`;
   // Tag Tower key floors: this trainer's one power move, a Mega Evolution (with the move picked
   // next) or a Z-Move (instead of a move).
   const charged = hasPowerCharge(battle, A, slot) && !pending.plan.some(p => (p.mega || p.z) && slotOwner(battle, A, p.slot) === slotOwner(battle, A, slot));
@@ -13228,7 +13239,7 @@ function DoublesAttackPicker({ battle, trainer, pending, onPending, onSubmit }) 
             background: power === 'z' ? hexA('#F5C542', 0.3) : COLORS.panel, border: '1px solid #F5C542', color: COLORS.paper, fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 14,
           }}><ZCrystalIcon type={b.types[0]} size={14} />Z-MOVE {power === 'z' ? '· PICK ONE' : ''}</button>
           <div style={{ gridColumn: '1 / -1', fontFamily: FONT_BODY, fontSize: 10.5, color: COLORS.ash, textAlign: 'center', marginTop: -2 }}>
-            {power === 'mega' ? `${b.name} Mega Evolves before this attack and stays that way. Your one power move this floor.` : power === 'z' ? 'A Z-Move can’t be dodged. Your one power move this floor.' : 'Key battle: you have one power move this floor.'}
+            {power === 'mega' ? `${b.name} Mega Evolves before this attack and stays that way. Your one power move this floor.` : power === 'z' ? 'A Z-Move can’t be dodged, and a partner matching its type makes Z-SYNERGY. Your one power move this floor.' : 'You have one power move this floor: Mega Evolve or a Z-Move.'}
           </div>
         </div>
       )}
@@ -13236,12 +13247,13 @@ function DoublesAttackPicker({ battle, trainer, pending, onPending, onSubmit }) 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
           {towerZChoices(b).map(z => {
             const eff = effectLabel(getEffectiveness(z.type, slotBattler(battle, D, foes[0]).types));
+            const syn = partnerTypes.includes(z.type);
             return (
               <button key={z.type} onClick={() => add({ slot, move: z.name, target: foes[0], z: z.type })} style={{
                 textAlign: 'left', cursor: 'pointer', borderRadius: 4, padding: '9px 10px', background: `linear-gradient(100deg, ${hexA(TYPE_COLORS[z.type], 0.4)}, ${COLORS.panel})`,
-                border: '1px solid #F5C542', color: COLORS.paper,
+                border: `1px solid ${syn ? glowColor(TYPE_COLORS[z.type]) : '#F5C542'}`, color: COLORS.paper, boxShadow: syn ? `0 0 10px ${hexA(glowColor(TYPE_COLORS[z.type]), 0.45)}` : 'none',
               }}>
-                <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 17, lineHeight: 1 }}>{z.name.toUpperCase()}</div>
+                <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 17, lineHeight: 1 }}>{z.name.toUpperCase()}{syn && <SynergyTag type={z.type} trio={trioType === z.type} />}</div>
                 <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: eff ? eff.color : COLORS.jadeBright, marginTop: 3, letterSpacing: '0.08em' }}>{z.type.toUpperCase()} · {z.power}{eff ? ` · ${eff.text}` : ''}</div>
               </button>
             );
@@ -13403,7 +13415,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
       ...(gym && gym.tower ? {
         slots: [gym.tower.names.length, 1], soloActions: [null, gym.tower.names.length],
         owners: [towerParty(gym.tower.names.length).owners, null], slotNames: [gym.tower.names, null],
-        powers: gym.leader.key ? [gym.tower.names.map(() => true), null] : null,
+        powers: [gym.tower.names.map(() => true), null],
       } : {}),
     })
     : (() => {
@@ -14099,7 +14111,7 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
             const body = (
               <>
                 <div style={{ display: 'inline-block', background: sc, color: COLORS.ink, fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', padding: '3px 10px', borderRadius: 20, marginBottom: 4 }}>
-                  {entry.event.trio ? `⚡⚡⚡ TRIO SYNERGY · ${entry.event.moveType.toUpperCase()} ×${TRIO_SYNERGY_MULT}` : `⚡ SYNERGY · ${entry.event.moveType.toUpperCase()} ×${SYNERGY_MULT}`}
+                  {entry.event.trio ? `⚡⚡⚡ TRIO ${entry.event.zsyn ? 'Z-' : ''}SYNERGY · ${entry.event.moveType.toUpperCase()} ×${TRIO_SYNERGY_MULT}` : `⚡ ${entry.event.zsyn ? 'Z-' : ''}SYNERGY · ${entry.event.moveType.toUpperCase()} ×${SYNERGY_MULT}`}
                 </div>
                 <div style={{ fontFamily: FONT_BODY, fontSize: isLatest ? 15 : 13, lineHeight: 1.55, color: sc, fontWeight: isLatest ? 600 : 400 }}>
                   {renderStoryText(entry.mechanicalText)}
@@ -16662,7 +16674,6 @@ function TowerSpire({ cleared = 0, current = null, best = 0, height = 300, climb
               style={lightUpTo !== null && on && f !== null ? { animation: `towerLightKf 0.4s ease-out both` } : undefined} />
             {[0.25, 0.5, 0.75].map(p => <rect key={p} x={x + w * p - 3} y={y + bandH * 0.28} width="6" height={Math.max(3, bandH * 0.38)} rx="1" fill={on ? '#FFF6D0' : here ? COLORS.jadeBright : '#0C0A14'} opacity={on ? 0.9 : here ? 0.8 : 0.6} />)}
             {f !== null && <text x={x - 6} y={y + bandH * 0.68} textAnchor="end" fontFamily={FONT_MONO} fontSize="9" fill={on ? TOWER_GOLD : here ? COLORS.jadeBright : '#6E6688'}>{f}</text>}
-            {f !== null && isTowerKeyFloor(f) && <path d={`M${x + w + 7} ${y + bandH / 2 - 5} L${x + w + 12} ${y + bandH / 2} L${x + w + 7} ${y + bandH / 2 + 5} L${x + w + 2} ${y + bandH / 2} Z`} fill={on ? '#F2D27A' : TOWER_COLOR} />}
           </g>
         );
       })}
@@ -16775,15 +16786,15 @@ function TowerLobby({ names, setNames, party, setParty, board, onStart, onHome }
         <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 10, rowGap: 3 }}>
           {TOWER_TIERS.map((t, i) => (
             <React.Fragment key={t.id}>
-              <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: isTowerKeyFloor(i + 1) ? TOWER_GOLD : COLORS.ash }}>{isTowerKeyFloor(i + 1) ? '◆' : ' '} {i + 1}</span>
-              <span style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.paper }}>{t.name}{isTowerKeyFloor(i + 1) && <span style={{ fontFamily: FONT_MONO, fontSize: 8.5, color: TOWER_GOLD, letterSpacing: '0.08em' }}> · KEY BATTLE</span>}</span>
+              <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}>{i + 1}</span>
+              <span style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.paper }}>{t.name}</span>
             </React.Fragment>
           ))}
           <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.ash }}>  11+</span>
           <span style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash }}>The top five again, stronger each lap</span>
         </div>
         <div style={{ fontFamily: FONT_BODY, fontSize: 11, color: COLORS.ash, marginTop: 8, lineHeight: 1.5 }}>
-          ◆ Key battles: each trainer gets one Mega Evolution or Z-Move.
+          Every floor, each trainer gets one power move: Mega Evolve a Pokémon for the fight, or unleash a Z-Move. A Z-Move that matches a partner's move type makes Z-SYNERGY.
         </div>
       </div>
 
@@ -16831,10 +16842,10 @@ function TowerFloorIntro({ legend, floor, names, best, cleared, onDraft, onQuit 
           <div style={{ fontFamily: FONT_MONO, fontSize: 10, letterSpacing: '0.2em', color: COLORS.ash, opacity: show(1) ? 1 : 0, transition: 'opacity 0.3s' }}>{lap > 0 ? `LAP ${lap + 1} · ` : ''}FLOOR</div>
           <div className={show(1) && !reduce ? 'tower-slam' : undefined} style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 96, lineHeight: 0.85, color: COLORS.paper, WebkitTextStroke: `2px ${FX_INK}`, textShadow: `4px 4px 0 ${TOWER_COLOR}`, opacity: show(1) ? 1 : 0 }}>{floor}</div>
           <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 18, color: TOWER_GOLD, marginTop: 8, letterSpacing: '0.04em', opacity: show(2) ? 1 : 0, transform: show(2) ? 'none' : 'translateX(24px)', transition: 'all 0.4s ease' }}>{tier.name.toUpperCase()}</div>
-          {legend.key && (
+          {(
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, padding: '3px 8px', borderRadius: 12, border: `1px solid ${TOWER_GOLD}`, opacity: show(2) ? 1 : 0, transition: 'opacity 0.4s 0.2s' }}>
               <KeyStoneIcon size={14} /><ZCrystalIcon type={mon.types[0]} size={12} />
-              <span style={{ fontFamily: FONT_MONO, fontSize: 8.5, letterSpacing: '0.12em', color: TOWER_GOLD }}>KEY BATTLE</span>
+              <span style={{ fontFamily: FONT_MONO, fontSize: 8.5, letterSpacing: '0.12em', color: TOWER_GOLD }}>POWER MOVES</span>
             </div>
           )}
         </div>
@@ -16871,11 +16882,9 @@ function TowerFloorIntro({ legend, floor, names, best, cleared, onDraft, onQuit 
 
       <div style={{ position: 'relative', opacity: show(5) ? 1 : 0, transform: show(5) ? 'none' : 'translateY(8px)', transition: 'all 0.45s ease', marginTop: 6 }}>
         <SpeechBubble narration>{lap > 0 ? `The stairs keep climbing, and the legends are back, stronger than before. ` : ''}{TOWER_LORE[tier.id]}</SpeechBubble>
-        {legend.key && (
-          <div style={{ marginTop: 10, padding: '8px 10px', borderRadius: 4, border: `1px solid ${TOWER_GOLD}`, background: hexA(TOWER_GOLD, 0.1), fontFamily: FONT_BODY, fontSize: 12, color: COLORS.paper, lineHeight: 1.5 }}>
-            <b style={{ color: TOWER_GOLD }}>Key battle.</b> {names.length === 1 ? 'You get' : 'Each of you gets'} one power move this floor: Mega Evolve one of your Pokémon for the rest of the fight, or unleash one Z-Move that can’t be dodged.
-          </div>
-        )}
+        <div style={{ marginTop: 10, padding: '8px 10px', borderRadius: 4, border: `1px solid ${TOWER_GOLD}`, background: hexA(TOWER_GOLD, 0.1), fontFamily: FONT_BODY, fontSize: 12, color: COLORS.paper, lineHeight: 1.5 }}>
+          <b style={{ color: TOWER_GOLD }}>Power moves.</b> {names.length === 1 ? 'You get' : 'Each of you gets'} one this floor: Mega Evolve one of your Pokémon for the rest of the fight, or unleash a Z-Move that can’t be dodged.{names.length > 1 ? ' Match a partner’s move type with your Z-Move for Z-SYNERGY.' : ''}
+        </div>
       </div>
 
       <button onClick={(e) => { e.stopPropagation(); onDraft(); }} style={{
@@ -16915,7 +16924,7 @@ function TowerReview({ legend, floor, names, rosters, onBattle, onQuit }) {
             : names.length === 3
               ? `All three of you have a Pokémon on the field. When one goes down, its trainer sends in their next. Two matching move types in one turn make Synergy (×${SYNERGY_MULT}); all three make TRIO SYNERGY (×${TRIO_SYNERGY_MULT}).`
               : `One of each trainer’s Pokémon is on the field at a time. When one goes down, its trainer sends in their next. Match move types in the same turn for Synergy (×${SYNERGY_MULT}).`}
-          {legend.key && <span style={{ color: TOWER_GOLD }}> Key battle: {names.length === 1 ? 'one Mega Evolution or Z-Move.' : 'one Mega Evolution or Z-Move each.'}</span>}
+          <span style={{ color: TOWER_GOLD }}> Power moves: {names.length === 1 ? 'one Mega Evolution or Z-Move.' : 'one Mega Evolution or Z-Move each; a Z-Move matching a partner’s type makes Z-SYNERGY.'}</span>
         </div>
       </div>
       {rosters.map((r, t) => (
