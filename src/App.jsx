@@ -5919,6 +5919,47 @@ const STORY_SPECIES = [
   // Clair's signature Kommo-o in the Gym Challenge keeps its line out of the draft pool.
   mon('Jangmo-o', ['Dragon'], 45,55,65,45, ['Dragon Tail','Headbutt'],['Breaking Swipe','Low Kick'],['Dragon Claw','Sky Uppercut'], ['Clanging Scales','Close Combat'], {name:'Hakamo-o', types:['Dragon','Fighting'], stats:[55,75,90,65], evolvesTo:{name:'Kommo-o', types:['Dragon','Fighting'], stats:[75,110,125,85]}}),
   mon('Type: Null', ['Normal'], 95,95,95,59, ['Tackle','Pursuit'],['Crush Claw','Iron Head'],['Take Down','X-Scissor'], ['Double Edge'], {name:'Silvally', types:['Normal'], stats:[95,100,95,95]}),
+  // Sinnoh's story lines (the show's wild Pokémon, its Gym Leaders' and Team Galactic's partners).
+  mon('Bidoof', ['Normal'], 59,45,40,31, ['Headbutt','Bubble Beam'],['Covet','Ancient Power'],['Liquidation','Scald'], ['Hyper Voice'], {name:'Bibarel', types:['Normal','Water'], stats:[79,85,60,71]}),
+  mon('Kricketot', ['Bug'], 37,25,41,25, ['Silver Wind','Aerial Ace'],['Fell Stinger','Acrobatics'],['Bug Buzz','Air Slash'], ['Megahorn','Hurricane'], {name:'Kricketune', types:['Bug'], stats:[77,85,51,65]}),
+  mon('Budew', ['Grass','Poison'], 40,50,53,55, ['Razor Leaf','Venoshock'],['Bullet Seed','Swift'],['Sludge Bomb','Gunk Shot'], ['Leaf Storm'], null),
+  mon('Roserade', ['Grass','Poison'], 60,125,85,90, ['Razor Leaf','Venoshock'],['Mega Drain','Hex'],['Sludge Bomb','Shadow Ball'], ['Leaf Storm'], null),
+  mon('Cranidos', ['Rock'], 67,125,40,58, ['Ancient Power','Metal Claw'],['Smack Down','Steel Wing'],['Rock Slide','Iron Head'], ['Stone Edge','Heavy Slam'], {name:'Rampardos', types:['Rock'], stats:[97,165,60,58]}),
+  mon('Shieldon', ['Rock','Steel'], 30,42,118,30, ['Rock Tomb','Magnet Bomb'],['Smack Down','Feint Attack'],['Flash Cannon','Iron Head'], ['Stone Edge'], {name:'Bastiodon', types:['Rock','Steel'], stats:[60,52,168,30]}),
+  mon('Cherubi', ['Grass'], 45,62,49,35, ['Magical Leaf','Rock Throw'],['Leafage','Rock Tomb'],['Leaf Blade','Power Gem'], ['Petal Blizzard'], {name:'Cherrim', types:['Grass'], stats:[70,87,74,85]}),
+  mon('Combee', ['Bug','Flying'], 30,30,42,70, ['Skitter Smack','Air Cutter'],['Pin Missile','Assurance'],['Bug Buzz','Crunch'], ['Megahorn'], {name:'Vespiquen', types:['Bug','Flying'], stats:[70,80,102,40]}),
+  mon('Pachirisu', ['Electric'], 60,45,80,95, ['Thunder Fang','Aerial Ace'],['Electroweb','Acrobatics'],['Wild Charge','Drill Peck'], ['Thunder'], null),
+  mon('Shellos', ['Water'], 76,57,55,34, ['Brine','Mud Shot'],['Chilling Water','Sludge'],['Surf','Sludge Bomb'], ['Hydro Pump','Earthquake'], {name:'Gastrodon', types:['Water','Ground'], stats:[111,92,75,39]}),
+  mon('Buneary', ['Normal'], 55,66,50,85, ['Double Hit','Skitter Smack'],['Quick Attack','U-turn'],['Double Edge','Pollen Puff'], ['Hyper Voice'], {name:'Lopunny', types:['Normal'], stats:[65,76,90,105]}),
+  mon('Glameow', ['Normal'], 49,55,42,85, ['Headbutt','Rock Tomb'],['Fury Swipes','Ancient Power'],['Body Slam','Rock Blast'], ['Hyper Voice','Stone Edge'], {name:'Purugly', types:['Normal'], stats:[71,82,64,112]}),
+  mon('Stunky', ['Poison','Dark'], 63,63,47,74, ['Poison Jab','Sucker Punch'],['Poison Tail','Leaf Tornado'],['Dark Pulse','Throat Chop'], ['Sludge Wave'], {name:'Skuntank', types:['Poison','Dark'], stats:[103,93,67,84]}),
+  mon('Bronzor', ['Steel','Psychic'], 57,24,86,23, ['Gyro Ball','Confusion'],['Metal Claw','Signal Beam'],['Psyshock','Extrasensory'], ['Meteor Mash'], {name:'Bronzong', types:['Steel','Psychic'], stats:[67,89,116,33]}),
+  mon('Chatot', ['Normal','Flying'], 76,92,45,91, ['Swift','Pluck'],['Fury Attack','Fire Fang'],['Take Down','Blaze Kick'], ['Hyper Voice'], null),
+  mon('Spiritomb', ['Ghost','Dark'], 50,92,108,35, ['Ominous Wind','Sucker Punch'],['Shadow Sneak','Shock Wave'],['Shadow Ball','Dark Pulse'], ['Glaive Rush','Foul Play'], null),
+  mon('Hippopotas', ['Ground'], 68,72,78,32, ['Bulldoze','Low Kick'],['Mud Shot','Force Palm'],['Earth Power','Sky Uppercut'], ['Earthquake','Superpower'], {name:'Hippowdon', types:['Ground'], stats:[108,112,118,47]}),
+  mon('Skorupi', ['Poison','Bug'], 40,50,90,65, ['Poison Jab','Pin Missile'],['Poison Fang','Bulldoze'],['Cross Poison','Stomping Tantrum'], ['Sludge Wave'], {name:'Drapion', types:['Poison','Dark'], stats:[70,90,110,95]}),
+  mon('Croagunk', ['Poison','Fighting'], 48,61,40,50, ['Venoshock','Low Kick'],['Rock Smash','Headbutt'],['Cross Chop','Mega Punch'], ['Sludge Wave'], {name:'Toxicroak', types:['Poison','Fighting'], stats:[83,106,65,85]}),
+  mon('Carnivine', ['Grass'], 74,100,72,46, ['Razor Leaf','Horn Attack'],['Vine Whip','Stomp'],['Leaf Blade','Slam'], ['Petal Dance'], null),
+  mon('Finneon', ['Water'], 49,49,59,66, ['Brine','Air Cutter'],['Chilling Water','Acrobatics'],['Surf','Air Slash'], ['Hydro Pump'], {name:'Lumineon', types:['Water'], stats:[69,69,81,91]}),
+  mon('Snover', ['Grass','Ice'], 60,62,55,40, ['Magical Leaf','Icy Wind'],['Trailblaze','Water Pulse'],['Ice Beam','Waterfall'], ['Wood Hammer','Blizzard'], {name:'Abomasnow', types:['Grass','Ice'], stats:[90,92,80,60]}),
+  mon('Weavile', ['Dark','Ice'], 70,120,75,125, ['Knock Off','Icicle Spear'],['Pursuit','Silver Wind'],['Icicle Crash','X-Scissor'], ['Foul Play'], null),
+  mon('Elekid', ['Electric'], 45,65,46,95, ['Discharge','Psycho Cut'],['Charge Beam','Heart Stamp'],['Wild Charge','Psychic Fangs'], ['Thunder','Psychic'], {name:'Electabuzz', types:['Electric'], stats:[65,95,71,105], evolvesTo:{name:'Electivire', types:['Electric'], stats:[75,123,76,95]}}),
+  mon('Magmortar', ['Fire'], 75,125,81,83, ['Incinerate','Bulldoze'],['Flame Charge','Mud Bomb'],['Heat Crash','Scorching Sands'], ['Overheat','Earthquake'], null),
+  mon('Rhyperior', ['Ground','Rock'], 115,140,130,40, ['Mud Shot','Rock Throw'],['Rollout','Poison Jab'],['Rock Slide','Rock Blast'], ['Earthquake','Stone Edge'], null),
+  mon('Tangela', ['Grass'], 65,100,115,60, ['Leaf Tornado','Karate Chop'],['Bullet Seed','Drain Punch'],['Trop Kick','Brick Break'], ['Leaf Storm'], {name:'Tangrowth', types:['Grass'], stats:[100,110,125,50]}),
+  mon('Dusknoir', ['Ghost'], 45,100,135,45, ['Shadow Punch','Rock Tomb'],['Shadow Sneak','Ancient Power'],['Shadow Ball','Rock Slide'], ['Blizzard','Stone Edge'], null),
+  mon('Murkrow', ['Dark','Flying'], 60,85,42,91, ['Feint Attack','Wing Attack'],['Gust','Dragon Tail'],['Drill Peck','Air Slash'], ['Foul Play'], {name:'Honchkrow', types:['Dark','Flying'], stats:[100,125,52,71]}),
+  mon('Misdreavus', ['Ghost'], 60,85,73,85, ['Ominous Wind','Vine Whip'],['Shadow Sneak','Magical Leaf'],['Shadow Ball','Flower Trick'], ['Inferno'], {name:'Mismagius', types:['Ghost'], stats:[60,105,83,105]}),
+  mon('Ambipom', ['Normal'], 75,100,66,115, ['Double Hit','Steel Wing'],['Scratch','Magnet Bomb'],['Double Edge','Iron Tail'], ['Hyper Voice'], null),
+  mon('Rotom', ['Electric','Ghost'], 50,95,77,91, ['Shock Wave','Hex'],['Charge Beam','Bone Club'],['Thunderbolt','Stomping Tantrum'], ['Thunder','Shadow Ball'], null),
+  mon('Nincada', ['Bug','Ground'], 31,45,90,40, ['Silver Wind','Bone Rush'],['Bug Bite','Smart Strike'],['Bug Buzz','Scorching Sands'], ['Megahorn','High Horsepower'], {name:'Ninjask', types:['Bug','Flying'], stats:[61,90,48,160]}),
+  mon('Sunkern', ['Grass'], 30,30,30,30, ['Razor Leaf','Rapid Spin'],['Trailblaze','Stomp'],['Trop Kick','Take Down'], ['Petal Dance'], {name:'Sunflora', types:['Grass'], stats:[75,105,70,30]}),
+  // Sinnoh's legends: the two at the Spear Pillar are bosses (six of yours against the pair); Tobias's
+  // pair are ordinary battlers on his team.
+  mon('Dialga', ['Steel','Dragon'], 220,130,120,90, ['Metal Claw','Dragon Breath'],['Ancient Power','Iron Head'],['Flash Cannon','Dragon Pulse'], ['Roar of Time','Draco Meteor'], null),
+  mon('Palkia', ['Water','Dragon'], 210,140,110,100, ['Water Pulse','Dragon Breath'],['Aqua Tail','Dragon Claw'],['Surf','Dragon Pulse'], ['Spacial Rend','Hydro Pump'], null),
+  mon('Darkrai', ['Dark'], 70,135,90,125, ['Feint Attack','Ominous Wind'],['Sucker Punch','Shadow Sneak'],['Dark Pulse','Shadow Ball'], ['Night Slash','Focus Blast'], null),
+  mon('Latios', ['Dragon','Psychic'], 80,130,95,110, ['Dragon Breath','Confusion'],['Dragon Claw','Psybeam'],['Dragon Pulse','Psychic'], ['Luster Purge','Draco Meteor'], null),
 ];
 resolveLateBloomers(STORY_SPECIES);
 
@@ -5993,6 +6034,9 @@ const STORY_EVO_LEVELS = {
   Cutiefly: [25], Mareanie: [38], Mudbray: [30], Dewpider: [22], Fomantis: [34], Morelull: [24], Salandit: [33], Stufful: [27],
   Bounsweet: [18, 29], Wimpod: [30], Sandygast: [32], 'Jangmo-o': [35, 45], 'Alolan Vulpix': [30], 'Alolan Sandshrew': [30],
   'Alolan Meowth': [28], 'Alolan Grimer': [38], 'Alolan Geodude': [25, 40], 'Alolan Rattata': [20], 'Alolan Diglett': [26], 'Type: Null': [40],
+  Bidoof: [15], Kricketot: [10], Cranidos: [30], Shieldon: [30], Cherubi: [25], Combee: [21], Shellos: [30], Buneary: [28], Glameow: [38],
+  Stunky: [34], Bronzor: [33], Hippopotas: [34], Skorupi: [40], Croagunk: [37], Finneon: [31], Snover: [40], Elekid: [30, 46], Tangela: [40],
+  Murkrow: [35], Misdreavus: [35], Nincada: [20], Sunkern: [24],
 };
 function storyEvoLevel(form) {
   const f = STORY_FORMS[form];
@@ -8097,6 +8141,439 @@ const ALOLA_ISLANDS = {
 };
 STORY_REGIONS.alola = { id: 'alola', name: 'Alola', chapters: ALOLA_CHAPTERS, trainers: ALOLA_TRAINERS, start: 5, startPlace: 'Iki Town', xpMult: 1, xpLate: [30, 0.85], vacation: true };
 STORY_REGIONS.hoenn.next = 'alola';
+
+// ===================== STORY MODE: SINNOH =====================
+// A new journey after Alola, the way every region starts in the show: only the partner comes along,
+// back at level 5 with a head start, and the rest of the team waits at home until Sinnoh is done.
+// Professor Rowan's starters, Dawn and Brock, Paul, Team Galactic from the Valley Windworks to the
+// Spear Pillar, eight Gyms in the show's order (with Fantina at Hearthome), and the Lily of the
+// Valley Conference against Paul and Tobias. Singles. Told in original words.
+Object.assign(STORY_CAST, {
+  rowan: { name: 'Professor Rowan', color: '#8B7355' }, dawn: { name: 'Dawn', color: '#E86B98' }, paul: { name: 'Paul', color: '#7A6FB8' },
+  reggie: { name: 'Reggie', color: '#8FA0B0' }, cynthia: { name: 'Cynthia', color: '#E8D8A0' }, zoey: { name: 'Zoey', color: '#E2703E' },
+  cheryl: { name: 'Cheryl', color: '#5FA65A' }, riley: { name: 'Riley', color: '#4F8FC0' }, ggrunt: { name: 'Team Galactic Grunt', color: '#7FA8C8' },
+  mars: { name: 'Mars', color: '#E2584E' }, saturn: { name: 'Saturn', color: '#5B78EA' }, jupiter: { name: 'Jupiter', color: '#9857A8' },
+  cyrus: { name: 'Cyrus', color: '#5A6A9A' }, nando: { name: 'Nando', color: '#9CB02A' }, conway: { name: 'Conway', color: '#8A8A9A' },
+  tobias: { name: 'Tobias', color: '#6A5A8A' }, roark: { name: 'Roark', color: '#AE9257' }, gardenia: { name: 'Gardenia', color: '#5FA65A' },
+  maylene: { name: 'Maylene', color: '#E86B5A' }, wake: { name: 'Crasher Wake', color: '#4C93C7' }, fantina: { name: 'Fantina', color: '#9857A8' },
+  byron: { name: 'Byron', color: '#9CA0A8' }, candice: { name: 'Candice', color: '#7AC6E0' }, volkner: { name: 'Volkner', color: '#E8C93A' },
+});
+const GALACTIC = 'TEAM GALACTIC';
+
+const SINNOH_TRAINERS = {
+  paul1: { name: 'Paul', kind: 'rival', color: STORY_CAST.paul.color, place: 'Route 201', skill: 0.45, bonus: 63, aceBonus: 63, ace: 1,
+    taunt: "You're the one from Kanto? Hmph. Your partner looks soft. Let's see if I'm wrong.",
+    team: () => [['Starly', 6], ['Chimchar', 7]],
+    lines: { ace: 'Chimchar. Stand by.', last: "Chimchar, don't embarrass me.", win: 'Pathetic. Just as I thought.', lose: "...Whatever. That was a fluke." } },
+  rocketS1: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-sinnoh', place: 'Jubilife City', skill: 0.35, bonus: 40,
+    taunt: "Prepare for trouble, in a brand-new region! And make it double, with a brand-new twerp-catching plan!",
+    team: () => [['Seviper', 9], ['Carnivine', 9], ['Meowth', 10]],
+    lines: { last: "Meowth, do something!", win: 'Sinnoh is ours at last!', lose: "We're blasting off agaaain! ...Sinnoh is so pretty from up here!" } },
+  roark: { name: 'Roark', kind: 'gym', base: 'roark', place: 'Oreburgh Gym', skill: 0.55, ace: 2, bonus: 45, aceBonus: 51,
+    taunt: "Welcome to the Oreburgh Gym! I dig up fossils by day and crush challengers by night. Let's rock!",
+    team: () => [['Geodude', 10], ['Onix', 11], ['Cranidos', 13]], acePerks: { firstHit: 20, dmgTaken: 8 },
+    lines: { ace: 'Cranidos, headbutt them back to the Stone Age!', last: 'Cranidos, dig in!', win: "Rock solid! Come back when you've hardened up.", lose: 'You cracked my defense wide open. The Coal Badge is yours!' } },
+  galactic1: { name: 'Team Galactic', kind: 'grunt', gang: GALACTIC, color: STORY_CAST.ggrunt.color, place: 'Valley Windworks', skill: 0.35, bonus: 70,
+    taunt: "The Windworks belongs to Team Galactic now. We need its energy, kid. Run along.",
+    team: () => [['Glameow', 13], ['Stunky', 14]],
+    lines: { last: 'This is not in the plan!', win: 'For a new universe!', lose: "Commander Mars is going to be so mad..." } },
+  mars: { name: 'Mars', kind: 'admin', base: 'mars', place: 'Valley Windworks', skill: 0.5, ace: 2, bonus: 35, aceBonus: 41,
+    taunt: "Oh, a kid! How cute. Team Galactic is going to make a whole new world, and you are going to get out of my way.",
+    team: () => [['Zubat', 14], ['Bronzor', 15], ['Purugly', 16]], acePerks: { critChance: 8 },
+    lines: { ace: 'Purugly, show this brat some manners!', last: "Purugly, don't you dare lose!", win: 'Hmph. Too easy.', lose: "Ugh! Fine! Take the stupid Windworks! We have bigger plans anyway!" } },
+  galactic2: { name: 'Team Galactic', kind: 'grunt', gang: GALACTIC, color: STORY_CAST.ggrunt.color, place: 'Eterna Galactic Building', skill: 0.4, bonus: 68,
+    taunt: "You followed us all the way to Eterna? This building is ours, and so is that statue. Leave.",
+    team: () => [['Murkrow', 17], ['Croagunk', 17], ['Stunky', 18]],
+    lines: { last: "Hold the line!", win: 'Galactic wins again.', lose: "Retreat! Retreat to Veilstone!" } },
+  gardenia: { name: 'Gardenia', kind: 'gym', base: 'gardenia', place: 'Eterna Gym', skill: 0.6, ace: 2, bonus: 36, aceBonus: 44,
+    taunt: "You came through the Eterna Forest? Then you know how strong Grass Pokémon grow here. Let me show you!",
+    team: () => [['Cherrim', 18], ['Grotle', 18], ['Roserade', 20]], acePerks: { drain: 10, secondWind: { below: 35, heal: 25 } },
+    lines: { ace: 'Roserade, bloom!', last: 'Roserade, one more petal!', win: 'Come back after some sunshine!', lose: 'You really cut through my garden! The Forest Badge is yours.' } },
+  paul2: { name: 'Paul', kind: 'rival', color: STORY_CAST.paul.color, place: 'Route 209', skill: 0.6, bonus: 82, aceBonus: 88, ace: 2,
+    taunt: "You again. I've been training properly. Unlike you.",
+    team: () => [['Staravia', 21], ['Elekid', 21], ['Grotle', 23]], acePerks: { dmgTaken: 8 },
+    lines: { ace: 'Grotle. Finish it.', last: 'Grotle, stop wasting time.', win: "You haven't changed at all.", lose: "...Tch. Don't think this means anything." } },
+  rocketS2: { name: 'Team Rocket', kind: 'rocket', base: 'rocket-sinnoh', place: 'Veilstone City', skill: 0.4, bonus: 36,
+    taunt: "The Veilstone Game Corner is full of prizes, and we're taking the biggest one: your Pokémon!",
+    team: () => [['Seviper', 25], ['Carnivine', 25], ['Wobbuffet', 25], ['Meowth', 26]],
+    lines: { last: "Wobbuffet, don't just stand there!", win: 'Jackpot!', lose: "Looks like Team Rocket's blasting off agaaain!" } },
+  maylene: { name: 'Maylene', kind: 'gym', base: 'maylene', place: 'Veilstone Gym', skill: 0.65, ace: 2, bonus: 60, aceBonus: 68,
+    taunt: "I'm Maylene. I wasn't sure I was strong enough to lead this Gym. Your battle will help me find out.",
+    team: () => [['Meditite', 26], ['Machoke', 26], ['Lucario', 28]], acePerks: { counterDmg: 20, critChance: 8 },
+    lines: { ace: 'Lucario, together! Show them our aura!', last: 'Lucario, hold on!', win: 'Thank you. I needed that.', lose: 'You showed me what real strength is. The Cobble Badge is yours.' } },
+  wake: { name: 'Crasher Wake', kind: 'gym', base: 'wake', place: 'Pastoria Gym', skill: 0.65, ace: 2, bonus: 50, aceBonus: 58,
+    taunt: "HAHAHA! I am the masked marvel, CRASHER WAKE! Prepare to be washed away by the mightiest wave in Sinnoh!",
+    team: () => [['Gyarados', 30], ['Quagsire', 30], ['Floatzel', 32]], acePerks: { firstHit: 25, typeDmg: { Water: 10 } },
+    lines: { ace: 'Floatzel! Ride the crashing wave!', last: 'HAHA! The wave is still rising!', win: 'HAHAHA! Swept away!', lose: 'WHAT A WAVE! The Fen Badge is yours!' } },
+  saturn: { name: 'Saturn', kind: 'admin', base: 'mars', color: STORY_CAST.saturn.color, place: 'Lake Valor', skill: 0.6, ace: 2, bonus: 80, aceBonus: 86,
+    taunt: "The lake's guardian is already ours. You're too late, and you're in the way. How inefficient.",
+    team: () => [['Kadabra', 33], ['Bronzong', 33], ['Toxicroak', 35]], acePerks: { seDmg: 10, dmgTaken: 8 },
+    lines: { ace: 'Toxicroak. Remove them.', last: 'Toxicroak, focus.', win: 'As calculated.', lose: "...Fine. Azelf is already on its way to the boss. You've won nothing." } },
+  fantina: { name: 'Fantina', kind: 'gym', base: 'fantina', place: 'Hearthome Gym', skill: 0.7, ace: 2, bonus: 77, aceBonus: 85,
+    taunt: "Bonjour! You came back to Hearthome to dance with my ghosts again? Magnifique! This time, I do not hold back!",
+    team: () => [['Drifblim', 34], ['Gengar', 34], ['Mismagius', 36]], acePerks: { dodge: 12, secondWind: { below: 35, heal: 25 } },
+    lines: { ace: 'Mismagius, the grand finale!', last: 'Mismagius, encore!', win: 'Ah, the dance is not finished for you!', lose: 'Magnifique! Your dance was perfect. The Relic Badge is yours!' } },
+  byron: { name: 'Byron', kind: 'gym', base: 'byron', place: 'Canalave Gym', skill: 0.7, ace: 2, bonus: 73, aceBonus: 81,
+    taunt: "Gwahahaha! My son Roark says you're tough. But rock cracks. Steel doesn't!",
+    team: () => [['Bronzong', 39], ['Steelix', 39], ['Bastiodon', 41]], acePerks: { dmgTaken: 14, thorns: 8 },
+    lines: { ace: 'Bastiodon! Be the wall!', last: 'Bastiodon, stand firm!', win: 'Gwahaha! Steel wins!', lose: 'Gwahaha! You broke through steel! The Mine Badge is yours!' } },
+  paul3: { name: 'Paul', kind: 'rival', color: STORY_CAST.paul.color, place: 'Lake Acuity', skill: 0.7, bonus: 43, aceBonus: 49, ace: 3,
+    taunt: "I'm going to the Lily of the Valley Conference to win. You're a warm-up. That's all.",
+    team: () => [['Honchkrow', 41], ['Ursaring', 41], ['Electabuzz', 41], ['Torterra', 43]], acePerks: { dmgTaken: 10 },
+    lines: { ace: 'Torterra.', last: 'Torterra, end this.', win: "You're still weak.", lose: "...I'll remember this. At the Conference, you lose." } },
+  jupiter: { name: 'Jupiter', kind: 'admin', base: 'mars', color: STORY_CAST.jupiter.color, place: 'Snowpoint Temple', skill: 0.7, ace: 2, bonus: 79, aceBonus: 87,
+    taunt: "You're the brat who keeps ruining things. I'll make sure you never leave this temple.",
+    team: () => [['Golbat', 43], ['Bronzong', 43], ['Skuntank', 45]], acePerks: { critChance: 10 },
+    lines: { ace: 'Skuntank, make them choke!', last: 'Skuntank, not yet!', win: 'Stay in the cold.', lose: "Hmph. Go on, then. Cyrus is already at the top of the mountain." } },
+  candice: { name: 'Candice', kind: 'gym', base: 'candice', place: 'Snowpoint Gym', skill: 0.75, ace: 3, bonus: 49, aceBonus: 57,
+    taunt: "Diamond dust and focus! When I focus, I never lose. And I'm SO focused right now!",
+    team: () => [['Sneasel', 44], ['Piloswine', 44], ['Froslass', 44], ['Abomasnow', 46]], acePerks: { typeDmg: { Ice: 12 }, dmgTaken: 8 },
+    lines: { ace: 'Abomasnow, a blizzard for our guest!', last: 'Abomasnow, focus!', win: 'Focus wins every time!', lose: 'Wow! You out-focused me! The Icicle Badge is yours!' } },
+  cyrus: { name: 'Cyrus', kind: 'boss', base: 'cyrus', place: 'Spear Pillar', skill: 0.8, ace: 4, bonus: 38, aceBonus: 44,
+    taunt: "Spirit is what makes this world incomplete. Dialga and Palkia will help me make a new one, without it. You are spirit. I will erase you.",
+    team: () => [['Crobat', 48], ['Gyarados', 48], ['Weavile', 48], ['Houndoom', 48], ['Honchkrow', 50]], acePerks: { critChance: 10, firstHit: 20 },
+    lines: { ace: 'Honchkrow.', last: 'It changes nothing.', win: 'A new world begins.', lose: "...The chains are broken. It doesn't matter. I will find another way." } },
+  spearPillar: { name: 'Dialga & Palkia', kind: 'legend', base: 'cyrus', place: 'Spear Pillar', skill: 0.75, bonus: 24, song: 'giratina',
+    stake: 'time and space', title: 'LEGENDARY POKÉMON', showLabel: 'THE SPEAR PILLAR',
+    startLine: "Time stutters and space folds. Dialga and Palkia, freed from the red chains and furious, turn on {name}!",
+    taunt: "The red chains snap. Two Pokémon who rule time and space roar at each other, and then at you.",
+    team: () => [['Dialga', 50], ['Palkia', 50]],
+    lines: { last: 'The Spear Pillar shakes to its roots!', win: 'Time and space tear wider. You have to get out, now.', lose: 'Dialga and Palkia look at you for a long moment. Then the sky folds shut, and they are gone.' } },
+  volkner: { name: 'Volkner', kind: 'gym', base: 'volkner', place: 'Sunyshore Gym', skill: 0.8, ace: 3, bonus: 82, aceBonus: 90,
+    taunt: "I was bored. Every challenger was the same. You look different. Prove it, and make this interesting.",
+    team: () => [['Jolteon', 51], ['Raichu', 51], ['Luxray', 51], ['Electivire', 53]], acePerks: { typeDmg: { Electric: 12 }, critChance: 8 },
+    lines: { ace: 'Electivire. Light it up.', last: 'Electivire, not yet.', win: "...Still bored.", lose: "That was the most fun I've had in years. The Beacon Badge is yours." } },
+  nando: { name: 'Nando', kind: 'trainer', color: STORY_CAST.nando.color, place: 'Lily of the Valley Conference', skill: 0.7, ace: 3, bonus: 82, aceBonus: 88,
+    stake: 'the Lily of the Valley Conference',
+    taunt: "What a lovely day for a battle. Let our Pokémon sing together, and may the best song win.",
+    team: () => [['Kricketune', 54], ['Sunflora', 54], ['Roserade', 54], ['Lopunny', 55]], acePerks: { dodge: 12 },
+    lines: { ace: 'Lopunny, a dance to close the song.', last: 'One more verse...', win: 'What a beautiful melody we made.', lose: 'Your song was the stronger one. Go, and win it all.' } },
+  conway: { name: 'Conway', kind: 'trainer', color: STORY_CAST.conway.color, place: 'Lily of the Valley Conference', skill: 0.75, ace: 2, bonus: 66, aceBonus: 72,
+    stake: 'the Lily of the Valley Conference',
+    taunt: "I've studied every battle you've fought. Every single one. I know exactly how you lose.",
+    team: () => [['Heracross', 55], ['Slowking', 55], ['Dusknoir', 56], ['Shuckle', 55]], acePerks: { dmgTaken: 12 },
+    lines: { ace: 'Dusknoir. According to my notes...', last: 'This... was not in my notes.', win: 'Exactly as I calculated.', lose: "Fascinating. I'll need a new notebook." } },
+  paul4: { name: 'Paul', kind: 'rival', color: STORY_CAST.paul.color, place: 'Lily of the Valley Conference', skill: 0.8, bonus: 30, aceBonus: 38, ace: 5,
+    stake: 'the Lily of the Valley Conference',
+    taunt: "Six on six. No excuses this time. I'm going to prove my way is the right way.",
+    team: () => [['Honchkrow', 55], ['Weavile', 55], ['Ninjask', 55], ['Magmortar', 55], ['Torterra', 56], ['Electivire', 57]], acePerks: { dmgTaken: 10, firstHit: 20 },
+    lines: { ace: 'Electivire. Stand by for battle.', last: 'Electivire!', win: 'Now you understand.', lose: "...You were right. Your way worked. I'll find my own way to beat it." } },
+  tobias: { name: 'Tobias', kind: 'trainer', color: STORY_CAST.tobias.color, place: 'Lily of the Valley Conference', skill: 0.85, ace: 1, bonus: 84, aceBonus: 98,
+    stake: 'the Lily of the Valley Conference',
+    taunt: "Every trainer I've faced has fallen to one Pokémon. I wonder if you can make me use a second.",
+    team: () => [['Latios', 57], ['Darkrai', 59]], acePerks: { dodge: 18, critChance: 12, endure: true, secondWind: { below: 30, heal: 30 } },
+    lines: { ace: 'Darkrai.', last: 'Impressive. Darkrai, one more.', win: 'As always.', lose: 'You did what no one else could. The Lily of the Valley is yours.' } },
+  // Side-quest trainers.
+  q_oreburgh: qT('Miner Hank', 'Oreburgh Mine', '#8D6E63', 0.4, 50, [['Geodude', 11], ['Onix', 12]],
+    "Nobody digs in MY tunnel without beating me first! Rules of the mine!", { win: 'Back up top with you!', lose: "Alright, alright. The tunnel's yours." }),
+  q_cheryl: qT('Team Galactic', 'Eterna Forest', '#7FA8C8', 0.4, 58, [['Glameow', 18], ['Zubat', 18], ['Croagunk', 19]],
+    "That lady's honey belongs to Team Galactic now. Scram!", { win: 'Galactic takes the honey.', lose: "Aw, man. Forget the honey." }),
+  q_chateau: qT('Punk Girl Lola', 'Old Chateau', '#9857A8', 0.45, 52, [['Haunter', 22], ['Misdreavus', 22], ['Duskull', 23]],
+    "Shhh! I'm hunting ghosts. Nobody gets to the TV room before me. NOBODY.", { win: 'Ghosts love me more.', lose: 'Ugh, fine. It\'s your ghost.' }),
+  q_tower: qT('Hex Maniac Iris', 'Hallowed Tower', '#5A4A6A', 0.5, 56, [['Gengar', 27], ['Drifblim', 27], ['Dusclops', 28]],
+    "The tower's spirits whisper your name. They don't like it. Neither do I.", { win: 'The spirits are pleased.', lose: 'The spirits... approve of you?' }),
+  q_marsh: qT('Safari Ranger Bo', 'Great Marsh', '#7FB069', 0.5, 56, [['Quagsire', 30], ['Skorupi', 30], ['Toxicroak', 31]],
+    "Rule one of the Great Marsh: respect the mud. Rule two: beat me first!", { win: 'Respect the mud!', lose: 'You respect the mud. Go on through.' }),
+  q_iron: qT('Team Galactic', 'Iron Island', '#7FA8C8', 0.55, 58, [['Golbat', 38], ['Bronzong', 38], ['Skuntank', 39]],
+    "The island's steel is Team Galactic property. So are you, now.", { win: 'For a new universe!', lose: 'Run! It\'s the aura guy AND the kid!' }),
+  q_acuity: qT('Skier Tatiana', 'Route 217', '#7AC6E0', 0.55, 58, [['Piloswine', 43], ['Froslass', 43], ['Abomasnow', 44]],
+    "You want the Ice Rock? Beat me down the mountain first!", { win: 'First to the bottom!', lose: 'Whoa, you\'re fast! Go find your rock.' }),
+  q_victory: qT('Ace Trainer Sera', 'Victory Road', '#26A69A', 0.65, 36, [['Staraptor', 52], ['Gastrodon', 52], ['Lucario', 53], ['Garchomp', 54]],
+    "Only the strongest reach the Lily of the Valley. I'm here to make sure of that.", { win: 'Train harder.', lose: 'You\'re ready. Go.' }),
+};
+
+const SINNOH_CHAPTERS = [
+  { id: 'twinleaf', title: 'Sandgem Town', place: 'Route 201', pace: 7, color: '#7FB069',
+    wild: [['Starly', 4, 7, 3], ['Bidoof', 4, 7, 3], ['Kricketot', 4, 6, 2], ['Shinx', 5, 7, 2], ['Budew', 5, 7, 1], ['Pachirisu', 6, 7, 1]],
+    beats: [
+      sP("Alola was a beautiful dream. Back home, you slept for a week. Then a letter came with a ferry ticket and a short note: \"Sinnoh. Bring your partner. Only your partner. Rowan.\""),
+      sP("The ferry docks at Sandgem Town in a cold, clean wind. Snow sits on a mountain so tall it cuts the sky in half: Mt. Coronet. {partner} jumps onto the pier, and something changes again."),
+      sVacation(),
+      sS('rowan', "Hm. So you are the trainer Oak keeps writing about. You look smaller than I expected. Your partner looks like it is starting over. Good. Every journey should."),
+      sS('rowan', "Sinnoh has its own Pokémon, and they will not care where you have been. Take one of mine. They need a trainer more than I need the company."),
+      sC('Which one will you take?', [
+        { label: 'Turtwig, the tiny leaf', reply: 'Turtwig stomps its little feet and chirps. The sprout on its head wiggles. Decided.', gift: ['Turtwig', 5], flag: 'sinnoh:Turtwig', cond: notPartner('Turtwig') },
+        { label: 'Chimchar, the chimp', reply: 'Chimchar swings up onto your shoulder, and its tail flame flickers happily by your ear.', gift: ['Chimchar', 5], flag: 'sinnoh:Chimchar', cond: notPartner('Chimchar') },
+        { label: 'Piplup, the penguin', reply: 'Piplup puffs out its chest, turns its beak up at you... then waddles after you anyway.', gift: ['Piplup', 5], flag: 'sinnoh:Piplup', cond: notPartner('Piplup') },
+        { label: 'Just {partner}', reply: 'Professor Rowan grunts. It might be a laugh. "A trainer who trusts one Pokémon completely. Hm."', bond: 1 },
+      ]),
+      sH('Sandgem Town', { label: "Professor Rowan's lab" }),
+      sS('dawn', "Hi! I'm Dawn! I'm starting my journey today too! I'm going to be the best Pokémon Coordinator ever. No need to worry!"),
+      sP("On Route 201, a boy in a purple jacket is waiting by the fence. He looks at {partner} the way a shopper looks at fruit."),
+      sS('paul', "You. Battle me. I want to see what a trainer from Kanto is worth."),
+      sB('paul1'),
+      sP("Paul turns and walks away without a word. Dawn sticks her tongue out at his back."),
+      sX('Explore Route 201'),
+    ] },
+  { id: 'oreburgh', title: 'Oreburgh City', place: 'Oreburgh Mine', pace: 11, color: '#AE9257',
+    wild: [['Geodude', 8, 11, 3], ['Zubat', 8, 11, 2], ['Onix', 9, 11, 1], ['Bidoof', 8, 11, 2], ['Shinx', 8, 11, 2], ['Machop', 9, 11, 1], ['Psyduck', 8, 10, 1]],
+    beats: [
+      sP("Jubilife City: TV towers, crowds, and a trainer school where every kid wants to interview you."),
+      sH('Jubilife City'),
+      sS('brock', "Surprise! You didn't think I'd let you explore a whole new region without me, did you? Someone has to cook."),
+      sS('jessie', "Prepare for trouble, in a whole new region!"),
+      sS('james', "And make it double, with a whole new scheme!"),
+      sS('meowth', "Meowth, dat's right! New region, same twerps, same Pikachu-shaped dreams!"),
+      sB('rocketS1'),
+      sP("Team Rocket flies over the Jubilife TV tower. A news crew catches the whole thing live."),
+      sH('Oreburgh City'),
+      sP("Oreburgh City is built on coal. The mine runs under the whole town, and the Gym Leader runs the mine."),
+      sX('Explore the Oreburgh Mine'),
+      sS('roark', "You're the one from Kanto? Great! I've been waiting for a real challenge. The Gym's right past the mine carts."),
+      sB('roark'),
+      sP("Roark presses the Coal Badge into your hand, still warm. \"My dad runs the Canalave Gym. He's the real wall. Good luck.\""),
+    ] },
+  { id: 'windworks', title: 'Valley Windworks', place: 'Floaroma Meadow', pace: 15, color: '#E89CC6',
+    wild: [['Drifloon', 12, 15, 2], ['Pachirisu', 12, 15, 2], ['Combee', 12, 15, 2], ['Buizel', 13, 15, 2], ['Shellos', 12, 15, 2], ['Cherubi', 12, 14, 2], ['Staravia', 14, 15, 1]],
+    beats: [
+      sP("Floaroma Town smells like a thousand flowers. Dawn spins around in the meadow until she falls over laughing."),
+      sH('Floaroma Town'),
+      sP("Past the meadow, the windmills of the Valley Windworks should be turning. They are not. Men in spacesuit haircuts are guarding the gate."),
+      sS('ggrunt', "Team Galactic is conducting important research here. Very important. Go away."),
+      sB('galactic1'),
+      sS('mars', "You beat my grunts? Ugh. Fine. I'll handle you myself. Team Galactic needs this energy, and I'm not leaving without it."),
+      sB('mars'),
+      sP("The windmills creak and begin to turn again. A Drifloon floats up out of the generator room and bobs happily over your head."),
+      sX('Explore Floaroma Meadow'),
+    ] },
+  { id: 'eterna', title: 'Eterna City', place: 'Eterna Forest', pace: 19, color: '#5FA65A',
+    wild: [['Budew', 16, 19, 2], ['Kricketune', 17, 19, 2], ['Combee', 16, 18, 2], ['Buneary', 16, 19, 2], ['Murkrow', 17, 19, 1], ['Hoothoot', 16, 19, 2], ['Bidoof', 16, 18, 1]],
+    beats: [
+      sP("The Eterna Forest is so thick the light comes down green. Something keeps giggling in the branches."),
+      sP("A Buneary tumbles out of a bush, bumps into {partner}, and puts up its fists."),
+      sW('Buneary', 18, { text: 'Buneary wants a fight!' }),
+      sX('Explore the Eterna Forest'),
+      sH('Eterna City'),
+      sP("Eterna City is old. There's a statue of a legendary Pokémon in the square, and a shiny new building right behind it with a big G on the front."),
+      sS('ggrunt', "Back off, kid! That statue is Team Galactic property as of this morning!"),
+      sB('galactic2'),
+      sP("The grunts scatter. The statue is still standing, but you could swear the G-building's windows are watching you."),
+      sH('Eterna City', { label: 'Back at the Eterna City Pokémon Center' }),
+      sS('gardenia', "Hi! I'm Gardenia! Did you like my forest? I helped it grow. Now let's see if you can handle my garden!"),
+      sB('gardenia'),
+    ] },
+  { id: 'hearthome', title: 'Hearthome City', place: 'Route 209', pace: 23, color: '#E86B98',
+    wild: [['Duskull', 20, 23, 2], ['Misdreavus', 21, 23, 1], ['Stunky', 20, 23, 2], ['Glameow', 20, 23, 2], ['Gastly', 20, 22, 2], ['Haunter', 22, 23, 1], ['Drifloon', 20, 23, 2]],
+    beats: [
+      sP("Hearthome City, the city of warm hearts. Dawn's first Contest is here, and she's so nervous she's eaten three bowls of Brock's stew."),
+      sP("Dawn's Piplup spins across the Contest stage in a whirl of bubbles. She doesn't win. She cries, and then she laughs, and then she starts planning the next one."),
+      sH('Hearthome City'),
+      sS('fantina', "Bonjour! You are a challenger? Ah, come back to my Gym later, when your Pokémon are ready to dance with ghosts. Now, you are not."),
+      sP("On Route 209, Paul is battling a wild Pokémon. His Chimchar is exhausted, and he's shouting at it."),
+      sS('paul', "Useless. You were supposed to be strong. I'm done with you."),
+      sP("Paul pulls out Chimchar's Poké Ball, clicks it open, and drops it on the ground. He doesn't look back."),
+      sS('paul', "What are you staring at? Battle me, if you think you understand Pokémon so well."),
+      sB('paul2'),
+      sP("When Paul is gone, Chimchar is still sitting in the grass, staring at the road. It doesn't know where to go."),
+      sC('What do you do?', [
+        { label: 'Offer Chimchar a place on your team', reply: "Chimchar looks at your hand for a long time. Then it takes it, and the flame on its tail burns a little brighter.", gift: ['Monferno', 22], cond: s => notPartner('Chimchar')(s) && !(s.flags && s.flags['sinnoh:Chimchar']) },
+        { label: 'Share your lunch with Chimchar', reply: "Chimchar eats every crumb, then scampers off into the trees. It turns around once, to wave.", xp: 60 },
+        { label: 'Let {partner} cheer it up', reply: "{partner} sits down next to Chimchar until it stops shaking. When it finally leaves, it walks with its head up.", bond: 1 },
+      ]),
+      sX('Explore Route 209'),
+    ] },
+  { id: 'veilstone', title: 'Veilstone City', place: 'Route 215', pace: 27, color: '#E86B5A',
+    wild: [['Meditite', 24, 27, 2], ['Machoke', 25, 27, 1], ['Glameow', 24, 27, 2], ['Bronzor', 24, 27, 2], ['Gligar', 24, 27, 1], ['Stunky', 24, 27, 2], ['Ponyta', 24, 27, 2]],
+    beats: [
+      sP("Veilstone City is carved right out of the mountain. The rain on Route 215 never seems to stop."),
+      sH('Veilstone City'),
+      sP("A huge, strange building looms over the city: Team Galactic's headquarters. The doors are locked. For now."),
+      sS('meowth', "Step right up, twerps! Team Rocket's Game Corner special: you lose, we win!"),
+      sB('rocketS2'),
+      sP("Team Rocket sails off over the Game Corner. Someone inside hits a jackpot at the exact same moment."),
+      sX('Explore Route 215'),
+      sH('Veilstone City', { label: 'Back at the Veilstone City Pokémon Center' }),
+      sS('maylene', "I... lost to a trainer named Paul yesterday. Badly. I almost quit. Please. Battle me, and help me remember why I do this."),
+      sB('maylene'),
+    ] },
+  { id: 'pastoria', title: 'Pastoria City', place: 'the Great Marsh', pace: 31, color: '#4C93C7',
+    wild: [['Croagunk', 28, 31, 2], ['Skorupi', 28, 31, 2], ['Carnivine', 29, 31, 1], ['Wooper', 28, 30, 2], ['Quagsire', 30, 31, 1], ['Yanma', 28, 31, 2], ['Tangela', 29, 31, 1], ['Shellos', 28, 31, 2]],
+    beats: [
+      sP("Pastoria City sits at the edge of the Great Marsh, where the mud is deep and the Pokémon are strange."),
+      sH('Pastoria City'),
+      sP("Brock wanders off toward the marsh. He comes back an hour later with a Croagunk that won't stop following him. He seems happy about it."),
+      sP("A wild Carnivine rises out of the mud like a trap with teeth, and it has decided {partner} looks delicious."),
+      sW('Carnivine', 30, { text: 'Carnivine lunges, jaws wide open!' }),
+      sX('Explore the Great Marsh'),
+      sS('wake', "HAHAHA! So YOU'RE the one beating Gym Leaders all over Sinnoh! The masked marvel accepts your challenge!"),
+      sB('wake'),
+      sP("Crasher Wake tears off his mask for a second to wipe his eyes. \"What a battle. WHAT A BATTLE!\" Then he puts it back on."),
+    ] },
+  { id: 'valor', title: 'Lake Valor', place: 'Route 213', pace: 35, color: '#5B78EA',
+    wild: [['Bibarel', 32, 35, 2], ['Staravia', 32, 35, 2], ['Psyduck', 32, 35, 2], ['Golduck', 34, 35, 1], ['Bronzor', 32, 35, 2], ['Haunter', 32, 35, 1], ['Hippopotas', 32, 35, 2]],
+    beats: [
+      sP("At dawn, an explosion shakes the whole east coast. The water of Lake Valor is gone. Just gone."),
+      sH('the Hotel Grand Lake', { label: 'The Pokémon Center at the Hotel Grand Lake' }),
+      sP("At the bottom of the empty lake, a squad of Team Galactic grunts is loading a cage onto a truck. Something inside the cage glows."),
+      sS('saturn', "Commander Saturn. You've been a nuisance for a long time. Let's end that here."),
+      sB('saturn'),
+      sP("Saturn's truck is already gone. Somewhere in the sky, a lake guardian is being carried away to Team Galactic's boss."),
+      sS('cynthia', "You're the trainer everyone's been talking about. I'm Cynthia. Galactic is trying to make something very old wake up. Please, be careful."),
+      sH('Hearthome City', { label: 'The Hearthome City Pokémon Center' }),
+      sX('Explore Route 213'),
+      sS('fantina', "Ah! You have come back! And your Pokémon, they have that fire in their eyes now. Magnifique! Now we dance!"),
+      sB('fantina'),
+    ] },
+  { id: 'canalave', title: 'Canalave City', place: 'Iron Island', pace: 40, color: '#9CA0A8',
+    wild: [['Onix', 36, 40, 2], ['Graveler', 37, 40, 2], ['Bronzor', 36, 39, 2], ['Wingull', 36, 40, 2], ['Finneon', 36, 40, 2], ['Tentacool', 36, 40, 2], ['Machoke', 37, 40, 1]],
+    beats: [
+      sP("Canalave City is cut in half by a canal. Every time a ship comes in, the bridge in the middle lifts up and the whole town waits."),
+      sH('Canalave City'),
+      sP("The ferry to Iron Island leaves every morning. The island is a mine of iron and steel, and something in the deepest tunnel keeps rumbling."),
+      sX('Explore Iron Island'),
+      sP("In a side tunnel, a huge Steelix uncoils from the wall. This mine is its home, and you are trespassing."),
+      sW('Steelix', 40, { text: 'Steelix roars and the tunnel shakes!', noCatch: true }),
+      sH('Canalave City', { label: 'Back at the Canalave City Pokémon Center' }),
+      sS('byron', "Gwahaha! My son says you beat him. Now we'll see if you can beat his old man!"),
+      sB('byron'),
+    ] },
+  { id: 'snowpoint', title: 'Snowpoint City', place: 'Route 217', pace: 45, color: '#7AC6E0',
+    wild: [['Snover', 41, 45, 3], ['Sneasel', 41, 45, 2], ['Swinub', 41, 44, 1], ['Piloswine', 43, 45, 2], ['Snorunt', 41, 45, 2], ['Glalie', 43, 45, 1], ['Medicham', 43, 45, 1]],
+    beats: [
+      sP("Route 217 is a blizzard that never ends. Brock ties a rope between everyone so nobody gets lost. Even {partner}."),
+      sH('Snowpoint City'),
+      sP("At Lake Acuity, a trainer in a purple jacket is already waiting, as if he knew you would come."),
+      sS('paul', "I heard you beat Byron. So did I, in four minutes. Let's see how long you last."),
+      sB('paul3'),
+      sP("Snowpoint Temple sits at the top of the city. Its doors are supposed to be sealed. They're wide open, and there are footprints in the snow."),
+      sS('jupiter', "Commander Jupiter. We came for what's at the bottom of this temple, and we got it. You're just in time to be too late."),
+      sB('jupiter'),
+      sP("Jupiter's helicopter lifts off, heading for the top of Mt. Coronet. Every lake guardian in Sinnoh is caged aboard it."),
+      sH('Snowpoint City', { label: 'Back at the Snowpoint City Pokémon Center' }),
+      sS('candice', "Hi hi! I'm Candice! I know you're in a rush to save the world or whatever, but a Gym battle first. Focus!"),
+      sB('candice'),
+    ] },
+  { id: 'spearpillar', title: 'Mt. Coronet', place: 'the Spear Pillar', pace: 50, color: '#5A6A9A',
+    wild: [['Machoke', 46, 50, 2], ['Graveler', 46, 50, 2], ['Golbat', 46, 50, 2], ['Bronzong', 47, 50, 1], ['Nosepass', 46, 50, 2], ['Medicham', 46, 50, 2], ['Lucario', 48, 50, 1]],
+    beats: [
+      sP("Mt. Coronet. The mountain that splits Sinnoh in two. The tunnels inside go up and up and up, and at the very top is a ruin older than anyone can remember: the Spear Pillar."),
+      sH('Mt. Coronet', { label: 'A Pokémon Center at the foot of Mt. Coronet' }),
+      sX('Climb Mt. Coronet'),
+      sP("At the top, the sky is the wrong color. Three lake guardians hang in red chains, and a man in grey stands between them, perfectly calm."),
+      sS('cyrus', "You came all this way. To stop me? The world is full of spirit, and spirit is full of pain. I'm fixing it."),
+      sB('cyrus'),
+      sP("Cyrus's last Pokémon falls. He doesn't even look. Behind him, the red chains pull tight, and two enormous shapes tear their way out of the sky."),
+      sB('spearPillar'),
+      sP("The chains shatter. The lake guardians fly free. Time and space fold shut with a sound like a door slamming, and Cyrus is just... gone. Through a crack in the world, and then the crack is gone too."),
+      sS('cynthia', "You did it. I don't think anyone will ever know how close we came. But I will."),
+    ] },
+  { id: 'sunyshore', title: 'Sunyshore City', place: 'Route 222', pace: 53, color: '#E8C93A',
+    wild: [['Luxio', 50, 53, 2], ['Luxray', 52, 53, 1], ['Pelipper', 50, 53, 2], ['Floatzel', 50, 53, 2], ['Gastrodon', 50, 53, 2], ['Electabuzz', 50, 53, 1], ['Lumineon', 50, 53, 2]],
+    beats: [
+      sP("Sunyshore City runs on sunlight. Solar panels cover every street like a shining silver sidewalk."),
+      sH('Sunyshore City'),
+      sP("The Sunyshore Gym has been closed for weeks. The Leader got bored. Nobody has been able to make him battle."),
+      sX('Explore Route 222'),
+      sS('volkner', "...You're the one who stopped Team Galactic? Fine. Come in. Let's see if you're actually interesting."),
+      sB('volkner'),
+      sP("Eight badges. Dawn screams so loud the Sunyshore lighthouse keeper comes down to check on everyone."),
+    ] },
+  { id: 'lily', title: 'Lily of the Valley', place: 'Victory Road', pace: 56, color: '#A79CE8',
+    wild: [['Staraptor', 53, 56, 2], ['Bibarel', 53, 56, 2], ['Roserade', 54, 56, 1], ['Lopunny', 53, 56, 2], ['Skuntank', 53, 56, 2], ['Drapion', 54, 56, 1], ['Toxicroak', 53, 56, 2], ['Gliscor', 54, 56, 1]],
+    beats: [
+      sP("Lily of the Valley Island: a stadium among the flowers, and every trainer in Sinnoh who's strong enough to be here."),
+      sH('the Lily of the Valley Conference', { label: 'The Conference Pokémon Center' }),
+      sX('Train on Victory Road'),
+      sS('nando', "Ah, we meet at last, in the first round. What a lovely beginning."),
+      sB('nando'),
+      sS('conway', "Hmm hmm hmm. I told you I'd studied you. Let's see if my notes are right."),
+      sB('conway'),
+      sP("The quarterfinal board lights up. It's you against Paul. Full battle, six on six. Of course it is."),
+      sS('paul', "This is it. Don't hold back. I won't."),
+      sB('paul4'),
+      sP("Paul recalls Electivire, looks at his Poké Ball for a long time, and for the first time ever, says \"Good job\" to it."),
+      sS('tobias', "I heard you beat Paul. Congratulations. It won't matter. Nobody has ever made me use a second Pokémon."),
+      sB('tobias'),
+      sP("Darkrai fades into a shadow, then into nothing. The crowd is silent for a whole second. Then it roars."),
+      sS('dawn', "YOU WON! YOU WON THE LILY OF THE VALLEY! No need to worry! I KNEW it!"),
+    ] },
+];
+
+const SINNOH_QUESTS = {
+  oreburgh: sQuest('s_fossil', 'The Fossil Dig', 'the Oreburgh Museum curator',
+    `The Oreburgh Mining Museum can bring fossils back to life, but nobody has found a new one in months. "They're down there in the old tunnel," the curator says. "If a certain miner lets you in."`,
+    [
+      sP(`The old tunnel is low and dark. A miner with a headlamp blocks the way, arms crossed.`),
+      sB('q_oreburgh'),
+      sP(`Deep in the rock, your pickaxe hits something hard and shaped like a shield. The curator nearly drops it when you bring it in.`),
+      sP(`One hour in the revival machine later, a small, square-faced Pokémon blinks at you and headbutts your knee. Gently.`),
+    ],
+    { gift: ['Shieldon', 12], items: { iron: 1 }, xp: 40, rare: true, text: `The museum lets you keep the Shieldon. "It's imprinted on you," the curator says, and adds an Iron for the road.` }),
+  windworks: sQuest('s_honey', 'The Honey Tree', 'a Floaroma flower seller',
+    `A flower seller in Floaroma says one tree on the edge of the meadow gets slathered in honey every spring. "Something big comes to eat it at dawn. Something round."`,
+    [
+      sP(`You wait by the honey tree all night. At dawn, the bushes rustle, and something very round and very hungry waddles out.`),
+      sW('Munchlax', 16, { catchBonus: 20, text: `A wild Munchlax! It has honey all over its face, and it wants more.` }),
+      sP(`The flower seller laughs so hard she has to sit down. "Every spring! Every single spring!"`),
+    ],
+    { items: { hpup: 1 }, xp: 50, rare: true, text: `She hands you an HP Up from behind the counter. "For the little one's belly."` }),
+  eterna: sQuest('s_cheryl', 'Through the Forest', 'Cheryl',
+    `A trainer named Cheryl is stuck at the edge of the Eterna Forest. "Team Galactic took my honey jars, and I'm scared to go in alone. Would you walk me through?"`,
+    [
+      sP(`Halfway through the forest, three Galactic grunts are sitting on Cheryl's honey jars, eating out of them with their fingers.`),
+      sB('q_cheryl'),
+      sP(`Past the grunts, Cheryl shows you a hidden path to a cave behind a waterfall. "My grandmother said a little dragon lives in there. Want to look?"`),
+      sW('Gible', 20, { catchBonus: 15, text: `A wild Gible! It bites {partner}'s tail, then grins with all its teeth.` }),
+      sP(`Cheryl makes it home with every jar of honey. Well, almost every jar.`),
+    ],
+    { items: { carbos: 1 }, xp: 60, rare: true, text: `Cheryl gives you a Carbos. "My grandmother would want you to have it."` }),
+  hearthome: sQuest('s_chateau', 'The Old Chateau', 'a Hearthome kid',
+    `A kid in Hearthome swears the old chateau in the Eterna Forest has a TV that turns on by itself at night. "There's a face in it. It LAUGHED at me."`,
+    [
+      sP(`The chateau is dusty and dark. Somewhere upstairs, a TV clicks on, and static fills the hall.`),
+      sB('q_chateau'),
+      sP(`The TV room. On the screen, a pair of eyes blinks. Then an orange spark jumps out of the screen and zips around the room.`),
+      sW('Rotom', 24, { catchBonus: 15, text: `A wild Rotom bursts out of the TV, crackling with ghostly sparks!` }),
+    ],
+    { items: { protein: 1 }, xp: 70, rare: true, text: `The kid nearly faints when you tell him. His mom gives you a Protein to say thanks for making him sleep again.` }),
+  veilstone: sQuest('s_tomb', 'The Hallowed Tower', 'an old woman on Route 209',
+    `An old woman tells you about a little stone tower on Route 209, cracked in half long ago. "A hundred and eight spirits were sealed there. One of them still wants to come out."`,
+    [
+      sP(`You fit the old keystone back into the tower. The air goes cold and quiet. Someone is already there, waiting.`),
+      sB('q_tower'),
+      sP(`The keystone glows. A swirl of purple faces pours out of it and pulls itself together into one.`),
+      sW('Spiritomb', 29, { catchBonus: 15, text: `A wild Spiritomb rises out of the keystone, a hundred and eight voices laughing at once!` }),
+    ],
+    { items: { iron: 1 }, xp: 80, rare: true, text: `The old woman nods slowly and hands you an Iron. "It was lonely. Now it isn't."` }),
+  pastoria: sQuest('s_marsh', 'The Great Marsh', 'a Safari ranger',
+    `A Safari ranger at the Great Marsh says a Pokémon with a poison tail has been scaring off visitors. "We need someone who can handle the deep mud."`,
+    [
+      sP(`The deep end of the marsh. Your boots sink to the knee. A ranger waves you down.`),
+      sB('q_marsh'),
+      sP(`Beyond the ranger, in the reeds, a scorpion Pokémon with huge claws clacks them at you.`),
+      sW('Drapion', 32, { catchBonus: 15, text: `A wild Drapion rears up out of the mud!` }),
+    ],
+    { items: { carbos: 1, hpup: 1 }, xp: 90, rare: true, text: `The ranger gives you a Carbos and an HP Up. "The marsh is calm again. Thanks to you."` }),
+  canalave: sQuest('s_riley', 'Riley of Iron Island', 'Riley',
+    `On Iron Island you meet Riley, a trainer with a Lucario. "Team Galactic is in the deep tunnels. I could use someone who sees aura the way your partner does."`,
+    [
+      sP(`Riley and Lucario lead you down into the dark. Lucario stops, and its aura flares. Galactic grunts.`),
+      sB('q_iron'),
+      sP(`With the grunts gone, Riley opens his bag. Inside is a Pokémon egg with a blue-and-black pattern. "It should go with a trainer who can feel its aura. I think that's you."`),
+    ],
+    { gift: ['Riolu', 36], items: { protein: 1 }, xp: 100, rare: true, text: `The egg hatches on the ferry home: a Riolu! Riley's Lucario bows to it. Riley adds a Protein.` }),
+  snowpoint: sQuest('s_icerock', 'The Ice Rock', 'a skier on Route 217',
+    `A skier on Route 217 says there's a rock covered in ice that never melts, deep in the blizzard. "The Eevee that live near it... they change."`,
+    [
+      sP(`The skier says you can find the rock, if you can keep up with her down the slope.`),
+      sB('q_acuity'),
+      sP(`The Ice Rock glitters in the snow. Curled up against it, something pale blue and elegant is sleeping. It wakes up when {partner} sneezes.`),
+      sW('Glaceon', 44, { catchBonus: 15, text: `A wild Glaceon! Its fur sparkles like frost.` }),
+    ],
+    { items: { hpup: 1, iron: 1 }, xp: 110, rare: true, text: `The skier gives you an HP Up and an Iron. "Stay warm. Seriously."` }),
+  sunyshore: sQuest('s_victory', 'The Last Gate', 'the Victory Road guard',
+    `At the foot of Victory Road, the guard says one Ace Trainer has beaten every challenger heading for the Lily of the Valley. "She's waiting at the top."`,
+    [
+      sP(`Victory Road. Cliffs, waterfalls, and at the top, a trainer sitting on a rock with a Garchomp curled around her.`),
+      sB('q_victory'),
+      sP(`Sera stands, bows, and steps aside. The Lily of the Valley glitters in the sea below.`),
+    ],
+    { items: { protein: 1, iron: 1, carbos: 1 }, xp: 150, text: `"You'll need these more than I do," Sera says: a Protein, an Iron and a Carbos. "Win it all."` }),
+};
+for (const c of SINNOH_CHAPTERS) if (SINNOH_QUESTS[c.id]) c.beats.push(...SINNOH_QUESTS[c.id]);
+STORY_REGIONS.sinnoh = { id: 'sinnoh', name: 'Sinnoh', chapters: SINNOH_CHAPTERS, trainers: SINNOH_TRAINERS, start: 5, startPlace: 'Sandgem Town',
+  xpMult: 1, xpLate: [30, 0.85], fresh: true, professor: 'Professor Rowan in Sinnoh' };
+STORY_REGIONS.alola.next = 'sinnoh';
 // Off to Alola: the partner flies alone, back to level 5 (it keeps its form, bond and vitamins), with
 // a head start of AP and stat points. The rest of the team waits at home until the vacation ends.
 function storyStartVacation(save) {
@@ -8110,6 +8587,18 @@ function storyStartVacation(save) {
     ...save, mons: { ...save.mons, [p.uid]: reset }, party: [p.uid], box: [], home, arrivals: [],
     vacation: { from: p.level }, gear: save.gear || { device: null, megaAlt: false, crystals: [], slots: [] }, stamps: save.stamps || [],
   };
+}
+// A new journey (Sinnoh, then Unova), the way every region starts in the show: only the partner comes
+// along, back to level 5 with the vacation's head start, and every skill path starts fresh. Everyone
+// else waits at home (not in the PC box, so nobody from an old region can be swapped in) until the
+// region is done. Alola's powers stay in Alola.
+function storyStartFresh(save) {
+  const p = save.mons[save.partnerUid];
+  const home = [...(save.home || []), ...save.party.filter(u => u !== save.partnerUid), ...save.box];
+  const reset = { ...p, level: 5, xp: 0, alloc: { hp: 0, atk: 0, def: 0, spd: 0 }, nodes: [], styles: [], hp: null, hold: false,
+    bonusAp: ALOLA_BONUS.ap, bonusPts: ALOLA_BONUS.pts, alola: false };
+  reset.apSaved = storyApTotal(reset); reset.ptsSaved = storyPointsAll(reset);
+  return { ...save, mons: { ...save.mons, [p.uid]: reset }, party: [p.uid], box: [], home, arrivals: [], vacation: { from: p.level } };
 }
 // The vacation is over: the team comes home to the PC box.
 function storyEndVacation(save) {
@@ -8633,7 +9122,7 @@ function storyAdvance(save, skip = 0, once = false) {
     const next = { ...s, chapter: s.chapter + 1, beat: 0 };
     if (!storyChapter(next)) {
       const fin = { ...next, done: { ...(s.done || {}), [s.region]: true } };
-      return storyRegionOf(s).vacation ? storyEndVacation(fin) : fin;
+      return storyRegionOf(s).vacation || storyRegionOf(s).fresh ? storyEndVacation(fin) : fin;
     }
     return next;
   }
@@ -8929,7 +9418,7 @@ function storyApplyBattle(save, battle, enc, pace) {
 // On to the next region with the whole team, healed and restocked.
 function storyEnterRegion(save, regionId) {
   const r = STORY_REGIONS[regionId];
-  const base = r.vacation ? storyStartVacation(save) : save;
+  const base = r.vacation ? storyStartVacation(save) : r.fresh ? storyStartFresh(save) : save;
   return {
     ...storyHealAll(base), region: regionId, chapter: 0, beat: 0, checkpoint: { chapter: 0, beat: 0, place: r.startPlace },
     items: { ...save.items, ball: Math.max(save.items.ball, 5), potion: Math.max(save.items.potion, 2) },
@@ -17516,11 +18005,11 @@ function StoryPanelView({ panel, latest }) {
     const crystal = panel.kind === 'crystal';
     const c = crystal ? (TYPE_COLORS[panel.type] || '#F5C542') : '#F5A65B';
     const chips = crystal ? [`Z-MOVE: ${Z_MOVES[panel.type].toUpperCase()}`, ...(panel.ring ? ['+ THE Z-RING'] : [])]
-      : [`+${panel.ap} AP HEAD START`, `+${panel.pts} STAT POINTS`, ...(panel.bond ? [`BOND KEPT: +${panel.bond} AP`] : []), 'TWO NEW PATHS TO FIND ON THE ISLANDS'];
+      : [`+${panel.ap} AP HEAD START`, `+${panel.pts} STAT POINTS`, ...(panel.bond ? [`BOND KEPT: +${panel.bond} AP`] : []), panel.fresh ? `A NEW ${panel.fresh.toUpperCase()} TEAM TO BUILD` : 'TWO NEW PATHS TO FIND ON THE ISLANDS'];
     return (
       <div className={latest ? 'finish-pop' : undefined} data-texture="result" style={{ position: 'relative', overflow: 'hidden', padding: latest ? '14px 12px' : '8px 10px', borderStyle: 'solid', borderWidth: 6, borderImage: `url("${BRUSH_FRAME}") 20 stretch`, background: `${FOCUS_LINES}, ${hexA(c, 0.34)}`, backgroundClip: 'padding-box', textAlign: 'center', opacity: latest ? 1 : 0.72 }}>
         <Screentone fade="to top" reach={80} alpha={0.16} />
-        <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.26em', color: crystal ? '#F5C542' : BLOOM_COLOR }}>{crystal ? (panel.ring ? '✦ Z-RING & Z-CRYSTAL ✦' : '✦ Z-CRYSTAL ✦') : '✦ ALOLA VACATION ✦'}</div>
+        <div style={{ position: 'relative', fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700, letterSpacing: '0.26em', color: crystal ? '#F5C542' : BLOOM_COLOR }}>{crystal ? (panel.ring ? '✦ Z-RING & Z-CRYSTAL ✦' : '✦ Z-CRYSTAL ✦') : panel.fresh ? `✦ A NEW JOURNEY: ${panel.fresh.toUpperCase()} ✦` : '✦ ALOLA VACATION ✦'}</div>
         {latest && crystal && <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, margin: '8px 0 2px' }}>
           {panel.ring && <ZRingIcon size={46} />}<ZCrystalIcon type={panel.type} size={44} />
         </div>}
@@ -18814,18 +19303,22 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
   const next = (extra = {}) => commit(storyAdvance(save, extra.skip || 0, !!extra.once));
   if (!chapter) {
     const next = region.next ? STORY_REGIONS[region.next] : null;
-    current = { key: `end-${save.region}`, kind: 'title', sub: `${region.name.toUpperCase()} COMPLETE`, text: region.vacation ? 'ALOLA CHAMPION' : next ? 'THE CHAMPION' : 'POKÉMON MASTER', color: '#D9B54A' };
+    current = { key: `end-${save.region}`, kind: 'title', sub: `${region.name.toUpperCase()} COMPLETE`, text: region.vacation ? 'ALOLA CHAMPION' : region.fresh && next ? `${region.name.toUpperCase()} CHAMPION` : next ? 'THE CHAMPION' : 'POKÉMON MASTER', color: '#D9B54A' };
     const last = region.chapters[region.chapters.length - 1];
     actions = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <MangaPanel><div style={{ fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.5 }}>
-          {next && next.vacation
+          {next && next.fresh
+            ? `${region.vacation
+                ? `${save.name} and ${partner.form} did it: four island stamps, ${((save.gear || {}).crystals || []).length} Z-Crystals and the very first Manalo Conference. Alola's first Champion.`
+                : `${save.name} and ${partner.form} conquered ${region.name}: ${storyRegionBadges(save)} badges, ${save.stats.wins} battles won, ${save.stats.quests || 0} side quests done.`} Then a letter arrives from ${next.professor}: ${next.name} is full of Pokémon you've never seen. Like every new journey, only ${partner.form} comes along. It goes back to level 5 with a head start, and the rest of your team waits safely at home until ${next.name} is done. The Pokémon you meet there will be your new team.`
+            : next && next.vacation
             ? `${save.name} and ${partner.form} did it: ${save.badges.length} badges across Kanto, Johto and Hoenn. Everyone is worn out. Then a letter arrives from Professor Kukui in Alola: a vacation, just for you and ${partner.form}. ${partner.form} goes back to level 5 for a fresh start (with a head start), and learns two powers found only on the islands: Mega Evolution and Z-Moves. Your team waits safely in the PC until you're home.`
             : next
             ? `${save.name} and ${partner.form} conquered ${region.name}: ${storyRegionBadges(save)} badges, ${save.stats.caught} Pokémon caught so far, ${save.stats.wins} battles won, ${save.stats.quests || 0} side quests done. ${next.name} is waiting, and your whole team is coming with you.`
             : region.vacation
             ? `${save.name} and ${partner.form} did it: ${save.badges.length} badges across Kanto, Johto and Hoenn, four island stamps, ${((save.gear || {}).crystals || []).length} Z-Crystals, and the very first Manalo Conference. Alola's first Champion. Your whole team is back in the PC, and ${partner.form} keeps every level it earned here. Keep training as long as you like.`
-            : `${save.name} and ${partner.form} did it: ${save.badges.length} badges across Kanto, Johto and Hoenn, ${save.stats.caught} Pokémon caught, ${save.stats.wins} battles won. Pokémon Masters. Keep training as long as you like.`}
+            : `${save.name} and ${partner.form} did it: ${save.badges.length} badges across ${andList(Object.values(STORY_REGIONS).filter(r => !r.vacation).map(r => r.name))}, ${save.stats.caught} Pokémon caught, ${save.stats.wins} battles won. Pokémon Masters. ${region.fresh ? `Your whole team is back in the PC, and ${partner.form} keeps every level it earned here. ` : ''}Keep training as long as you like.`}
         </div></MangaPanel>
         {next && <StoryButton kind="gold" onClick={() => { setHistory([]); commit(storyEnterRegion(save, next.id)); }} style={{ fontSize: 20 }}>{next.vacation ? 'TAKE THE VACATION' : `ON TO ${next.name.toUpperCase()}`} &#9656;</StoryButton>}
         <StoryButton kind={next ? 'ghost' : 'primary'} onClick={() => startBattle({ t: 'explore', wild: last.wild }, last)} disabled={alive === 0}>TRAIN ON {last.place.toUpperCase()}</StoryButton>
@@ -18935,7 +19428,10 @@ function StoryPlayer({ initialSave, onExit, fresh = false }) {
     actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance({ ...save, items: { ...save.items, [beat.item]: (save.items[beat.item] || 0) + beat.n } }, 0, true)); }} style={{ width: '100%' }}>GOT IT &#9656;</StoryButton>;
   } else if (beat.t === 'vacation') {
     current = { key: `${save.chapter}:${save.beat}`, kind: 'vacation', form: partner.form, from: save.vacation ? save.vacation.from : null, bond: partner.bond || 0, ap: ALOLA_BONUS.ap, pts: ALOLA_BONUS.pts,
-      text: `${partner.form} feels light, like the day you met. It's back to level 5, and every skill path is fresh. It keeps its form, its bond and everything it's learned about you. Somewhere on these islands, two new powers are waiting for it. Your team waits safely at home in the PC.` };
+      fresh: region.fresh ? region.name : null,
+      text: region.fresh
+        ? `${partner.form} feels light, like the day you met. It's back to level 5, and every skill path is fresh. It keeps its form, its bond and everything it's learned about you. Your team waits safely at home until ${region.name} is done: here, you build a new one.`
+        : `${partner.form} feels light, like the day you met. It's back to level 5, and every skill path is fresh. It keeps its form, its bond and everything it's learned about you. Somewhere on these islands, two new powers are waiting for it. Your team waits safely at home in the PC.` };
     actions = <StoryButton kind="gold" onClick={() => { push(current); commit(storyAdvance(storyUpdateMon(save, save.partnerUid, m => { const x = { ...m }; delete x.apSaved; delete x.ptsSaved; return x; }), 0, true)); BattleMusic.unlock(); try { BattleMusic.jingle('quest'); } catch (e) { /* sound is optional */ } }} style={{ width: '100%', fontSize: 19 }}>&#9733; A FRESH START &#9656;</StoryButton>;
   } else if (beat.t === 'device') {
     current = { key: `${save.chapter}:${save.beat}`, text: fill(beat.text) };
