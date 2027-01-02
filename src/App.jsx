@@ -7627,10 +7627,16 @@ async function saveTrainerRecord(name, record) {
   return { ok: true, persisted: false, reason: `${lastReason} (after ${maxAttempts} attempts)` };
 }
 
+// Record writes go through one queue, so a battle's result, a badge and the trainer's journal never
+// read the same record at once and overwrite each other.
+let recordChain = Promise.resolve();
+function serialRecord(fn) { const p = recordChain.then(fn, fn); recordChain = p.catch(() => {}); return p; }
+
 // Call once per completed battle. Reads both trainers' current records, applies the ELO update
 // and win/loss/draw tally using their PRE-battle grades for both sides (standard ELO practice),
 // then writes both back.
-async function recordBattleResult(trainers, winnerIdx) {
+function recordBattleResult(trainers, winnerIdx) { return serialRecord(() => recordBattleResultNow(trainers, winnerIdx)); }
+async function recordBattleResultNow(trainers, winnerIdx) {
   try {
     const isDraw = winnerIdx === 'draw';
     const [recordA, recordB] = await Promise.all([
@@ -7660,7 +7666,8 @@ async function recordBattleResult(trainers, winnerIdx) {
 // VS Computer results never touch W-L-D or the ELO grade -- those stay a measure of play against
 // other people. A gym win only adds that leader's badge (once) to the named trainer's record,
 // alongside everything else already stored there. Losses aren't recorded at all.
-async function recordGymBadge(trainerName, leaderId) {
+function recordGymBadge(trainerName, leaderId) { return serialRecord(() => recordGymBadgeNow(trainerName, leaderId)); }
+async function recordGymBadgeNow(trainerName, leaderId) {
   try {
     const record = await getTrainerRecord(trainerName);
     const badges = Array.isArray(record.badges) ? record.badges : [];
@@ -7676,7 +7683,8 @@ async function recordGymBadge(trainerName, leaderId) {
 
 // League wins (Elite Four, Champion, Professor Oak) are progress, not badges: they unlock the next
 // opponent and earn scoreboard titles. Like badges, they never touch W-L-D or the ELO grade.
-async function recordLeagueWin(trainerName, opponentId) {
+function recordLeagueWin(trainerName, opponentId) { return serialRecord(() => recordLeagueWinNow(trainerName, opponentId)); }
+async function recordLeagueWinNow(trainerName, opponentId) {
   try {
     const record = await getTrainerRecord(trainerName);
     const league = Array.isArray(record.league) ? record.league : [];
@@ -7692,7 +7700,8 @@ async function recordLeagueWin(trainerName, opponentId) {
 
 // Team Rocket wins are per region (the reward is a team bonus in that region). Like badges, they
 // never touch W-L-D or the ELO grade.
-async function recordRocketWin(trainerName, region) {
+function recordRocketWin(trainerName, region) { return serialRecord(() => recordRocketWinNow(trainerName, region)); }
+async function recordRocketWinNow(trainerName, region) {
   try {
     const record = await getTrainerRecord(trainerName);
     const rocket = Array.isArray(record.rocket) ? record.rocket : [];
@@ -7704,6 +7713,87 @@ async function recordRocketWin(trainerName, region) {
   } catch (e) {
     return { ok: false, persisted: false, newWin: false, reason: (e && e.message) ? e.message : String(e) };
   }
+}
+
+// ---- The trainer's journal ----
+// Kept on each named trainer's record from their 2-player, Gym Challenge and Tag Tower battles (never
+// Story Mode, which has its own saves): the Pokémon they draft and their types, which of theirs star
+// and win, the move types that keep knocking their Pokémon out, every Pokémon they've seen in battle
+// (their Pokédex), career totals, and their best 2-player win streak. It starts with the first battle
+// after it was added. Shown on their trainer card: tap them on the scoreboard.
+function battleJourney(battle, rosters, side, owner = null) {
+  const owners = owner === null ? null : (battle.owners && battle.owners[side]);
+  const team = battle.teams[side], roster = rosters[side] || [];
+  const mine = team.map((b, i) => ({ b, p: roster[i] || {}, i })).filter(x => !owners || owners[x.i] === owner);
+  const sum = (k) => mine.reduce((t, x) => t + (x.b.battleRecord[k] || 0), 0);
+  const played = mine.filter(x => x.b.everActive);
+  const star = played.length ? played.reduce((a, c) => (computeBattleScore(c.b) > computeBattleScore(a.b) ? c : a)).b.name : null;
+  const seen = new Set();
+  battle.teams.forEach((t, sd) => t.forEach((b, i) => {
+    if (!b.everActive) return;
+    const base = rosters[sd] && rosters[sd][i] ? rosters[sd][i].name : null;
+    if (base) seen.add(base);
+    if (!/^Mega /.test(b.name)) seen.add(b.name);
+  }));
+  // The move type behind each knockout this trainer's Pokémon took.
+  const names = new Set(mine.map(x => x.b.name));
+  const nemesis = [];
+  battle.log.forEach((entry, k) => {
+    const e = entry.event;
+    if (e.type !== 'faint' || e.side !== side || !names.has(e.name)) return;
+    for (let j = k - 1; j >= 0; j--) {
+      const ev = battle.log[j].event;
+      const hit = ev.defender === e.name && ev.move && !ev.dodged && !ev.missed ? ev.move : ((ev.hits || []).find(h => h.defender === e.name && !h.dodged && !h.missed) || {}).move;
+      if (hit && MOVES[hit]) { nemesis.push(MOVES[hit].type); break; }
+    }
+  });
+  return {
+    picks: mine.filter(x => !x.p.earnedAce && !x.p.aceOf).map(x => ({ name: x.p.name || x.b.name, types: [...(x.p.types || x.b.types)] })),
+    played: played.map(x => (x.p.name || x.b.name)), star, seen: [...seen], nemesis,
+    ko: sum('koScored'), crits: sum('critsLanded'), dodges: sum('dodgesSucceeded'), synergies: sum('synergies'), newMoves: sum('finishingMovesUsed'),
+    evolutions: mine.filter(x => x.b.hasEvolved).length,
+  };
+}
+function emptyJournal() {
+  return { since: Date.now(), battles: {}, wins: {}, picks: {}, pickTypes: {}, stars: {}, winsWith: {}, seen: [], nemesis: {}, ko: 0, crits: 0, dodges: 0, synergies: 0, newMoves: 0, evolutions: 0, streak: 0, bestStreak: 0 };
+}
+function recordJourney(name, mode, won, j) {
+  return serialRecord(async () => {
+    try {
+      const record = await getTrainerRecord(name);
+      const J = { ...emptyJournal(), ...(record.journal || {}) };
+      const add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
+      ['battles', 'wins', 'picks', 'pickTypes', 'stars', 'winsWith', 'nemesis'].forEach(k => { J[k] = { ...(J[k] || {}) }; });
+      add(J.battles, mode);
+      if (won) add(J.wins, mode);
+      j.picks.forEach(p => { add(J.picks, p.name); p.types.forEach(t => add(J.pickTypes, t)); });
+      if (won) j.played.forEach(n => add(J.winsWith, n));
+      if (j.star) add(J.stars, j.star);
+      J.seen = [...new Set([...(J.seen || []), ...j.seen])].slice(0, 900);
+      j.nemesis.forEach(t => add(J.nemesis, t));
+      ['ko', 'crits', 'dodges', 'synergies', 'newMoves', 'evolutions'].forEach(k => { J[k] = (J[k] || 0) + (j[k] || 0); });
+      if (mode === 'pvp') { J.streak = won ? (J.streak || 0) + 1 : 0; J.bestStreak = Math.max(J.bestStreak || 0, J.streak); }
+      J.lastPlayed = Date.now();
+      record.journal = J;
+      record.displayName = name.trim();
+      return await saveTrainerRecord(name, record);
+    } catch (e) {
+      return { ok: false, persisted: false, reason: (e && e.message) ? e.message : String(e) };
+    }
+  });
+}
+// Every Pokémon a trainer could meet in battle, for the Pokédex count: each draft line at every
+// stage, the Gym and League aces and signature Pokémon, and the Tag Tower's legendaries.
+let dexAllCache = null;
+function dexAll() {
+  if (dexAllCache) return dexAllCache;
+  const names = new Set();
+  POKEMON_DB.forEach(p => lineNames(p).forEach(n => names.add(n)));
+  Object.values(GYM_ACES).forEach(p => { if (p && p.name && !/^Mega /.test(p.name)) names.add(p.name); });
+  Object.values(GYM_SIGNATURES).forEach(list => (list || []).forEach(p => p && p.name && names.add(p.name)));
+  Object.keys(TOWER_LEGENDS).forEach(n => names.add(n));
+  dexAllCache = names;
+  return names;
 }
 
 // The region's title a record has earned, for the gym menu header (same as the scoreboard).
@@ -9243,8 +9333,168 @@ function FoilSparkle({ x, y, size, delay }) {
   );
 }
 
+
+// ---- Trainer card: tap a trainer on the scoreboard ----
+// Their record in the same earned frame as their scoreboard row, then the journal: favorite Pokémon
+// and type (and the type they never touch), their star players, the type that keeps beating them,
+// their Pokédex, career totals, battles by mode, their best Tag Tower climb and their Story partner.
+function typesOfName(name) {
+  if (STORY_FORMS[name]) return STORY_FORMS[name].types;
+  if (TOWER_LEGENDS[name]) return TOWER_LEGENDS[name].types;
+  const ace = Object.values(GYM_ACES).find(p => p && p.name === name);
+  return ace ? ace.types : [];
+}
+function topOf(obj, n = 3) { return Object.entries(obj || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n); }
+const ALL_TYPES = Object.keys(TYPE_COLORS);
+
+function TrainerCardSheet({ record: r, rank, onClose }) {
+  const [tower, setTower] = useState(null);
+  const [story, setStory] = useState(null);
+  useEffect(() => {
+    let live = true;
+    loadTowerBoard().then(b => { if (live) setTower(towerRanking(b).filter(e => e.names.some(n => n.trim().toLowerCase() === r.displayName.trim().toLowerCase()))); });
+    loadStory(r.displayName).then(sv => { if (live) setStory(sv); }).catch(() => {});
+    const esc = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', esc);
+    return () => { live = false; window.removeEventListener('keydown', esc); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const tier = scoreboardTier(r);
+  const master = tier.kind === 'master', champ = tier.kind === 'champ';
+  const hue = tier.top ? REGION_HUES[tier.top.region] : TOWER_COLOR;
+  const accent = master ? FOIL.bright : champ ? glowColor(hue) : COLORS.jadeBright;
+  const total = r.wins + r.losses + r.draws;
+  const winPct = total ? Math.round((r.wins / total) * 100) : 0;
+  const J = r.journal || null;
+  const pickTotal = J ? Object.values(J.picks || {}).reduce((a, b) => a + b, 0) : 0;
+  const typeTotal = J ? Object.values(J.pickTypes || {}).reduce((a, b) => a + b, 0) : 0;
+  const favType = J ? topOf(J.pickTypes, 1)[0] : null;
+  const avoided = J && pickTotal >= 12 ? ALL_TYPES.map(t => [t, (J.pickTypes || {})[t] || 0]).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))[0] : null;
+  const nemesis = J ? topOf(J.nemesis, 1)[0] : null;
+  const star = J ? topOf(J.stars, 1)[0] : null;
+  const winner = J ? topOf(J.winsWith, 1)[0] : null;
+  const dex = dexAll();
+  const seen = J ? (J.seen || []).filter(n => dex.has(n)).length : 0;
+  const bestClimb = tower && tower.length ? tower[0] : null;
+  const partner = story && story.mons && story.mons[story.partnerUid];
+  const frame = master ? FOIL_FRAME : champ ? `linear-gradient(120deg, ${tier.titles.map(t => (t.complete ? FOIL.gold : REGION_HUES[t.region])).concat(tier.titles.length === 1 ? [hexA(hue, 0.4)] : []).join(', ')})` : `linear-gradient(120deg, ${COLORS.hairline}, ${hexA(COLORS.jadeBright, 0.5)})`;
+  const label = { fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.14em', color: COLORS.ash, marginBottom: 6 };
+  const section = { marginTop: 16, paddingTop: 12, borderTop: `1px solid ${COLORS.hairline}` };
+  const big = { fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 22, lineHeight: 1.05, color: COLORS.paper };
+  const typeChip = (t, n) => (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 18, letterSpacing: '0.04em', color: COLORS.ink, background: glowColor(TYPE_COLORS[t] || COLORS.ash), borderRadius: 4, padding: '3px 10px 2px' }}>
+      {t.toUpperCase()}{n !== undefined ? <span style={{ fontFamily: FONT_MONO, fontSize: 10, fontWeight: 700 }}>{n}</span> : null}
+    </span>
+  );
+  const typeStrip = (name) => {
+    const ts = typesOfName(name);
+    return <span aria-hidden="true" style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, flexShrink: 0, background: ts.length > 1 ? `linear-gradient(${glowColor(TYPE_COLORS[ts[0]])} 50%, ${glowColor(TYPE_COLORS[ts[1]])} 50%)` : glowColor(TYPE_COLORS[ts[0]] || COLORS.ash) }} />;
+  };
+  const stat = (n, l) => (
+    <div style={{ textAlign: 'center', minWidth: 0 }}>
+      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 24, lineHeight: 1, color: COLORS.paper }}>{n}</div>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 8, letterSpacing: '0.08em', color: COLORS.ash, marginTop: 3 }}>{l}</div>
+    </div>
+  );
+  const modes = [['pvp', '2-PLAYER'], ['gym', 'GYM CHALLENGE'], ['tower', 'TAG TOWER']];
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`${r.displayName}'s trainer card`} onClick={onClose} className="sheet-backdrop" style={{
+      position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(8,7,12,0.72)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+    }}>
+      <div onClick={e => e.stopPropagation()} className="sheet-up" style={{ width: '100%', maxWidth: 440, maxHeight: '92dvh', overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '0 10px max(14px, env(safe-area-inset-bottom))', boxSizing: 'border-box' }}>
+        <div style={{ padding: master ? 2 : 1.5, borderRadius: 10, background: frame, boxShadow: `0 -6px 30px ${hexA(master ? FOIL.gold : hue, 0.25)}` }}>
+          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8.5, background: master ? 'linear-gradient(160deg, #2C2410, #16130C 55%, #1B1712)' : `linear-gradient(165deg, ${hexA(hue, 0.16)}, ${COLORS.panel} 40%)`, padding: '16px 16px 18px' }}>
+            {master && <div aria-hidden="true" className="foil-sheen" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', mixBlendMode: 'screen', background: 'linear-gradient(105deg, transparent 38%, rgba(255,241,184,0.22) 46%, rgba(150,220,255,0.18) 50%, rgba(255,170,230,0.14) 54%, transparent 62%)', backgroundSize: '260% 100%' }} />}
+            <div aria-hidden="true" style={{ position: 'absolute', right: -8, top: 34, pointerEvents: 'none', fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 86, lineHeight: 1, color: 'transparent', WebkitTextStroke: `1px ${hexA(accent, 0.28)}`, whiteSpace: 'nowrap' }}>#{rank}</div>
+            <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: '0.2em', color: accent }}>TRAINER CARD</div>
+              <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: `1px solid ${COLORS.hairline}`, color: COLORS.paper, borderRadius: 14, width: 28, height: 28, cursor: 'pointer', fontSize: 14, lineHeight: 1 }}>×</button>
+            </div>
+            <div style={{ position: 'relative', fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 40, lineHeight: 0.95, color: master ? FOIL.bright : COLORS.paper, marginTop: 6, wordBreak: 'break-word', textShadow: master ? `0 0 12px ${hexA(FOIL.gold, 0.5)}` : 'none' }}>{r.displayName}</div>
+            <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginTop: 14 }}>
+              {stat(`#${rank}`, 'RANK')}{stat(r.grade, 'GRADE')}{stat(`${r.wins}-${r.losses}-${r.draws}`, 'W-L-D')}{stat(J && J.bestStreak ? J.bestStreak : `${winPct}%`, J && J.bestStreak ? 'BEST STREAK' : 'WIN RATE')}
+            </div>
+            {(tier.titles.length > 0 || master) && (
+              <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 14 }}>
+                {master ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><MasterEmblem size={20} /><span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontStyle: 'italic', fontSize: 18, color: FOIL.bright }}>POKÉMON MASTER</span></span>
+                  : tier.titles.map(t => <TitleRibbon key={t.region} t={t} />)}
+              </div>
+            )}
+            {tier.badges > 0 && <div style={{ position: 'relative', marginTop: 12 }}><BadgeRail record={r} gold={master} /></div>}
+
+            {!J ? (
+              <div style={{ ...section, fontFamily: FONT_BODY, fontSize: 13, color: COLORS.ash, lineHeight: 1.5 }}>
+                This trainer's journal starts with their next battle. Their favorite Pokémon and types, star players, nemesis type and Pokédex fill in as they play.
+              </div>
+            ) : (<>
+              <div style={section}>
+                <div style={label}>MOST DRAFTED</div>
+                {pickTotal === 0 ? <div style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.ash }}>No drafts yet.</div> : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    {topOf(J.picks, 3).map(([n, c], i) => (
+                      <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: i === 0 ? accent : COLORS.ash, width: 12 }}>{i + 1}</span>
+                        {typeStrip(n)}
+                        <span style={{ ...big, fontSize: i === 0 ? 24 : 18, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n}</span>
+                        <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.paper }}>×{c}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {favType && (
+                <div style={{ ...section, display: 'grid', gridTemplateColumns: avoided ? '1fr 1fr' : '1fr', gap: 10 }}>
+                  <div><div style={label}>FAVORITE TYPE</div>{typeChip(favType[0])}<div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, marginTop: 5 }}>{Math.round((favType[1] / Math.max(1, typeTotal)) * 100)}% OF THEIR PICKS</div></div>
+                  {avoided && <div><div style={label}>{avoided[1] === 0 ? 'NEVER DRAFTS' : 'RARELY DRAFTS'}</div><span style={{ display: 'inline-block', opacity: 0.55 }}>{typeChip(avoided[0])}</span><div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, marginTop: 5 }}>{avoided[1] === 0 ? 'NOT ONCE' : `${avoided[1]} OF ${typeTotal}`}</div></div>}
+                </div>
+              )}
+              {(star || winner || nemesis) && (
+                <div style={{ ...section, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  {star && <div style={{ minWidth: 0 }}><div style={label}>STAR PLAYER</div><div style={{ display: 'flex', gap: 6 }}>{typeStrip(star[0])}<div style={{ minWidth: 0 }}><div style={{ ...big, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{star[0]}</div><div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, marginTop: 2 }}>★ TOP PERFORMER ×{star[1]}</div></div></div></div>}
+                  {winner && <div style={{ minWidth: 0 }}><div style={label}>WINS MOST WITH</div><div style={{ display: 'flex', gap: 6 }}>{typeStrip(winner[0])}<div style={{ minWidth: 0 }}><div style={{ ...big, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{winner[0]}</div><div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, marginTop: 2 }}>{winner[1]} WIN{winner[1] === 1 ? '' : 'S'}</div></div></div></div>}
+                  {nemesis && <div style={{ gridColumn: '1 / -1' }}><div style={label}>NEMESIS TYPE</div><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{typeChip(nemesis[0])}<span style={{ fontFamily: FONT_BODY, fontSize: 12, color: COLORS.paper, lineHeight: 1.35 }}>knocked out {nemesis[1]} of their Pokémon</span></div></div>}
+                </div>
+              )}
+              <div style={section}>
+                <div style={{ ...label, display: 'flex', justifyContent: 'space-between' }}><span>POKÉDEX · SEEN IN BATTLE</span><span style={{ color: COLORS.paper }}>{seen} / {dex.size}</span></div>
+                <div style={{ height: 10, borderRadius: 5, background: hexA('#000000', 0.45), border: `1px solid ${COLORS.hairline}`, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${Math.min(100, (seen / dex.size) * 100)}%`, background: `linear-gradient(90deg, ${hexA(accent, 0.7)}, ${accent})` }} />
+                </div>
+                <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, marginTop: 5 }}>{J.evolutions || 0} EVOLUTION{J.evolutions === 1 ? '' : 'S'} IN BATTLE</div>
+              </div>
+              <div style={{ ...section, display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 }}>
+                {stat(J.ko || 0, 'KOs')}{stat(J.crits || 0, 'CRITS')}{stat(J.dodges || 0, 'DODGES')}{stat(J.synergies || 0, 'SYNERGY')}{stat(J.newMoves || 0, 'NEW MOVES')}
+              </div>
+              <div style={section}>
+                <div style={label}>BATTLES</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                  {modes.map(([k, l]) => (
+                    <div key={k} style={{ background: hexA('#000000', 0.25), border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '7px 6px', textAlign: 'center' }}>
+                      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 20, color: COLORS.paper, lineHeight: 1 }}>{(J.battles || {})[k] || 0}</div>
+                      <div style={{ fontFamily: FONT_MONO, fontSize: 7.5, letterSpacing: '0.06em', color: COLORS.ash, marginTop: 3 }}>{l}</div>
+                      <div style={{ fontFamily: FONT_MONO, fontSize: 8, color: COLORS.jadeBright, marginTop: 2 }}>{(J.wins || {})[k] || 0} {k === 'tower' ? 'CLEARED' : 'WON'}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>)}
+            {(bestClimb || partner) && (
+              <div style={{ ...section, display: 'grid', gridTemplateColumns: bestClimb && partner ? '1fr 1fr' : '1fr', gap: 10 }}>
+                {bestClimb && <div><div style={label}>TAG TOWER BEST</div><div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><PartyMark size={bestClimb.size || bestClimb.names.length} height={14} /><span style={big}>{bestClimb.best ? `Floor ${bestClimb.best}` : 'Floor 1'}</span></div><div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, marginTop: 3 }}>{bestClimb.names.length > 1 ? `WITH ${towerTeamName(bestClimb.names.filter(n => n.trim().toLowerCase() !== r.displayName.trim().toLowerCase())).toUpperCase()}` : 'SOLO'}{bestClimb.best ? '' : ' · NO FLOORS CLEARED YET'}</div></div>}
+                {partner && <div><div style={label}>STORY PARTNER</div><div style={big}>{partner.form}</div><div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, marginTop: 3 }}>LV {partner.level} · {(STORY_REGIONS[story.region] || STORY_REGIONS.kanto).name.toUpperCase()}</div></div>}
+              </div>
+            )}
+            {J && <div style={{ fontFamily: FONT_MONO, fontSize: 8.5, color: COLORS.ash, marginTop: 14, textAlign: 'center', letterSpacing: '0.08em' }}>JOURNAL SINCE {new Date(J.since).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}</div>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const SCOREBOARD_COLUMNS = '0.3fr 1.5fr 0.9fr 0.6fr 0.7fr';
-function ScoreboardCard({ r, rank }) {
+function ScoreboardCard({ r, rank, onOpen = null }) {
+  const open = onOpen ? { role: 'button', tabIndex: 0, 'aria-label': `${r.displayName}: open trainer card`, onClick: () => onOpen(r, rank), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(r, rank); } } } : {};
   const tier = scoreboardTier(r);
   const total = r.wins + r.losses + r.draws;
   const winPct = total > 0 ? Math.round((r.wins / total) * 100) : 0;
@@ -9271,14 +9521,14 @@ function ScoreboardCard({ r, rank }) {
 
   if (tier.kind === 'rookie' || tier.kind === 'badges') {
     return (
-      <div style={{ ...grid, background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '8px' }}>
+      <div {...open} style={{ ...grid, background: COLORS.panel, border: `1px solid ${COLORS.hairline}`, borderRadius: 4, padding: '8px', cursor: onOpen ? 'pointer' : undefined }}>
         {stats}
         {tier.badges > 0 && <div role="img" aria-label={summary} style={{ gridColumn: '1 / -1', marginTop: 4 }}><BadgeRail record={r} /></div>}
       </div>
     );
   }
   return (
-    <div className={master ? 'foil-card' : undefined} style={{ position: 'relative', padding: master ? 2 : 1.5, borderRadius: 6, background: frame, boxShadow: master ? `0 0 16px ${hexA(FOIL.gold, 0.28)}` : `0 0 12px ${hexA(hue, 0.18)}` }}>
+    <div {...open} className={master ? 'foil-card' : undefined} style={{ cursor: onOpen ? 'pointer' : undefined, position: 'relative', padding: master ? 2 : 1.5, borderRadius: 6, background: frame, boxShadow: master ? `0 0 16px ${hexA(FOIL.gold, 0.28)}` : `0 0 12px ${hexA(hue, 0.18)}` }}>
       <div style={{
         position: 'relative', overflow: 'hidden', borderRadius: master ? 4 : 4.5, padding: master ? '10px 8px 9px' : '9px 8px 8px',
         background: master
@@ -10214,9 +10464,11 @@ function CpuThinking({ text }) {
 }
 
 function Leaderboard({ data, onRefresh }) {
+  const [openCard, setOpenCard] = useState(null);
   const header = (
     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 10, marginBottom: 10 }}>
       <div style={{ fontFamily: FONT_MONO, fontSize: 10, color: COLORS.jadeBright, letterSpacing: '0.15em' }}>★ SCOREBOARD ★</div>
+      <div style={{ fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, letterSpacing: '0.05em' }}>tap a trainer</div>
       <button onClick={onRefresh} style={{ background: 'none', border: 'none', color: COLORS.ash, fontFamily: FONT_MONO, fontSize: 9, letterSpacing: '0.05em', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>
         refresh
       </button>
@@ -10264,8 +10516,9 @@ function Leaderboard({ data, onRefresh }) {
       <div style={{ display: 'grid', gridTemplateColumns: SCOREBOARD_COLUMNS, gap: 6, fontFamily: FONT_MONO, fontSize: 9, color: COLORS.ash, padding: '0 10px', marginBottom: 4 }}>
         <div>#</div><div>TRAINER</div><div>W-L-D</div><div>WIN%</div><div>GRADE</div>
       </div>
+      {openCard && <TrainerCardSheet record={openCard.rec} rank={openCard.rank} onClose={() => setOpenCard(null)} />}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {data.records.slice(0, 20).map((r, i) => <ScoreboardCard key={r.displayName + i} r={r} rank={i + 1} />)}
+        {data.records.slice(0, 20).map((r, i) => <ScoreboardCard key={r.displayName + i} r={r} rank={i + 1} onOpen={(rec, rank) => setOpenCard({ rec, rank })} />)}
       </div>
     </div>
   );
@@ -13309,6 +13562,18 @@ function BattleScreen({ trainers, rosters, audioEnabled, quickBattle, onBack, on
   const [recordingStatus, setRecordingStatus] = useState(null);
   const [gymResult, setGymResult] = useState(null);
   const [towerCard, setTowerCard] = useState(null);
+  // Each named trainer's journal (see battleJourney): 2-player, Gym Challenge and Tag Tower battles.
+  useEffect(() => {
+    if (battle.winner === null || story) return;
+    if (gym && gym.tower) {
+      if (!gym.challengerIsGuest) gym.tower.names.forEach((n, t) => recordJourney(n, 'tower', battle.winner === 0, battleJourney(battle, rosters, 0, t)));
+    } else if (gym) {
+      if (!trainers[0].isGuest) recordJourney(trainers[0].name, 'gym', battle.winner === 0, battleJourney(battle, rosters, 0));
+    } else if (!trainers[0].isGuest && !trainers[1].isGuest) {
+      [0, 1].forEach(sd => recordJourney(trainers[sd].name, 'pvp', battle.winner === sd, battleJourney(battle, rosters, sd)));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [battle.winner]);
   useEffect(() => {
     if (battle.winner === null) return;
     if (gym && gym.tower) {
@@ -17249,6 +17514,9 @@ export default function App() {
         .sigil-fell { animation: sigilFellKf 1.2s ease-out forwards; }
         @keyframes sigilWonKf { 0% { filter: brightness(1); } 100% { filter: brightness(2.4); transform: scale(1.06); } }
         .sigil-won { animation: sigilWonKf 1s ease-out forwards; }
+        @keyframes sheetUpKf { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+        .sheet-up { animation: sheetUpKf 0.28s cubic-bezier(.2,.9,.3,1) both; }
+        .sheet-backdrop { animation: fadeIn 0.2s ease both; }
         @keyframes trioBandKf { 0% { opacity: 0; transform: translateX(-60%) skewY(-5deg); } 100% { opacity: 1; } }
         .trio-band { animation: trioBandKf 0.28s cubic-bezier(.2,.9,.3,1) both; }
         @keyframes trioTitleKf { 0% { opacity: 0; transform: scale(2.6); } 60% { opacity: 1; transform: scale(0.92); } 100% { opacity: 1; transform: scale(1); } }
