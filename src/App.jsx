@@ -2707,7 +2707,11 @@ function slotOwner(state, side, slot) {
 function hasPowerCharge(state, side, slot) { return !!(state.powers && state.powers[side] && state.powers[side][slotOwner(state, side, slot)]); }
 const TOWER_DEVICES = ['ring', 'wristband', 'necklace'];
 function towerMegaSpec(b, owner) { const f = megaFormFor(b.name); return { name: f.name, types: f.types, boost: f.boost, device: TOWER_DEVICES[owner] || 'ring' }; }
-function towerZChoices(b) { return [...new Set(b.types)].map(type => ({ name: Z_MOVES[type], type, match: true, power: Math.round(Z_POWER * Z_SAME_TYPE) })); }
+// Tag Tower Z-Moves are toned down from the Story ones: a strong hit (about 1.75 times a Pokémon's
+// best regular attack), not half the fight, so the floor is still won with attacks and counters.
+const TOWER_Z_POWER = 80;
+const TOWER_Z_SAME_TYPE = 1.2;
+function towerZChoices(b) { return [...new Set(b.types)].map(type => ({ name: Z_MOVES[type], type, match: true, power: Math.round(TOWER_Z_POWER * TOWER_Z_SAME_TYPE) })); }
 function towerHasMega(b) { return !!b && !b.megaActive && !/^Mega /.test(b.name); }
 
 // The attacking side's choices: [{ slot, move, target }], one per action (see attackActions).
@@ -2819,7 +2823,7 @@ function chooseDoublesDefense(state, defenses) {
     const target = at(D, a.target) && !at(D, a.target).fainted ? at(D, a.target) : at(D, liveSlots({ ...state, teams, active }, D)[0]);
     if (!target) continue;
     const match = user.types.includes(a.z);
-    const power = Math.round(Z_POWER * (match ? Z_SAME_TYPE : 1));
+    const power = Math.round(TOWER_Z_POWER * (match ? TOWER_Z_SAME_TYPE : 1));
     const partners = plan.filter(x => x !== a && x.slot !== a.slot && x.move !== 'Transform' && (x.z || (MOVES[x.move] && MOVES[x.move].type)) === a.z && at(A, x.slot) && !at(A, x.slot).fainted);
     if (partners.length) {
       a.zTandem = power;
@@ -3384,20 +3388,19 @@ async function fetchBattleIntro(trainers, rosters, fetchImpl, timeoutMs, gym, do
 // the top five tiers repeat, 15% stronger each time around. A run ends with the first loss, and the
 // leaderboard keeps each team's highest floor. After every floor, each trainer gets a grade for
 // their own three Pokémon and awards for what they did best.
-// Each tier sets the legendary's HP (for a base-100 legendary; bulkier ones get a little more; raised
-// once power moves came to every floor, so a Z-Move is a big hit but never half the fight),
+// Each tier sets the legendary's HP (for a base-100 legendary; bulkier ones get a little more),
 // how hard it hits, its defense and speed, and how sharply it fights. HP climbs every floor.
 const TOWER_TIERS = [
-  { id: 'birds', name: 'The Legendary Birds', legends: ['Articuno', 'Zapdos', 'Moltres'], hp: 820, atk: 0.8, def: 0.8, spd: 0.9, skill: 0.45 },
-  { id: 'beasts', name: 'The Legendary Beasts', legends: ['Raikou', 'Entei', 'Suicune'], hp: 860, atk: 0.8, def: 0.82, spd: 0.92, skill: 0.55 },
-  { id: 'regis', name: 'The Legendary Titans', legends: ['Regirock', 'Regice', 'Registeel'], hp: 880, atk: 0.8, def: 0.72, spd: 0.95, skill: 0.6 },
-  { id: 'swords', name: 'The Swords of Justice', legends: ['Cobalion', 'Terrakion', 'Virizion'], hp: 920, atk: 0.8, def: 0.88, spd: 0.95, skill: 0.65 },
-  { id: 'tapus', name: 'The Guardian Deities', legends: ['Tapu Koko', 'Tapu Lele', 'Tapu Bulu', 'Tapu Fini'], hp: 950, atk: 0.8, def: 0.92, spd: 0.95, skill: 0.7 },
-  { id: 'weather', name: 'The Weather Trio', legends: ['Groudon', 'Kyogre', 'Rayquaza'], hp: 960, atk: 0.8, def: 0.88, spd: 1, skill: 0.75 },
-  { id: 'tao', name: 'The Tao Trio', legends: ['Reshiram', 'Zekrom', 'Kyurem'], hp: 1000, atk: 0.8, def: 0.9, spd: 1, skill: 0.8 },
-  { id: 'creation', name: 'The Creation Trio', legends: ['Dialga', 'Palkia', 'Giratina'], hp: 1020, atk: 0.8, def: 0.92, spd: 1, skill: 0.85 },
-  { id: 'towerduo', name: 'The Tower Duo', legends: ['Lugia', 'Ho-Oh'], hp: 1120, atk: 0.8, def: 0.9, spd: 1, skill: 0.9 },
-  { id: 'apex', name: 'The Apex', legends: ['Arceus'], hp: 1150, atk: 0.8, def: 0.92, spd: 1, skill: 0.95 },
+  { id: 'birds', name: 'The Legendary Birds', legends: ['Articuno', 'Zapdos', 'Moltres'], hp: 520, atk: 0.8, def: 0.8, spd: 0.9, skill: 0.45 },
+  { id: 'beasts', name: 'The Legendary Beasts', legends: ['Raikou', 'Entei', 'Suicune'], hp: 550, atk: 0.8, def: 0.82, spd: 0.92, skill: 0.55 },
+  { id: 'regis', name: 'The Legendary Titans', legends: ['Regirock', 'Regice', 'Registeel'], hp: 580, atk: 0.8, def: 0.72, spd: 0.95, skill: 0.6 },
+  { id: 'swords', name: 'The Swords of Justice', legends: ['Cobalion', 'Terrakion', 'Virizion'], hp: 610, atk: 0.8, def: 1.1, spd: 0.95, skill: 0.65 },
+  { id: 'tapus', name: 'The Guardian Deities', legends: ['Tapu Koko', 'Tapu Lele', 'Tapu Bulu', 'Tapu Fini'], hp: 640, atk: 0.8, def: 0.92, spd: 0.95, skill: 0.7 },
+  { id: 'weather', name: 'The Weather Trio', legends: ['Groudon', 'Kyogre', 'Rayquaza'], hp: 660, atk: 0.8, def: 0.88, spd: 1, skill: 0.75 },
+  { id: 'tao', name: 'The Tao Trio', legends: ['Reshiram', 'Zekrom', 'Kyurem'], hp: 690, atk: 0.8, def: 0.9, spd: 1, skill: 0.8 },
+  { id: 'creation', name: 'The Creation Trio', legends: ['Dialga', 'Palkia', 'Giratina'], hp: 720, atk: 0.8, def: 0.92, spd: 1, skill: 0.85 },
+  { id: 'towerduo', name: 'The Tower Duo', legends: ['Lugia', 'Ho-Oh'], hp: 760, atk: 0.8, def: 0.9, spd: 1, skill: 0.9 },
+  { id: 'apex', name: 'The Apex', legends: ['Arceus'], hp: 800, atk: 0.8, def: 0.92, spd: 1, skill: 0.95 },
 ];
 const TOWER_REPEAT_FROM = 5;      // after the last tier, floors cycle through tiers 6-10 again...
 const TOWER_LAP_SCALE = 0.15;     // ...each time around 15% stronger
@@ -3410,9 +3413,9 @@ const TOWER_POOL_SIZE = 15;
 // 5 points more often (with Trio Synergy on top for a trio that coordinates): it pays to climb with
 // friends.
 const TOWER_PARTIES = {
-  1: { id: 'solo', label: 'SOLO', each: 6, pickOrder: [0, 0, 0, 0, 0, 0], owners: [0, 0, 0, 0, 0, 0], hp: 0.88, atk: 1 },
+  1: { id: 'solo', label: 'SOLO', each: 6, pickOrder: [0, 0, 0, 0, 0, 0], owners: [0, 0, 0, 0, 0, 0], hp: 0.92, atk: 1 },
   2: { id: 'duo', label: 'DUO', each: 3, pickOrder: [0, 1, 1, 0, 0, 1], owners: [0, 0, 0, 1, 1, 1], hp: 1, atk: 1 },
-  3: { id: 'trio', label: 'TRIO', each: 2, pickOrder: [0, 1, 2, 2, 1, 0], owners: [0, 0, 1, 1, 2, 2], hp: 1.09, atk: 1 },
+  3: { id: 'trio', label: 'TRIO', each: 2, pickOrder: [0, 1, 2, 2, 1, 0], owners: [0, 0, 1, 1, 2, 2], hp: 1.05, atk: 1 },
 };
 const TOWER_PICK_ORDER = TOWER_PARTIES[2].pickOrder;  // a duo's snake: three each
 const TOWER_OWNERS = TOWER_PARTIES[2].owners;         // a duo's six: trainer one's three, then trainer two's
@@ -3423,34 +3426,34 @@ function legendAttacksText(n) { return n === 1 ? 'ATTACKS ONCE A TURN' : n === 2
 // Each legendary's shape: types, base stats (HP, the better attack, the average defense, speed),
 // its four move roles, and a color. The tier scales the base into battle stats.
 const TOWER_LEGENDS = {
-  Articuno:  { types: ['Ice', 'Flying'], base: [90, 95, 112, 85], color: '#8FD3F0', moves: [['Ice Shard', 'Gust'], ['Icy Wind', 'Air Cutter'], ['Ice Beam', 'Air Slash'], ['Blizzard', 'Hurricane']], k: 1.55 },
-  Zapdos:    { types: ['Electric', 'Flying'], base: [90, 125, 88, 100], color: '#F2CF3A', moves: [['Thunder Shock', 'Peck'], ['Spark', 'Air Cutter'], ['Thunderbolt', 'Drill Peck'], ['Thunder', 'Zap Cannon']], k: 0.92 },
-  Moltres:   { types: ['Fire', 'Flying'], base: [90, 125, 88, 90], color: '#F28A3A', moves: [['Ember', 'Wing Attack'], ['Fire Spin', 'Air Cutter'], ['Flamethrower', 'Air Slash'], ['Heat Wave', 'Sky Attack']], k: 1.65 },
-  Raikou:    { types: ['Electric'], base: [90, 115, 88, 115], color: '#E8C23A', moves: [['Spark', 'Bite'], ['Thunder Fang', 'Shock Wave'], ['Thunderbolt', 'Crunch'], ['Thunder', 'Zap Cannon']], k: 1.13 },
-  Entei:     { types: ['Fire'], base: [115, 115, 80, 100], color: '#C8643A', moves: [['Fire Fang', 'Stomp'], ['Flame Wheel', 'Bite'], ['Flamethrower', 'Crunch'], ['Fire Blast', 'Eruption']], k: 1.71 },
-  Suicune:   { types: ['Water'], base: [100, 90, 120, 85], color: '#5FB8D8', moves: [['Water Pulse', 'Bite'], ['Aurora Beam', 'Bubble Beam'], ['Surf', 'Ice Beam'], ['Hydro Pump', 'Blizzard']], k: 0.78 },
-  Regirock:  { types: ['Rock'], base: [80, 100, 150, 50], color: '#C08A58', moves: [['Rock Throw', 'Rock Smash'], ['Ancient Power', 'Hammer Arm'], ['Rock Slide', 'Iron Head'], ['Stone Edge', 'Superpower']], k: 1.24 },
-  Regice:    { types: ['Ice'], base: [80, 100, 150, 50], color: '#8ED0E8', moves: [['Icy Wind', 'Ancient Power'], ['Ice Shard', 'Rock Smash'], ['Ice Beam', 'Thunderbolt'], ['Blizzard', 'Zap Cannon']], k: 0.99 },
-  Registeel: { types: ['Steel'], base: [80, 85, 150, 50], color: '#9AA6B8', moves: [['Metal Claw', 'Ancient Power'], ['Iron Head', 'Hammer Arm'], ['Flash Cannon', 'Iron Tail'], ['Heavy Slam', 'Zap Cannon']], k: 0.89 },
-  Cobalion:  { types: ['Steel', 'Fighting'], base: [91, 90, 100, 108], color: '#5C8FC8', moves: [['Metal Claw', 'Double Kick'], ['Iron Head', 'Quick Attack'], ['Sacred Sword', 'Flash Cannon'], ['Close Combat', 'Steel Beam']], k: 1.27 },
-  Terrakion: { types: ['Rock', 'Fighting'], base: [91, 129, 80, 108], color: '#A8845A', moves: [['Rock Tomb', 'Double Kick'], ['Smack Down', 'Brick Break'], ['Sacred Sword', 'Rock Slide'], ['Close Combat', 'Stone Edge']], k: 2.01 },
-  Virizion:  { types: ['Grass', 'Fighting'], base: [91, 90, 100, 108], color: '#5CB86A', moves: [['Magical Leaf', 'Double Kick'], ['Giga Drain', 'Brick Break'], ['Sacred Sword', 'Leaf Blade'], ['Close Combat', 'Leaf Storm']], k: 2.46 },
-  'Tapu Koko': { types: ['Electric', 'Fairy'], base: [70, 115, 80, 130], color: '#F5C542', moves: [['Thunder Shock', 'Fairy Wind'], ['Spark', 'Draining Kiss'], ['Thunderbolt', 'Dazzling Gleam'], ["Nature's Madness", 'Thunder']], k: 1.31 },
-  'Tapu Lele': { types: ['Psychic', 'Fairy'], base: [70, 130, 95, 95], color: '#E89CC6', moves: [['Psybeam', 'Fairy Wind'], ['Extrasensory', 'Draining Kiss'], ['Psychic', 'Moonblast'], ["Nature's Madness", 'Future Sight']], k: 0.87 },
-  'Tapu Bulu': { types: ['Grass', 'Fairy'], base: [70, 130, 105, 75], color: '#C2405A', moves: [['Seed Bomb', 'Horn Attack'], ['Mega Drain', 'Draining Kiss'], ['Wood Hammer', 'Play Rough'], ["Nature's Madness", 'Leaf Storm']], k: 1.54 },
-  'Tapu Fini': { types: ['Water', 'Fairy'], base: [70, 95, 122, 85], color: '#7FB6E0', moves: [['Water Pulse', 'Fairy Wind'], ['Brine', 'Draining Kiss'], ['Surf', 'Moonblast'], ["Nature's Madness", 'Hydro Pump']], k: 0.93 },
-  Groudon:   { types: ['Ground'], base: [100, 150, 120, 90], color: '#C84A3A', moves: [['Mud Shot', 'Fire Fang'], ['Bulldoze', 'Slash'], ['Earth Power', 'Fire Punch'], ['Precipice Blades', 'Eruption']], k: 0.62 },
-  Kyogre:    { types: ['Water'], base: [100, 150, 120, 90], color: '#3A6AC8', moves: [['Water Pulse', 'Ice Fang'], ['Brine', 'Aqua Tail'], ['Surf', 'Ice Beam'], ['Origin Pulse', 'Hydro Pump']], k: 0.51 },
-  Rayquaza:  { types: ['Dragon', 'Flying'], base: [105, 150, 90, 95], color: '#3E9B5A', moves: [['Dragon Breath', 'Air Slash'], ['Extreme Speed', 'Crunch'], ['Dragon Claw', 'Fly'], ['Dragon Ascent', 'Outrage']], k: 0.95 },
-  Reshiram:  { types: ['Dragon', 'Fire'], base: [100, 150, 110, 90], color: '#D8D4E8', moves: [['Dragon Breath', 'Fire Fang'], ['Dragon Tail', 'Flame Burst'], ['Dragon Pulse', 'Flamethrower'], ['Blue Flare', 'Draco Meteor']], k: 0.61 },
-  Zekrom:    { types: ['Dragon', 'Electric'], base: [100, 150, 110, 90], color: '#5B6FA8', moves: [['Dragon Breath', 'Thunder Fang'], ['Spark', 'Crunch'], ['Dragon Claw', 'Wild Charge'], ['Bolt Strike', 'Outrage']], k: 0.62 },
-  Kyurem:    { types: ['Dragon', 'Ice'], base: [125, 130, 95, 95], color: '#8FB8D0', moves: [['Dragon Breath', 'Ice Fang'], ['Icy Wind', 'Dragon Tail'], ['Dragon Pulse', 'Ice Beam'], ['Blizzard', 'Draco Meteor']], k: 1.12 },
-  Dialga:    { types: ['Steel', 'Dragon'], base: [100, 150, 110, 90], color: '#5A78A8', moves: [['Dragon Breath', 'Metal Claw'], ['Ancient Power', 'Iron Tail'], ['Dragon Claw', 'Flash Cannon'], ['Roar of Time', 'Draco Meteor']], k: 0.53 },
-  Palkia:    { types: ['Water', 'Dragon'], base: [90, 150, 110, 100], color: '#C89AC8', moves: [['Water Pulse', 'Dragon Breath'], ['Aqua Tail', 'Dragon Tail'], ['Surf', 'Dragon Claw'], ['Spacial Rend', 'Hydro Pump']], k: 0.59 },
-  Giratina:  { types: ['Ghost', 'Dragon'], base: [150, 120, 120, 90], color: '#8A6DB0', moves: [['Shadow Claw', 'Dragon Breath'], ['Shadow Sneak', 'Ancient Power'], ['Dragon Claw', 'Shadow Ball'], ['Shadow Force', 'Outrage']], k: 0.51 },
-  Lugia:     { types: ['Psychic', 'Flying'], base: [106, 90, 140, 110], color: '#B8C8E0', moves: [['Extrasensory', 'Gust'], ['Zen Headbutt', 'Air Cutter'], ['Psychic', 'Air Slash'], ['Aeroblast', 'Future Sight']], k: 0.94 },
-  'Ho-Oh':   { types: ['Fire', 'Flying'], base: [106, 130, 110, 90], color: '#E0A83A', moves: [['Ember', 'Wing Attack'], ['Flame Wheel', 'Extrasensory'], ['Flamethrower', 'Brave Bird'], ['Sacred Fire', 'Sky Attack']], k: 1.58 },
-  Arceus:    { types: ['Normal'], base: [120, 120, 120, 120], color: '#E8DCA8', moves: [['Extreme Speed', 'Swift'], ['Shadow Claw', 'Earth Power'], ['Hyper Voice', 'Flash Cannon'], ['Judgment', 'Hyper Beam']], k: 0.52 },
+  Articuno:  { types: ['Ice', 'Flying'], base: [90, 95, 112, 85], color: '#8FD3F0', moves: [['Ice Shard', 'Gust'], ['Icy Wind', 'Air Cutter'], ['Ice Beam', 'Air Slash'], ['Blizzard', 'Hurricane']], k: 2.02 },
+  Zapdos:    { types: ['Electric', 'Flying'], base: [90, 125, 88, 100], color: '#F2CF3A', moves: [['Thunder Shock', 'Peck'], ['Spark', 'Air Cutter'], ['Thunderbolt', 'Drill Peck'], ['Thunder', 'Zap Cannon']], k: 1.32 },
+  Moltres:   { types: ['Fire', 'Flying'], base: [90, 125, 88, 90], color: '#F28A3A', moves: [['Ember', 'Wing Attack'], ['Fire Spin', 'Air Cutter'], ['Flamethrower', 'Air Slash'], ['Heat Wave', 'Sky Attack']], k: 2.33 },
+  Raikou:    { types: ['Electric'], base: [90, 115, 88, 115], color: '#E8C23A', moves: [['Spark', 'Bite'], ['Thunder Fang', 'Shock Wave'], ['Thunderbolt', 'Crunch'], ['Thunder', 'Zap Cannon']], k: 1.72 },
+  Entei:     { types: ['Fire'], base: [115, 115, 80, 100], color: '#C8643A', moves: [['Fire Fang', 'Stomp'], ['Flame Wheel', 'Bite'], ['Flamethrower', 'Crunch'], ['Fire Blast', 'Eruption']], k: 2.42 },
+  Suicune:   { types: ['Water'], base: [100, 90, 120, 85], color: '#5FB8D8', moves: [['Water Pulse', 'Bite'], ['Aurora Beam', 'Bubble Beam'], ['Surf', 'Ice Beam'], ['Hydro Pump', 'Blizzard']], k: 1.13 },
+  Regirock:  { types: ['Rock'], base: [80, 100, 150, 50], color: '#C08A58', moves: [['Rock Throw', 'Rock Smash'], ['Ancient Power', 'Hammer Arm'], ['Rock Slide', 'Iron Head'], ['Stone Edge', 'Superpower']], k: 1.71 },
+  Regice:    { types: ['Ice'], base: [80, 100, 150, 50], color: '#8ED0E8', moves: [['Icy Wind', 'Ancient Power'], ['Ice Shard', 'Rock Smash'], ['Ice Beam', 'Thunderbolt'], ['Blizzard', 'Zap Cannon']], k: 1.31 },
+  Registeel: { types: ['Steel'], base: [80, 85, 150, 50], color: '#9AA6B8', moves: [['Metal Claw', 'Ancient Power'], ['Iron Head', 'Hammer Arm'], ['Flash Cannon', 'Iron Tail'], ['Heavy Slam', 'Zap Cannon']], k: 1.28 },
+  Cobalion:  { types: ['Steel', 'Fighting'], base: [91, 90, 100, 108], color: '#5C8FC8', moves: [['Metal Claw', 'Double Kick'], ['Iron Head', 'Quick Attack'], ['Sacred Sword', 'Flash Cannon'], ['Close Combat', 'Steel Beam']], k: 1.35 },
+  Terrakion: { types: ['Rock', 'Fighting'], base: [91, 129, 80, 108], color: '#A8845A', moves: [['Rock Tomb', 'Double Kick'], ['Smack Down', 'Brick Break'], ['Sacred Sword', 'Rock Slide'], ['Close Combat', 'Stone Edge']], k: 1.85 },
+  Virizion:  { types: ['Grass', 'Fighting'], base: [91, 90, 100, 108], color: '#5CB86A', moves: [['Magical Leaf', 'Double Kick'], ['Giga Drain', 'Brick Break'], ['Sacred Sword', 'Leaf Blade'], ['Close Combat', 'Leaf Storm']], k: 2.4 },
+  'Tapu Koko': { types: ['Electric', 'Fairy'], base: [70, 115, 80, 130], color: '#F5C542', moves: [['Thunder Shock', 'Fairy Wind'], ['Spark', 'Draining Kiss'], ['Thunderbolt', 'Dazzling Gleam'], ["Nature's Madness", 'Thunder']], k: 1.86 },
+  'Tapu Lele': { types: ['Psychic', 'Fairy'], base: [70, 130, 95, 95], color: '#E89CC6', moves: [['Psybeam', 'Fairy Wind'], ['Extrasensory', 'Draining Kiss'], ['Psychic', 'Moonblast'], ["Nature's Madness", 'Future Sight']], k: 1.24 },
+  'Tapu Bulu': { types: ['Grass', 'Fairy'], base: [70, 130, 105, 75], color: '#C2405A', moves: [['Seed Bomb', 'Horn Attack'], ['Mega Drain', 'Draining Kiss'], ['Wood Hammer', 'Play Rough'], ["Nature's Madness", 'Leaf Storm']], k: 2.11 },
+  'Tapu Fini': { types: ['Water', 'Fairy'], base: [70, 95, 122, 85], color: '#7FB6E0', moves: [['Water Pulse', 'Fairy Wind'], ['Brine', 'Draining Kiss'], ['Surf', 'Moonblast'], ["Nature's Madness", 'Hydro Pump']], k: 1.3 },
+  Groudon:   { types: ['Ground'], base: [100, 150, 120, 90], color: '#C84A3A', moves: [['Mud Shot', 'Fire Fang'], ['Bulldoze', 'Slash'], ['Earth Power', 'Fire Punch'], ['Precipice Blades', 'Eruption']], k: 0.82 },
+  Kyogre:    { types: ['Water'], base: [100, 150, 120, 90], color: '#3A6AC8', moves: [['Water Pulse', 'Ice Fang'], ['Brine', 'Aqua Tail'], ['Surf', 'Ice Beam'], ['Origin Pulse', 'Hydro Pump']], k: 0.7 },
+  Rayquaza:  { types: ['Dragon', 'Flying'], base: [105, 150, 90, 95], color: '#3E9B5A', moves: [['Dragon Breath', 'Air Slash'], ['Extreme Speed', 'Crunch'], ['Dragon Claw', 'Fly'], ['Dragon Ascent', 'Outrage']], k: 1.24 },
+  Reshiram:  { types: ['Dragon', 'Fire'], base: [100, 150, 110, 90], color: '#D8D4E8', moves: [['Dragon Breath', 'Fire Fang'], ['Dragon Tail', 'Flame Burst'], ['Dragon Pulse', 'Flamethrower'], ['Blue Flare', 'Draco Meteor']], k: 0.88 },
+  Zekrom:    { types: ['Dragon', 'Electric'], base: [100, 150, 110, 90], color: '#5B6FA8', moves: [['Dragon Breath', 'Thunder Fang'], ['Spark', 'Crunch'], ['Dragon Claw', 'Wild Charge'], ['Bolt Strike', 'Outrage']], k: 0.84 },
+  Kyurem:    { types: ['Dragon', 'Ice'], base: [125, 130, 95, 95], color: '#8FB8D0', moves: [['Dragon Breath', 'Ice Fang'], ['Icy Wind', 'Dragon Tail'], ['Dragon Pulse', 'Ice Beam'], ['Blizzard', 'Draco Meteor']], k: 1.43 },
+  Dialga:    { types: ['Steel', 'Dragon'], base: [100, 150, 110, 90], color: '#5A78A8', moves: [['Dragon Breath', 'Metal Claw'], ['Ancient Power', 'Iron Tail'], ['Dragon Claw', 'Flash Cannon'], ['Roar of Time', 'Draco Meteor']], k: 0.68 },
+  Palkia:    { types: ['Water', 'Dragon'], base: [90, 150, 110, 100], color: '#C89AC8', moves: [['Water Pulse', 'Dragon Breath'], ['Aqua Tail', 'Dragon Tail'], ['Surf', 'Dragon Claw'], ['Spacial Rend', 'Hydro Pump']], k: 0.78 },
+  Giratina:  { types: ['Ghost', 'Dragon'], base: [150, 120, 120, 90], color: '#8A6DB0', moves: [['Shadow Claw', 'Dragon Breath'], ['Shadow Sneak', 'Ancient Power'], ['Dragon Claw', 'Shadow Ball'], ['Shadow Force', 'Outrage']], k: 0.69 },
+  Lugia:     { types: ['Psychic', 'Flying'], base: [106, 90, 140, 110], color: '#B8C8E0', moves: [['Extrasensory', 'Gust'], ['Zen Headbutt', 'Air Cutter'], ['Psychic', 'Air Slash'], ['Aeroblast', 'Future Sight']], k: 1.31 },
+  'Ho-Oh':   { types: ['Fire', 'Flying'], base: [106, 130, 110, 90], color: '#E0A83A', moves: [['Ember', 'Wing Attack'], ['Flame Wheel', 'Extrasensory'], ['Flamethrower', 'Brave Bird'], ['Sacred Fire', 'Sky Attack']], k: 2.09 },
+  Arceus:    { types: ['Normal'], base: [120, 120, 120, 120], color: '#E8DCA8', moves: [['Extreme Speed', 'Swift'], ['Shadow Claw', 'Earth Power'], ['Hyper Voice', 'Flash Cannon'], ['Judgment', 'Hyper Beam']], k: 0.69 },
 };
 
 // Which tier a floor draws from, and how many times round the top tiers it is (0 for floors 1-10).
@@ -3549,7 +3552,7 @@ function towerTrainerScore(team, owners, who, legendMaxHp) {
 // trios). A soloist's score bunches up (every win takes the whole of the legendary's HP), so solo
 // climbs have their own cuts with about the same spread.
 function towerGrade(score, party = 2) {
-  if (party === 1) return score >= 80 ? 'S' : score >= 72 ? 'A' : score >= 50 ? 'B' : score >= 35 ? 'C' : 'D';
+  if (party === 1) return score >= 78 ? 'S' : score >= 71 ? 'A' : score >= 52 ? 'B' : score >= 38 ? 'C' : 'D';
   if (score >= 84) return 'S';
   if (score >= 64) return 'A';
   if (score >= 45) return 'B';
